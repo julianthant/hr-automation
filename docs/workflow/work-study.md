@@ -10,6 +10,12 @@ Stages: `ucpath-auth`, `transaction`.
 
 Work Study does not delegate to another workflow. It is a single-row workflow unless launched by a caller that groups multiple work-study inputs.
 
+## Resolving an effective-date rejection
+
+1. If PayPath says the requested date precedes the employee’s most recent hire date and displays that date, use the displayed date for the corrected submission.
+2. If PayPath says the date precedes the position’s first effective date and gives no date, open **Workforce Job Summary** in the same UCPath window and search by **Empl ID**. Match the employment record from PayPath in **Job Information**. Use the **Effective Date** of the most recent **Hire** row for that record. If the matching hire row cannot be verified, leave the date unresolved.
+3. Refile only after confirming the original attempt stopped before submission. Return to PayPath, confirm the same EID, employment record, and position, enter the corrected effective date, and check the new transaction ID and request status. If PayPath rejects that date too, capture the message for review.
+
 ## Queue Behavior
 
 | Source | Queue row | Title | Footer/subtitle | Batch view | Actions |
