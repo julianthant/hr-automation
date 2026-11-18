@@ -18,7 +18,8 @@ This workflow touches one system: **ucpath**.
 
 - Position Pool hardcoded to `"F"`, Position Change Reason to `"JRL"`
 - Comments template: `"Updated pool id to F per work study award {effectiveDate}"`
-- Employee name extracted from PeopleSoft header (multiple selector variants)
+- PayPath must show the requested EID and the supplied employment record and position, when provided, before the workflow fills the form.
+- PayPath shows submission inline. A successful readback pairs a `P…` transaction ID and Submitted workflow status with the same EID and record on the approval panel.
 - Sidebar must be auto-collapsed to prevent click interception on iframe buttons
 - 3-5 second waits required after PeopleSoft iframe reloads
 - PeopleSoft alerts (payroll-in-progress warnings) are auto-dismissed

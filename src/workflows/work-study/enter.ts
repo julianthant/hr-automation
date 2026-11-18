@@ -1,7 +1,8 @@
 import type { Page, FrameLocator } from "playwright";
 import { ActionPlan } from "../../systems/ucpath/action-plan.js";
-import { clickSaveAndSubmit, waitForSaveEnabled } from "../../systems/ucpath/index.js";
-import { getContentFrame } from "../../systems/ucpath/navigate.js";
+import { waitForSaveEnabled } from "../../systems/ucpath/index.js";
+import { dismissPeopleSoftModalMask, safeClick } from "../../systems/common/index.js";
+import { getContentFrame, readPeopleSoftDialogText } from "../../systems/ucpath/navigate.js";
 import { payPathActions, hrTasks, smartHR } from "../../systems/ucpath/selectors.js";
 import { log } from "../../utils/log.js";
 import { UCPATH_SMART_HR_URL, TIMEOUTS } from "../../config.js";
@@ -11,6 +12,8 @@ import type { WorkStudyInput } from "./schema.js";
 /** Mutable context populated during plan execution. */
 export interface WorkStudyContext {
   employeeName: string;
+  job?: NonNullable<ReturnType<typeof parsePayPathJob>>;
+  receipt?: NonNullable<ReturnType<typeof parsePayPathReceipt>>;
   captureDryRun?: (label: string) => Promise<void>;
 }
 
@@ -23,6 +26,22 @@ async function waitForPageReady(page: Page): Promise<void> {
 
 function buildCommentsText(effectiveDate: string): string {
   return `Updated pool id to F per work study award ${effectiveDate}`;
+}
+
+export function parsePayPathJob(text: string) {
+  const identity = text.match(/\bEmpl ID\s+Empl Record\s+(\d+)\s+(\d+)\b/);
+  const position = text.match(/\bPosition Number:\s*(\d+)\b/);
+  if (!identity || !position) return null;
+  return { emplId: identity[1], emplRecord: identity[2], positionNumber: position[1] };
+}
+
+export function parsePayPathReceipt(text: string, emplId: string, emplRecord: string) {
+  const submission = text.match(/\bTransaction ID\s*:?\s*(P\d{6,})\s+Workflow Status\s*:?\s*Submitted\s+Request Status\s*:?\s*(Pending Approval|Approved)\b/i);
+  const approval = text.match(/\bTransaction:\s*(P\d{6,}),\s*ID:\s*(\d+),\s*Empl Record:\s*(\d+)\b/i);
+  if (!submission || !approval || submission[1] !== approval[1] || approval[2] !== emplId || approval[3] !== emplRecord) {
+    return null;
+  }
+  return { transactionNumber: submission[1], requestStatus: submission[2] };
 }
 
 // --- Navigation ---
@@ -54,12 +73,16 @@ async function navigateToPayPathActions(page: Page): Promise<void> {
 async function searchEmployee(
   page: Page,
   frame: FrameLocator,
-  emplId: string,
+  input: WorkStudyInput,
   ctx: WorkStudyContext,
 ): Promise<void> {
+  const { emplId, emplRecord, positionNumber } = input;
   log.step(`Searching for Empl ID: ${emplId}...`);
   await payPathActions.emplIdInput(frame).fill(emplId, { timeout: TIMEOUTS.normal });
-  log.step("Filled Empl ID, clicking Search...");
+  if (emplRecord !== undefined) {
+    await payPathActions.emplRecordInput(frame).fill(emplRecord, { timeout: TIMEOUTS.normal });
+  }
+  log.step("Search criteria filled. Clicking Search.");
   await payPathActions.searchButton(frame).click({ timeout: TIMEOUTS.normal });
   // PeopleSoft reloads the iframe content after search — wait for the
   // resulting employee-name readback to render instead of a blind flat pause
@@ -85,27 +108,20 @@ async function searchEmployee(
     await page.waitForTimeout(TIMEOUTS.uiSettle);
   }
 
-  // Extract employee name from Position Data header. Fail-loud rule: an
-  // unreadable/empty identity readback must NOT be swallowed to '' and
-  // allowed to proceed toward a real PayPath submit — throw instead.
-  const nameEl = payPathActions.employeeNameDisplay(frame);
-  const name = await nameEl.textContent({ timeout: TIMEOUTS.fast }).catch(() => null);
-  const trimmedName = name?.trim() ?? "";
-  if (!trimmedName) {
-    throw new Error(
-      `Work-study identity check failed for Empl ID ${emplId}: employee name readback was empty or unreadable after search. Refusing to proceed to PayPath submit.`,
-    );
+  await payPathActions.effectiveDateInput(frame).waitFor({ state: "visible", timeout: TIMEOUTS.normal });
+  const job = parsePayPathJob(await smartHR.transactionBody(frame).innerText({ timeout: TIMEOUTS.fast }));
+  if (
+    !job || job.emplId !== emplId ||
+    (emplRecord !== undefined && job.emplRecord !== emplRecord) ||
+    (positionNumber !== undefined && job.positionNumber !== positionNumber)
+  ) {
+    throw new Error(`PayPath loaded a different or unreadable job for EID ${emplId} (record ${emplRecord ?? "unspecified"}, position ${positionNumber ?? "unspecified"}). Found ${JSON.stringify(job)}.`);
   }
-  ctx.employeeName = trimmedName;
-  log.success(`Employee record loaded: ${ctx.employeeName}`);
-
-  // NEEDS-LIVE: this only confirms *a* name was displayed, not that it's the
-  // right one. `payPathActions` has no Empl ID readback selector for the
-  // Position Data header (only NAME_DISPLAY), and `WorkStudyInput` carries no
-  // expected name to compare against — so a true identity-match assertion
-  // (displayed Empl ID === `emplId`) can't be grounded from this file today.
-  // Map that selector live, add it to selectors.ts, then compare it to
-  // `emplId` here and throw on mismatch before Save and Submit.
+  ctx.job = job;
+  const employeeName = await payPathActions.employeeNameDisplay(frame).textContent({ timeout: TIMEOUTS.fast });
+  const name = employeeName?.trim();
+  if (name && name !== "Name") ctx.employeeName = name;
+  log.success(`PayPath job confirmed for EID ${job.emplId}, record ${job.emplRecord}, position ${job.positionNumber}.`);
 }
 
 async function collapseSidebar(page: Page): Promise<void> {
@@ -217,7 +233,7 @@ export function buildWorkStudyPlan(
 
   plan.add(
     `Search for Empl ID: ${input.emplId}`,
-    () => searchEmployee(page, getContentFrame(page), input.emplId, ctx),
+    () => searchEmployee(page, getContentFrame(page), input, ctx),
   );
 
   plan.add(
@@ -256,7 +272,7 @@ export function buildWorkStudyPlan(
 
   if (input.dryRun) {
     plan.add("Verify PayPath is ready to submit", () =>
-      waitForSaveEnabled(smartHR.saveAndSubmitButton(getContentFrame(page))),
+      waitForSaveEnabled(payPathActions.saveAndSubmitButton(getContentFrame(page))),
     );
     return plan;
   }
@@ -264,10 +280,24 @@ export function buildWorkStudyPlan(
   plan.add(
     "Save and Submit",
     async () => {
-      const result = await clickSaveAndSubmit(page, getContentFrame(page), input.emplId);
-      if (!result.success) {
-        throw new Error(result.error ?? "Save and Submit failed");
+      if (!ctx.job) throw new Error(`PayPath job check is missing for EID ${input.emplId}.`);
+      const frame = getContentFrame(page);
+      const button = payPathActions.saveAndSubmitButton(frame);
+      await dismissPeopleSoftModalMask(page);
+      await waitForSaveEnabled(button);
+      await safeClick(button, { label: "PayPath Save and Submit" });
+      const body = smartHR.transactionBody(frame);
+      try {
+        await body.filter({ hasText: /\bTransaction:\s*P\d{6,},\s*ID:/i })
+          .waitFor({ state: "visible", timeout: TIMEOUTS.navigation });
+      } catch (cause) {
+        const dialog = await readPeopleSoftDialogText(page);
+        throw new Error(`PayPath did not show a receipt for EID ${input.emplId}, record ${ctx.job.emplRecord}. ${dialog || "Check UCPath before retrying."}`, { cause });
       }
+      const receipt = parsePayPathReceipt(await body.innerText({ timeout: TIMEOUTS.fast }), input.emplId, ctx.job.emplRecord);
+      if (!receipt) throw new Error(`PayPath receipt did not verify submission for EID ${input.emplId}, record ${ctx.job.emplRecord}. Check UCPath before retrying.`);
+      ctx.receipt = receipt;
+      log.success(`PayPath transaction ${receipt.transactionNumber} submitted. ${receipt.requestStatus}.`);
     },
   );
 

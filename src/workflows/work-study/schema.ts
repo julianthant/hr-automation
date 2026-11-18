@@ -10,6 +10,8 @@ export const WorkStudyInputSchema = z.object({
       const [month, day, year] = value.split("/");
       return isoDate.safeParse([year, month, day].join("-")).success;
     }, "Effective date must be a valid calendar date"),
+  emplRecord: z.string().regex(/^\d+$/, "Employment record must be numeric").optional(),
+  positionNumber: z.string().regex(/^\d+$/, "Position number must be numeric").optional(),
   dryRun: z.boolean().optional(),
 });
 

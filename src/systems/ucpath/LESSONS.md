@@ -546,3 +546,13 @@ results). Live batch: 216 EC forms, 208 filed.
 **Selector:** `ucpath.ssSmartHRTransactions.returnToSearchButton`, `ucpath.ssSmartHRTransactions.transactionDetailTxnId`
 **Tags:** ss-smart-hr, return-to-search, job-summary, false-positive, separations, transaction-check, live-verified
 **References:** `src/systems/ucpath/ss-smart-hr.ts` (`isSsSmartHrReturnToSearchEligible`); live Job Summary detail + SS T002123173 on 2026-09-18
+
+## 2026-11-18 — PayPath shows the submitted receipt on the form
+
+**Tried:** Reused the Smart HR Save and Submit helper for a PayPath position change and waited for the Smart HR OK dialog.
+
+**Failed because:** PayPath displayed the submitted transaction on the current form. The dialog wait timed out even though the transaction was pending approval.
+
+**Fix:** Read the PayPath transaction ID and request status from the form and match the ID, EID, and employment record against the approval panel. Before filling the form, parse the position header where the Empl ID and Empl Record labels precede both values.
+
+**Tags:** paypath, work-study, receipt, submitted, employment-record, live-verified

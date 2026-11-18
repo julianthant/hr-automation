@@ -41,14 +41,14 @@ export const workStudyWorkflow = defineWorkflow({
   steps: workStudySteps,
   schema: WorkStudyInputSchema,
   runtimePolicy: WORK_STUDY_WORKFLOW_RUNTIME_POLICY,
-  // Matches pre-subsystem-D WF_CONFIG["work-study"].detailFields:
-  // Employee/EmplId are rendered by the dashboard from name + id; Started/Elapsed
-  // are synthesized from firstLogTs/lastLogTs. Only `emplId` is a raw data key
-  // here — `name` is populated at line 56 below once PayPath extracts it.
+  // PayPath receipts are stamped only after the submitted form verifies the job.
   detailFields: [
     { key: "name", label: "Employee" },
     { key: "emplId", label: "Empl ID" },
     { key: "effectiveDate", label: "Effective Date" },
+    { key: "emplRecord", label: "Empl Record" },
+    { key: "transactionNumber", label: "PayPath Transaction ID" },
+    { key: "requestStatus", label: "Request Status" },
   ],
   getName: (d) => d.name ?? "",
   getId: (d) => d.emplId ?? "",
@@ -66,6 +66,8 @@ export const workStudyWorkflow = defineWorkflow({
     ctx.updateData({
       emplId: input.emplId,
       effectiveDate: input.effectiveDate,
+      emplRecord: input.emplRecord,
+      positionNumber: input.positionNumber,
       ...(input.dryRun ? { dryRun: true } : {}),
     });
 
@@ -81,7 +83,15 @@ export const workStudyWorkflow = defineWorkflow({
       const page = await ctx.page("ucpath");
       const plan = buildWorkStudyPlan(input, page, wsCtx);
       await plan.execute();
-      ctx.updateData({ name: wsCtx.employeeName });
+      ctx.updateData({
+        name: wsCtx.employeeName,
+        emplRecord: wsCtx.job?.emplRecord,
+        positionNumber: wsCtx.job?.positionNumber,
+        ...wsCtx.receipt,
+      });
+      if (wsCtx.receipt) {
+        await ctx.screenshot({ kind: "form", label: "work-study-paypath-receipt" });
+      }
       if (input.dryRun) {
         log.success("Dry run complete. The PayPath form was filled and Save and Submit was skipped.");
       }
