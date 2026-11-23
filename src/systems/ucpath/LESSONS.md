@@ -556,3 +556,13 @@ results). Live batch: 216 EC forms, 208 filed.
 **Fix:** Read the PayPath transaction ID and request status from the form and match the ID, EID, and employment record against the approval panel. Before filling the form, parse the position header where the Empl ID and Empl Record labels precede both values.
 
 **Tags:** paypath, work-study, receipt, submitted, employment-record, live-verified
+
+## 2026-11-23 — PayPath rate inputs are unlabeled and the date reloads after a tab switch
+
+**Tried:** Comp Update found the editable rate by the Comp Rate column heading and checked the effective date as soon as Job Data opened.
+
+**Failed because:** The hourly rate textbox in Pay Components has no accessible name. Job Data can briefly display today's date while its fields reload, then restore the entered effective date.
+
+**Fix:** Select the editable Comp Rate in the UCHRLY row. Verify that the requested date has loaded before editing the rate and after returning from Additional Pay Data. Recheck the rate, PAY/EQU, and both comments before allowing submission.
+
+**Tags:** ucpath, paypath-actions, job-data, comp-rate, effective-date, tab-switch, comp-update

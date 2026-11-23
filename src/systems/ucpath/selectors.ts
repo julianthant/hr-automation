@@ -1459,11 +1459,13 @@ export const payPathActions = {
     f.getByRole("textbox", { name: /^Action Reason:?$/i }),
 
   /**
-   * Editable Comp Rate field on PayPath Job Data.
+   * Editable Comp Rate in the UCHRLY Pay Components row. verified 2026-11-23
    * @tags hourly, compensation, rate, job-data, paypath-actions
    */
   jobCompRateInput: (f: FrameLocator): Locator =>
-    f.getByRole("textbox", { name: /^Comp(?:ensation)? Rate:?$/i }),
+    f.locator('tr[id^="trUC_E102_PP_ERN"]')
+      .filter({ has: f.locator('input[id^="UC_E102_PP_COMP_COMP_RATECD$"][value="UCHRLY"]') })
+      .locator('input[id^="UC_E102_PP_COMP_COMPRATE$"]'),
 
   /**
    * Job Data Comments textbox. verified 2026-03-17

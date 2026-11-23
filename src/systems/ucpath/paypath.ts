@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import type { FrameLocator, Locator, Page } from "playwright";
 import { UCPATH_SMART_HR_URL, TIMEOUTS } from "../../config.js";
 import { gotoWithRetry } from "../../infra/browser/launch.js";
@@ -99,42 +100,62 @@ async function commitJobField(frame: FrameLocator, input: Locator, value: string
   await waitForPeopleSoftProcessing(frame);
 }
 
+async function waitForPayPathDate(date: Locator, expected: string): Promise<void> {
+  const deadline = Date.now() + TIMEOUTS.normal;
+  for (;;) {
+    const actual = await date.inputValue({ timeout: TIMEOUTS.fast });
+    if (actual === expected) return;
+    if (Date.now() >= deadline) {
+      throw new Error(`PayPath Job Data shows effective date ${JSON.stringify(actual)}. Expected ${expected}.`);
+    }
+    await sleep(250);
+  }
+}
+
 export async function preparePayPathRateChange(
   page: Page,
   data: { effectiveDate: string; oldRate: number; newRate: number; comment: string },
   captureJobData: () => Promise<void>,
 ): Promise<void> {
   const frame = getContentFrame(page);
-  await safeClick(payPathActions.jobDataTab(frame), { label: "PayPath Job Data tab" });
+  const jobData = payPathActions.jobDataTab(frame);
+  const additionalPay = payPathActions.additionalPayDataTab(frame);
+  await safeClick(jobData, { label: "PayPath Job Data tab" });
+  await waitForPeopleSoftProcessing(frame);
   const date = payPathActions.effectiveDateInput(frame);
   const action = payPathActions.jobActionInput(frame);
   const reason = payPathActions.jobActionReasonInput(frame);
   const rate = payPathActions.jobCompRateInput(frame);
   const jobComment = payPathActions.jobDataCommentsInput(frame);
 
-  await commitJobField(frame, date, data.effectiveDate, "PayPath Job Data effective date");
   await commitJobField(frame, action, "PAY", "PayPath action");
   await commitJobField(frame, reason, "EQU", "PayPath action reason");
+  await commitJobField(frame, date, data.effectiveDate, "PayPath Job Data effective date");
+  await waitForPayPathDate(date, data.effectiveDate);
   const priorRate = await rate.inputValue({ timeout: TIMEOUTS.normal });
   if (Number(priorRate) !== data.oldRate) {
     throw new Error(`PayPath Comp Rate is ${JSON.stringify(priorRate)}. Expected ${data.oldRate.toFixed(2)} before applying the increase.`);
   }
   await commitJobField(frame, rate, data.newRate.toFixed(2), "PayPath Comp Rate");
   await commitJobField(frame, jobComment, data.comment, "PayPath Job Data Comments");
-  const [enteredDate, enteredAction, enteredReason, enteredRate, enteredComment] = await Promise.all(
-    [date, action, reason, rate, jobComment].map((field) => field.inputValue({ timeout: TIMEOUTS.normal })),
+  await safeClick(additionalPay, { label: "PayPath Additional Pay Data tab" });
+  const initiatorComment = payPathActions.initiatorsCommentsInput(frame);
+  await commitJobField(frame, initiatorComment, data.comment, "PayPath Initiator's Comments");
+
+  await safeClick(jobData, { label: "PayPath Job Data verification tab" });
+  // The date input can briefly display today's default while the tab reloads.
+  await waitForPayPathDate(date, data.effectiveDate);
+  const [enteredAction, enteredReason, enteredRate, enteredComment] = await Promise.all(
+    [action, reason, rate, jobComment].map((field) => field.inputValue({ timeout: TIMEOUTS.normal })),
   );
-  if (
-    enteredDate !== data.effectiveDate || enteredAction !== "PAY" || enteredReason !== "EQU" ||
-    Number(enteredRate) !== data.newRate || enteredComment !== data.comment
-  ) {
-    throw new Error("PayPath Job Data did not retain the effective date, PAY/EQU, rate, or comment");
+  if (enteredAction !== "PAY" || enteredReason !== "EQU" || Number(enteredRate) !== data.newRate ||
+      enteredComment !== data.comment) {
+    throw new Error("PayPath Job Data did not retain PAY/EQU, the rate, or the comment");
   }
   await captureJobData();
 
-  await safeClick(payPathActions.additionalPayDataTab(frame), { label: "PayPath Additional Pay Data tab" });
-  const initiatorComment = payPathActions.initiatorsCommentsInput(frame);
-  await commitJobField(frame, initiatorComment, data.comment, "PayPath Initiator's Comments");
+  await safeClick(additionalPay, { label: "PayPath Additional Pay Data verification tab" });
+  await waitForPeopleSoftProcessing(frame);
   if (await initiatorComment.inputValue({ timeout: TIMEOUTS.normal }) !== data.comment) {
     throw new Error("PayPath Additional Pay Data did not retain the initiator's comment");
   }

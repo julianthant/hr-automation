@@ -1270,9 +1270,9 @@ Action Reason code textbox on Job Data.
 
 **Source:** [`src/systems/ucpath/selectors.ts:1458`](./selectors.ts#L1458)
 
-## `payPathActions.jobCompRateInput()`
+## `payPathActions.jobCompRateInput()` — verified 2026-11-23
 
-Editable Comp Rate field on PayPath Job Data.
+Editable Comp Rate in the UCHRLY Pay Components row.
 
 **Tags:** hourly, compensation, rate, job-data, paypath-actions
 
@@ -1284,7 +1284,7 @@ Job Data Comments textbox.
 
 **Tags:** job-data, comments, textbox, paypath-actions
 
-**Source:** [`src/systems/ucpath/selectors.ts:1472`](./selectors.ts#L1472)
+**Source:** [`src/systems/ucpath/selectors.ts:1474`](./selectors.ts#L1474)
 
 ## `payPathActions.additionalPayDataTab()` — verified 2026-03-17
 
@@ -1292,7 +1292,7 @@ Additional Pay Data tab on the PayPath edit page.
 
 **Tags:** additional-pay, tab, paypath-actions
 
-**Source:** [`src/systems/ucpath/selectors.ts:1479`](./selectors.ts#L1479)
+**Source:** [`src/systems/ucpath/selectors.ts:1481`](./selectors.ts#L1481)
 
 ## `payPathActions.initiatorsCommentsInput()` — verified 2026-03-17
 
@@ -1300,7 +1300,7 @@ Initiator's Comments textbox on the Additional Pay Data tab.
 
 **Tags:** initiators-comments, textbox, additional-pay, paypath-actions
 
-**Source:** [`src/systems/ucpath/selectors.ts:1486`](./selectors.ts#L1486)
+**Source:** [`src/systems/ucpath/selectors.ts:1488`](./selectors.ts#L1488)
 
 ## `ssSmartHRTransactions.detailPersonLink()` — verified 2026-09-08
 
@@ -1308,7 +1308,7 @@ Employee drill-in link on the transaction receipt.
 
 **Tags:** ss-smart-hr, employee, detail, link
 
-**Source:** [`src/systems/ucpath/selectors.ts:1503`](./selectors.ts#L1503)
+**Source:** [`src/systems/ucpath/selectors.ts:1505`](./selectors.ts#L1505)
 
 ## `ssSmartHRTransactions.txnNumberTextbox()` — verified 2026-08-05
 
@@ -1316,7 +1316,7 @@ Transaction ID textbox (accessible name "Transaction ID begins with").
 
 **Tags:** transaction, id, textbox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1519`](./selectors.ts#L1519)
+**Source:** [`src/systems/ucpath/selectors.ts:1521`](./selectors.ts#L1521)
 
 ## `ssSmartHRTransactions.nameInput()` — verified 2026-08-05
 
@@ -1324,7 +1324,7 @@ Name textbox (accessible name "Name begins with").
 
 **Tags:** name, textbox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1529`](./selectors.ts#L1529)
+**Source:** [`src/systems/ucpath/selectors.ts:1531`](./selectors.ts#L1531)
 
 ## `ssSmartHRTransactions.emplIdInput()` — verified 2026-08-05
 
@@ -1332,7 +1332,7 @@ Empl ID textbox (accessible name "Empl ID begins with").
 
 **Tags:** empl, id, employee, textbox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1539`](./selectors.ts#L1539)
+**Source:** [`src/systems/ucpath/selectors.ts:1541`](./selectors.ts#L1541)
 
 ## `ssSmartHRTransactions.actionInput()` — verified 2026-08-05
 
@@ -1340,7 +1340,7 @@ Action textbox (PeopleSoft action code, e.g. HIR, REH; accessible name "Action b
 
 **Tags:** action, code, textbox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1550`](./selectors.ts#L1550)
+**Source:** [`src/systems/ucpath/selectors.ts:1552`](./selectors.ts#L1552)
 
 ## `ssSmartHRTransactions.actionLookupButton()` — verified 2026-04-24
 
@@ -1348,7 +1348,7 @@ Action lookup button.
 
 **Tags:** action, lookup, button, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1559`](./selectors.ts#L1559)
+**Source:** [`src/systems/ucpath/selectors.ts:1561`](./selectors.ts#L1561)
 
 ## `ssSmartHRTransactions.approvalStatusSelect()` — verified 2026-08-05
 
@@ -1356,7 +1356,7 @@ Approval Status combobox (accessible name "Approval Status =" — the `=` operat
 
 **Tags:** approval, status, combobox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1569`](./selectors.ts#L1569)
+**Source:** [`src/systems/ucpath/selectors.ts:1571`](./selectors.ts#L1571)
 
 ## `ssSmartHRTransactions.businessUnitInput()` — verified 2026-08-05
 
@@ -1364,7 +1364,7 @@ Business Unit textbox (accessible name "Business Unit begins with").
 
 **Tags:** business-unit, textbox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1579`](./selectors.ts#L1579)
+**Source:** [`src/systems/ucpath/selectors.ts:1581`](./selectors.ts#L1581)
 
 ## `ssSmartHRTransactions.businessUnitLookupButton()` — verified 2026-04-24
 
@@ -1372,7 +1372,7 @@ Business Unit lookup button.
 
 **Tags:** business-unit, lookup, button, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1588`](./selectors.ts#L1588)
+**Source:** [`src/systems/ucpath/selectors.ts:1590`](./selectors.ts#L1590)
 
 ## `ssSmartHRTransactions.caseSensitiveCheckbox()` — verified 2026-04-24
 
@@ -1380,7 +1380,7 @@ Case Sensitive checkbox.
 
 **Tags:** case, sensitive, checkbox, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1595`](./selectors.ts#L1595)
+**Source:** [`src/systems/ucpath/selectors.ts:1597`](./selectors.ts#L1597)
 
 ## `ssSmartHRTransactions.searchButton()` — verified 2026-04-24
 
@@ -1388,7 +1388,7 @@ Search submit button (`#PTS_CFG_CL_WRK_PTS_SRCH_BTN`).
 
 **Tags:** search, submit, button, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1602`](./selectors.ts#L1602)
+**Source:** [`src/systems/ucpath/selectors.ts:1604`](./selectors.ts#L1604)
 
 ## `ssSmartHRTransactions.clearButton()` — verified 2026-09-16
 
@@ -1396,7 +1396,7 @@ Clear search criteria button.
 
 **Tags:** clear, button, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1610`](./selectors.ts#L1610)
+**Source:** [`src/systems/ucpath/selectors.ts:1612`](./selectors.ts#L1612)
 
 ## `ssSmartHRTransactions.searchResultRows()` — verified 2026-09-16
 
@@ -1404,7 +1404,7 @@ Result rows on the SS Smart HR Find-an-Existing-Value grid. Each row's `onclick`
 
 **Tags:** result, row, grid, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1619`](./selectors.ts#L1619)
+**Source:** [`src/systems/ucpath/selectors.ts:1621`](./selectors.ts#L1621)
 
 ## `ssSmartHRTransactions.noMatchingValuesMessage()` — verified 2026-09-16
 
@@ -1412,7 +1412,7 @@ Verified empty-search banner. Absence is not proof of no match; this text is.
 
 **Tags:** no-match, empty, search, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1627`](./selectors.ts#L1627)
+**Source:** [`src/systems/ucpath/selectors.ts:1629`](./selectors.ts#L1629)
 
 ## `ssSmartHRTransactions.returnToSearchButton()` — verified 2026-09-18
 
@@ -1420,7 +1420,7 @@ Return to Search on a Transaction Details page. Restores the Name box without a 
 
 **Tags:** return, search, detail, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1639`](./selectors.ts#L1639)
+**Source:** [`src/systems/ucpath/selectors.ts:1641`](./selectors.ts#L1641)
 
 ## `ssSmartHRTransactions.transactionResultRow()` — verified 2026-06-24
 
@@ -1428,7 +1428,7 @@ Drill into a specific transaction from the results grid by its Transaction ID �
 
 **Tags:** transaction, drill-in, row, result, detail, effdt, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1654`](./selectors.ts#L1654)
+**Source:** [`src/systems/ucpath/selectors.ts:1656`](./selectors.ts#L1656)
 
 ## `ssSmartHRTransactions.transactionDetailTxnId()` — verified 2026-08-04
 
@@ -1436,7 +1436,7 @@ Transaction DETAIL page — the receipt's Transaction ID display span (`#UC_SS_T
 
 **Tags:** transaction, id, receipt, detail, span, record-field, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1686`](./selectors.ts#L1686)
+**Source:** [`src/systems/ucpath/selectors.ts:1688`](./selectors.ts#L1688)
 
 ## `ssSmartHRTransactions.transactionDetailApprovalStatus()` — verified 2026-08-04
 
@@ -1444,7 +1444,7 @@ Transaction DETAIL page — the receipt's Approval Status display span (`#UC_SS_
 
 **Tags:** approval, status, receipt, detail, span, record-field, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1701`](./selectors.ts#L1701)
+**Source:** [`src/systems/ucpath/selectors.ts:1703`](./selectors.ts#L1703)
 
 ## `ssSmartHRTransactions.transactionDetailHireNames()` — verified 2026-09-16
 
@@ -1452,7 +1452,7 @@ Transaction DETAIL page — the Hire Details grid's Name anchor(s). This is the 
 
 **Tags:** transaction, detail, hire, name, grid, anchor, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1718`](./selectors.ts#L1718)
+**Source:** [`src/systems/ucpath/selectors.ts:1720`](./selectors.ts#L1720)
 
 ## `ssSmartHRTransactions.transactionDetailRoutingStrip()` — verified 2026-09-16
 
@@ -1460,7 +1460,7 @@ Transaction DETAIL page — routing strip for one exact transaction, e.g. `Trans
 
 **Tags:** transaction, eid, employee-id, routing, detail, ss-smart-hr
 
-**Source:** [`src/systems/ucpath/selectors.ts:1730`](./selectors.ts#L1730)
+**Source:** [`src/systems/ucpath/selectors.ts:1732`](./selectors.ts#L1732)
 
 ## `smartHRTransactionStatus.hrReviewStatusSelect()` — verified 2026-04-24
 
@@ -1468,7 +1468,7 @@ HR Review Status combobox — top filter. Options: All, Cancelled, My Transactio
 
 **Tags:** hr-review, status, combobox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1756`](./selectors.ts#L1756)
+**Source:** [`src/systems/ucpath/selectors.ts:1758`](./selectors.ts#L1758)
 
 ## `smartHRTransactionStatus.businessUnitInput()` — verified 2026-04-24
 
@@ -1476,7 +1476,7 @@ Business Unit textbox filter.
 
 **Tags:** business-unit, textbox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1763`](./selectors.ts#L1763)
+**Source:** [`src/systems/ucpath/selectors.ts:1765`](./selectors.ts#L1765)
 
 ## `smartHRTransactionStatus.businessUnitLookupButton()` — verified 2026-04-24
 
@@ -1484,7 +1484,7 @@ Business Unit lookup button.
 
 **Tags:** business-unit, lookup, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1770`](./selectors.ts#L1770)
+**Source:** [`src/systems/ucpath/selectors.ts:1772`](./selectors.ts#L1772)
 
 ## `smartHRTransactionStatus.transactionTypeSelect()` — verified 2026-04-24
 
@@ -1492,7 +1492,7 @@ Transaction Type combobox. Options: All, Change Job Data, Change Job and Profile
 
 **Tags:** transaction-type, combobox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1781`](./selectors.ts#L1781)
+**Source:** [`src/systems/ucpath/selectors.ts:1783`](./selectors.ts#L1783)
 
 ## `smartHRTransactionStatus.emplIdInput()` — verified 2026-04-24
 
@@ -1500,7 +1500,7 @@ Empl ID textbox filter.
 
 **Tags:** empl, id, employee, textbox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1788`](./selectors.ts#L1788)
+**Source:** [`src/systems/ucpath/selectors.ts:1790`](./selectors.ts#L1790)
 
 ## `smartHRTransactionStatus.transactionStatusSelect()` — verified 2026-04-24
 
@@ -1508,7 +1508,7 @@ Transaction Status combobox. Options: Action Required, All, Cancel, Completed, D
 
 **Tags:** transaction-status, combobox, status, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1796`](./selectors.ts#L1796)
+**Source:** [`src/systems/ucpath/selectors.ts:1798`](./selectors.ts#L1798)
 
 ## `smartHRTransactionStatus.firstNameInput()` — verified 2026-04-24
 
@@ -1516,7 +1516,7 @@ First Name textbox filter.
 
 **Tags:** first-name, name, textbox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1803`](./selectors.ts#L1803)
+**Source:** [`src/systems/ucpath/selectors.ts:1805`](./selectors.ts#L1805)
 
 ## `smartHRTransactionStatus.startDateFromInput()` — verified 2026-04-24
 
@@ -1524,7 +1524,7 @@ Start Date From textbox (MM/DD/YYYY). Defaults to ~10 days before today.
 
 **Tags:** start-date, from, date, textbox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1811`](./selectors.ts#L1811)
+**Source:** [`src/systems/ucpath/selectors.ts:1813`](./selectors.ts#L1813)
 
 ## `smartHRTransactionStatus.startDateFromCalendarButton()` — verified 2026-04-24
 
@@ -1532,7 +1532,7 @@ Calendar picker for Start Date From.
 
 **Tags:** start-date, from, calendar, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1818`](./selectors.ts#L1818)
+**Source:** [`src/systems/ucpath/selectors.ts:1820`](./selectors.ts#L1820)
 
 ## `smartHRTransactionStatus.toDateInput()` — verified 2026-04-24
 
@@ -1540,7 +1540,7 @@ Calendar picker for Start Date From.
 
 **Tags:** to-date, end-date, date, textbox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1826`](./selectors.ts#L1826)
+**Source:** [`src/systems/ucpath/selectors.ts:1828`](./selectors.ts#L1828)
 
 ## `smartHRTransactionStatus.toDateCalendarButton()` — verified 2026-04-24
 
@@ -1548,7 +1548,7 @@ Calendar picker for the To date.
 
 **Tags:** to-date, end-date, calendar, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1833`](./selectors.ts#L1833)
+**Source:** [`src/systems/ucpath/selectors.ts:1835`](./selectors.ts#L1835)
 
 ## `smartHRTransactionStatus.lastNameInput()` — verified 2026-04-24
 
@@ -1556,7 +1556,7 @@ Last Name textbox filter.
 
 **Tags:** last-name, name, textbox, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1840`](./selectors.ts#L1840)
+**Source:** [`src/systems/ucpath/selectors.ts:1842`](./selectors.ts#L1842)
 
 ## `smartHRTransactionStatus.downloadButton()` — verified 2026-04-24
 
@@ -1564,7 +1564,7 @@ Download button — stays disabled until a Refresh has populated rows.
 
 **Tags:** download, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1848`](./selectors.ts#L1848)
+**Source:** [`src/systems/ucpath/selectors.ts:1850`](./selectors.ts#L1850)
 
 ## `smartHRTransactionStatus.refreshButton()` — verified 2026-04-24
 
@@ -1572,7 +1572,7 @@ Refresh button — runs the filter and populates the results grid.
 
 **Tags:** refresh, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1856`](./selectors.ts#L1856)
+**Source:** [`src/systems/ucpath/selectors.ts:1858`](./selectors.ts#L1858)
 
 ## `smartHRTransactionStatus.clearButton()` — verified 2026-04-24
 
@@ -1580,7 +1580,7 @@ Clear button — resets all filter fields to defaults.
 
 **Tags:** clear, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1863`](./selectors.ts#L1863)
+**Source:** [`src/systems/ucpath/selectors.ts:1865`](./selectors.ts#L1865)
 
 ## `smartHRTransactionStatus.downloadToExcelButton()` — verified 2026-04-24
 
@@ -1588,7 +1588,7 @@ Toolbar button: "Download Transaction Status Table to Excel" — exports the res
 
 **Tags:** download, excel, export, button, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1871`](./selectors.ts#L1871)
+**Source:** [`src/systems/ucpath/selectors.ts:1873`](./selectors.ts#L1873)
 
 ## `smartHRTransactionStatus.returnToSmartHRLink()` — verified 2026-04-24
 
@@ -1596,7 +1596,7 @@ Toolbar button: "Download Transaction Status Table to Excel" — exports the res
 
 **Tags:** return, smart-hr, link, transaction-status
 
-**Source:** [`src/systems/ucpath/selectors.ts:1880`](./selectors.ts#L1880)
+**Source:** [`src/systems/ucpath/selectors.ts:1882`](./selectors.ts#L1882)
 
 ## `emergencyContact.emplIdInput()` — verified 2026-04-14
 
@@ -1604,7 +1604,7 @@ Empl ID textbox at page top level.
 
 **Tags:** empl, id, employee, textbox, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1891`](./selectors.ts#L1891)
+**Source:** [`src/systems/ucpath/selectors.ts:1893`](./selectors.ts#L1893)
 
 ## `emergencyContact.searchButton()` — verified 2026-04-14
 
@@ -1612,7 +1612,7 @@ Search button (exact: true).
 
 **Tags:** search, button, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1898`](./selectors.ts#L1898)
+**Source:** [`src/systems/ucpath/selectors.ts:1900`](./selectors.ts#L1900)
 
 ## `emergencyContact.noMatchMessage()` — verified 2026-04-14
 
@@ -1620,7 +1620,7 @@ Search button (exact: true).
 
 **Tags:** no-match, message, emergency-contact, search
 
-**Source:** [`src/systems/ucpath/selectors.ts:1905`](./selectors.ts#L1905)
+**Source:** [`src/systems/ucpath/selectors.ts:1907`](./selectors.ts#L1907)
 
 ## `emergencyContact.drillInLink()` — verified 2026-04-14
 
@@ -1628,7 +1628,7 @@ Drill-in link in multi-result grid.
 
 **Tags:** drill-in, link, results, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1912`](./selectors.ts#L1912)
+**Source:** [`src/systems/ucpath/selectors.ts:1914`](./selectors.ts#L1914)
 
 ## `emergencyContact.contactNameInputs()` — verified 2026-04-14
 
@@ -1636,7 +1636,7 @@ Every Contact Name textbox on the editor (for duplicate checking).
 
 **Tags:** contact, name, textbox, emergency-contact, duplicate
 
-**Source:** [`src/systems/ucpath/selectors.ts:1920`](./selectors.ts#L1920)
+**Source:** [`src/systems/ucpath/selectors.ts:1922`](./selectors.ts#L1922)
 
 ## `emergencyContact.primaryContactCheckboxes()` — verified 2026-04-28
 
@@ -1644,7 +1644,7 @@ Every Primary Contact checkbox on the editor — one per row, in document order,
 
 **Tags:** primary, contact, checkbox, emergency-contact, demote
 
-**Source:** [`src/systems/ucpath/selectors.ts:1931`](./selectors.ts#L1931)
+**Source:** [`src/systems/ucpath/selectors.ts:1933`](./selectors.ts#L1933)
 
 ## `emergencyContact.saveButton()` — verified 2026-04-14
 
@@ -1652,7 +1652,7 @@ Save button at the bottom of the editor.
 
 **Tags:** save, button, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1938`](./selectors.ts#L1938)
+**Source:** [`src/systems/ucpath/selectors.ts:1940`](./selectors.ts#L1940)
 
 ## `emergencyContact.messageDialog()` — verified 2026-07-08
 
@@ -1660,7 +1660,7 @@ PeopleSoft "Message" alert dialog raised after a failed editor save (e.g. the (1
 
 **Tags:** message, dialog, alert, error, save, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1949`](./selectors.ts#L1949)
+**Source:** [`src/systems/ucpath/selectors.ts:1951`](./selectors.ts#L1951)
 
 ## `emergencyContact.messageDialogOkButton()` — verified 2026-07-08
 
@@ -1668,7 +1668,7 @@ OK button inside the "Message" alert dialog — dismisses the save error. NEEDS 
 
 **Tags:** ok, button, message, dialog, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1959`](./selectors.ts#L1959)
+**Source:** [`src/systems/ucpath/selectors.ts:1961`](./selectors.ts#L1961)
 
 ## `emergencyContact.saveErrorBanner()` — verified 2026-07-08
 
@@ -1676,7 +1676,7 @@ Page-level PeopleSoft error banner on the emergency contact editor (same class/i
 
 **Tags:** error, banner, alert, save, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1972`](./selectors.ts#L1972)
+**Source:** [`src/systems/ucpath/selectors.ts:1974`](./selectors.ts#L1974)
 
 ## `emergencyContact.addNewRowButton()` — verified 2026-07-08
 
@@ -1684,7 +1684,7 @@ Page-level PeopleSoft error banner on the emergency contact editor (same class/i
 
 **Tags:** add, new, row, button, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:1981`](./selectors.ts#L1981)
+**Source:** [`src/systems/ucpath/selectors.ts:1983`](./selectors.ts#L1983)
 
 ## `emergencyContact.viewAllLink()` — verified 2026-08-05
 
@@ -1692,7 +1692,7 @@ Page-level PeopleSoft error banner on the emergency contact editor (same class/i
 
 **Tags:** view-all, scroll, link, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2003`](./selectors.ts#L2003)
+**Source:** [`src/systems/ucpath/selectors.ts:2005`](./selectors.ts#L2005)
 
 ## `emergencyContact.contactNameAt()` — verified 2026-08-05
 
@@ -1700,7 +1700,7 @@ Contact Name textbox at a specific scroll row.
 
 **Tags:** contact, name, textbox, row, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2010`](./selectors.ts#L2010)
+**Source:** [`src/systems/ucpath/selectors.ts:2012`](./selectors.ts#L2012)
 
 ## `emergencyContact.primaryContactAt()` — verified 2026-08-05
 
@@ -1708,7 +1708,7 @@ Primary Contact checkbox at a specific scroll row. `input[type=checkbox]` keeps 
 
 **Tags:** primary, contact, checkbox, row, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2019`](./selectors.ts#L2019)
+**Source:** [`src/systems/ucpath/selectors.ts:2021`](./selectors.ts#L2021)
 
 ## `emergencyContact.relationshipAt()` — verified 2026-08-05
 
@@ -1716,7 +1716,7 @@ Relationship dropdown at a specific scroll row. Note a blank row DEFAULTS to val
 
 **Tags:** relationship, select, row, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2027`](./selectors.ts#L2027)
+**Source:** [`src/systems/ucpath/selectors.ts:2029`](./selectors.ts#L2029)
 
 ## `emergencyContact.sameAddressAt()` — verified 2026-08-05
 
@@ -1724,7 +1724,7 @@ Same Address as Employee checkbox at a specific scroll row.
 
 **Tags:** same, address, checkbox, row, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2035`](./selectors.ts#L2035)
+**Source:** [`src/systems/ucpath/selectors.ts:2037`](./selectors.ts#L2037)
 
 ## `emergencyContact.editAddressButtonAt()` — verified 2026-08-05
 
@@ -1732,7 +1732,7 @@ Edit Address button at a specific scroll row (opens the shared DERIVED_ADDRESS m
 
 **Tags:** edit, address, button, row, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2044`](./selectors.ts#L2044)
+**Source:** [`src/systems/ucpath/selectors.ts:2046`](./selectors.ts#L2046)
 
 ## `emergencyContact.phoneAt()` — verified 2026-08-05
 
@@ -1740,7 +1740,7 @@ Phone textbox at a specific scroll row.
 
 **Tags:** phone, textbox, row, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2051`](./selectors.ts#L2051)
+**Source:** [`src/systems/ucpath/selectors.ts:2053`](./selectors.ts#L2053)
 
 ## `emergencyContact.relationshipComboBox()` — verified 2026-07-08
 
@@ -1748,7 +1748,7 @@ Phone textbox at a specific scroll row.
 
 **Tags:** relationship, combobox, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2060`](./selectors.ts#L2060)
+**Source:** [`src/systems/ucpath/selectors.ts:2062`](./selectors.ts#L2062)
 
 ## `emergencyContact.sameAddressAsEmployeeCheckbox()` — verified 2026-07-08
 
@@ -1756,7 +1756,7 @@ Phone textbox at a specific scroll row.
 
 **Tags:** same, address, employee, checkbox, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2069`](./selectors.ts#L2069)
+**Source:** [`src/systems/ucpath/selectors.ts:2071`](./selectors.ts#L2071)
 
 ## `emergencyContact.editAddressButton()` — verified 2026-07-08
 
@@ -1764,7 +1764,7 @@ Phone textbox at a specific scroll row.
 
 **Tags:** edit, address, button, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2078`](./selectors.ts#L2078)
+**Source:** [`src/systems/ucpath/selectors.ts:2080`](./selectors.ts#L2080)
 
 ## `emergencyContact.address1Input()` — verified 2026-07-08
 
@@ -1772,7 +1772,7 @@ Address 1 textbox inside the Edit Address modal.
 
 **Tags:** address, street, textbox, modal, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2086`](./selectors.ts#L2086)
+**Source:** [`src/systems/ucpath/selectors.ts:2088`](./selectors.ts#L2088)
 
 ## `emergencyContact.cityInput()` — verified 2026-07-08
 
@@ -1780,7 +1780,7 @@ City textbox inside the Edit Address modal.
 
 **Tags:** address, city, textbox, modal, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2094`](./selectors.ts#L2094)
+**Source:** [`src/systems/ucpath/selectors.ts:2096`](./selectors.ts#L2096)
 
 ## `emergencyContact.stateInput()` — verified 2026-07-08
 
@@ -1788,7 +1788,7 @@ State textbox inside the Edit Address modal.
 
 **Tags:** address, state, textbox, modal, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2102`](./selectors.ts#L2102)
+**Source:** [`src/systems/ucpath/selectors.ts:2104`](./selectors.ts#L2104)
 
 ## `emergencyContact.postalInput()` — verified 2026-07-08
 
@@ -1796,7 +1796,7 @@ Postal textbox inside the Edit Address modal.
 
 **Tags:** address, postal, zip, textbox, modal, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2110`](./selectors.ts#L2110)
+**Source:** [`src/systems/ucpath/selectors.ts:2112`](./selectors.ts#L2112)
 
 ## `emergencyContact.editAddressOkButton()` — verified 2026-07-08
 
@@ -1804,7 +1804,7 @@ OK button inside the Edit Address modal (exact match — disambiguates from othe
 
 **Tags:** ok, button, modal, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2119`](./selectors.ts#L2119)
+**Source:** [`src/systems/ucpath/selectors.ts:2121`](./selectors.ts#L2121)
 
 ## `emergencyContact.phoneInput()` — verified 2026-07-08
 
@@ -1812,7 +1812,7 @@ Phone textbox (exact match) on the Contact Address/Phone tab.
 
 **Tags:** phone, textbox, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2128`](./selectors.ts#L2128)
+**Source:** [`src/systems/ucpath/selectors.ts:2130`](./selectors.ts#L2130)
 
 ## `emergencyContact.personIdValue()` — verified 2026-08-05
 
@@ -1820,7 +1820,7 @@ Employee ID VALUE in the editor header ("Person ID <emplId>"). The `.or()` arm i
 
 **Tags:** person, id, emplid, value, header, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2148`](./selectors.ts#L2148)
+**Source:** [`src/systems/ucpath/selectors.ts:2150`](./selectors.ts#L2150)
 
 ## `emergencyContact.personNameValue()` — verified 2026-08-05
 
@@ -1828,7 +1828,7 @@ Employee NAME VALUE in the editor header. Note the record differs from the EID's
 
 **Tags:** person, name, value, header, emergency-contact
 
-**Source:** [`src/systems/ucpath/selectors.ts:2159`](./selectors.ts#L2159)
+**Source:** [`src/systems/ucpath/selectors.ts:2161`](./selectors.ts#L2161)
 
 ## `oathSignature.getPersonProfileFrame()` — verified 2026-04-22
 
@@ -1836,7 +1836,7 @@ Person Profiles content iframe FrameLocator. Distinct from Smart HR's `#main_tar
 
 **Tags:** iframe, frame, person-profile, oath
 
-**Source:** [`src/systems/ucpath/selectors.ts:2180`](./selectors.ts#L2180)
+**Source:** [`src/systems/ucpath/selectors.ts:2182`](./selectors.ts#L2182)
 
 ## `oathSignature.emplIdInput()` — verified 2026-04-22
 
@@ -1844,7 +1844,7 @@ Empl ID textbox on the Find-an-Existing-Value search form.
 
 **Tags:** empl, id, employee, textbox, person-profile, search
 
-**Source:** [`src/systems/ucpath/selectors.ts:2187`](./selectors.ts#L2187)
+**Source:** [`src/systems/ucpath/selectors.ts:2189`](./selectors.ts#L2189)
 
 ## `oathSignature.searchButton()` — verified 2026-04-22
 
@@ -1852,7 +1852,7 @@ Search button (exact: true disambiguates from "Save Search").
 
 **Tags:** search, button, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2194`](./selectors.ts#L2194)
+**Source:** [`src/systems/ucpath/selectors.ts:2196`](./selectors.ts#L2196)
 
 ## `oathSignature.clearSearchButton()` — verified 2026-04-22
 
@@ -1860,7 +1860,7 @@ Clear button on the search form — clears Empl ID between iterations.
 
 **Tags:** clear, button, person-profile, search
 
-**Source:** [`src/systems/ucpath/selectors.ts:2201`](./selectors.ts#L2201)
+**Source:** [`src/systems/ucpath/selectors.ts:2203`](./selectors.ts#L2203)
 
 ## `oathSignature.addNewOathLink()` — verified 2026-04-22
 
@@ -1868,7 +1868,7 @@ Clear button on the search form — clears Empl ID between iterations.
 
 **Tags:** add, new, oath, signature, link, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2212`](./selectors.ts#L2212)
+**Source:** [`src/systems/ucpath/selectors.ts:2214`](./selectors.ts#L2214)
 
 ## `oathSignature.noOathSentinel()` — verified 2026-04-22
 
@@ -1876,7 +1876,7 @@ Clear button on the search form — clears Empl ID between iterations.
 
 **Tags:** no, existing, oath, sentinel, text, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2224`](./selectors.ts#L2224)
+**Source:** [`src/systems/ucpath/selectors.ts:2226`](./selectors.ts#L2226)
 
 ## `oathSignature.oathDateInput()` — verified 2026-07-01
 
@@ -1884,7 +1884,7 @@ Oath Signature Date textbox inside the "Add New Oath Signature Date" sub-form. D
 
 **Tags:** oath, signature, date, textbox, person-profile, effdt
 
-**Source:** [`src/systems/ucpath/selectors.ts:2237`](./selectors.ts#L2237)
+**Source:** [`src/systems/ucpath/selectors.ts:2239`](./selectors.ts#L2239)
 
 ## `oathSignature.oathOkButton()` — verified 2026-04-22
 
@@ -1892,7 +1892,7 @@ OK button on the oath-detail sub-form — applies the row and returns to the pro
 
 **Tags:** ok, button, oath, sub-form, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2248`](./selectors.ts#L2248)
+**Source:** [`src/systems/ucpath/selectors.ts:2250`](./selectors.ts#L2250)
 
 ## `oathSignature.oathCancelButton()` — verified 2026-04-22
 
@@ -1900,7 +1900,7 @@ Cancel button on the oath-detail sub-form — used by test/dry paths.
 
 **Tags:** cancel, button, oath, sub-form, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2255`](./selectors.ts#L2255)
+**Source:** [`src/systems/ucpath/selectors.ts:2257`](./selectors.ts#L2257)
 
 ## `oathSignature.saveButton()` — verified 2026-04-22
 
@@ -1908,7 +1908,7 @@ Save button at the bottom of the Person Profile form — commits the staged oath
 
 **Tags:** save, button, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2263`](./selectors.ts#L2263)
+**Source:** [`src/systems/ucpath/selectors.ts:2265`](./selectors.ts#L2265)
 
 ## `oathSignature.returnToSearchButton()` — verified 2026-04-22
 
@@ -1916,7 +1916,7 @@ Return to Search button shown after save — clears the profile and returns to t
 
 **Tags:** return, search, button, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2271`](./selectors.ts#L2271)
+**Source:** [`src/systems/ucpath/selectors.ts:2273`](./selectors.ts#L2273)
 
 ## `oathSignature.employeeNameDisplay()` — verified 2026-07-01
 
@@ -1924,7 +1924,7 @@ Employee name display on the loaded Person Profile — visible near the Empl ID 
 
 **Tags:** employee, name, display, person-profile
 
-**Source:** [`src/systems/ucpath/selectors.ts:2283`](./selectors.ts#L2283)
+**Source:** [`src/systems/ucpath/selectors.ts:2285`](./selectors.ts#L2285)
 
 ## `oathSignature.existingOathDate()` — verified 2026-07-02
 
@@ -1932,7 +1932,7 @@ The EXISTING (already-saved) Oath Signature Date on the loaded profile — a dis
 
 **Tags:** existing, oath, signature, date, display, person-profile, effdt
 
-**Source:** [`src/systems/ucpath/selectors.ts:2300`](./selectors.ts#L2300)
+**Source:** [`src/systems/ucpath/selectors.ts:2302`](./selectors.ts#L2302)
 
 ## `oathSignature.emplIdDisplay()` — verified 2026-07-08
 
@@ -1940,4 +1940,4 @@ The Empl ID displayed on the loaded Person Profile header — display-only span 
 
 **Tags:** empl-id, display, person-profile, identity, gate
 
-**Source:** [`src/systems/ucpath/selectors.ts:2313`](./selectors.ts#L2313)
+**Source:** [`src/systems/ucpath/selectors.ts:2315`](./selectors.ts#L2315)
