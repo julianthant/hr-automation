@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright";
@@ -34,14 +34,19 @@ const hire: WorkforceJobHistoryRow = {
 };
 
 describe("Comp Update eligibility", () => {
-  it("adds exactly 70 calendar days to the first STDT 3 hire or promotion", () => {
+  it("uses the day after ten full weeks from the first STDT 3 hire or promotion", () => {
     expect(evaluateCompUpdateHistory([hire])).toEqual({
-      stdt3StartDate: "12/01/2025", effectiveDate: "02/09/2026", reason: null,
+      stdt3StartDate: "12/01/2025", effectiveDate: "02/10/2026", reason: null,
     });
     expect(evaluateCompUpdateHistory([
       { ...hire, effectiveDate: "10/04/2026", action: "Transfer", actionReason: "PRO" },
       { ...hire, effectiveDate: "07/01/2026", jobCode: "004921" },
-    ])).toEqual({ stdt3StartDate: "10/04/2026", effectiveDate: "12/13/2026", reason: null });
+    ])).toEqual({ stdt3StartDate: "10/04/2026", effectiveDate: "12/14/2026", reason: null });
+  });
+
+  it("makes an April 14 start effective June 24", () => {
+    expect(evaluateCompUpdateHistory([{ ...hire, effectiveDate: "04/14/2026" }]).effectiveDate).toBe("06/24/2026");
+    expect(evaluateCompUpdateHistory([{ ...hire, effectiveDate: "08/27/2026" }]).effectiveDate).toBe("11/06/2026");
   });
 
   it.each([
@@ -132,8 +137,8 @@ describe("Comp Update workflow", () => {
     expect(callOrder).toEqual([...callOrder].sort((a, b) => a - b));
     expect(openPayPathJob).toHaveBeenCalledWith(page, expect.objectContaining({ emplId, emplRecord: "0", positionNumber: hire.positionNumber }));
     expect(preparePayPathRateChange).toHaveBeenCalledWith(page, {
-      effectiveDate: "02/09/2026", oldRate: 18, newRate: 18.25,
-      comment: "Pay Increase to $18.25 based on 10 weeks in STDT 3 position effective 2/9/2026.",
+      effectiveDate: "02/10/2026", oldRate: 18, newRate: 18.25,
+      comment: "Pay Increase to $18.25 based on 10 weeks in STDT 3 position effective 2/10/2026.",
     }, expect.any(Function));
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "workforce-job-summary-job-information", systems: ["ucpath"],
@@ -141,7 +146,7 @@ describe("Comp Update workflow", () => {
     const today = new Intl.DateTimeFormat("en-US", {
       timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit", year: "numeric",
     }).format(new Date());
-    expect(readLastTimecardWorkDate).toHaveBeenCalledWith(page, emplId, "02/09/2026", today, expect.any(Function));
+    expect(readLastTimecardWorkDate).toHaveBeenCalledWith(page, emplId, "02/10/2026", today, expect.any(Function));
     expect(first.context.updateData).toHaveBeenCalledWith({ lastDateWorked: "02/15/2026", lastClockInDate: "02/15/2026", kronosThroughDate: today });
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "comp-update-kronos-work-history", systems: ["new-kronos"], centerSelector: ".emp-nav-id",
@@ -209,6 +214,15 @@ describe("Comp Update workflow", () => {
     expect(submitPayPath).not.toHaveBeenCalled();
     await run().result;
     expect(submitPayPath).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks a new effective date when a previous rate increase has a different receipt date", async () => {
+    const runtime = join(trackerDir, "runtime");
+    mkdirSync(runtime);
+    writeFileSync(join(runtime, `comp-update-${emplId}-0-02-09-2026.txt`), "P001234567\nPending Approval\n");
+    await expect(run().result).rejects.toThrow(/P001234567.*02\/09\/2026.*02\/10\/2026/);
+    expect(openPayPathJob).not.toHaveBeenCalled();
+    expect(submitPayPath).not.toHaveBeenCalled();
   });
 
   it("blocks a retry when Save and Submit may already have succeeded", async () => {

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PATHS, UCPATH_SMART_HR_URL } from "../../config.js";
 import { defineWorkflow } from "../../core/index.js";
 import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
@@ -29,6 +29,24 @@ function readPriorReceipt(path: string) {
   const receipt = /^(P\d{6,})\n(Pending Approval|Approved)\n$/i.exec(data);
   if (!receipt) throw new Error("A previous Comp Update reached Save and Submit. Reconcile its outcome in UCPath before retrying.");
   return { transactionNumber: receipt[1], requestStatus: receipt[2] };
+}
+
+function verifyNoOtherEffectiveDate(trackerDir: string, jobKey: string, effectiveDate: string): void {
+  let journalNames: string[];
+  try {
+    journalNames = readdirSync(runtimeDir(trackerDir));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+  const current = `${jobKey}${effectiveDate.replaceAll("/", "-")}.txt`;
+  const other = journalNames.find((name) => name.startsWith(jobKey) && name.endsWith(".txt") && name !== current);
+  if (other) {
+    const priorReceipt = readPriorReceipt(runtimeFilePath(other, trackerDir));
+    const previousDate = other.slice(jobKey.length, -4).replaceAll("-", "/");
+    const transaction = priorReceipt ? ` ${priorReceipt.transactionNumber}` : "";
+    throw new Error(`Existing Comp Update${transaction} is recorded for ${previousDate}. Reconcile it in UCPath before starting the request effective ${effectiveDate}.`);
+  }
 }
 
 export const compUpdateWorkflow = defineWorkflow({
@@ -160,9 +178,9 @@ export const compUpdateWorkflow = defineWorkflow({
     }
 
     const trackerDir = ctx.trackerDir ?? PATHS.trackerDir;
-    const recordPath = runtimeFilePath(
-      `comp-update-${emplId}-${job.emplRecord}-${effectiveDate.replaceAll("/", "-")}.txt`, trackerDir,
-    );
+    const jobKey = `comp-update-${emplId}-${job.emplRecord}-`;
+    const recordPath = runtimeFilePath(`${jobKey}${effectiveDate.replaceAll("/", "-")}.txt`, trackerDir);
+    if (!dryRun) verifyNoOtherEffectiveDate(trackerDir, jobKey, effectiveDate);
     const prior = dryRun ? undefined : readPriorReceipt(recordPath);
     if (prior) {
       ctx.updateData(prior);
