@@ -18,6 +18,7 @@ import type { Page } from "playwright";
 import {
   resolveSearchResult,
   getSeparationTimecardData,
+  waitForPreviousTimecardRange,
   splitTimecardDateRange,
   assertTimecardDateCoverage,
   resolveSearchPresence,
@@ -425,6 +426,19 @@ describe("complete hire-to-current timecard coverage", () => {
   });
 });
 
+
+it("waits for the previous period grid to replace stale current-period rows", async () => {
+  const current = { start: new Date(2026, 10, 22), end: new Date(2026, 11, 5) };
+  const evaluate = vi.fn()
+    .mockResolvedValueOnce([{ month: 11, day: 22 }, { month: 12, day: 5 }])
+    .mockResolvedValueOnce([{ month: 11, day: 8 }, { month: 11, day: 21 }]);
+  const page = { evaluate } as unknown as Page;
+
+  assert.deepEqual(await waitForPreviousTimecardRange(page, current), {
+    start: new Date(2026, 10, 8), end: new Date(2026, 10, 21),
+  });
+  assert.equal(evaluate.mock.calls.length, 2);
+});
 
 describe("virtualized separation timecard reader", () => {
   it("scrolls past initially rendered dates and excludes verified overnight padding", async () => {

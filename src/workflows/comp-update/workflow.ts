@@ -127,7 +127,14 @@ export const compUpdateWorkflow = defineWorkflow({
       if (!await loginToNewKronos(page, ctx.workflowInstance, ctx.signal)) {
         throw new Error("New Kronos authentication failed");
       }
-      const recent = await readRecentTimecardHours(page, emplId);
+      const recent = await readRecentTimecardHours(page, emplId, async (period) => {
+        await ctx.screenshot({
+          kind: "form",
+          label: `comp-update-kronos-${period}-pay-period`,
+          systems: ["new-kronos"],
+          centerSelector: ".emp-nav-id",
+        });
+      });
       ctx.updateData({ currentHours: recent.current ? "Yes" : "None", previousHours: recent.previous ? "Yes" : "None" });
       return recent;
     });

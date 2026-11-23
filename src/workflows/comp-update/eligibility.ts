@@ -30,6 +30,7 @@ export function evaluateCompUpdateHistory(rows: WorkforceJobHistoryRow[]) {
   if (startIndex < 0) throw new Error("Workforce Job Summary has no STDT 3 hire or promotion date");
 
   const start = history[startIndex];
+  if (start.hourlyRate === null) throw new Error(`Could not verify the STDT 3 starting hourly rate on ${start.effectiveDate}`);
   const effectiveDate = new Date(start.date);
   effectiveDate.setDate(effectiveDate.getDate() + 70);
   const dates = { stdt3StartDate: formatMmDdYyyy(start.date), effectiveDate: formatMmDdYyyy(effectiveDate) };
@@ -40,8 +41,12 @@ export function evaluateCompUpdateHistory(rows: WorkforceJobHistoryRow[]) {
     if (row.reasonCode === "LAT" || row.action === "lat" || row.action === "lateral transfer") {
       return { ...dates, reason: `LAT action on ${row.effectiveDate}` };
     }
-    if (row.positionNumber !== start.positionNumber || ["position change", "posn chg"].includes(row.action)) {
+    if (row.positionNumber !== start.positionNumber) {
       return { ...dates, reason: `Position change on ${row.effectiveDate}` };
+    }
+    if (row.hourlyRate === null) throw new Error(`Could not verify the hourly rate on ${row.effectiveDate} sequence ${row.sequence}`);
+    if (row.hourlyRate !== start.hourlyRate) {
+      return { ...dates, reason: `Hourly rate change on ${row.effectiveDate}` };
     }
   }
   return { ...dates, reason: null };

@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Page, Locator } from "playwright";
 import { PATHS } from "../../config.js";
 import { log } from "../../utils/log.js";
@@ -1012,8 +1013,29 @@ export function hasPositiveDailyHours(totals: Array<string | undefined>): boolea
   return hours.some((value) => value > 0);
 }
 
+export async function waitForPreviousTimecardRange(page: Page, current: TimecardDateRange): Promise<TimecardDateRange> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    try {
+      const previous = resolvePreviousVisibleTimecardRange(await getVisibleTimecardMonthDays(page), current);
+      const next = new Date(previous.end);
+      next.setDate(next.getDate() + 1);
+      if (next.getTime() === current.start.getTime()) return previous;
+      throw new Error("[New Kronos] The displayed previous period does not end immediately before the current one");
+    } catch (cause) {
+      if (cause instanceof Error && (cause.name === "CancelledError" || cause.name === "AbortError")) throw cause;
+      if (Date.now() >= deadline) throw new Error("[New Kronos] The previous period grid did not settle to a verified date range", { cause });
+    }
+    await sleep(250);
+  }
+}
+
 /** Verify the employee and read both pay periods without changing the timecard. */
-export async function readRecentTimecardHours(page: Page, emplId: string): Promise<{
+export async function readRecentTimecardHours(
+  page: Page,
+  emplId: string,
+  capture: (period: "current" | "previous") => Promise<void>,
+): Promise<{
   current: boolean;
   previous: boolean;
 }> {
@@ -1026,19 +1048,17 @@ export async function readRecentTimecardHours(page: Page, emplId: string): Promi
   }
   const currentRange = resolveCurrentVisibleTimecardRange(await getVisibleTimecardMonthDays(page));
   const current = hasPositiveDailyHours((await scanTimecardPeriod(page, currentRange)).dailyTotals);
+  await capture("current");
   if (!await switchToPreviousPayPeriod(page) || !/^Previous Pay Period$/i.test(await readPeriodLabel(page))) {
     throw new Error(`[New Kronos] Could not verify the previous pay period for EID ${emplId}`);
   }
-  const previousRange = resolvePreviousVisibleTimecardRange(await getVisibleTimecardMonthDays(page), currentRange);
-  const next = new Date(previousRange.end);
-  next.setDate(next.getDate() + 1);
-  if (next.getTime() !== currentRange.start.getTime() || !(await verifyTimecardEmployee(page, emplId)).ok) {
+  const previousRange = await waitForPreviousTimecardRange(page, currentRange);
+  if (!(await verifyTimecardEmployee(page, emplId)).ok) {
     throw new Error(`[New Kronos] The previous pay period does not match the verified timecard for EID ${emplId}`);
   }
-  return {
-    current,
-    previous: hasPositiveDailyHours((await scanTimecardPeriod(page, previousRange)).dailyTotals),
-  };
+  const previous = hasPositiveDailyHours((await scanTimecardPeriod(page, previousRange)).dailyTotals);
+  await capture("previous");
+  return { current, previous };
 }
 
 const MONTH_NAMES_FULL = [

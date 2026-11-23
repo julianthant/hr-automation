@@ -670,6 +670,20 @@ export const jobSummary = {
     root.getByRole("tab", { name: "General", exact: true }),
 
   /**
+   * Compensation tab in Workforce Job Summary. verified 2026-11-23
+   * @tags compensation, hourly rate, tab, job-summary
+   */
+  compensationTab: (root: Locator): Locator =>
+    root.getByRole("tab", { name: "Compensation", exact: true }),
+
+  /**
+   * Hourly Rate header in the right-hand Compensation grid. verified 2026-11-23
+   * @tags compensation, hourly rate, column, job-summary
+   */
+  hourlyRateHeader: (root: Locator): Locator =>
+    root.getByRole("columnheader").filter({ hasText: /^\s*Hourly Rate\s*$/ }),
+
+  /**
    * Workforce history grid row range and total. verified 2026-08-20
    * @tags row count, history, grid, job-summary
    */

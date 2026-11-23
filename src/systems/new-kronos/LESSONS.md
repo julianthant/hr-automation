@@ -194,3 +194,13 @@ Each entry has the same shape so `npm run selector:search` can index it. Require
 **Failed because:** New Kronos retains the requested EID in search chrome while the open timecard can still belong to the previous employee, so the target appeared somewhere on the page and falsely passed. Live mapping found the authoritative desktop header at `<div class="emp-nav-id">10403587</div>`.
 **Fix:** Added `timecard.loadedEmployeeId` and routed both gates through `scanTimecardEmployeeHeader`, which reads only `.emp-nav-id` and requires an exact EID. The legacy probe export now has header-only exact semantics; unit coverage proves body-like text containing the target cannot pass.
 **Tags:** timecard, employee, identity, eid, emp-nav-id, wrong-person, fail-loud, live-verified
+
+## 2026-11-23 — Previous Pay Period label can update before the date grid
+
+**Tried:** Comp Update read the rendered date range immediately after the selected label changed to Previous Pay Period.
+
+**Failed because:** The label changed while the grid could still show current-period dates. The previous-period resolver rejected those dates.
+
+**Fix:** Wait for the rendered range to end the day before the current period starts, then recheck the employee and scan the full date range. The stale-current-grid regression test checks this sequence.
+
+**Tags:** timecard, previous pay period, stale grid, comp-update, date range

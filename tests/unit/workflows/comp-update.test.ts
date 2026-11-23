@@ -28,6 +28,7 @@ const hire: WorkforceJobHistoryRow = {
   sequence: 0,
   jobCode: "004920",
   positionNumber: "10000001",
+  hourlyRate: 18,
   action: "Hire",
   actionReason: "HIR",
 };
@@ -45,11 +46,21 @@ describe("Comp Update eligibility", () => {
 
   it.each([
     [{ jobCode: "004919", action: "Transfer", actionReason: "PRO" }, "Promotion to STDT 4"],
-    [{ action: "Posn Chg" }, "Position change"],
-    [{ positionNumber: "10000002" }, "Position change"],
+    [{ action: "Posn Chg", positionNumber: "10000002" }, "Position change"],
+    [{ hourlyRate: 18.25 }, "Hourly rate change"],
     [{ action: "Transfer", actionReason: "LAT" }, "LAT action"],
   ])("blocks a later change even on the same effective date", (change, reason) => {
     expect(evaluateCompUpdateHistory([{ ...hire, ...change, sequence: 1 }, hire]).reason).toContain(reason);
+  });
+
+  it("ignores a Posn Chg action when the position and hourly rate stay the same", () => {
+    const mailCodeChange = { ...hire, action: "Posn Chg", actionReason: "MCD", sequence: 1 };
+    expect(evaluateCompUpdateHistory([mailCodeChange, hire]).reason).toBeNull();
+  });
+
+  it("requires a verified hourly rate from the start of STDT 3 through the rest of the history", () => {
+    expect(() => evaluateCompUpdateHistory([{ ...hire, hourlyRate: null }])).toThrow("hourly rate");
+    expect(() => evaluateCompUpdateHistory([hire, { ...hire, sequence: 1, hourlyRate: null }])).toThrow("hourly rate");
   });
 
   it("rejects invalid dates and duplicate effective sequences", () => {
@@ -85,7 +96,11 @@ describe("Comp Update workflow", () => {
       return [hire];
     });
     vi.mocked(loginToNewKronos).mockResolvedValue(true);
-    vi.mocked(readRecentTimecardHours).mockResolvedValue({ current: false, previous: true });
+    vi.mocked(readRecentTimecardHours).mockImplementation(async (_page, _eid, capture) => {
+      await capture("current");
+      await capture("previous");
+      return { current: false, previous: true };
+    });
     vi.mocked(openPayPathJob).mockResolvedValue(undefined);
     vi.mocked(preparePayPathRateChange).mockImplementation(async (_page, _data, capture) => { await capture(); });
     vi.mocked(submitPayPath).mockResolvedValue({ transactionNumber: "P001234567", requestStatus: "Pending Approval" });
@@ -112,6 +127,10 @@ describe("Comp Update workflow", () => {
   it("submits once, takes both audit screenshots and reuses the verified receipt on retry", async () => {
     const first = run();
     await first.result;
+    const stages = [readPersonOrgAssignments, readWorkforceJobHistory, loginToNewKronos, readRecentTimecardHours];
+    const callOrder = stages.map((stage) => vi.mocked(stage).mock.invocationCallOrder[0]);
+    expect(callOrder.every(Number.isFinite)).toBe(true);
+    expect(callOrder).toEqual([...callOrder].sort((a, b) => a - b));
     expect(openPayPathJob).toHaveBeenCalledWith(page, expect.objectContaining({ emplId, emplRecord: "0", positionNumber: hire.positionNumber }));
     expect(preparePayPathRateChange).toHaveBeenCalledWith(page, {
       effectiveDate: "02/09/2026", oldRate: 18, newRate: 18.25,
@@ -120,6 +139,11 @@ describe("Comp Update workflow", () => {
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "workforce-job-summary-job-information", systems: ["ucpath"],
     }));
+    for (const period of ["current", "previous"]) {
+      expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
+        label: `comp-update-kronos-${period}-pay-period`, systems: ["new-kronos"], centerSelector: ".emp-nav-id",
+      }));
+    }
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "comp-update-paypath-submitted", systems: ["ucpath"],
     }));

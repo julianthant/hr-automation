@@ -1075,6 +1075,7 @@ export interface WorkforceJobHistoryRow {
   sequence: number;
   jobCode: string;
   positionNumber: string;
+  hourlyRate: number | null;
   action: string;
   actionReason: string;
 }
@@ -1124,6 +1125,11 @@ export async function readWorkforceJobHistory(
   await capture("workforce-job-summary-job-information");
   const locations = await readJobHistoryGrid(page, jobSummary.workLocationTab);
   await capture("workforce-job-summary-work-location");
+  const compensation = await readJobHistoryGrid(page, jobSummary.compensationTab);
+  const hourlyRateColumn = await jobSummary.hourlyRateHeader(await getFormRoot(page))
+    .evaluate((header) => header instanceof HTMLTableCellElement ? header.cellIndex : -1, undefined, { timeout: 5_000 });
+  if (hourlyRateColumn < 0) throw new Error("Workforce Job Summary Hourly Rate column could not be identified");
+  await capture("workforce-job-summary-compensation");
   const key = (row: JobHistoryGridRow) => `${row.emplRecord}/${row.effectiveDate}/${row.sequence}`;
   const selected = (rows: JobHistoryGridRow[]) => rows.filter((row) => row.emplRecord === emplRecord);
   const actions = selected(general);
@@ -1131,22 +1137,32 @@ export async function readWorkforceJobHistory(
   const positions = selected(locations);
   const jobCodes = jobInfoRowsFromGrid(jobs);
   const positionNumbers = workLocationRowsFromGrid(positions);
+  const rates = selected(compensation);
+  const ratesByKey = new Map(rates.map((row) => {
+    const raw = row.cells[hourlyRateColumn];
+    if (raw === undefined) throw new Error(`Workforce Job Summary missing Hourly Rate cell on ${key(row)}`);
+    const rate = Number(raw.replaceAll(",", ""));
+    const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(raw) && Number.isFinite(rate) && rate > 0;
+    return [key(row), valid ? rate : null];
+  }));
   const codesByKey = new Map(jobs.map((row, index) => [key(row), jobCodes[index].jobCode]));
   const positionsByKey = new Map(positions.map((row, index) => [key(row), positionNumbers[index].positionNumber]));
   if (
     actions.length === 0 || actions.length !== jobs.length || actions.length !== positions.length ||
     new Set(actions.map(key)).size !== actions.length ||
-    codesByKey.size !== actions.length || positionsByKey.size !== actions.length
+    codesByKey.size !== actions.length || positionsByKey.size !== actions.length ||
+    rates.length !== actions.length || ratesByKey.size !== actions.length
   ) {
     throw new Error(`Workforce Job Summary tabs disagree for EID ${emplId}, record ${emplRecord}`);
   }
   return actions.map((row) => {
     const jobCode = codesByKey.get(key(row));
     const positionNumber = positionsByKey.get(key(row));
+    const hourlyRate = ratesByKey.get(key(row));
     const [action, actionReason] = row.cells;
-    if (!jobCode || !positionNumber || !action || row.cells.length !== 4) {
+    if (!jobCode || !positionNumber || hourlyRate === undefined || !action || row.cells.length !== 4) {
       throw new Error(`Workforce Job Summary tabs have missing history for EID ${emplId} on ${key(row)}`);
     }
-    return { effectiveDate: row.effectiveDate, sequence: row.sequence, jobCode, positionNumber, action, actionReason };
+    return { effectiveDate: row.effectiveDate, sequence: row.sequence, jobCode, positionNumber, hourlyRate, action, actionReason };
   });
 }
