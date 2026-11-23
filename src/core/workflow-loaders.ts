@@ -12,6 +12,10 @@ import type { RegisteredWorkflow } from "./kernel/types.js";
 export type AnyRegisteredWorkflow = RegisteredWorkflow<unknown, readonly string[]>;
 
 export const WORKFLOW_LOADERS: Record<string, () => Promise<AnyRegisteredWorkflow>> = {
+  "comp-update": async () => {
+    const mod = await import("../workflows/comp-update/index.js");
+    return mod.compUpdateWorkflow as unknown as AnyRegisteredWorkflow;
+  },
   separations: async () => {
     const mod = await import("../workflows/separations/index.js");
     return mod.separationsWorkflow as unknown as AnyRegisteredWorkflow;

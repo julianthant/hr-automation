@@ -1165,3 +1165,35 @@ export async function readSeparationHireDate(
   }
   throw new Error(`[UCPath] EID ${eid}: could not load complete hire-date employment instances and assignments`);
 }
+
+/** Read the current employment assignments available for an exact employee search. */
+export async function readPersonOrgAssignments(page: Page, eid: string): Promise<{
+  name: string;
+  assignments: PersonOrgAssignmentDetails[];
+}> {
+  const frame = await searchPersonOrgByEid(page, eid);
+  const outcome = await waitForPersonOrgOutcome(frame, eid);
+  const activeRecords = new Set<string>();
+  if (outcome === "grid") {
+    const rows = await readPersonOrgSearchRows(frame);
+    for (const row of rows) {
+      if (/^(?:A|Active)$/i.test(row.hrStatus)) activeRecords.add(row.emplRecord);
+    }
+    const row = rows.find((result) => activeRecords.has(result.emplRecord)) ?? rows[0];
+    if (!row) throw new Error(`Person Org search grid has no rows for EID ${eid}`);
+    await openPersonOrgSearchRow(frame, eid, row);
+  }
+  const shownEid = (await personOrgSummary.personIdValue(frame).first().textContent({ timeout: 5_000 }))?.trim();
+  if (shownEid !== eid) throw new Error(`Person Org returned EID ${shownEid} for ${eid}`);
+  await clickEmploymentInstancesViewAllIfPresent(page, frame);
+  const assignments = (await extractAssignmentRowsFromBody(frame))
+    .map(deriveAssignmentDetailsFromCells)
+    .filter((row): row is PersonOrgAssignmentDetails => row !== null);
+  if (assignments.length === 0) throw new Error(`Person Org has no readable assignments for EID ${eid}`);
+  for (const record of activeRecords) {
+    if (!assignments.some((row) => row.emplRecord === record)) {
+      throw new Error(`Person Org details are missing active record ${record} for EID ${eid}`);
+    }
+  }
+  return { name: (await readPersonNameFromDetail(frame)) ?? "", assignments };
+}

@@ -63,7 +63,7 @@ const ALLOWLIST: CountAllowlist = {
     reason: "SharePoint's dynamic file-grid UI has no reliable network-idle/render-complete signal across its several steps.",
   },
   "src/workflows/work-study/enter.ts": {
-    count: 4,
+    count: 3,
     reason: "UCPath work-study grid/sidebar settle waits; PeopleSoft grids do not reliably raise a processing/spinner state for these.",
   },
   "src/systems/crm/idocs-download.ts": {

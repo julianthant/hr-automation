@@ -402,6 +402,15 @@ export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfi
     parseInput: parseWorkStudyInputs,
     supportsDryRun: true,
   },
+  "comp-update": {
+    placeholder: "Enter an Empl ID",
+    parseInput: (raw) => {
+      const emplId = raw.trim();
+      if (!/^\d{5,}$/.test(emplId)) return { ok: false, error: "Enter one numeric Empl ID (5+ digits)" };
+      return { ok: true, inputs: [{ emplId }] };
+    },
+    supportsDryRun: true,
+  },
   "kronos-pay-rule": {
     placeholder: "Enter EIDs, comma-separated (e.g. 10873611, 10873075)",
     parseInput: parseCommaSeparated("emplId", {

@@ -21,6 +21,8 @@ import { gotoWithRetry } from "../../infra/browser/launch.js";
 import {
   formatTimecardDate,
   runTimecardCheck,
+  resolveCurrentVisibleTimecardRange,
+  resolvePreviousVisibleTimecardRange,
   didPeriodLabelSwitch,
   type TimecardDateRange,
   type TimecardDriver,
@@ -902,11 +904,7 @@ export function splitTimecardDateRange(start: string, end: string): { startDate:
 }
 
 /** Read every virtualized row and require every requested calendar day. */
-export async function getSeparationTimecardData(
-  page: Page,
-  range: TimecardDateRange,
-): Promise<SeparationTimecardData> {
-  log.step("[New Kronos] Parsing timecard for separation data (last punch, sick, holiday)...");
+async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
 
   // No named functions in this callback. tsx keepNames wraps them in `__name`,
   // which exists only in Node, so the page throws ReferenceError on every read.
@@ -979,6 +977,7 @@ export async function getSeparationTimecardData(
       sick: rows.filter(row => /sick/i.test(row.cells[4])).map(row => row.date),
       holiday: rows.filter(row => /holiday/i.test(row.cells[4])).map(row => row.date),
       observed: rows.map(row => row.date),
+      dailyTotals: rows.map(row => row.cells[7]),
     };
   }, {
     start: [range.start.getFullYear(), range.start.getMonth(), range.start.getDate()],
@@ -986,13 +985,60 @@ export async function getSeparationTimecardData(
   });
   assertTimecardDateCoverage(raw.observed, range);
 
-  const resolved = resolveSeparationTimecardDates(raw, range);
+  return raw;
+}
+
+export async function getSeparationTimecardData(page: Page, range: TimecardDateRange): Promise<SeparationTimecardData> {
+  log.step("[New Kronos] Parsing timecard for separation data (last punch, sick, holiday)...");
+  const resolved = resolveSeparationTimecardDates(await scanTimecardPeriod(page, range), range);
 
   log.step(
     `[New Kronos] Timecard parse: lastPunch=${resolved.lastPunchDate ?? "none"}, sick=${resolved.sickDates.length}, holiday=${resolved.holidayDates.length}`,
   );
 
   return resolved;
+}
+
+export function hasPositiveDailyHours(totals: Array<string | undefined>): boolean {
+  const hours = totals.map((total) => {
+    if (total === "") return 0;
+    if (total !== undefined) {
+      const clock = /^(-?)(\d+):([0-5]\d)$/.exec(total);
+      if (clock) return (clock[1] ? -1 : 1) * (Number(clock[2]) + Number(clock[3]) / 60);
+      if (/^-?\d+(?:\.\d+)?$/.test(total)) return Number(total);
+    }
+    throw new Error(`[New Kronos] Unreadable Daily hours cell: ${total}`);
+  });
+  return hours.some((value) => value > 0);
+}
+
+/** Verify the employee and read both pay periods without changing the timecard. */
+export async function readRecentTimecardHours(page: Page, emplId: string): Promise<{
+  current: boolean;
+  previous: boolean;
+}> {
+  await resetNewKronosToHome(page);
+  if (!await searchEmployee(page, emplId) || !await selectEmployeeResult(page) || !await clickGoToTimecard(page, emplId)) {
+    throw new Error(`[New Kronos] Could not open the timecard for EID ${emplId}`);
+  }
+  if (!(await verifyTimecardEmployee(page, emplId)).ok || !/^Current Pay Period$/i.test(await readPeriodLabel(page))) {
+    throw new Error(`[New Kronos] Could not verify the current pay period for EID ${emplId}`);
+  }
+  const currentRange = resolveCurrentVisibleTimecardRange(await getVisibleTimecardMonthDays(page));
+  const current = hasPositiveDailyHours((await scanTimecardPeriod(page, currentRange)).dailyTotals);
+  if (!await switchToPreviousPayPeriod(page) || !/^Previous Pay Period$/i.test(await readPeriodLabel(page))) {
+    throw new Error(`[New Kronos] Could not verify the previous pay period for EID ${emplId}`);
+  }
+  const previousRange = resolvePreviousVisibleTimecardRange(await getVisibleTimecardMonthDays(page), currentRange);
+  const next = new Date(previousRange.end);
+  next.setDate(next.getDate() + 1);
+  if (next.getTime() !== currentRange.start.getTime() || !(await verifyTimecardEmployee(page, emplId)).ok) {
+    throw new Error(`[New Kronos] The previous pay period does not match the verified timecard for EID ${emplId}`);
+  }
+  return {
+    current,
+    previous: hasPositiveDailyHours((await scanTimecardPeriod(page, previousRange)).dailyTotals),
+  };
 }
 
 const MONTH_NAMES_FULL = [

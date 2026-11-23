@@ -1183,6 +1183,25 @@
       "status": "open"
     },
     {
+      "id": "legacy-workflow-comp-update",
+      "sourcePaths": [
+        "src/workflows/comp-update"
+      ],
+      "kind": "service",
+      "knownConsumers": [
+        "workflow:comp-update"
+      ],
+      "disposition": {
+        "kind": "open",
+        "milestone": "phase-3-workflow-migration"
+      },
+      "ownerMilestone": "phase-3-workflow-migration",
+      "verificationEvidence": [
+        "legacy-source-present:src/workflows/comp-update"
+      ],
+      "status": "open"
+    },
+    {
       "id": "legacy-workflow-crm-doc-download",
       "sourcePaths": [
         "src/workflows/crm-doc-download"

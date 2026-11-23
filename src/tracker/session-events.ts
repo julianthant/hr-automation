@@ -400,6 +400,7 @@ export const INSTANCE_LABELS: Record<string, string> = {
   "process-eid": "Process EID",
   "kronos-reports": "Kronos",
   "work-study": "Work Study",
+  "comp-update": "Comp Update",
   "emergency-contact": "Emergency Contact",
   "sharepoint-download": "SharePoint Download",
   "crm-doc-download": "CRM Doc Download",

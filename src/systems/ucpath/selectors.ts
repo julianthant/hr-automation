@@ -663,6 +663,27 @@ export const jobSummary = {
       .first(),
 
   /**
+   * General tab containing Action and Action Reason. verified 2026-08-20
+   * @tags action, reason, general, job-summary
+   */
+  generalTab: (root: Locator): Locator =>
+    root.getByRole("tab", { name: "General", exact: true }),
+
+  /**
+   * Workforce history grid row range and total. verified 2026-08-20
+   * @tags row count, history, grid, job-summary
+   */
+  historyGridRange: (root: Locator): Locator =>
+    root.getByText(/^\d+(?:-\d+)? of \d+$/, { exact: true }),
+
+  /**
+   * Exact employee ID displayed in the Workforce Job Summary detail header. verified 2026-08-20
+   * @tags employee, empl id, identity, job-summary
+   */
+  detailEmployeeId: (root: Locator, emplId: string): Locator =>
+    root.getByText(emplId, { exact: true }),
+
+  /**
    * Iframe presence probe — when count > 0 we're in iframe mode. verified 2026-04-01
    * @tags iframe, probe, job-summary
    */
@@ -1408,6 +1429,27 @@ export const payPathActions = {
    */
   jobDataTab: (f: FrameLocator): Locator =>
     f.getByRole("tab", { name: "Job Data" }),
+
+  /**
+   * Action code textbox on Job Data, beside the read-only Current Action.
+   * @tags action, job-data, paypath-actions
+   */
+  jobActionInput: (f: FrameLocator): Locator =>
+    f.getByRole("textbox", { name: /^Action:?$/i }),
+
+  /**
+   * Action Reason code textbox on Job Data.
+   * @tags action reason, job-data, paypath-actions
+   */
+  jobActionReasonInput: (f: FrameLocator): Locator =>
+    f.getByRole("textbox", { name: /^Action Reason:?$/i }),
+
+  /**
+   * Editable Comp Rate field on PayPath Job Data.
+   * @tags hourly, compensation, rate, job-data, paypath-actions
+   */
+  jobCompRateInput: (f: FrameLocator): Locator =>
+    f.getByRole("textbox", { name: /^Comp(?:ensation)? Rate:?$/i }),
 
   /**
    * Job Data Comments textbox. verified 2026-03-17

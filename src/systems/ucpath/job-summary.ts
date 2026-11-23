@@ -4,7 +4,7 @@ import { selectWorkforceJobForKuali } from "../../domain/separation-job.js";
 import { log } from "../../utils/log.js";
 import { errorMessage, classifyPlaywrightError } from "../../utils/errors.js";
 import { jobSummary } from "./selectors.js";
-import { waitForPeopleSoftProcessing } from "./navigate.js";
+import { getContentFrame, waitForPeopleSoftProcessing } from "./navigate.js";
 import { dismissPeopleSoftModalMask } from "../common/modal.js";
 import { safeClick, safeFill } from "../common/index.js";
 
@@ -1063,4 +1063,90 @@ export async function getJobSummaryData(
     );
   }
   return identity.data;
+}
+
+interface JobHistoryGridRow extends FrozenGridRow {
+  emplRecord: string;
+  sequence: number;
+}
+
+export interface WorkforceJobHistoryRow {
+  effectiveDate: string;
+  sequence: number;
+  jobCode: string;
+  positionNumber: string;
+  action: string;
+  actionReason: string;
+}
+
+async function readJobHistoryGrid(page: Page, tab: (root: Locator) => Locator): Promise<JobHistoryGridRow[]> {
+  const root = await getFormRoot(page);
+  await dismissPeopleSoftModalMask(page);
+  await safeClick(tab(root), { label: "Workforce Job Summary history tab" });
+  await waitForPeopleSoftProcessing(getContentFrame(page));
+  const dump = await pollForGridScan(
+    () => readFrozenGridDump(page),
+    (value) => value.left.some((table) => table.rows.length > 0) && value.right.some((table) => table.rows.length > 0),
+    { attempts: JOB_INFO_POLL_ATTEMPTS, intervalMs: JOB_INFO_POLL_INTERVAL_MS, sleep },
+  );
+  const paired = pairFrozenGridRows(dump);
+  const range = (await jobSummary.historyGridRange(root).textContent({ timeout: 5_000 }))?.trim();
+  const total = Number(range?.match(/ of (\d+)$/)?.[1]);
+  if (paired.length === 0 || !/^1(?:-| of )/.test(range ?? "") || paired.length !== total) {
+    throw new Error(`Workforce Job Summary history is incomplete (grid range ${range}, ${paired.length} rows loaded)`);
+  }
+  const left = dump.left.find((table) => table.rows.length > 0);
+  if (!left) throw new Error("Workforce Job Summary is missing the frozen history columns");
+  return paired.map((row, index) => {
+    const [, emplRecord, effectiveDate, sequence] = left.rows[index];
+    if (!/^\d+$/.test(emplRecord) || effectiveDate !== row.effectiveDate || !/^\d+$/.test(sequence)) {
+      throw new Error(`Workforce Job Summary history has unreadable record or sequence on row ${index + 1}`);
+    }
+    return { ...row, emplRecord, sequence: Number(sequence) };
+  });
+}
+
+export async function readWorkforceJobHistory(
+  page: Page,
+  emplId: string,
+  emplRecord: string,
+  capture: (label: string) => Promise<void>,
+): Promise<WorkforceJobHistoryRow[]> {
+  await navigateToWorkforceJobSummary(page);
+  if (!await searchJobSummary(page, emplId, { preferredEmplRecord: emplRecord })) {
+    throw new Error(`Workforce Job Summary found no job for EID ${emplId}, record ${emplRecord}`);
+  }
+  await jobSummary.detailEmployeeId(await getFormRoot(page), emplId).waitFor({ state: "visible", timeout: 5_000 });
+
+  const general = await readJobHistoryGrid(page, jobSummary.generalTab);
+  await capture("workforce-job-summary-actions");
+  const jobInfo = await readJobHistoryGrid(page, jobSummary.jobInformationTab);
+  await capture("workforce-job-summary-job-information");
+  const locations = await readJobHistoryGrid(page, jobSummary.workLocationTab);
+  await capture("workforce-job-summary-work-location");
+  const key = (row: JobHistoryGridRow) => `${row.emplRecord}/${row.effectiveDate}/${row.sequence}`;
+  const selected = (rows: JobHistoryGridRow[]) => rows.filter((row) => row.emplRecord === emplRecord);
+  const actions = selected(general);
+  const jobs = selected(jobInfo);
+  const positions = selected(locations);
+  const jobCodes = jobInfoRowsFromGrid(jobs);
+  const positionNumbers = workLocationRowsFromGrid(positions);
+  const codesByKey = new Map(jobs.map((row, index) => [key(row), jobCodes[index].jobCode]));
+  const positionsByKey = new Map(positions.map((row, index) => [key(row), positionNumbers[index].positionNumber]));
+  if (
+    actions.length === 0 || actions.length !== jobs.length || actions.length !== positions.length ||
+    new Set(actions.map(key)).size !== actions.length ||
+    codesByKey.size !== actions.length || positionsByKey.size !== actions.length
+  ) {
+    throw new Error(`Workforce Job Summary tabs disagree for EID ${emplId}, record ${emplRecord}`);
+  }
+  return actions.map((row) => {
+    const jobCode = codesByKey.get(key(row));
+    const positionNumber = positionsByKey.get(key(row));
+    const [action, actionReason] = row.cells;
+    if (!jobCode || !positionNumber || !action || row.cells.length !== 4) {
+      throw new Error(`Workforce Job Summary tabs have missing history for EID ${emplId} on ${key(row)}`);
+    }
+    return { effectiveDate: row.effectiveDate, sequence: row.sequence, jobCode, positionNumber, action, actionReason };
+  });
 }

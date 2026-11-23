@@ -5,6 +5,7 @@ import type { WorkflowMetadata } from "../../core/kernel/types.js";
 // load. Daemon-capable workflows are otherwise lazy-loaded only when enqueued,
 // so import their barrels here to make /api/workflow-definitions complete at
 // dashboard startup.
+import "../../workflows/comp-update/index.js";
 import "../../workflows/crm-doc-download/index.js";
 import "../../workflows/emergency-contact/index.js";
 import "../../workflows/oath-signature/index.js";

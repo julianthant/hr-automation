@@ -1,13 +1,14 @@
 import type { Page, FrameLocator } from "playwright";
 import { ActionPlan } from "../../systems/ucpath/action-plan.js";
 import { waitForSaveEnabled } from "../../systems/ucpath/index.js";
-import { dismissPeopleSoftModalMask, safeClick } from "../../systems/common/index.js";
-import { getContentFrame, readPeopleSoftDialogText } from "../../systems/ucpath/navigate.js";
-import { payPathActions, hrTasks, smartHR } from "../../systems/ucpath/selectors.js";
+import { getContentFrame } from "../../systems/ucpath/navigate.js";
+import { navigateToPayPathActions, parsePayPathJob, parsePayPathReceipt, submitPayPath } from "../../systems/ucpath/paypath.js";
+import { payPathActions, smartHR } from "../../systems/ucpath/selectors.js";
 import { log } from "../../utils/log.js";
-import { UCPATH_SMART_HR_URL, TIMEOUTS } from "../../config.js";
-import { gotoWithRetry } from "../../infra/browser/launch.js";
+import { TIMEOUTS } from "../../config.js";
 import type { WorkStudyInput } from "./schema.js";
+
+export { parsePayPathJob, parsePayPathReceipt };
 
 /** Mutable context populated during plan execution. */
 export interface WorkStudyContext {
@@ -26,48 +27,6 @@ async function waitForPageReady(page: Page): Promise<void> {
 
 function buildCommentsText(effectiveDate: string): string {
   return `Updated pool id to F per work study award ${effectiveDate}`;
-}
-
-export function parsePayPathJob(text: string) {
-  const identity = text.match(/\bEmpl ID\s+Empl Record\s+(\d+)\s+(\d+)\b/);
-  const position = text.match(/\bPosition Number:\s*(\d+)\b/);
-  if (!identity || !position) return null;
-  return { emplId: identity[1], emplRecord: identity[2], positionNumber: position[1] };
-}
-
-export function parsePayPathReceipt(text: string, emplId: string, emplRecord: string) {
-  const submission = text.match(/\bTransaction ID\s*:?\s*(P\d{6,})\s+Workflow Status\s*:?\s*Submitted\s+Request Status\s*:?\s*(Pending Approval|Approved)\b/i);
-  const approval = text.match(/\bTransaction:\s*(P\d{6,}),\s*ID:\s*(\d+),\s*Empl Record:\s*(\d+)\b/i);
-  if (!submission || !approval || submission[1] !== approval[1] || approval[2] !== emplId || approval[3] !== emplRecord) {
-    return null;
-  }
-  return { transactionNumber: submission[1], requestStatus: submission[2] };
-}
-
-// --- Navigation ---
-
-/**
- * Navigate to the PayPath Actions page via the HR Tasks Activity Guide sidebar.
- * Must go through the sidebar so the content loads inside the PeopleSoft iframe.
- * SELECTOR: verified via playwright-cli 2026-03-17
- */
-async function navigateToPayPathActions(page: Page): Promise<void> {
-  log.step("Navigating to HR Tasks...");
-  // gotoWithRetry refreshes through transient "site didn't load" failures
-  // (network hiccups, navigation timeouts) instead of a one-shot goto.
-  await gotoWithRetry(page, UCPATH_SMART_HR_URL, hrTasks.payPathLink(page));
-  await waitForPageReady(page);
-
-  // Click PayPath/Additional Pay in sidebar to expand sub-items
-  log.step("Expanding PayPath/Additional Pay...");
-  await hrTasks.payPathLink(page).click({ timeout: TIMEOUTS.normal });
-  await page.waitForTimeout(TIMEOUTS.uiSettle);
-
-  // Click PayPath Actions sub-item
-  log.step("Clicking PayPath Actions...");
-  await hrTasks.payPathActionsLink(page).click({ timeout: TIMEOUTS.normal });
-  await waitForPageReady(page);
-  log.success("PayPath Actions search page loaded");
 }
 
 async function searchEmployee(
@@ -281,21 +240,7 @@ export function buildWorkStudyPlan(
     "Save and Submit",
     async () => {
       if (!ctx.job) throw new Error(`PayPath job check is missing for EID ${input.emplId}.`);
-      const frame = getContentFrame(page);
-      const button = payPathActions.saveAndSubmitButton(frame);
-      await dismissPeopleSoftModalMask(page);
-      await waitForSaveEnabled(button);
-      await safeClick(button, { label: "PayPath Save and Submit" });
-      const body = smartHR.transactionBody(frame);
-      try {
-        await body.filter({ hasText: /\bTransaction:\s*P\d{6,},\s*ID:/i })
-          .waitFor({ state: "visible", timeout: TIMEOUTS.navigation });
-      } catch (cause) {
-        const dialog = await readPeopleSoftDialogText(page);
-        throw new Error(`PayPath did not show a receipt for EID ${input.emplId}, record ${ctx.job.emplRecord}. ${dialog || "Check UCPath before retrying."}`, { cause });
-      }
-      const receipt = parsePayPathReceipt(await body.innerText({ timeout: TIMEOUTS.fast }), input.emplId, ctx.job.emplRecord);
-      if (!receipt) throw new Error(`PayPath receipt did not verify submission for EID ${input.emplId}, record ${ctx.job.emplRecord}. Check UCPath before retrying.`);
+      const receipt = await submitPayPath(page, ctx.job);
       ctx.receipt = receipt;
       log.success(`PayPath transaction ${receipt.transactionNumber} submitted. ${receipt.requestStatus}.`);
     },

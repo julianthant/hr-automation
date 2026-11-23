@@ -9,6 +9,7 @@ export const DASHBOARD_INPUT_RUN_WORKFLOWS = [
   "onboarding",
   "kronos-pay-rule",
   "work-study",
+  "comp-update",
 ] as const;
 
 export const DASHBOARD_UPLOAD_RUN_WORKFLOWS = [

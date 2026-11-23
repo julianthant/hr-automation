@@ -32,6 +32,7 @@ import { isMainModule } from "../main-module.js";
 // Listed alphabetically; no need to actually use their exports here beyond the
 // schemas below — the side-effect is what we care about for any future
 // registry-based features.
+import { CompUpdateInputSchema } from "../../workflows/comp-update/index.js";
 import * as crmDocDownload from "../../workflows/crm-doc-download/index.js";
 import * as emergencyContact from "../../workflows/emergency-contact/index.js";
 import * as oldKronosReports from "../../workflows/old-kronos-reports/index.js";
@@ -70,6 +71,7 @@ interface SchemaEntry {
 type AnySchema = SchemaEntry["schema"];
 
 const SCHEMA_REGISTRY: SchemaEntry[] = [
+  { workflowName: "comp-update", schema: CompUpdateInputSchema as unknown as AnySchema },
   { workflowName: "crm-doc-download", schema: crmDocDownload.CrmDocDownloadInputSchema as unknown as AnySchema },
   { workflowName: "emergency-contact", schema: emergencyContact.BatchSchema as unknown as AnySchema },
   { workflowName: "kronos-reports", schema: oldKronosReports.KronosInputSchema as unknown as AnySchema },
