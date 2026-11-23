@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 import { preparePayPathRateChange } from "../../../../src/systems/ucpath/paypath.js";
 
-it("prepares PayPath in order and waits for the intended date when Job Data reloads", async () => {
+function payPathForm(transaction: string) {
   const expected = {
     effectiveDate: "08/19/2026",
     oldRate: 18,
@@ -35,6 +35,7 @@ it("prepares PayPath in order and waits for the intended date when Job Data relo
       assert.ok(value !== undefined, `Missing field: ${key}`);
       return value;
     },
+    async innerText() { return transaction; },
     async press() {},
     async waitFor() {},
     async isEnabled() { return true; },
@@ -55,9 +56,15 @@ it("prepares PayPath in order and waits for the intended date when Job Data relo
   };
   const page = { frameLocator: () => frame } as unknown as Page;
 
+  return { page, expected, interactions };
+}
+
+it("prepares PayPath in order and waits for the intended date when Job Data reloads", async () => {
+  const { page, expected, interactions } = payPathForm("Transaction ID NEW");
   await preparePayPathRateChange(page, expected, async () => { interactions.push("capture"); });
 
   assert.deepEqual(interactions, [
+    "click Additional Pay Data",
     "click Job Data",
     "fill action PAY",
     "fill reason EQU",
@@ -70,4 +77,13 @@ it("prepares PayPath in order and waits for the intended date when Job Data relo
     "capture",
     "click Additional Pay Data",
   ]);
+});
+
+it("leaves an existing pending PayPath transaction untouched", async () => {
+  const { page, expected, interactions } = payPathForm("Transaction ID P001234567 Workflow Status Submitted Request Status Pending Approval");
+  await assert.rejects(
+    preparePayPathRateChange(page, expected, async () => { interactions.push("capture"); }),
+    /existing PayPath transaction P001234567 \(Pending Approval\)/,
+  );
+  assert.deepEqual(interactions, ["click Additional Pay Data"]);
 });

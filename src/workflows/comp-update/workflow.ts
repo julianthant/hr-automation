@@ -168,7 +168,7 @@ export const compUpdateWorkflow = defineWorkflow({
         effectiveDate,
         oldRate: PREVIOUS_RATE,
         newRate: UPDATED_RATE,
-        comment: `Pay Increase to $18.25 based on 10 weeks in STDT 3 position effective ${effectiveDate}.`,
+        comment: `Pay Increase to $18.25 based on 10 weeks in STDT 3 position effective ${effectiveDate.replace(/\b0(?=\d\/)/g, "")}.`,
       }, () => capture("comp-update-paypath-job-data"));
       if (dryRun) await capture("comp-update-paypath-additional-pay-data");
     });

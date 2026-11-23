@@ -120,6 +120,19 @@ export async function preparePayPathRateChange(
   const frame = getContentFrame(page);
   const jobData = payPathActions.jobDataTab(frame);
   const additionalPay = payPathActions.additionalPayDataTab(frame);
+  // Position Data does not show the status of a previously submitted PayPath request.
+  await safeClick(additionalPay, { label: "PayPath transaction status tab" });
+  const body = smartHR.transactionBody(frame);
+  const transactionId = /\bTransaction ID\s*:?\s*(NEW|P\d{6,})\b/i;
+  await body.filter({ hasText: transactionId }).waitFor({ state: "visible", timeout: TIMEOUTS.normal });
+  const statusText = await body.innerText({ timeout: TIMEOUTS.fast });
+  const id = transactionId.exec(statusText)?.[1];
+  if (!id) throw new Error("PayPath did not show a transaction ID or NEW status");
+  if (id.toUpperCase() !== "NEW") {
+    const status = /\bRequest Status\s*:?\s*(Pending Approval|Approved)\b/i.exec(statusText)?.[1];
+    throw new Error(`UCPath opened existing PayPath transaction ${id}${status ? ` (${status})` : ""}. Review the existing request before starting a pay increase.`);
+  }
+
   await safeClick(jobData, { label: "PayPath Job Data tab" });
   await waitForPeopleSoftProcessing(frame);
   const date = payPathActions.effectiveDateInput(frame);

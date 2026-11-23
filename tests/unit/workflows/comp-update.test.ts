@@ -128,7 +128,7 @@ describe("Comp Update workflow", () => {
     expect(openPayPathJob).toHaveBeenCalledWith(page, expect.objectContaining({ emplId, emplRecord: "0", positionNumber: hire.positionNumber }));
     expect(preparePayPathRateChange).toHaveBeenCalledWith(page, {
       effectiveDate: "02/09/2026", oldRate: 18, newRate: 18.25,
-      comment: "Pay Increase to $18.25 based on 10 weeks in STDT 3 position effective 02/09/2026.",
+      comment: "Pay Increase to $18.25 based on 10 weeks in STDT 3 position effective 2/9/2026.",
     }, expect.any(Function));
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "workforce-job-summary-job-information", systems: ["ucpath"],
