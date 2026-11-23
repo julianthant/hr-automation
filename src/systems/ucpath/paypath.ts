@@ -100,10 +100,12 @@ async function commitJobField(frame: FrameLocator, input: Locator, value: string
   await waitForPeopleSoftProcessing(frame);
 }
 
-async function waitForPayPathDate(date: Locator, expected: string): Promise<void> {
+async function waitForPayPathDate(date: Locator, body: Locator, expected: string): Promise<void> {
   const deadline = Date.now() + TIMEOUTS.normal;
   for (;;) {
-    const actual = await date.inputValue({ timeout: TIMEOUTS.fast });
+    const actual = await date.isVisible()
+      ? await date.inputValue({ timeout: TIMEOUTS.fast })
+      : /^\s*Effective Date:\s*(\d{2}\/\d{2}\/\d{4})\b/m.exec(await body.innerText({ timeout: TIMEOUTS.fast }))?.[1];
     if (actual === expected) return;
     if (Date.now() >= deadline) {
       throw new Error(`PayPath Job Data shows effective date ${JSON.stringify(actual)}. Expected ${expected}.`);
@@ -144,7 +146,7 @@ export async function preparePayPathRateChange(
   await commitJobField(frame, action, "PAY", "PayPath action");
   await commitJobField(frame, reason, "EQU", "PayPath action reason");
   await commitJobField(frame, date, data.effectiveDate, "PayPath Job Data effective date");
-  await waitForPayPathDate(date, data.effectiveDate);
+  await waitForPayPathDate(date, body, data.effectiveDate);
   const priorRate = await rate.inputValue({ timeout: TIMEOUTS.normal });
   if (Number(priorRate) !== data.oldRate) {
     throw new Error(`PayPath Comp Rate is ${JSON.stringify(priorRate)}. Expected ${data.oldRate.toFixed(2)} before applying the increase.`);
@@ -156,8 +158,9 @@ export async function preparePayPathRateChange(
   await commitJobField(frame, initiatorComment, data.comment, "PayPath Initiator's Comments");
 
   await safeClick(jobData, { label: "PayPath Job Data verification tab" });
-  // The date input can briefly display today's default while the tab reloads.
-  await waitForPayPathDate(date, data.effectiveDate);
+  await action.waitFor({ state: "visible", timeout: TIMEOUTS.normal });
+  // A sequenced date can return as read-only text after Job Data reloads.
+  await waitForPayPathDate(date, body, data.effectiveDate);
   const [enteredAction, enteredReason, enteredRate, enteredComment] = await Promise.all(
     [action, reason, rate, jobComment].map((field) => field.inputValue({ timeout: TIMEOUTS.normal })),
   );

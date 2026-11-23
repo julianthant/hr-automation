@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 import { preparePayPathRateChange } from "../../../../src/systems/ucpath/paypath.js";
 
-function payPathForm(transaction: string) {
+function payPathForm(transaction: string, retainedDate?: string) {
   const expected = {
     effectiveDate: "08/19/2026",
     oldRate: 18,
@@ -27,6 +27,7 @@ function payPathForm(transaction: string) {
       values.set(key, value);
     },
     async inputValue() {
+      if (key === "date" && jobDataVisits > 1 && retainedDate) throw new Error("Date is now a display value");
       if (key === "date" && dateReloaded) {
         dateReloaded = false;
         return "11/23/2026";
@@ -35,7 +36,12 @@ function payPathForm(transaction: string) {
       assert.ok(value !== undefined, `Missing field: ${key}`);
       return value;
     },
-    async innerText() { return transaction; },
+    async innerText() {
+      return jobDataVisits > 1 && retainedDate
+        ? `Job Data\nEffective Date: ${retainedDate}\nCurrent Effective Date: 09/13/2026`
+        : transaction;
+    },
+    async isVisible() { return key !== "date" || jobDataVisits < 2 || !retainedDate; },
     async press() {},
     async waitFor() {},
     async isEnabled() { return true; },
@@ -77,6 +83,12 @@ it("prepares PayPath in order and waits for the intended date when Job Data relo
     "capture",
     "click Additional Pay Data",
   ]);
+});
+
+it("verifies the retained effective date when PayPath renders the sequenced date as text", async () => {
+  const { page, expected, interactions } = payPathForm("Transaction ID NEW", "08/19/2026");
+  await preparePayPathRateChange(page, expected, async () => { interactions.push("capture"); });
+  assert.ok(interactions.includes("capture"));
 });
 
 it("leaves an existing pending PayPath transaction untouched", async () => {
