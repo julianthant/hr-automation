@@ -68,19 +68,17 @@ describe("Comp Update eligibility", () => {
 describe("Comp Update workflow", () => {
   const emplId = "10000000";
   const page = {} as Page;
+  const hdhJob = {
+    emplRecord: "0", effectiveDate: "12/01/2025", hrStatus: "Active", businessUnit: "SDCMP",
+    positionNumber: hire.positionNumber, deptId: "000412", department: "Housing/Dining/Hospitality",
+    jobCode: hire.jobCode, jobCodeDescription: "STDT 3", expectedJobEndDate: "", fte: "", emplClass: "",
+  };
   let trackerDir: string;
 
   beforeEach(() => {
     vi.clearAllMocks();
     trackerDir = mkdtempSync(join(tmpdir(), "comp-update-"));
-    vi.mocked(readPersonOrgAssignments).mockResolvedValue({
-      name: "Test Employee",
-      assignments: [{
-        emplRecord: "0", effectiveDate: "12/01/2025", hrStatus: "Active", businessUnit: "SDCMP",
-        positionNumber: hire.positionNumber, deptId: "000412", department: "Housing/Dining/Hospitality",
-        jobCode: hire.jobCode, jobCodeDescription: "STDT 3", expectedJobEndDate: "", fte: "", emplClass: "",
-      }],
-    });
+    vi.mocked(readPersonOrgAssignments).mockResolvedValue({ name: "Test Employee", assignments: [hdhJob] });
     vi.mocked(readWorkforceJobHistory).mockImplementation(async (_page, _eid, _record, capture) => {
       await capture("workforce-job-summary-actions");
       await capture("workforce-job-summary-job-information");
@@ -130,6 +128,33 @@ describe("Comp Update workflow", () => {
     await second.result;
     expect(second.context.updateData).toHaveBeenCalledWith({ outcome: "Previously submitted" });
     expect(submitPayPath).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the only active HDH record alongside active non-HDH and inactive HDH jobs", async () => {
+    vi.mocked(readPersonOrgAssignments).mockResolvedValue({
+      name: "Test Employee",
+      assignments: [
+        { ...hdhJob, emplRecord: "1", department: "Qualcomm Institute" },
+        { ...hdhJob, emplRecord: "2", hrStatus: "Inactive" },
+        hdhJob,
+      ],
+    });
+
+    await run(true).result;
+
+    expect(readWorkforceJobHistory).toHaveBeenCalledWith(page, emplId, "0", expect.any(Function));
+    expect(openPayPathJob).toHaveBeenCalledWith(page, expect.objectContaining({ emplId, emplRecord: "0" }));
+  });
+
+  it("stops before looking up history when another HDH record is active at a different job title", async () => {
+    vi.mocked(readPersonOrgAssignments).mockResolvedValue({
+      name: "Test Employee",
+      assignments: [hdhJob, { ...hdhJob, emplRecord: "1", jobCode: "004919", jobCodeDescription: "STDT 4" }],
+    });
+
+    await expect(run(true).result).rejects.toThrow("multiple active HDH employment records");
+    expect(readWorkforceJobHistory).not.toHaveBeenCalled();
+    expect(openPayPathJob).not.toHaveBeenCalled();
   });
 
   it("skips PayPath when no hours are logged", async () => {

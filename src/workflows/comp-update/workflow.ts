@@ -90,10 +90,8 @@ export const compUpdateWorkflow = defineWorkflow({
       ctx.updateData({ name });
       const activeHdh = assignments.filter((row) =>
         /^(?:A|Active)$/i.test(row.hrStatus) && isAcceptedHdhDepartment(row.department));
-      const studentJobs = activeHdh.filter((row) => row.jobCode === STDT_3_JOB_CODE);
-      const candidates = studentJobs.length > 0 ? studentJobs : activeHdh;
-      if (candidates.length > 1) throw new Error(`EID ${emplId} has multiple matching active HDH employment records`);
-      const assignment = candidates[0];
+      if (activeHdh.length > 1) throw new Error(`EID ${emplId} has multiple active HDH employment records`);
+      const assignment = activeHdh[0];
       if (!assignment) return undefined;
       const { emplRecord, positionNumber, jobCode } = assignment;
       if (!/^\d+$/.test(emplRecord) || !/^\d{7,8}$/.test(positionNumber)) {
