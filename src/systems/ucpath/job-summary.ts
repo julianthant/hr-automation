@@ -1080,11 +1080,16 @@ export interface WorkforceJobHistoryRow {
   actionReason: string;
 }
 
-async function readJobHistoryGrid(page: Page, tab: (root: Locator) => Locator): Promise<JobHistoryGridRow[]> {
+export async function readJobHistoryGrid(
+  page: Page,
+  tab: (root: Locator) => Locator,
+  column: Parameters<typeof jobSummary.historyColumnHeader>[1],
+): Promise<JobHistoryGridRow[]> {
   const root = await getFormRoot(page);
   await dismissPeopleSoftModalMask(page);
-  await safeClick(tab(root), { label: "Workforce Job Summary history tab" });
-  await waitForPeopleSoftProcessing(getContentFrame(page));
+  await safeClick(tab(root), { label: `Workforce Job Summary tab with ${column}` });
+  // A populated grid can still belong to the previous tab while UCPath switches.
+  await jobSummary.historyColumnHeader(root, column).waitFor({ state: "visible", timeout: 10_000 });
   const dump = await pollForGridScan(
     () => readFrozenGridDump(page),
     (value) => value.left.some((table) => table.rows.length > 0) && value.right.some((table) => table.rows.length > 0),
@@ -1126,14 +1131,14 @@ export async function readWorkforceJobHistory(
   }
   await jobSummary.detailEmployeeId(await getFormRoot(page), emplId).waitFor({ state: "visible", timeout: 5_000 });
 
-  const general = await readJobHistoryGrid(page, jobSummary.generalTab);
+  const general = await readJobHistoryGrid(page, jobSummary.generalTab, "Action");
   await capture("workforce-job-summary-actions");
-  const jobInfo = await readJobHistoryGrid(page, jobSummary.jobInformationTab);
+  const jobInfo = await readJobHistoryGrid(page, jobSummary.jobInformationTab, "Job Code");
   await capture("workforce-job-summary-job-information");
-  const locations = await readJobHistoryGrid(page, jobSummary.workLocationTab);
+  const locations = await readJobHistoryGrid(page, jobSummary.workLocationTab, "Position Number");
   await capture("workforce-job-summary-work-location");
-  const compensation = await readJobHistoryGrid(page, jobSummary.compensationTab);
-  const hourlyRateColumn = await jobSummary.hourlyRateHeader(await getFormRoot(page))
+  const compensation = await readJobHistoryGrid(page, jobSummary.compensationTab, "Hourly Rate");
+  const hourlyRateColumn = await jobSummary.historyColumnHeader(await getFormRoot(page), "Hourly Rate")
     .evaluate((header) => header instanceof HTMLTableCellElement ? header.cellIndex : -1, undefined, { timeout: 5_000 });
   if (hourlyRateColumn < 0) throw new Error("Workforce Job Summary Hourly Rate column could not be identified");
   await capture("workforce-job-summary-compensation");

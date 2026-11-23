@@ -590,9 +590,9 @@ Compensation tab in Workforce Job Summary.
 
 **Source:** [`src/systems/ucpath/selectors.ts:676`](./selectors.ts#L676)
 
-## `jobSummary.hourlyRateHeader()` — verified 2026-11-23
+## `jobSummary.historyColumnHeader()` — verified 2026-11-23
 
-Hourly Rate header in the right-hand Compensation grid.
+A column header in the requested Workforce history tab.
 
 **Tags:** compensation, hourly rate, column, job-summary
 

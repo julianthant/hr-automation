@@ -677,11 +677,11 @@ export const jobSummary = {
     root.getByRole("tab", { name: "Compensation", exact: true }),
 
   /**
-   * Hourly Rate header in the right-hand Compensation grid. verified 2026-11-23
+   * A column header in the requested Workforce history tab. verified 2026-11-23
    * @tags compensation, hourly rate, column, job-summary
    */
-  hourlyRateHeader: (root: Locator): Locator =>
-    root.getByRole("columnheader").filter({ hasText: /^\s*Hourly Rate\s*$/ }),
+  historyColumnHeader: (root: Locator, column: "Action" | "Job Code" | "Position Number" | "Hourly Rate"): Locator =>
+    root.getByRole("columnheader").filter({ hasText: new RegExp(`^\\s*${column}\\s*$`) }),
 
   /**
    * Workforce history grid row range and total. verified 2026-08-20

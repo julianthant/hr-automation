@@ -22,7 +22,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 
 import {
   canSkipJobSummaryNavigation,
@@ -31,6 +31,7 @@ import {
   pollForGridScan,
   pairFrozenGridRows,
   parseWorkforceGeneralAction,
+  readJobHistoryGrid,
   jobInfoRowsFromGrid,
   workLocationRowsFromGrid,
   type FrozenGridDump,
@@ -600,6 +601,37 @@ describe("jobInfoRowsFromGrid + pickEffectiveDatedRow — the 2026-08-20 regress
     });
     assert.throws(() => jobInfoRowsFromGrid(rows), /does not start with a 6-digit Job Code/);
   });
+});
+
+it("waits for the requested Workforce column before reading a populated grid", async () => {
+  let switched = false;
+  let evaluated = 0;
+  const root = {
+    count: async () => 0,
+    getByText: () => ({ textContent: async () => "1 of 1" }),
+    getByRole: (role: string) => {
+      assert.equal(role, "columnheader");
+      return {
+        filter: ({ hasText }: { hasText: RegExp }) => ({
+          waitFor: async () => { assert.ok(hasText.test("Position Number")); switched = true; },
+        }),
+      };
+    },
+  };
+  const tab = () => ({ click: async () => {} }) as unknown as Locator;
+  const page = {
+    locator: () => root,
+    frameLocator: () => ({ locator: () => ({ first: () => ({ waitFor: async () => {} }) }) }),
+    evaluate: async () => {
+      if (++evaluated === 1) return;
+      return {
+        left: [{ id: "tdgblgrid", rows: [["EMP", "0", "04/14/2026", "0"]] }],
+        right: [{ id: "tdgbrgrid", rows: [switched ? ["10000001", "STDT 3"] : ["004920", "STDT 3"]] }],
+      };
+    },
+  } as unknown as Page;
+  const rows = await readJobHistoryGrid(page, tab, "Position Number");
+  assert.equal(rows[0].cells[0], "10000001");
 });
 
 describe("Workforce Job Summary General actions", () => {
