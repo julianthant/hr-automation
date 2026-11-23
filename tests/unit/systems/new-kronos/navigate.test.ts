@@ -18,7 +18,7 @@ import type { Page } from "playwright";
 import {
   resolveSearchResult,
   getSeparationTimecardData,
-  waitForPreviousTimecardRange,
+  latestLoggedTimecardDay,
   splitTimecardDateRange,
   assertTimecardDateCoverage,
   resolveSearchPresence,
@@ -427,17 +427,22 @@ describe("complete hire-to-current timecard coverage", () => {
 });
 
 
-it("waits for the previous period grid to replace stale current-period rows", async () => {
-  const current = { start: new Date(2026, 10, 22), end: new Date(2026, 11, 5) };
-  const evaluate = vi.fn()
-    .mockResolvedValueOnce([{ month: 11, day: 22 }, { month: 12, day: 5 }])
-    .mockResolvedValueOnce([{ month: 11, day: 8 }, { month: 11, day: 21 }]);
-  const page = { evaluate } as unknown as Page;
+describe("latestLoggedTimecardDay", () => {
+  const range = { start: new Date(2025, 11, 30), end: new Date(2026, 0, 2) };
 
-  assert.deepEqual(await waitForPreviousTimecardRange(page, current), {
-    start: new Date(2026, 10, 8), end: new Date(2026, 10, 21),
+  it("selects the latest day with positive hours across a year boundary", () => {
+    const totals = [
+      { mon: 1, day: 2, total: "0.00", scrollTop: 100 },
+      { mon: 1, day: 1, total: "0:15", scrollTop: 80 },
+      { mon: 12, day: 31, total: "2.50", scrollTop: 40 },
+    ];
+    assert.deepEqual(latestLoggedTimecardDay(totals, range), { date: "01/01/2026", scrollTop: 80 });
   });
-  assert.equal(evaluate.mock.calls.length, 2);
+
+  it("keeps an empty timecard distinct from an unreadable hours cell", () => {
+    assert.equal(latestLoggedTimecardDay([{ mon: 1, day: 2, total: "-1:15", scrollTop: 0 }], range), null);
+    assert.throws(() => latestLoggedTimecardDay([{ mon: 1, day: 2, total: undefined, scrollTop: 0 }], range), /Unreadable Daily hours/);
+  });
 });
 
 describe("virtualized separation timecard reader", () => {

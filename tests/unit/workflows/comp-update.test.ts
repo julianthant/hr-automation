@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loginToNewKronos } from "../../../src/infra/auth/login.js";
-import { hasPositiveDailyHours, readRecentTimecardHours } from "../../../src/systems/new-kronos/navigate.js";
+import { readLastTimecardWorkDate } from "../../../src/systems/new-kronos/navigate.js";
 import { readWorkforceJobHistory, type WorkforceJobHistoryRow } from "../../../src/systems/ucpath/job-summary.js";
 import { openPayPathJob, preparePayPathRateChange, submitPayPath } from "../../../src/systems/ucpath/paypath.js";
 import { readPersonOrgAssignments } from "../../../src/systems/ucpath/person-org-summary.js";
@@ -68,12 +68,7 @@ describe("Comp Update eligibility", () => {
     expect(() => evaluateCompUpdateHistory([hire, hire])).toThrow("duplicate rows");
   });
 
-  it("requires positive logged daily totals rather than zero or unverified entries", () => {
-    expect(hasPositiveDailyHours(["", "0:00", "-1:15"])).toBe(false);
-    expect(hasPositiveDailyHours(["", "0:15"])).toBe(true);
-    expect(hasPositiveDailyHours(["2.50"])).toBe(true);
-    expect(() => hasPositiveDailyHours([undefined])).toThrow("Unreadable Daily hours");
-  });
+
 });
 
 describe("Comp Update workflow", () => {
@@ -96,10 +91,9 @@ describe("Comp Update workflow", () => {
       return [hire];
     });
     vi.mocked(loginToNewKronos).mockResolvedValue(true);
-    vi.mocked(readRecentTimecardHours).mockImplementation(async (_page, _eid, capture) => {
-      await capture("current");
-      await capture("previous");
-      return { current: false, previous: true };
+    vi.mocked(readLastTimecardWorkDate).mockImplementation(async (_page, _eid, _start, _end, capture) => {
+      await capture();
+      return "02/15/2026";
     });
     vi.mocked(openPayPathJob).mockResolvedValue(undefined);
     vi.mocked(preparePayPathRateChange).mockImplementation(async (_page, _data, capture) => { await capture(); });
@@ -127,7 +121,7 @@ describe("Comp Update workflow", () => {
   it("submits once, takes both audit screenshots and reuses the verified receipt on retry", async () => {
     const first = run();
     await first.result;
-    const stages = [readPersonOrgAssignments, readWorkforceJobHistory, loginToNewKronos, readRecentTimecardHours];
+    const stages = [readPersonOrgAssignments, readWorkforceJobHistory, loginToNewKronos, readLastTimecardWorkDate];
     const callOrder = stages.map((stage) => vi.mocked(stage).mock.invocationCallOrder[0]);
     expect(callOrder.every(Number.isFinite)).toBe(true);
     expect(callOrder).toEqual([...callOrder].sort((a, b) => a - b));
@@ -139,11 +133,14 @@ describe("Comp Update workflow", () => {
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "workforce-job-summary-job-information", systems: ["ucpath"],
     }));
-    for (const period of ["current", "previous"]) {
-      expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
-        label: `comp-update-kronos-${period}-pay-period`, systems: ["new-kronos"], centerSelector: ".emp-nav-id",
-      }));
-    }
+    const today = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit", year: "numeric",
+    }).format(new Date());
+    expect(readLastTimecardWorkDate).toHaveBeenCalledWith(page, emplId, "02/09/2026", today, expect.any(Function));
+    expect(first.context.updateData).toHaveBeenCalledWith({ lastDateWorked: "02/15/2026", kronosThroughDate: today });
+    expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
+      label: "comp-update-kronos-work-history", systems: ["new-kronos"], centerSelector: ".emp-nav-id",
+    }));
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "comp-update-paypath-submitted", systems: ["ucpath"],
     }));
@@ -182,10 +179,10 @@ describe("Comp Update workflow", () => {
   });
 
   it("skips PayPath when no hours are logged", async () => {
-    vi.mocked(readRecentTimecardHours).mockResolvedValue({ current: false, previous: false });
+    vi.mocked(readLastTimecardWorkDate).mockResolvedValue(null);
     const { context, result } = run();
     await result;
-    expect(context.updateData).toHaveBeenCalledWith({ outcome: "No logged hours in either pay period" });
+    expect(context.updateData).toHaveBeenCalledWith({ outcome: "No logged hours from the effective date through today" });
     expect(openPayPathJob).not.toHaveBeenCalled();
   });
 

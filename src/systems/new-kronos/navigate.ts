@@ -1,5 +1,4 @@
 import { mkdirSync, writeFileSync } from "fs";
-import { setTimeout as sleep } from "node:timers/promises";
 import type { Page, Locator } from "playwright";
 import { PATHS } from "../../config.js";
 import { log } from "../../utils/log.js";
@@ -22,8 +21,6 @@ import { gotoWithRetry } from "../../infra/browser/launch.js";
 import {
   formatTimecardDate,
   runTimecardCheck,
-  resolveCurrentVisibleTimecardRange,
-  resolvePreviousVisibleTimecardRange,
   didPeriodLabelSwitch,
   type TimecardDateRange,
   type TimecardDriver,
@@ -920,7 +917,7 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
     const previous = new Date(start); previous.setDate(previous.getDate() - 1);
     const following = new Date(endDate); following.setDate(following.getDate() + 1);
     const padding = [previous, following].map((day) => `${weekdayNames[day.getDay()]} ${day.getMonth() + 1}/${day.getDate()}`);
-    const snapshots = new Map<string, { date: { mon: number; day: number }; cells: string[] }>();
+    const snapshots = new Map<string, { date: { mon: number; day: number }; cells: string[]; scrollTop: number }>();
     const initial = [...document.querySelectorAll<HTMLElement>(".ui-grid-viewport")];
     if (initial.length !== 2) throw new Error(`[New Kronos] Expected two timecard viewports; found ${initial.length}`);
     for (const vp of initial) {
@@ -959,7 +956,7 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
           continue;
         }
         if (cells.length < 5) throw new Error("[New Kronos] Timecard row is missing punch or pay-code columns");
-        snapshots.set(JSON.stringify([cur, cells]), { date: cur, cells });
+        snapshots.set(JSON.stringify([cur, cells]), { date: cur, cells, scrollTop: dataVp.scrollTop });
       }
       const end = dataVp.scrollHeight - dataVp.clientHeight;
       if (dataVp.scrollTop >= end - 1) { reachedEnd = true; break; }
@@ -978,7 +975,7 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
       sick: rows.filter(row => /sick/i.test(row.cells[4])).map(row => row.date),
       holiday: rows.filter(row => /holiday/i.test(row.cells[4])).map(row => row.date),
       observed: rows.map(row => row.date),
-      dailyTotals: rows.map(row => row.cells[7]),
+      dailyTotals: rows.map(row => ({ ...row.date, total: row.cells[7], scrollTop: row.scrollTop })),
     };
   }, {
     start: [range.start.getFullYear(), range.start.getMonth(), range.start.getDate()],
@@ -1000,65 +997,72 @@ export async function getSeparationTimecardData(page: Page, range: TimecardDateR
   return resolved;
 }
 
-export function hasPositiveDailyHours(totals: Array<string | undefined>): boolean {
-  const hours = totals.map((total) => {
-    if (total === "") return 0;
-    if (total !== undefined) {
-      const clock = /^(-?)(\d+):([0-5]\d)$/.exec(total);
-      if (clock) return (clock[1] ? -1 : 1) * (Number(clock[2]) + Number(clock[3]) / 60);
-      if (/^-?\d+(?:\.\d+)?$/.test(total)) return Number(total);
-    }
-    throw new Error(`[New Kronos] Unreadable Daily hours cell: ${total}`);
-  });
-  return hours.some((value) => value > 0);
+interface TimecardDailyTotal {
+  mon: number;
+  day: number;
+  total: string | undefined;
+  scrollTop: number;
 }
 
-export async function waitForPreviousTimecardRange(page: Page, current: TimecardDateRange): Promise<TimecardDateRange> {
-  const deadline = Date.now() + 10_000;
-  for (;;) {
-    try {
-      const previous = resolvePreviousVisibleTimecardRange(await getVisibleTimecardMonthDays(page), current);
-      const next = new Date(previous.end);
-      next.setDate(next.getDate() + 1);
-      if (next.getTime() === current.start.getTime()) return previous;
-      throw new Error("[New Kronos] The displayed previous period does not end immediately before the current one");
-    } catch (cause) {
-      if (cause instanceof Error && (cause.name === "CancelledError" || cause.name === "AbortError")) throw cause;
-      if (Date.now() >= deadline) throw new Error("[New Kronos] The previous period grid did not settle to a verified date range", { cause });
-    }
-    await sleep(250);
+function parseDailyHours(total: string | undefined): number {
+  if (total === "") return 0;
+  if (total !== undefined) {
+    const clock = /^(-?)(\d+):([0-5]\d)$/.exec(total);
+    if (clock) return (clock[1] ? -1 : 1) * (Number(clock[2]) + Number(clock[3]) / 60);
+    if (/^-?\d+(?:\.\d+)?$/.test(total)) return Number(total);
   }
+  throw new Error(`[New Kronos] Unreadable Daily hours cell: ${total}`);
 }
 
-/** Verify the employee and read both pay periods without changing the timecard. */
-export async function readRecentTimecardHours(
+export function latestLoggedTimecardDay(totals: TimecardDailyTotal[], range: TimecardDateRange) {
+  let latest: { date: string; scrollTop: number } | null = null;
+  for (const row of totals) {
+    if (parseDailyHours(row.total) <= 0) continue;
+    const date = formatTimecardDate(row.mon, row.day, range);
+    if (!latest || toIsoDate(date) > toIsoDate(latest.date)) {
+      latest = { date, scrollTop: row.scrollTop };
+    }
+  }
+  return latest;
+}
+
+/** Find the last day with logged hours in the inclusive range. */
+export async function readLastTimecardWorkDate(
   page: Page,
   emplId: string,
-  capture: (period: "current" | "previous") => Promise<void>,
-): Promise<{
-  current: boolean;
-  previous: boolean;
-}> {
+  start: string,
+  end: string,
+  capture: () => Promise<void>,
+): Promise<string | null> {
   await resetNewKronosToHome(page);
   if (!await searchEmployee(page, emplId) || !await selectEmployeeResult(page) || !await clickGoToTimecard(page, emplId)) {
     throw new Error(`[New Kronos] Could not open the timecard for EID ${emplId}`);
   }
-  if (!(await verifyTimecardEmployee(page, emplId)).ok || !/^Current Pay Period$/i.test(await readPeriodLabel(page))) {
-    throw new Error(`[New Kronos] Could not verify the current pay period for EID ${emplId}`);
-  }
-  const currentRange = resolveCurrentVisibleTimecardRange(await getVisibleTimecardMonthDays(page));
-  const current = hasPositiveDailyHours((await scanTimecardPeriod(page, currentRange)).dailyTotals);
-  await capture("current");
-  if (!await switchToPreviousPayPeriod(page) || !/^Previous Pay Period$/i.test(await readPeriodLabel(page))) {
-    throw new Error(`[New Kronos] Could not verify the previous pay period for EID ${emplId}`);
-  }
-  const previousRange = await waitForPreviousTimecardRange(page, currentRange);
   if (!(await verifyTimecardEmployee(page, emplId)).ok) {
-    throw new Error(`[New Kronos] The previous pay period does not match the verified timecard for EID ${emplId}`);
+    throw new Error(`[New Kronos] Could not verify the timecard for EID ${emplId}`);
   }
-  const previous = hasPositiveDailyHours((await scanTimecardPeriod(page, previousRange)).dailyTotals);
-  await capture("previous");
-  return { current, previous };
+  for (const window of splitTimecardDateRange(start, end).reverse()) {
+    const range = { start: mmddyyyyToDate(window.startDate), end: mmddyyyyToDate(window.endDate) };
+    await setDateRange(page, window.startDate, window.endDate);
+    const timecard = await scanTimecardPeriod(page, range);
+    if (!(await verifyTimecardEmployee(page, emplId)).ok) {
+      throw new Error(`[New Kronos] EID ${emplId}: employee changed during the timecard scan`);
+    }
+    const latest = latestLoggedTimecardDay(timecard.dailyTotals, range);
+    if (latest) {
+      await page.evaluate(async (scrollTop: number) => {
+        for (const grid of document.querySelectorAll<HTMLElement>(".ui-grid-viewport")) {
+          grid.scrollTop = scrollTop;
+          grid.dispatchEvent(new Event("scroll", { bubbles: true }));
+        }
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      }, latest.scrollTop);
+      await scrollTimecardToDate(page, latest.date);
+    }
+    await capture();
+    if (latest) return latest.date;
+  }
+  return null;
 }
 
 const MONTH_NAMES_FULL = [

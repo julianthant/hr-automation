@@ -6,7 +6,7 @@ import { buildOperatorSubject } from "../../domain/operator-subject.js";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
 import { loginToNewKronos, loginToUCPath } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
-import { NEW_KRONOS_URL, readRecentTimecardHours } from "../../systems/new-kronos/navigate.js";
+import { NEW_KRONOS_URL, readLastTimecardWorkDate, toIsoDate } from "../../systems/new-kronos/navigate.js";
 import { readWorkforceJobHistory } from "../../systems/ucpath/job-summary.js";
 import { openPayPathJob, preparePayPathRateChange, submitPayPath } from "../../systems/ucpath/paypath.js";
 import { readPersonOrgAssignments } from "../../systems/ucpath/person-org-summary.js";
@@ -62,8 +62,8 @@ export const compUpdateWorkflow = defineWorkflow({
     { key: "positionNumber", label: "Position" },
     { key: "stdt3StartDate", label: "STDT 3 Start" },
     { key: "effectiveDate", label: "Pay Increase Effective Date" },
-    { key: "currentHours", label: "Hours This Pay Period" },
-    { key: "previousHours", label: "Hours Previous Pay Period" },
+    { key: "kronosThroughDate", label: "Kronos Through" },
+    { key: "lastDateWorked", label: "Last Date Worked" },
     { key: "outcome", label: "Outcome" },
     { key: "transactionNumber", label: "PayPath Transaction ID" },
     { key: "requestStatus", label: "Request Status" },
@@ -122,24 +122,31 @@ export const compUpdateWorkflow = defineWorkflow({
     const { effectiveDate } = eligibility;
     if (!effectiveDate) throw new Error(`Could not establish the Comp Update effective date for EID ${emplId}`);
 
-    const hours = await ctx.step("kronos-hours", async () => {
+    const today = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit", year: "numeric",
+    }).format(new Date());
+    if (toIsoDate(effectiveDate) > toIsoDate(today)) {
+      stop("The 10-week effective date is in the future", steps.slice(2));
+      return;
+    }
+
+    const lastDateWorked = await ctx.step("kronos-hours", async () => {
       const page = await ctx.page("new-kronos");
       if (!await loginToNewKronos(page, ctx.workflowInstance, ctx.signal)) {
         throw new Error("New Kronos authentication failed");
       }
-      const recent = await readRecentTimecardHours(page, emplId, async (period) => {
+      return readLastTimecardWorkDate(page, emplId, effectiveDate, today, async () => {
         await ctx.screenshot({
           kind: "form",
-          label: `comp-update-kronos-${period}-pay-period`,
+          label: "comp-update-kronos-work-history",
           systems: ["new-kronos"],
           centerSelector: ".emp-nav-id",
         });
       });
-      ctx.updateData({ currentHours: recent.current ? "Yes" : "None", previousHours: recent.previous ? "Yes" : "None" });
-      return recent;
     });
-    if (!hours.current && !hours.previous) {
-      stop("No logged hours in either pay period", steps.slice(3));
+    ctx.updateData({ kronosThroughDate: today, lastDateWorked: lastDateWorked ?? "None" });
+    if (!lastDateWorked) {
+      stop("No logged hours from the effective date through today", steps.slice(3));
       return;
     }
 

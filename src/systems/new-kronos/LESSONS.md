@@ -201,6 +201,6 @@ Each entry has the same shape so `npm run selector:search` can index it. Require
 
 **Failed because:** The label changed while the grid could still show current-period dates. The previous-period resolver rejected those dates.
 
-**Fix:** Wait for the rendered range to end the day before the current period starts, then recheck the employee and scan the full date range. The stale-current-grid regression test checks this sequence.
+**Fix:** Verify that the rendered grid covers the requested dates after the label changes. Comp Update uses a custom date range and checks calendar-day coverage before accepting any hours.
 
 **Tags:** timecard, previous pay period, stale grid, comp-update, date range
