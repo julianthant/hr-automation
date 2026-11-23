@@ -918,6 +918,7 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
     const following = new Date(endDate); following.setDate(following.getDate() + 1);
     const padding = [previous, following].map((day) => `${weekdayNames[day.getDay()]} ${day.getMonth() + 1}/${day.getDate()}`);
     const snapshots = new Map<string, { date: { mon: number; day: number }; cells: string[]; scrollTop: number }>();
+    const observedRows = new Map<number, string>();
     const initial = [...document.querySelectorAll<HTMLElement>(".ui-grid-viewport")];
     if (initial.length !== 2) throw new Error(`[New Kronos] Expected two timecard viewports; found ${initial.length}`);
     for (const vp of initial) {
@@ -938,6 +939,7 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
       }
       let cur: { mon: number; day: number } | null = null;
       let paddingRow = false;
+      const viewportTop = dataVp.getBoundingClientRect().top;
       for (let i = 0; i < dRows.length; i++) {
         if (Math.abs(dRows[i].getBoundingClientRect().top - xRows[i].getBoundingClientRect().top) > 1) {
           throw new Error("[New Kronos] Timecard date and punch rows are not aligned");
@@ -949,12 +951,18 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
           paddingRow = requested.get(key)?.weekday !== match[1] && padding.includes(`${match[1]} ${key}`);
           if (!paddingRow && requested.get(key)?.weekday !== match[1]) throw new Error(`[New Kronos] Unexpected grid date ${match[0]} outside the requested calendar`);
         }
-        if (paddingRow) continue;
         const cells = [...xRows[i].querySelectorAll("[role=gridcell]")].map(cell => cell.textContent?.replace(/\s+/g, " ").trim() ?? "");
+        const offset = Math.round(dataVp.scrollTop + xRows[i].getBoundingClientRect().top - viewportTop);
+        const content = JSON.stringify(cells);
         if (!cur) {
-          if (cells.some(Boolean)) throw new Error("[New Kronos] Timecard row has no associated date");
+          // A recycled viewport can start with a continuation whose date was in the preceding viewport.
+          if (cells.some(Boolean) && observedRows.get(offset) !== content) {
+            throw new Error("[New Kronos] Timecard row has no associated date");
+          }
           continue;
         }
+        observedRows.set(offset, content);
+        if (paddingRow) continue;
         if (cells.length < 5) throw new Error("[New Kronos] Timecard row is missing punch or pay-code columns");
         snapshots.set(JSON.stringify([cur, cells]), { date: cur, cells, scrollTop: dataVp.scrollTop });
       }
@@ -968,14 +976,17 @@ async function scanTimecardPeriod(page: Page, range: TimecardDateRange) {
     }
     if (!reachedEnd) throw new Error("[New Kronos] Full timecard scan did not reach the end");
     const rows = [...snapshots.values()];
-    const punches = rows.filter(row => /\d+:\d+\s*(AM|PM)/.test(`${row.cells[1]} ${row.cells[2]}`));
+    const punches = rows.filter(row => /\d+:\d+\s*(AM|PM)/i.test(`${row.cells[1]} ${row.cells[2]}`));
     punches.sort((a, b) => requested.get(`${a.date.mon}/${a.date.day}`)!.time - requested.get(`${b.date.mon}/${b.date.day}`)!.time);
+    const datesWithPunches = new Set(punches.map(({ date }) => `${date.mon}/${date.day}`));
     return {
       lastPunch: punches.at(-1)?.date ?? null,
+      lastClockIn: punches.findLast(row => /\d+:\d+\s*(AM|PM)/i.test(row.cells[1]))?.date ?? null,
       sick: rows.filter(row => /sick/i.test(row.cells[4])).map(row => row.date),
       holiday: rows.filter(row => /holiday/i.test(row.cells[4])).map(row => row.date),
       observed: rows.map(row => row.date),
-      dailyTotals: rows.map(row => ({ ...row.date, total: row.cells[7], scrollTop: row.scrollTop })),
+      dailyTotals: rows.filter(({ date }) => datesWithPunches.has(`${date.mon}/${date.day}`))
+        .map(row => ({ ...row.date, total: row.cells[7], scrollTop: row.scrollTop })),
     };
   }, {
     start: [range.start.getFullYear(), range.start.getMonth(), range.start.getDate()],
@@ -1033,7 +1044,7 @@ export async function readLastTimecardWorkDate(
   start: string,
   end: string,
   capture: () => Promise<void>,
-): Promise<string | null> {
+): Promise<{ lastDateWorked: string | null; lastClockInDate: string | null }> {
   await resetNewKronosToHome(page);
   if (!await searchEmployee(page, emplId) || !await selectEmployeeResult(page) || !await clickGoToTimecard(page, emplId)) {
     throw new Error(`[New Kronos] Could not open the timecard for EID ${emplId}`);
@@ -1041,6 +1052,8 @@ export async function readLastTimecardWorkDate(
   if (!(await verifyTimecardEmployee(page, emplId)).ok) {
     throw new Error(`[New Kronos] Could not verify the timecard for EID ${emplId}`);
   }
+  let lastDateWorked: string | null = null;
+  let lastClockInDate: string | null = null;
   for (const window of splitTimecardDateRange(start, end).reverse()) {
     const range = { start: mmddyyyyToDate(window.startDate), end: mmddyyyyToDate(window.endDate) };
     await setDateRange(page, window.startDate, window.endDate);
@@ -1049,6 +1062,10 @@ export async function readLastTimecardWorkDate(
       throw new Error(`[New Kronos] EID ${emplId}: employee changed during the timecard scan`);
     }
     const latest = latestLoggedTimecardDay(timecard.dailyTotals, range);
+    lastDateWorked ??= latest?.date ?? null;
+    if (timecard.lastClockIn) {
+      lastClockInDate ??= formatTimecardDate(timecard.lastClockIn.mon, timecard.lastClockIn.day, range);
+    }
     if (latest) {
       await page.evaluate(async (scrollTop: number) => {
         for (const grid of document.querySelectorAll<HTMLElement>(".ui-grid-viewport")) {
@@ -1060,9 +1077,9 @@ export async function readLastTimecardWorkDate(
       await scrollTimecardToDate(page, latest.date);
     }
     await capture();
-    if (latest) return latest.date;
+    if (lastDateWorked && lastClockInDate) break;
   }
-  return null;
+  return { lastDateWorked, lastClockInDate };
 }
 
 const MONTH_NAMES_FULL = [

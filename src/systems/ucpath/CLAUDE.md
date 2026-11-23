@@ -25,6 +25,8 @@ Example intents for `npm run selector:search`: [`common-intents.txt`](./common-i
 
 Position number fill in `fillJobData` triggers a page refresh that **changes grid indices** (e.g., `$11` → `$0`). All grid inputs use `.or()` chaining for cross-refresh selector compatibility. Always use `input[id="..."]` (not just `[id="..."]`) to avoid matching wrapper `<div>` elements.
 
+Workforce Job Summary’s General history can have a fifth, empty scrollbar cell on long grids. The history parser validates the four data columns and accepts this empty column.
+
 ## Smart HR Transaction Steps (transaction.ts)
 
 1. `clickSmartHRTransactions` — opens form, collapses sidebar

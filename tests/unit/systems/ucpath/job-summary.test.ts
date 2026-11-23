@@ -30,6 +30,7 @@ import {
   pollForJobInfoScan,
   pollForGridScan,
   pairFrozenGridRows,
+  parseWorkforceGeneralAction,
   jobInfoRowsFromGrid,
   workLocationRowsFromGrid,
   type FrozenGridDump,
@@ -598,6 +599,17 @@ describe("jobInfoRowsFromGrid + pickEffectiveDatedRow — the 2026-08-20 regress
       right: [{ id: RIGHT_ID, rows: [["STDT 2", "004921"]] }],
     });
     assert.throws(() => jobInfoRowsFromGrid(rows), /does not start with a 6-digit Job Code/);
+  });
+});
+
+describe("Workforce Job Summary General actions", () => {
+  it("reads the same action with or without an empty scrollbar cell", () => {
+    const cells = ["Return-SWB", "RWB", "Return from Short Work Break", "Primary"];
+    const action = { action: "Return-SWB", actionReason: "RWB" };
+    assert.deepEqual(parseWorkforceGeneralAction(cells), action);
+    assert.deepEqual(parseWorkforceGeneralAction([...cells, ""]), action);
+    assert.equal(parseWorkforceGeneralAction([...cells, "unexpected"]), null);
+    assert.equal(parseWorkforceGeneralAction(cells.slice(0, 3)), null);
   });
 });
 

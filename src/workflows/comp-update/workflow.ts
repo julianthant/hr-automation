@@ -64,6 +64,7 @@ export const compUpdateWorkflow = defineWorkflow({
     { key: "effectiveDate", label: "Pay Increase Effective Date" },
     { key: "kronosThroughDate", label: "Kronos Through" },
     { key: "lastDateWorked", label: "Last Date Worked" },
+    { key: "lastClockInDate", label: "Last Kronos Clock-In" },
     { key: "outcome", label: "Outcome" },
     { key: "transactionNumber", label: "PayPath Transaction ID" },
     { key: "requestStatus", label: "Request Status" },
@@ -130,7 +131,7 @@ export const compUpdateWorkflow = defineWorkflow({
       return;
     }
 
-    const lastDateWorked = await ctx.step("kronos-hours", async () => {
+    const { lastDateWorked, lastClockInDate } = await ctx.step("kronos-hours", async () => {
       const page = await ctx.page("new-kronos");
       if (!await loginToNewKronos(page, ctx.workflowInstance, ctx.signal)) {
         throw new Error("New Kronos authentication failed");
@@ -144,9 +145,17 @@ export const compUpdateWorkflow = defineWorkflow({
         });
       });
     });
-    ctx.updateData({ kronosThroughDate: today, lastDateWorked: lastDateWorked ?? "None" });
+    ctx.updateData({
+      kronosThroughDate: today,
+      lastDateWorked: lastDateWorked ?? "None",
+      lastClockInDate: lastClockInDate ?? "None",
+    });
     if (!lastDateWorked) {
-      stop("No logged hours from the effective date through today", steps.slice(3));
+      stop("Needs review: no worked hours from the effective date through today", steps.slice(3));
+      return;
+    }
+    if (!lastClockInDate || toIsoDate(lastClockInDate).slice(0, 7) !== toIsoDate(today).slice(0, 7)) {
+      stop("Needs review: no Kronos clock-in in the current month", steps.slice(3));
       return;
     }
 

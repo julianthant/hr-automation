@@ -450,6 +450,7 @@ describe("virtualized separation timecard reader", () => {
     const labels = ["Tue 12/30", "Wed 12/31", "Thu 1/1", "Fri 1/2"];
     const makeViewport = (dates: boolean) => ({
       scrollTop: 0, clientHeight: 100, scrollHeight: 400,
+      getBoundingClientRect: () => ({ top: 0 }),
       dispatchEvent: () => true,
       querySelectorAll() {
         const index = Math.floor(this.scrollTop / 100);
@@ -472,6 +473,36 @@ describe("virtualized separation timecard reader", () => {
       assert.equal(viewports[1].scrollTop, 300);
     } finally { vi.unstubAllGlobals(); }
   });
+  it.each([false, true])("only accepts a leading undated row previously seen at that position (changed=%s)", async (changed) => {
+    const labels = ["Thu 1/1", "", "Fri 1/2", "Sat 1/3"];
+    const makeViewport = (dates: boolean) => ({
+      scrollTop: 0, clientHeight: 100, scrollHeight: 160,
+      getBoundingClientRect: () => ({ top: 0 }),
+      dispatchEvent: () => true,
+      querySelectorAll() {
+        const scrolled = this.scrollTop > 0;
+        return (scrolled ? [1, 2, 3] : [0, 1, 2]).map(index => ({
+          textContent: dates ? labels[index] : "",
+          getBoundingClientRect: () => ({ top: index * 40 - this.scrollTop }),
+          querySelectorAll: () => ["", index === 3 ? "1:00 PM" : "", "", "",
+            index === 1 ? (scrolled && changed ? "Other Pay" : "Holiday - Hourly") : "",
+          ].map(textContent => ({ textContent })),
+        }));
+      },
+    });
+    const viewports = [makeViewport(true), makeViewport(false)];
+    vi.stubGlobal("document", { querySelectorAll: () => viewports });
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => { callback(); return 1; });
+    const page = {
+      evaluate: async (callback: (bounds: unknown) => unknown, bounds: unknown) => callback(bounds),
+    } as unknown as Page;
+    try {
+      const result = getSeparationTimecardData(page, { start: new Date(2026, 0, 1), end: new Date(2026, 0, 3) });
+      if (changed) await assert.rejects(result, /Timecard row has no associated date/);
+      else assert.deepEqual(await result, { lastPunchDate: "01/03/2026", sickDates: [], holidayDates: ["01/01/2026"] });
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("rejects a missing grid instead of substituting an empty timecard", async () => {
     const locator = { count: async () => 0, filter: () => locator, isVisible: async () => false };
     vi.stubGlobal("document", { querySelectorAll: () => [] });

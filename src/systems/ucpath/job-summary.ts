@@ -1107,6 +1107,13 @@ async function readJobHistoryGrid(page: Page, tab: (root: Locator) => Locator): 
   });
 }
 
+export function parseWorkforceGeneralAction(cells: readonly string[]) {
+  const [action, actionReason] = cells;
+  // PeopleSoft appends an empty scrollbar column when the grid needs to scroll.
+  const validWidth = cells.length === 4 || (cells.length === 5 && cells[4] === "");
+  return action && validWidth ? { action, actionReason } : null;
+}
+
 export async function readWorkforceJobHistory(
   page: Page,
   emplId: string,
@@ -1159,10 +1166,10 @@ export async function readWorkforceJobHistory(
     const jobCode = codesByKey.get(key(row));
     const positionNumber = positionsByKey.get(key(row));
     const hourlyRate = ratesByKey.get(key(row));
-    const [action, actionReason] = row.cells;
-    if (!jobCode || !positionNumber || hourlyRate === undefined || !action || row.cells.length !== 4) {
+    const action = parseWorkforceGeneralAction(row.cells);
+    if (!jobCode || !positionNumber || hourlyRate === undefined || !action) {
       throw new Error(`Workforce Job Summary tabs have missing history for EID ${emplId} on ${key(row)}`);
     }
-    return { effectiveDate: row.effectiveDate, sequence: row.sequence, jobCode, positionNumber, hourlyRate, action, actionReason };
+    return { effectiveDate: row.effectiveDate, sequence: row.sequence, jobCode, positionNumber, hourlyRate, ...action };
   });
 }

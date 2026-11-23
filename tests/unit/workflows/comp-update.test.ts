@@ -82,6 +82,8 @@ describe("Comp Update workflow", () => {
   let trackerDir: string;
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-02-28T20:00:00Z"));
     vi.clearAllMocks();
     trackerDir = mkdtempSync(join(tmpdir(), "comp-update-"));
     vi.mocked(readPersonOrgAssignments).mockResolvedValue({ name: "Test Employee", assignments: [hdhJob] });
@@ -93,14 +95,17 @@ describe("Comp Update workflow", () => {
     vi.mocked(loginToNewKronos).mockResolvedValue(true);
     vi.mocked(readLastTimecardWorkDate).mockImplementation(async (_page, _eid, _start, _end, capture) => {
       await capture();
-      return "02/15/2026";
+      return { lastDateWorked: "02/15/2026", lastClockInDate: "02/15/2026" };
     });
     vi.mocked(openPayPathJob).mockResolvedValue(undefined);
     vi.mocked(preparePayPathRateChange).mockImplementation(async (_page, _data, capture) => { await capture(); });
     vi.mocked(submitPayPath).mockResolvedValue({ transactionNumber: "P001234567", requestStatus: "Pending Approval" });
   });
 
-  afterEach(() => rmSync(trackerDir, { force: true, recursive: true }));
+  afterEach(() => {
+    vi.useRealTimers();
+    rmSync(trackerDir, { force: true, recursive: true });
+  });
 
   function run(dryRun = false) {
     const context = {
@@ -137,7 +142,7 @@ describe("Comp Update workflow", () => {
       timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit", year: "numeric",
     }).format(new Date());
     expect(readLastTimecardWorkDate).toHaveBeenCalledWith(page, emplId, "02/09/2026", today, expect.any(Function));
-    expect(first.context.updateData).toHaveBeenCalledWith({ lastDateWorked: "02/15/2026", kronosThroughDate: today });
+    expect(first.context.updateData).toHaveBeenCalledWith({ lastDateWorked: "02/15/2026", lastClockInDate: "02/15/2026", kronosThroughDate: today });
     expect(first.context.screenshot).toHaveBeenCalledWith(expect.objectContaining({
       label: "comp-update-kronos-work-history", systems: ["new-kronos"], centerSelector: ".emp-nav-id",
     }));
@@ -179,11 +184,22 @@ describe("Comp Update workflow", () => {
   });
 
   it("skips PayPath when no hours are logged", async () => {
-    vi.mocked(readLastTimecardWorkDate).mockResolvedValue(null);
+    vi.mocked(readLastTimecardWorkDate).mockResolvedValue({ lastDateWorked: null, lastClockInDate: null });
     const { context, result } = run();
     await result;
-    expect(context.updateData).toHaveBeenCalledWith({ outcome: "No logged hours from the effective date through today" });
+    expect(context.updateData).toHaveBeenCalledWith({ outcome: "Needs review: no worked hours from the effective date through today" });
     expect(openPayPathJob).not.toHaveBeenCalled();
+  });
+
+  it("reports the latest worked date and stops before PayPath when no hours are in the current Pacific month", async () => {
+    vi.setSystemTime(new Date("2026-03-01T08:00:00Z"));
+    vi.mocked(readLastTimecardWorkDate).mockResolvedValue({ lastDateWorked: "03/01/2026", lastClockInDate: "02/15/2026" });
+    const { context, result } = run();
+    await result;
+    expect(context.updateData).toHaveBeenCalledWith({ lastDateWorked: "03/01/2026", lastClockInDate: "02/15/2026", kronosThroughDate: "03/01/2026" });
+    expect(context.updateData).toHaveBeenCalledWith({ outcome: "Needs review: no Kronos clock-in in the current month" });
+    expect(openPayPathJob).not.toHaveBeenCalled();
+    expect(submitPayPath).not.toHaveBeenCalled();
   });
 
   it("prepares but does not reserve or submit in a dry run", async () => {
