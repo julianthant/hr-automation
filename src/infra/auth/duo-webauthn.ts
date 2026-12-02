@@ -123,13 +123,27 @@ export function parseDuoWebAuthnCredential(raw: unknown): DuoWebAuthnCredential 
  * partially-bad file still yields the usable credentials). Pure — no I/O.
  */
 export function parseDuoWebAuthnCredentials(raw: unknown): DuoWebAuthnCredential[] {
-  if (raw && typeof raw === "object" && Array.isArray((raw as { credentials?: unknown }).credentials)) {
-    return (raw as { credentials: unknown[] }).credentials
+  const entries = duoCredentialEntries(raw);
+  if (entries) {
+    return entries
       .map((c) => parseDuoWebAuthnCredential(c))
       .filter((c): c is DuoWebAuthnCredential => c !== undefined);
   }
   const single = parseDuoWebAuthnCredential(raw);
   return single ? [single] : [];
+}
+
+/**
+ * Credential list inside a secrets file. hr-relay stores a top-level array;
+ * this repo stores `{ credentials: [...] }`. A single object is the legacy shape
+ * and is not a list. Pure.
+ */
+function duoCredentialEntries(raw: unknown): unknown[] | undefined {
+  if (Array.isArray(raw)) return raw as unknown[];
+  if (raw && typeof raw === "object" && Array.isArray((raw as { credentials?: unknown }).credentials)) {
+    return (raw as { credentials: unknown[] }).credentials;
+  }
+  return undefined;
 }
 
 /**
@@ -353,10 +367,9 @@ export function reserveDuoWebAuthnSignCounts(
   };
 
   let changed = false;
-  if (raw && typeof raw === "object" && Array.isArray((raw as { credentials?: unknown }).credentials)) {
-    for (const entry of (raw as { credentials: unknown[] }).credentials) {
-      changed = reserveOne(entry) || changed;
-    }
+  const entries = duoCredentialEntries(raw);
+  if (entries) {
+    for (const entry of entries) changed = reserveOne(entry) || changed;
   } else {
     changed = reserveOne(raw);
   }
@@ -472,10 +485,9 @@ function persistSignCounts(observed: Map<string, number>, path: string): void {
   };
 
   let changed = false;
-  if (raw && typeof raw === "object" && Array.isArray((raw as { credentials?: unknown }).credentials)) {
-    for (const entry of (raw as { credentials: unknown[] }).credentials) {
-      changed = bump(entry) || changed;
-    }
+  const entries = duoCredentialEntries(raw);
+  if (entries) {
+    for (const entry of entries) changed = bump(entry) || changed;
   } else {
     changed = bump(raw);
   }

@@ -1,6 +1,6 @@
 import { describe, it, afterAll, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -161,6 +161,18 @@ describe("reserveDuoWebAuthnSignCounts", () => {
     assert.equal(usb.signCount, 8);
   });
 
+  it("reserves counters in a top-level array without wrapping it", () => {
+    const p = join(tmp, "reserve-array.json");
+    const internal: DuoWebAuthnCredential = { ...VALID, signCount: 1 };
+    writeFileSync(p, JSON.stringify([internal]));
+
+    assert.equal(reserveDuoWebAuthnSignCounts([internal], p), true);
+
+    const savedRaw = JSON.parse(readFileSync(p, "utf8")) as unknown;
+    assert.ok(Array.isArray(savedRaw));
+    assert.equal(loadDuoWebAuthnCredentials(p)[0]?.signCount, 1 + DUO_WEBAUTHN_SIGNCOUNT_RESERVE);
+  });
+
   it("returns false when the file does not contain the target credential", () => {
     const p = join(tmp, "reserve-missing.json");
     writeFileSync(p, JSON.stringify({ credentials: [USB] }));
@@ -290,6 +302,13 @@ describe("parseDuoWebAuthnCredentials", () => {
 
   it("accepts a legacy single top-level credential object", () => {
     assert.deepEqual(parseDuoWebAuthnCredentials({ ...VALID }), [VALID]);
+  });
+
+  it("accepts hr-relay's top-level credential array", () => {
+    const out = parseDuoWebAuthnCredentials([VALID, USB]);
+    assert.equal(out.length, 2);
+    assert.equal(out[0]?.transport, "internal");
+    assert.equal(out[1]?.transport, "usb");
   });
 
   it("drops structurally-invalid entries but keeps the valid ones", () => {
