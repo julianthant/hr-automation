@@ -133,13 +133,14 @@ export const DUO_WEBAUTHN_GRACE_MS = 25_000;
  */
 export const DUO_WEBAUTHN_FALLBACK_MANUAL_SECONDS = 30;
 
-async function continuePastTrainingReminder(page: Page): Promise<void> {
-  if (!page.url().startsWith("https://a5.ucsd.edu/tritON/")) return;
+export async function continuePastTrainingReminder(page: Page): Promise<boolean> {
+  if (!page.url().startsWith("https://a5.ucsd.edu/tritON/")) return false;
   // verified 2026-10-13: post-Duo reminder, not a training-completion action.
   const heading = page.getByRole("heading", { name: "Required Training Reminder", exact: true });
-  if (await heading.count() !== 1) return;
+  if (await heading.count() !== 1) return false;
   await page.getByRole("button", { name: "Continue Log In", exact: true }).click({ timeout: 5_000 });
   log.step("SSO: continued past required training reminder");
+  return true;
 }
 
 /**

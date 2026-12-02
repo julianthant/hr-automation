@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { errorMessage } from "../../utils/errors.js";
 import { log } from "../../utils/log.js";
-import { pollDuoApproval } from "./duo-poll.js";
+import { continuePastTrainingReminder, pollDuoApproval } from "./duo-poll.js";
 import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
 import { validateEnv } from "../../utils/env.js";
 import { UKG_URL, ONBASE_URL } from "../../config.js";
@@ -352,7 +352,13 @@ async function waitForOnbaseAuthLanding(page: Page, timeoutMs = 15_000): Promise
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const url = page.url();
-    if (url.includes("a5.ucsd.edu") || url.includes("duosecurity.com")) return;
+    if (new URL(url).hostname === "a5.ucsd.edu") {
+      // verified 2026-10-06: warm OnBase SSO can skip credentials and land on the reminder.
+      if (!(await continuePastTrainingReminder(page))) return;
+      await page.waitForURL((next) => next.hostname !== "a5.ucsd.edu", { timeout: 15_000 });
+      continue;
+    }
+    if (url.includes("duosecurity.com")) return;
     if (await isOnbaseForbidden(page)) return;
     if (await isOnbaseAuthenticated(page)) return;
     if (await isSsoFormReady(page)) return;
