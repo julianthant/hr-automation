@@ -196,21 +196,22 @@ pkill -f seed-session-fixture; pkill -f 'dashboard --prod --port 3939'
 
 Principles: `HRAUTO_TRACKER_DIR` points the dashboard (and the e2e stub lane) at an isolated root — NEVER seed into the real `.tracker/`. The session panel only shows a card whose `workflow_start.pid` is a LIVE process, which is why the seeder hangs (kill it when done). The seeder uses the **production emitters** (`emitBrowserHealth`, …) so the fixture can't drift from the event schema — extend it (or write a sibling seeder) when you add a surface. The a11y `snapshot` is more reliable to assert on than a screenshot (text/labels/`[pressed]`/aria); `Read` the PNG only for the visual gestalt. `:3838` is usually the user's own dashboard — use a fallback port and never kill it. Screenshots land in `.screenshots/` (gitignored). **ALWAYS surface the screenshots back to the user after a verification — `Read` the PNG(s) into your reply (they render inline in the conversation) and cite the saved `.screenshots/<area>/` path(s).** The user can't always re-run your verification, so showing the actual rendered result (not just asserting "it works") is mandatory: every dashboard/UI verification ends with the operator SEEING the before/after, the same images you judged from. What this CANNOT verify: behavior that needs a real browser daemon (refresh/reopen/peek *acting*, real auth) — that's the opt-in live lane (see "Live verification — standing pre-authorization" above + `tests/live/`).
 
-## The rebuild lives in another repository (D93/D94, 2026-07-31)
+## The rebuild lives in another repository: hr-relay (D93/D94, 2026-07-31)
 
-**This repo is production and stays production.** The ground-up rebuild now lives at
-`/Users/julianhein/Projects/hr-automation-rebuild` — its own git repo, seeded from
-`feature/rebuild-phase1b` (that branch stays here as the pre-split record). The rebuild's plan SSOT
-moved with it: **read `docs/rebuild/` in the rebuild repo, not here.** The `docs/rebuild/` copy on
-this branch is frozen at the pre-split state and is kept only as a rollback asset.
+**This repo is production and stays production.** The ground-up rebuild is **hr-relay**
+(`julianthant/hr-relay`, checked out beside this repo as `../hr-relay`; formerly named
+`hr-automation-rebuild`). It was seeded from this repo's `feature/rebuild-phase1b` branch, which no
+longer exists here; its history lives in hr-relay. The rebuild's maintained docs are hr-relay's
+`docs/` (start at `docs/README.md`; contracts in `docs/reference/`), not this repo. The
+`docs/rebuild/` copy here is frozen at the pre-split state and kept only as a rollback asset.
 
 Nothing here was deleted and nothing here is deprecated. This repo remains live-runnable,
 maintainable, and the sole production authority until a single all-at-once cutover.
 
 Also unchanged by the split: the two runtimes share one machine, so distinct ports, state/artifact
 roots, process locks, browser profiles, and launch-command names remain required and remain gated
-(`config/runtime-isolation.json` in the rebuild repo).
+(`config/runtime-isolation.json` in hr-relay).
 
 ## Docs
 
-What’s canonical vs ephemeral: `docs/README.md`. Full reference docs in `docs/engineering/`. Workflow behavior and delegation docs live in `docs/workflow/`. Session handoffs/plans in `docs/superpowers/` (ephemeral). Frozen snapshots in `docs/historical/`. **The rebuild program's docs are no longer maintained here — see the section above.**
+What’s canonical vs ephemeral: `docs/README.md`. Full reference docs in `docs/engineering/`. Workflow behavior and delegation docs live in `docs/workflow/`. Session handoffs/plans in `docs/superpowers/` (ephemeral). Frozen snapshots in `docs/historical/`. **The rebuild program's docs live in hr-relay — see the section above.**

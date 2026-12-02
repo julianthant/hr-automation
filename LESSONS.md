@@ -102,4 +102,4 @@ Cross-codebase patterns and mistakes to avoid. Read this before non-trivial work
 
 **Tags:** duo, webauthn, signcount, auth, browser-profile, wedge, cross-repo, flag-only
 
-**References:** hr-automation-rebuild `08cb5e4` (D243/D244), rebuild `docs/migrations/separations.md` §9.21, rebuild `tests/unit/duo-sign-count.test.ts`
+**References:** hr-relay (formerly hr-automation-rebuild) `08cb5e4` (D243/D244); the fix now lives in hr-relay `src/backend/storage/configuration/duo-signing.ts` and `tests/backend/storage/configuration/duo-signing.test.ts`
