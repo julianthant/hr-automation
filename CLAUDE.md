@@ -19,6 +19,7 @@ npm run dashboard:prod       # Serve pre-built dashboard from SSE only
 npm run onboarding:stop
 npm run separation:stop
 npm run work-study:stop
+npm run salary-cost-transfer:stop
 npm run kronos-pay-rule:stop
 npm run emergency-contact:stop
 npm run person-lookup:stop

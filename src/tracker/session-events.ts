@@ -401,6 +401,7 @@ export const INSTANCE_LABELS: Record<string, string> = {
   "kronos-reports": "Kronos",
   "work-study": "Work Study",
   "comp-update": "Comp Update",
+  "salary-cost-transfer": "Salary Cost Transfer",
   "emergency-contact": "Emergency Contact",
   "sharepoint-download": "SharePoint Download",
   "crm-doc-download": "CRM Doc Download",

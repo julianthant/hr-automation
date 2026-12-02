@@ -17,6 +17,7 @@
     "separation:stop": "tsx --env-file=.env src/cli.ts daemon-stop separations",
     "i9-check:stop": "tsx --env-file=.env src/cli.ts daemon-stop i9-check",
     "work-study:stop": "tsx --env-file=.env src/cli.ts daemon-stop work-study",
+    "salary-cost-transfer:stop": "tsx --env-file=.env src/cli.ts daemon-stop salary-cost-transfer",
     "kronos-pay-rule:stop": "tsx --env-file=.env src/cli.ts daemon-stop kronos-pay-rule",
     "oath-signature:stop": "tsx --env-file=.env src/cli.ts daemon-stop oath-signature",
     "oath-upload:stop": "tsx --env-file=.env src/cli.ts daemon-stop oath-upload",

@@ -1487,6 +1487,25 @@
       "status": "open"
     },
     {
+      "id": "legacy-workflow-salary-cost-transfer",
+      "sourcePaths": [
+        "src/workflows/salary-cost-transfer"
+      ],
+      "kind": "service",
+      "knownConsumers": [
+        "workflow:salary-cost-transfer"
+      ],
+      "disposition": {
+        "kind": "open",
+        "milestone": "phase-3-workflow-migration"
+      },
+      "ownerMilestone": "phase-3-workflow-migration",
+      "verificationEvidence": [
+        "legacy-source-present:src/workflows/salary-cost-transfer"
+      ],
+      "status": "open"
+    },
+    {
       "id": "legacy-workflow-work-study",
       "sourcePaths": [
         "src/workflows/work-study"

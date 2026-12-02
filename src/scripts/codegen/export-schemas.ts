@@ -33,6 +33,7 @@ import { isMainModule } from "../main-module.js";
 // schemas below — the side-effect is what we care about for any future
 // registry-based features.
 import { CompUpdateInputSchema } from "../../workflows/comp-update/index.js";
+import { SalaryCostTransferInputSchema } from "../../workflows/salary-cost-transfer/schema.js";
 import * as crmDocDownload from "../../workflows/crm-doc-download/index.js";
 import * as emergencyContact from "../../workflows/emergency-contact/index.js";
 import * as oldKronosReports from "../../workflows/old-kronos-reports/index.js";
@@ -82,6 +83,7 @@ const SCHEMA_REGISTRY: SchemaEntry[] = [
   { workflowName: "process-eid", schema: processEid.ProcessEidInputSchema as unknown as AnySchema },
   { workflowName: "separations", schema: SeparationDataSchema as unknown as AnySchema },
   { workflowName: "work-study", schema: workStudy.WorkStudyInputSchema as unknown as AnySchema },
+  { workflowName: "salary-cost-transfer", schema: SalaryCostTransferInputSchema as unknown as AnySchema },
 ];
 
 export interface ExportResult {

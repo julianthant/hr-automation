@@ -19,6 +19,7 @@ import "../../workflows/separations/index.js";
 import "../../workflows/i9-check/index.js";
 import "../../workflows/sharepoint-download/index.js";
 import "../../workflows/work-study/index.js";
+import "../../workflows/salary-cost-transfer/index.js";
 import "../../workflows/kronos-pay-rule/index.js";
 import "../../workflows/i9-lookup/index.js";
 

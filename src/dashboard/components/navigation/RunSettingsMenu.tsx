@@ -25,6 +25,7 @@ interface RunSettingsMenuProps {
    * via `supportsDryRun`). Hidden otherwise.
    */
   supportsDryRun?: boolean;
+  dryRunDescription?: string;
   /** Current dry-run toggle state (`true` = dry run, skip the irreversible write). */
   dryRun?: boolean;
   onToggleDryRun?: (next: boolean) => void;
@@ -76,6 +77,7 @@ export function RunSettingsMenu({
   presetId,
   onSelectPreset,
   supportsDryRun = false,
+  dryRunDescription = "Run every step but skip the final submit.",
   dryRun = false,
   onToggleDryRun,
   supportsCrmCheck = false,
@@ -170,7 +172,7 @@ export function RunSettingsMenu({
               <span className="flex flex-col min-w-0">
                 <span className="text-[13px] font-medium text-foreground">Dry run</span>
                 <span className="text-[11px] text-muted-foreground leading-snug">
-                  Run every step but skip the final submit.
+                  {dryRunDescription}
                 </span>
               </span>
               <button

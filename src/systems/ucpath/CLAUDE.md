@@ -27,6 +27,10 @@ Position number fill in `fillJobData` triggers a page refresh that **changes gri
 
 Workforce Job Summary’s General history can have a fifth, empty scrollbar cell on long grids. The history parser validates the four data columns and accepts this empty column. Wait for the requested tab’s own column header before reading the frozen rows because UCPath leaves the previous grid visible during a tab switch.
 
+## Salary Cost Transfer payroll selection
+
+Open **Show all columns** before selecting payroll. Match the checkbox and Position Number by their shared PeopleSoft row suffix across the frozen and scrolling panes. UCPath can select other positions on the same Work-study paycheck. Clear the selection and stop before Save when this happens.
+
 ## Smart HR Transaction Steps (transaction.ts)
 
 1. `clickSmartHRTransactions` — opens form, collapses sidebar

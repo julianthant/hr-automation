@@ -2308,6 +2308,98 @@ export const oathSignature = {
     f.locator('span[id^="JPM_PROFILE_EMPLID"]').first(),
 };
 
+export const salaryCostTransfer = {
+  /** UCPath portal control that opens the PeopleSoft shell. verified 2026-11-24 @tags sct, navigation */
+  peopleSoftHomepage: (page: Page): Locator => page.getByRole("button", { name: "PeopleSoft Homepage", exact: true }),
+  /** Homepage picker in the Fluid shell. verified 2026-11-24 @tags sct, navigation */
+  homepagePicker: (page: Page): Locator => page.getByRole("button", { name: "Homepage Selector", exact: true }),
+  /** General Ledger Administration homepage choice. verified 2026-11-24 @tags sct, navigation */
+  ledgerHomepage: (page: Page): Locator => page.getByRole("menuitem", { name: "General Ledger Administration", exact: true }),
+  /** General Ledger Tasks tile. verified 2026-11-24 @tags sct, navigation */
+  ledgerTasks: (page: Page): Locator => page.getByRole("link", { name: "General Ledger Tasks", exact: true }),
+  /** Cost Transfer folder in General Ledger Tasks. verified 2026-11-24 @tags sct, navigation */
+  costTransfer: (page: Page): Locator => page.getByRole("link", { name: /^Cost Transfer .*select to expand or collapse/ }),
+  /** Process Salary Cost Transfer option. verified 2026-11-24 @tags sct, navigation */
+  process: (page: Page): Locator => page.getByRole("link", { name: "Process Salary Cost Transfer", exact: true }),
+  /** Add action on the run control page. verified 2026-11-24 @tags sct, button */
+  add: (f: FrameLocator): Locator => f.getByRole("button", { name: "Add", exact: true }),
+  /** Earnings end date search mode. verified 2026-11-24 @tags sct, radio */
+  earnsEndDate: (f: FrameLocator): Locator => f.getByRole("radio", { name: "Earns End Date", exact: true }),
+  /** Earnings range start date. verified 2026-11-24 @tags sct, date */
+  fromDate: (f: FrameLocator): Locator => f.getByRole("textbox", { name: "From Date:", exact: true }),
+  /** Earnings range end date. verified 2026-11-24 @tags sct, date */
+  thruDate: (f: FrameLocator): Locator => f.getByRole("textbox", { name: "Thru Date:", exact: true }),
+  /** SCT employee ID. verified 2026-11-24 @tags sct, employee */
+  emplId: (f: FrameLocator): Locator => f.getByRole("textbox", { name: "Empl ID", exact: true }),
+  /** SCT employment record value before payroll search. verified 2026-11-24 @tags sct, employment-record */
+  emplRecord: (f: FrameLocator): Locator => f.getByRole("textbox", { name: "Empl Record", exact: true }),
+  /** Opens the employment record and position-number lookup. verified 2026-11-24 @tags sct, lookup */
+  recordLookup: (f: FrameLocator): Locator => f.getByRole("button", { name: "Look up Empl Record", exact: true }),
+  /** PeopleSoft lookup modal iframe. verified 2026-11-24 @tags sct, lookup, iframe */
+  lookupFrame: (page: Page): FrameLocator => page.frameLocator("iframe[id^='ptModFrame_']:visible"),
+  /** Row with the exact operator-supplied position in the lookup results. verified 2026-11-24 @tags sct, position, grid */
+  positionRow: (f: FrameLocator, position: string): Locator =>
+    f.getByRole("cell", { name: position, exact: true }).locator("xpath=ancestor::tr[1]"),
+  /** Numeric employment-record link within the matched position row. verified 2026-11-24 @tags sct, employment-record */
+  recordLink: (row: Locator): Locator => row.getByRole("link", { name: /^\d+$/ }),
+  /** SCT employee/date Search button. verified 2026-11-24 @tags sct, search */
+  search: (f: FrameLocator): Locator => f.getByRole("button", { name: "Search", exact: true }),
+  /** Combines the Payroll Accounting Data tabs. verified 2026-11-24 @tags sct, payroll, grid */
+  showPayrollColumns: (f: FrameLocator): Locator => f.getByRole("img", { name: "Show all columns", exact: true }),
+  /** Indicates whether the payroll grid has another page. verified 2026-11-24 @tags sct, payroll, grid */
+  payrollNextRow: (f: FrameLocator): Locator => f.locator('img[id^="OPRID$hdown$img$"]'),
+  /** Clears payroll selections, including any defaults applied by UCPath. verified 2026-11-24 @tags sct, payroll, grid */
+  deselectAll: (f: FrameLocator): Locator => f.getByRole("link", { name: "Deselect All", exact: true }),
+  /** Position numbers in the scrolling pane of the payroll grid. verified 2026-11-24 @tags sct, position, payroll */
+  payrollPositions: (f: FrameLocator): Locator => f.locator('[id^="UC_SCT_PRCS_DTL_POSITION_NBR$"]:visible'),
+  /** Selection checkbox with the same numeric suffix as its position number. verified 2026-11-24 @tags sct, payroll, grid */
+  payrollCheckbox: (f: FrameLocator, index: string): Locator =>
+    f.locator(`input[type="checkbox"][id="UC_SCT_PRCS_DTL_SELECTED$${index}"]`),
+  /** Row selection inputs with a populated Pay End Date. verified 2026-11-24 @tags sct, payroll, grid */
+  payrollCheckboxes: (f: FrameLocator): Locator => f.locator('tr[id^="ftrOPRID$"]').filter({
+    has: f.locator('[id^="UC_SCT_PRCS_DTL_PAY_END_DT$"]').filter({ hasText: /^\d{2}\/\d{2}\/\d{4}$/ }),
+  }).locator('input[type="checkbox"][id^="UC_SCT_PRCS_DTL_SELECTED$"]:visible'),
+  /** Initial Save assigns a draft SCT ID. verified 2026-11-24 @tags sct, save */
+  save: (f: FrameLocator): Locator => f.getByRole("button", { name: "Save", exact: true }),
+  /** SCT ID displayed after the initial Save. verified 2026-11-24 @tags sct, draft */
+  draftId: (f: FrameLocator): Locator => f.getByText(/^SCT\d+$/),
+  /** Opens the saved draft's redistribution page. verified 2026-11-24 @tags sct, run */
+  run: (f: FrameLocator): Locator => f.getByRole("button", { name: "Run", exact: true }),
+  /** Expands the outer redistribution groups. verified 2026-11-24 (read-only SCT review) @tags sct, payroll, view-all */
+  viewAll: (f: FrameLocator): Locator => f.locator('a[id^="UC_RDIST_EARN$hviewall$"]').filter({ hasText: /^View All$/ }),
+  /** Editable Work Study selector for each redistribution group. verified 2026-11-24 @tags sct, work-study */
+  workStudy: (f: FrameLocator): Locator => f.locator('select[id^="UC_SCT_EARN_UC_SCT_AWS_PYCK$"]'),
+  /** One Pay Period End Date grid per redistribution group. verified 2026-11-24 (read-only SCT review) @tags sct, payroll, grid */
+  payPeriodTables: (f: FrameLocator): Locator => f.locator('table[id^="l0UC_SCT_EARNDAT$"]'),
+  /** Date value nodes, excluding the separate column headers. verified 2026-11-24 (read-only SCT review) @tags sct, payroll, date */
+  payPeriodDates: (grid: Locator): Locator => grid.locator('[id^="UC_SCT_EARNDAT_PAY_END_DT$"]'),
+  /** Required requester comments. verified 2026-11-24 @tags sct, comments */
+  requesterComments: (f: FrameLocator): Locator => f.locator('textarea[id="UC_SCT_HDR_UC_REQSTR_COMMENTS"]'),
+  /** Reason Code selector. verified 2026-11-24 @tags sct, reason-code */
+  reasonCode: (f: FrameLocator): Locator => f.locator('select[id="UC_SCT_HDR_UC_SCT_REASON_CODE"]'),
+  /** Saves the draft and runs UCPath validation. verified 2026-11-24 @tags sct, validation */
+  validate: (f: FrameLocator): Locator => f.getByRole("button", { name: "Validate and Save", exact: true }),
+  /** Errors/Warnings tab for the saved redistribution. verified 2026-11-24 @tags sct, validation, tab */
+  validationTab: (f: FrameLocator): Locator => f.getByRole("tab", { name: "Errors/Warnings", exact: true }),
+  /** Validation output textarea on the Errors/Warnings tab. verified 2026-11-24 @tags sct, validation */
+  validationMessages: (f: FrameLocator): Locator => f.getByRole("textbox", { name: "Errors/Warnings", exact: true }),
+  /** Returns to the redistribution editor. verified 2026-11-24 @tags sct, validation, tab */
+  reviewTab: (f: FrameLocator): Locator => f.getByRole("tab", { name: "Review Salary Cost Transfer", exact: true }),
+  /** Final submission to the approval workflow. verified 2026-11-24 @tags sct, submit */
+  submit: (f: FrameLocator): Locator => f.getByRole("button", { name: "Submit", exact: true }),
+  /** Visible errors and the processing indicator on the classic form. @tags sct, validation */
+  errors: (f: FrameLocator): Locator => f.locator(".PSERROR:visible, #ALERTMSG:visible, .ps_alert-error:visible"),
+  /** PeopleSoft processing indicator on the SCT form. verified 2026-11-24 @tags sct, processing */
+  processing: (f: FrameLocator): Locator => f.locator("#processing:visible, #WAIT_win0:visible, .ps_box-processing:visible"),
+  /** Header status on Initiated drafts and Submitted transfers. verified 2026-11-24 @tags sct, submit, receipt */
+  transferStatus: (f: FrameLocator): Locator => f.locator('[id="UC_SCT_HDR_UC_SCT_STATUS"]'),
+  /** Approval header with adjacent transaction ID and Pending status cells. verified 2026-11-24 @tags sct, receipt */
+  pendingReceipt: (f: FrameLocator): Locator => f.locator("table.awThreadBoxTitle").filter({
+    has: f.getByRole("cell", { name: "Pending", exact: true }),
+    hasText: /Run Cntl:\s*SCT\d+\s*,/i,
+  }),
+};
+
 // ─── Barrel: grouped namespace export ──────────────────────────────────────
 
 /**
@@ -2328,6 +2420,7 @@ export const ucpathSelectors = {
   hrTasks,
   personOrgSummary,
   payPathActions,
+  salaryCostTransfer,
   ssSmartHRTransactions,
   smartHRTransactionStatus,
   emergencyContact,

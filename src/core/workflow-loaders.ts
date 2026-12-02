@@ -31,6 +31,10 @@ export const WORKFLOW_LOADERS: Record<string, () => Promise<AnyRegisteredWorkflo
     const mod = await import("../workflows/work-study/index.js");
     return mod.workStudyWorkflow as unknown as AnyRegisteredWorkflow;
   },
+  "salary-cost-transfer": async () => {
+    const mod = await import("../workflows/salary-cost-transfer/index.js");
+    return mod.salaryCostTransferWorkflow as unknown as AnyRegisteredWorkflow;
+  },
   // Person Lookup (UCPath + CRM) resolves an employee by name or EID and
   // derives active / HDH status. Merges the former EID Lookup + Active Check.
   "person-lookup": async () => {

@@ -566,3 +566,25 @@ results). Live batch: 216 EC forms, 208 filed.
 **Fix:** Select the editable Comp Rate in the UCHRLY row. Verify that the requested date has loaded before editing the rate and after returning from Additional Pay Data. Recheck the rate, PAY/EQU, and both comments before allowing submission.
 
 **Tags:** ucpath, paypath-actions, job-data, comp-rate, effective-date, tab-switch, comp-update
+
+## 2026-11-24 — SCT navigation, payroll selection, and approval receipt
+
+**Tried:** Find the Fluid homepage picker by the displayed homepage name, then find payroll checkboxes through the table containing the Selected header. Used Select All after choosing the employment record. The initial receipt selector expected the transaction ID and Pending status in one text node.
+
+**Failed because:** The picker renders with the accessible name Homepage Selector and puts homepage names on menuitems. The Selected header belongs to a separate nested header table. The grid body also contains disabled Off Cycle checkbox inputs, including some that are already checked. An employment record can return earlier positions, and checking a Work-study paycheck row can auto-select another position on that paycheck. The live approval header renders the run control ID and Pending status in adjacent cells. Clicking the employment record lookup row can return before the main form switches from default record 0 to the selected secondary record.
+
+**Fix:** Use the Homepage Selector button, the General Ledger Administration menuitem, and the Cost Transfer folder. Count only the input checkboxes whose IDs start with `UC_SCT_PRCS_DTL_SELECTED$` and whose rows have a populated Pay End Date. An empty search still renders a selectable blank row, so stop before Save when no dated rows remain. The employment record lookup is in the visible `ptModFrame_` iframe. After selecting its exact position row, wait for the lookup to close and PeopleSoft processing to settle before checking the form employment record. Click Show all columns, join dated selection checkboxes to Position Number cells by their shared numeric ID suffix across the two grid panes, and click only exact matches. Re-read selection after each click. If UCPath adds another position, clear the selection and stop before Save. In the read-only SCT review, the Pay Period End Date header is also in a separate table. Read each group from `l0UC_SCT_EARNDAT$` and its value nodes from `UC_SCT_EARNDAT_PAY_END_DT$`. Read each row: off-cycle items can put different Pay Period End Dates in the same redistribution group. Deduplicate valid dates across all rows for the requester comment. After Validate and Save, read the Errors/Warnings textarea before returning to the editor. After Submit, require the Submitted header plus a matching run control ID and Pending cell in the same `awThreadBoxTitle` table.
+
+**Tags:** sct, navigation, payroll, grid, iframe, selector, validation, receipt
+
+**Selector:** `ucpath.salaryCostTransfer.homepagePicker`, `ucpath.salaryCostTransfer.showPayrollColumns`, `ucpath.salaryCostTransfer.payrollCheckboxes`, `ucpath.salaryCostTransfer.payrollPositions`
+
+## 2026-11-24 — SCT combination-code communication error is recoverable in place
+
+**Tried:** Wait for the approval receipt after clicking Submit on a validated SCT.
+
+**Failed because:** UCPath rejected the submission and displayed a generic PeopleSoft error dialog (18112,1032). The Errors/Warnings textarea held the actionable message, a combination-code validation communication error (31001,94). The saved transfer still had status Initiated.
+
+**Fix:** Acknowledge the known generic dialog, read the validation textarea, and retry the exact service error once. Recheck the draft ID and Initiated status before each write. After a rejected Submit, run Validate and Save again on that draft, then retry Submit if validation clears. A live manual recovery succeeded on the original draft. The driver regression tests cover this recovery, persistent failure, unrelated validation messages, draft mismatch, and a missing approval receipt.
+
+**Tags:** sct, retry, validation, peoplesoft, receipt

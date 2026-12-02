@@ -224,6 +224,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
           presetId={presetId}
           onSelectPreset={setPresetId}
           supportsDryRun={config.supportsDryRun ?? false}
+          dryRunDescription={config.dryRunDescription}
           dryRun={dryRun}
           onToggleDryRun={setDryRun}
           supportsCrmCheck={config.supportsCrmCheck ?? false}

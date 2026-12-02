@@ -373,6 +373,11 @@
       "rebuildEvidenceIds": []
     },
     {
+      "path": "tests/unit/workflows/salary-cost-transfer",
+      "disposition": "preserved",
+      "rebuildEvidenceIds": []
+    },
+    {
       "path": "tests/unit/workflows/separations",
       "disposition": "preserved",
       "rebuildEvidenceIds": []

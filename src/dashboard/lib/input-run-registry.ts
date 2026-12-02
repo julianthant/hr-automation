@@ -5,6 +5,10 @@ import {
 } from "../../domain/dashboard-run-surfaces.js";
 import { parsePersonLookupMatchLine } from "../../workflows/person-lookup/schema.js";
 import { WorkStudyInputSchema } from "../../workflows/work-study/schema.js";
+import {
+  SalaryCostTransferInputSchema,
+  salaryCostTransferItemId,
+} from "../../workflows/salary-cost-transfer/schema.js";
 
 type DashboardInputRunWorkflow = (typeof DASHBOARD_INPUT_RUN_WORKFLOWS)[number];
 type DashboardUploadRunWorkflow = (typeof DASHBOARD_UPLOAD_RUN_WORKFLOWS)[number];
@@ -107,6 +111,7 @@ export interface InputRunConfig {
    * write (onboarding skips the UCPath Smart HR submit).
    */
   supportsDryRun?: boolean;
+  dryRunDescription?: string;
   /**
    * Optional: when set, clicking Run with an empty text box opens the
    * RunModal instead of being a no-op. Use for workflows whose Run
@@ -317,6 +322,27 @@ const parseOnboardingEmails = parseCommaSeparated("email", {
   message: "Must be a valid email address",
 });
 
+function parseSalaryCostTransferInputs(raw: string): InputRunParseResult {
+  const inputs: Array<Record<string, unknown>> = [];
+  const seen = new Set<string>();
+  for (const line of raw.split(/[,;\n]+/).map((entry) => entry.trim()).filter(Boolean)) {
+    const [emplId, effectiveDate, positionNumber, ...extra] = line.split(/\s+/);
+    if (extra.length || !positionNumber) {
+      return { ok: false, error: `Expected EID MM/DD/YYYY POSITION NUMBER: "${line}"` };
+    }
+    const parsed = SalaryCostTransferInputSchema.safeParse({ emplId, effectiveDate, positionNumber });
+    if (!parsed.success) {
+      return { ok: false, error: `${parsed.error.issues[0].message}: "${line}"` };
+    }
+    const key = salaryCostTransferItemId(parsed.data);
+    if (seen.has(key)) return { ok: false, error: `Duplicate Salary Cost Transfer input: "${line}"` };
+    seen.add(key);
+    inputs.push(parsed.data);
+  }
+  if (!inputs.length) return { ok: false, error: "Enter EID MM/DD/YYYY POSITION NUMBER" };
+  return { ok: true, inputs };
+}
+
 export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfig> = {
   separations: {
     placeholder: "Enter doc IDs, comma-separated (e.g. 3930, 3929)",
@@ -410,6 +436,12 @@ export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfi
       return { ok: true, inputs: [{ emplId }] };
     },
     supportsDryRun: true,
+  },
+  "salary-cost-transfer": {
+    placeholder: "EID MM/DD/YYYY POS #",
+    parseInput: parseSalaryCostTransferInputs,
+    supportsDryRun: true,
+    dryRunDescription: "Search payroll and stop before creating a draft.",
   },
   "kronos-pay-rule": {
     placeholder: "Enter EIDs, comma-separated (e.g. 10873611, 10873075)",
