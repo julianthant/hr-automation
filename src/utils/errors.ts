@@ -18,7 +18,7 @@ export function describeLocatorFailure(raw: string): string | null {
 
   const role = raw.match(/getByRole\(\s*['"]([^'"]+)['"][^)]*name:\s*['"]([^'"]+)['"]/i);
   const rolePattern = raw.match(/getByRole\(\s*['"]([^'"]+)['"][^)]*name:\s*\/([^/]+)\/[a-z]*/i);
-  let target = "";
+  let target: string;
   const roleHit = role ?? rolePattern;
   if (roleHit) {
     const kind = roleHit[1].toLowerCase();

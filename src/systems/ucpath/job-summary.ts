@@ -4,7 +4,7 @@ import { selectWorkforceJobForKuali } from "../../domain/separation-job.js";
 import { log } from "../../utils/log.js";
 import { errorMessage, classifyPlaywrightError } from "../../utils/errors.js";
 import { jobSummary } from "./selectors.js";
-import { getContentFrame, waitForPeopleSoftProcessing } from "./navigate.js";
+import { waitForPeopleSoftProcessing } from "./navigate.js";
 import { dismissPeopleSoftModalMask } from "../common/modal.js";
 import { safeClick, safeFill } from "../common/index.js";
 
