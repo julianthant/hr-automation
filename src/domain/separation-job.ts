@@ -20,6 +20,12 @@ export function normalizeSeparationJobCode(code: string | undefined): string {
   return digits ? digits.padStart(6, "0") : "";
 }
 
+const STDT_JOB_CODES = new Set(["004919", "004920", "004921"]);
+
+function isStdtJob(job: WorkforceJobChoice): boolean {
+  return STDT_JOB_CODES.has(normalizeSeparationJobCode(job.jobCode)) || /\bSTDT\b/i.test(job.jobDescription ?? "");
+}
+
 function describeWorkforceJob(job: WorkforceJobChoice): string {
   return [
     `record ${job.emplRecord || "?"}`,
@@ -73,6 +79,8 @@ export function selectWorkforceJobForKuali<T extends WorkforceJobChoice>(
     if (!kept || (!kept.positionNumber && job.positionNumber)) jobs.set(key, job);
   }
   if (jobs.size === 1) return [...jobs.values()][0];
+  const stdtJobs = [...jobs.values()].filter(isStdtJob);
+  if (unique.length === 0 && stdtJobs.length === 1) return stdtJobs[0];
   if (unique.length === 0) {
     throw new Error(
       `EID ${eid}: Kuali form asks for job ${requested}, but Workforce has ${described}. This run will not terminate or mark as duplicate a different job.`,

@@ -373,6 +373,7 @@ describe("mapReasonCode", () => {
 
   it("maps 'Appointment Expired' to the UCPath INVOL_TERM 'Appointment Expired' reason", () => {
     assert.equal(mapReasonCode("Appointment Expired"), "Appointment Expired");
+    assert.equal(mapReasonCode("Never Started Employment"), "Never Started Employment");
   });
 
   it("maps intra-campus transfer to 'Transfer - Intra Location'", () => {

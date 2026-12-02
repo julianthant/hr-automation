@@ -867,6 +867,17 @@ describe("separations handler — department gate (skip Kronos for non-HDH)", ()
     data: { emplRecord: "0", positionNumber: privateValue("id:4dce293f69e3e795"), deptId: "000123", departmentDescription, jobCode: "001234", jobDescription: "Analyst" },
   });
 
+  it("SKIPS kronos-search for Never Started Employment even when the department is HDH", async () => {
+    mocks.getJobSummaryIdentity.mockResolvedValueOnce(JS_FOUND("Housing/Dining/Hospitality"));
+    mocks.runKualiExtract.mockResolvedValueOnce({ ...KUALI_FIXTURE, terminationType: "Never Started Employment" });
+    const { ctx, probe } = makeFakeCtx({ docId: "4131" });
+    await runHandler(ctx, { docId: "4131" });
+    assert.ok(probe.skipped.includes("kronos-search"));
+    assert.equal(mocks.runKronosSearch.mock.calls.length, 0);
+    assert.equal(probe.data.lastDayWorked, KUALI_FIXTURE.lastDayWorked);
+    assert.equal(probe.data.separationDate, KUALI_FIXTURE.separationDate);
+  });
+
   it("SKIPS kronos-search for a non-HDH department (not timekept in New Kronos)", async () => {
     mocks.getJobSummaryIdentity.mockResolvedValueOnce(JS_FOUND("Qualcomm Institute"));
     const { ctx, probe } = makeFakeCtx({ docId: "4131" });

@@ -46,6 +46,10 @@ describe("selectWorkforceJobForKuali", () => {
   it("uses the only Workforce job when the Kuali title is not among the rows", () => {
     assert.equal(selectWorkforceJobForKuali("19000001", "004920", [stdt2]), stdt2);
   });
+  it("uses the only STDT job when the other jobs are not STDT", () => {
+    const tut = { emplRecord: "1", jobCode: "002860", jobDescription: "TUT-GSHIP", hrStatus: "Active", positionNumber: "29000004" };
+    assert.equal(selectWorkforceJobForKuali("19000001", "004920", [stdt2, tut]), stdt2);
+  });
   it("refuses a different job when the person has more than one Workforce job", () => {
     assert.throws(() => selectWorkforceJobForKuali("19000001", "004919", [stdt2, stdt3]), /will not terminate or mark as duplicate/);
   });

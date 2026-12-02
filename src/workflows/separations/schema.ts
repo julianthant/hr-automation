@@ -208,6 +208,7 @@ const REASON_CODE_MAP: Record<string, string> = {
   // ─── Involuntary (UC_INVOL_TERM) ───
   "Graduated/No longer a Student": "No Longer Student",
   "Appointment Expired": "Appointment Expired",
+  "Never Started Employment": "Never Started Employment",
 };
 
 /**

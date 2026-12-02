@@ -1146,8 +1146,8 @@ export async function readJobMatchingKualiTitle(
   }
   if (code !== normalizeSeparationJobCode(jobCode)) {
     log.warn(
-      `[Job match] Kuali asks for ${jobCode}, but EID ${eid} has only one Workforce job ` +
-      `${code} ${matched.jobCodeDescription || ""} record ${matched.emplRecord} position ${matched.positionNumber}. Terminating that job.`,
+      `[Job match] Kuali asks for ${jobCode}. Terminating EID ${eid} on Workforce job ` +
+      `${code} ${matched.jobCodeDescription || ""} record ${matched.emplRecord} position ${matched.positionNumber}.`,
     );
   }
   return {

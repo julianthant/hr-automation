@@ -716,7 +716,13 @@ export const separationsWorkflow = defineWorkflow({
     const departmentIsHdh =
       departmentKnown && isAcceptedHdhDepartment(departmentDescription);
     const nonHdhSkipsKronos = departmentKnown && !departmentIsHdh;
-    if (nonHdhSkipsKronos) {
+    // Someone who never started has no timecard. The Kuali dates stand.
+    const neverStartedSkipsKronos = kualiData.terminationType.trim() === "Never Started Employment";
+    if (neverStartedSkipsKronos) {
+      log.step(
+        `[Kronos] Type of Termination is Never Started Employment — skipping the timecard check; using Kuali dates`,
+      );
+    } else if (nonHdhSkipsKronos) {
       log.step(
         `[Dept gate] "${departmentDescription}" is not HDH (Housing/Dining/` +
         `Hospitality) — skipping New Kronos timecard verification; dates fall ` +
@@ -727,7 +733,7 @@ export const separationsWorkflow = defineWorkflow({
         `[Dept gate] "${departmentDescription}" is HDH — running New Kronos timecard verification`,
       );
     }
-    const kronosSkipped = kronosSkippedByInput || nonHdhSkipsKronos;
+    const kronosSkipped = kronosSkippedByInput || nonHdhSkipsKronos || neverStartedSkipsKronos;
 
     // ─── Step 4: ucpath-job-summary (now BEFORE kronos-search) — fill Kuali
     // department/payroll from the UCPath Job Summary data fetched by the identity
@@ -792,8 +798,11 @@ export const separationsWorkflow = defineWorkflow({
           : presetSkippedKronos
             ? `[Step: kronos-search] SKIPPED — run mode 'Transactions only' ` +
               `(operator asserts Kuali dates are correct — using kualiData.lastDayWorked='${kualiData.lastDayWorked}')`
-            : `[Step: kronos-search] SKIPPED — department "${departmentDescription}" is not HDH ` +
-              `(not timekept in New Kronos — using Kuali dates, lastDayWorked='${kualiData.lastDayWorked}')`,
+            : neverStartedSkipsKronos
+              ? `[Step: kronos-search] SKIPPED — Type of Termination is Never Started Employment ` +
+                `(no timecard — using Kuali dates, lastDayWorked='${kualiData.lastDayWorked}')`
+              : `[Step: kronos-search] SKIPPED — department "${departmentDescription}" is not HDH ` +
+                `(not timekept in New Kronos — using Kuali dates, lastDayWorked='${kualiData.lastDayWorked}')`,
       );
       // FAIL LOUD (root CLAUDE.md): the Kuali timekeeper name is a required
       // field on the separation form and there is NO fallback for it — a
