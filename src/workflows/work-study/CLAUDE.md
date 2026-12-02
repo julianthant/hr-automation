@@ -2,13 +2,13 @@
 
 Updates the employee position pool for work-study awards in UCPath PayPath Actions.
 
-**Kernel-based.** Declared via `defineWorkflow` in `workflow.ts` and executed through `src/core/runWorkflow`. The kernel owns browser launch, UCPath auth, tracker emission, SIGINT cleanup. The handler is a two-step pipeline (`ucpath-auth` → `transaction`) over a single UCPath browser.
+**Kernel-based.** The handler runs `ucpath-auth` → `active-status` → `kronos-clock-in` → `transaction`. Each worker reuses its UCPath and New Kronos browser sessions.
 
 **Dashboard input.** In Work Study, enter an EID followed by an effective date. Separate multiple pairs with commas. The dashboard normalizes single-digit months and days to `MM/DD/YYYY`, and the shared schema validates the calendar date. To preview the filled form, turn on **Dry run** in Run settings. A dry run captures all three tabs, checks that Save and Submit is enabled, and stops before clicking it.
 
 ## Selector intelligence
 
-This workflow touches one system: **ucpath**.
+This workflow uses **UCPath** and **New Kronos**.
 
 - Before mapping or remapping any selector, run `npm run selector:search "<intent>"` (e.g. `"paypath position pool"`, `"comp rate"`, `"action plan"`).
 - Per-system lessons (read before re-mapping): [`src/systems/ucpath/LESSONS.md`](../../systems/ucpath/LESSONS.md)
@@ -18,7 +18,10 @@ This workflow touches one system: **ucpath**.
 
 - Position Pool hardcoded to `"F"`, Position Change Reason to `"JRL"`
 - Comments template: `"Updated pool id to F per work study award {effectiveDate}"`
-- PayPath must show the requested EID and the supplied employment record and position, when provided, before the workflow fills the form.
+- Person Lookup reads the UCPath Person Organizational Summary using the existing UCPath browser. It verifies the supplied record and position, or checks Person Lookup's preferred assignment when neither is supplied. Before filling the form, the workflow confirms PayPath loaded the same active assignment.
+- For read-only dashboard API runs, set `verifyOnly: true` and supply the employment record to recheck that job. The run records the UCPath HR Status and `Y` or `N` in Actively Employed, then skips PayPath.
+- Before opening PayPath, verify an In punch in the current Pacific calendar month between the requested effective date and today. A verified absence skips PayPath. A failed read leaves the result unverified and also prevents filing.
+- For a filed transaction audit, pass its effective date and `auditTransactionNumber` to the dashboard API. The handler checks New Kronos and skips the PayPath transaction.
 - PayPath shows submission inline. A successful readback pairs a `P…` transaction ID and Submitted workflow status with the same EID and record on the approval panel.
 - Sidebar must be auto-collapsed to prevent click interception on iframe buttons
 - 3-5 second waits required after PeopleSoft iframe reloads

@@ -5,15 +5,19 @@ import {
 import { buildCliAdapter } from "../../core/cli-adapter.js";
 import { log } from "../../utils/log.js";
 import { errorMessage } from "../../utils/errors.js";
-import { loginToUCPath } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { loginToNewKronos, loginToUCPath } from "../../infra/auth/login.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
 import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { NEW_KRONOS_URL, readLastTimecardWorkDate, toIsoDate } from "../../systems/new-kronos/navigate.js";
+import { lookupPersonInUcpath } from "../person-lookup/index.js";
 import { buildWorkStudyPlan, type WorkStudyContext } from "./enter.js";
 import { WorkStudyInputSchema, type WorkStudyInput } from "./schema.js";
 
-const workStudySteps = ["ucpath-auth", "transaction"] as const;
+const workStudySteps = ["ucpath-auth", "active-status", "kronos-clock-in", "transaction"] as const;
+const pacificDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit", year: "numeric",
+});
 
 export const WORK_STUDY_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy =
   DEFAULT_WORKFLOW_RUNTIME_POLICY;
@@ -32,10 +36,8 @@ export const workStudyWorkflow = defineWorkflow({
   category: "Work Study",
   iconName: "Briefcase",
   systems: [
-    {
-      id: "ucpath",
-      login: requireLogin(loginToUCPath, "UCPath authentication failed"),
-    },
+    { id: "ucpath", deferAuth: true },
+    { id: "new-kronos", resetUrl: NEW_KRONOS_URL, deferAuth: true },
   ],
   authSteps: false,
   steps: workStudySteps,
@@ -43,12 +45,18 @@ export const workStudyWorkflow = defineWorkflow({
   runtimePolicy: WORK_STUDY_WORKFLOW_RUNTIME_POLICY,
   // PayPath receipts are stamped only after the submitted form verifies the job.
   detailFields: [
-    { key: "name", label: "Employee" },
+    { key: "name", label: "Employee", conditional: true },
     { key: "emplId", label: "Empl ID" },
     { key: "effectiveDate", label: "Effective Date" },
     { key: "emplRecord", label: "Empl Record" },
-    { key: "transactionNumber", label: "PayPath Transaction ID" },
-    { key: "requestStatus", label: "Request Status" },
+    { key: "hrStatus", label: "UCPath HR Status", conditional: true },
+    { key: "activeStatus", label: "Actively Employed", conditional: true },
+    { key: "auditTransactionNumber", label: "Audited PayPath Transaction ID", conditional: true },
+    { key: "kronosThroughDate", label: "Kronos Through", conditional: true },
+    { key: "lastClockInDate", label: "Last Kronos Clock-In", conditional: true },
+    { key: "kronosStatus", label: "Kronos Clock-In Check", conditional: true },
+    { key: "transactionNumber", label: "PayPath Transaction ID", conditional: true },
+    { key: "requestStatus", label: "Request Status", conditional: true },
   ],
   getName: (d) => d.name ?? "",
   getId: (d) => d.emplId ?? "",
@@ -69,19 +77,91 @@ export const workStudyWorkflow = defineWorkflow({
       emplRecord: input.emplRecord,
       positionNumber: input.positionNumber,
       ...(input.dryRun ? { dryRun: true } : {}),
+      ...(input.verifyOnly ? { verifyOnly: true } : {}),
+      ...(input.auditTransactionNumber ? { auditTransactionNumber: input.auditTransactionNumber } : {}),
     });
 
-    // Step 1: auth — Session already kicked off loginToUCPath; we just
-    // announce the phase for the dashboard, then let the first ctx.page()
-    // call below block until that auth promise resolves. markStep is the
-    // announce-only variant of step — no body to wrap.
-    ctx.markStep("ucpath-auth");
-    await ctx.page("ucpath");
+    const checkClockIn = () => ctx.step("kronos-clock-in", async () => {
+      const throughDate = pacificDate.format(new Date());
+      ctx.updateData({ kronosThroughDate: throughDate });
+      if (toIsoDate(input.effectiveDate) > toIsoDate(throughDate)) {
+        throw new Error(`Work Study effective date ${input.effectiveDate} is after ${throughDate}`);
+      }
+      const page = await ctx.page("new-kronos");
+      if (!await loginToNewKronos(page, ctx.workflowInstance, ctx.signal)) {
+        throw new Error("New Kronos authentication failed");
+      }
+      const { lastClockInDate: clockIn } = await readLastTimecardWorkDate(page, input.emplId, input.effectiveDate, throughDate, async () => {
+        await ctx.screenshot({
+          kind: "form",
+          label: "work-study-kronos-clock-in",
+          systems: ["new-kronos"],
+          centerSelector: ".emp-nav-id",
+        });
+      });
+      const hasCurrentMonthClockIn = clockIn !== null && toIsoDate(clockIn).slice(0, 7) === toIsoDate(throughDate).slice(0, 7);
+      ctx.updateData({
+        lastClockInDate: clockIn ?? "None",
+        kronosStatus: hasCurrentMonthClockIn ? "Current-month clock-in verified" : "No current-month clock-in",
+      });
+      return hasCurrentMonthClockIn;
+    });
 
-    // Step 2: execute the PayPath transaction plan.
-    await ctx.step("transaction", async () => {
+    if (input.auditTransactionNumber) {
+      ctx.skipStep("ucpath-auth");
+      ctx.skipStep("active-status");
+      await checkClockIn();
+      ctx.skipStep("transaction");
+      return;
+    }
+
+    const page = await ctx.step("ucpath-auth", async () => {
       const page = await ctx.page("ucpath");
-      const plan = buildWorkStudyPlan(input, page, wsCtx);
+      if (!await loginToUCPath(page, ctx.workflowInstance, ctx.signal)) {
+        throw new Error("UCPath authentication failed");
+      }
+      return page;
+    });
+
+    const assignment = await ctx.step("active-status", async () => {
+      const { results: [result] } = await lookupPersonInUcpath(
+        page,
+        { kind: "by-eid", emplId: input.emplId },
+        { assignment: { emplRecord: input.emplRecord, positionNumber: input.positionNumber } },
+      );
+      if (!result?.emplRecord || !/^\d+$/.test(result.emplRecord) || !result.positionNumber || !/^\d+$/.test(result.positionNumber)) {
+        throw new Error(`Could not verify a UCPath assignment for EID ${input.emplId}`);
+      }
+      const hrStatus = result.hrStatus?.trim() ?? "";
+      const active = /^active$/i.test(hrStatus);
+      if (!active && !/^(inactive|terminated|separated)$/i.test(hrStatus)) {
+        throw new Error(`Unrecognized UCPath HR status for EID ${input.emplId}, record ${result.emplRecord}: ${hrStatus || "(blank)"}`);
+      }
+      ctx.updateData({
+        name: result.name,
+        emplRecord: result.emplRecord,
+        positionNumber: result.positionNumber,
+        hrStatus,
+        activeStatus: active ? "Y" : "N",
+      });
+      if (!active && !input.verifyOnly) {
+        throw new Error(`UCPath shows ${hrStatus} for EID ${input.emplId}, record ${result.emplRecord}. PayPath was skipped.`);
+      }
+      return { emplRecord: result.emplRecord, positionNumber: result.positionNumber };
+    });
+
+    if (input.verifyOnly) {
+      ctx.skipStep("kronos-clock-in");
+      ctx.skipStep("transaction");
+      return;
+    }
+    if (!await checkClockIn()) {
+      ctx.skipStep("transaction");
+      return;
+    }
+    await ctx.step("transaction", async () => {
+      wsCtx.verifiedAssignment = assignment;
+      const plan = buildWorkStudyPlan(input, await ctx.page("ucpath"), wsCtx);
       await plan.execute();
       ctx.updateData({
         name: wsCtx.employeeName,

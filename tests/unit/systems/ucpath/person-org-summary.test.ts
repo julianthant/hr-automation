@@ -8,6 +8,7 @@ import {
   deriveAssignmentDetailsFromCells,
   parsePersonOrgNameInput,
   selectPreferredAssignmentDetails,
+  selectPersonOrgAssignment,
   selectPersonName,
 } from "../../../../src/systems/ucpath/person-org-summary.js";
 
@@ -126,6 +127,9 @@ describe("selectPreferredAssignmentDetails", () => {
     assert.ok(inactive);
     assert.ok(active);
     assert.equal(selectPreferredAssignmentDetails([inactive, active])?.emplRecord, "1");
+    assert.equal(selectPersonOrgAssignment([inactive, active], { emplRecord: "0", positionNumber: "41088109" })?.hrStatus, "Inactive");
+    assert.equal(selectPersonOrgAssignment([inactive, active], { emplRecord: "0", positionNumber: "40969805" }), null);
+    assert.equal(selectPersonOrgAssignment([inactive, inactive], { emplRecord: "0" }), null);
   });
 });
 

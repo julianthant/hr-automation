@@ -306,12 +306,33 @@ async function extractAssignmentRowsFromBody(frame: FrameLocator): Promise<strin
   }).catch(() => []);
 }
 
-async function extractPreferredAssignmentFromBody(frame: FrameLocator): Promise<PersonOrgAssignmentDetails | null> {
+export type PersonOrgAssignmentTarget = {
+  emplRecord?: string;
+  positionNumber?: string;
+};
+
+export function selectPersonOrgAssignment(
+  assignments: readonly PersonOrgAssignmentDetails[],
+  target?: PersonOrgAssignmentTarget,
+): PersonOrgAssignmentDetails | null {
+  if (target?.emplRecord === undefined && target?.positionNumber === undefined) {
+    return selectPreferredAssignmentDetails(assignments);
+  }
+  const matches = assignments.filter(assignment =>
+    (target.emplRecord === undefined || assignment.emplRecord === target.emplRecord) &&
+    (target.positionNumber === undefined || assignment.positionNumber === target.positionNumber));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+async function extractAssignmentFromBody(
+  frame: FrameLocator,
+  target?: PersonOrgAssignmentTarget,
+): Promise<PersonOrgAssignmentDetails | null> {
   const rows = await extractAssignmentRowsFromBody(frame);
   const assignments = rows
     .map((cells) => deriveAssignmentDetailsFromCells(cells))
     .filter((assignment): assignment is PersonOrgAssignmentDetails => assignment !== null);
-  return selectPreferredAssignmentDetails(assignments);
+  return selectPersonOrgAssignment(assignments, target);
 }
 
 async function clickEmploymentInstancesViewAllIfPresent(page: Page, frame: FrameLocator): Promise<void> {
@@ -423,6 +444,7 @@ async function executeSearch(
 async function extractSingleResultDetail(
   page: Page,
   frame: FrameLocator,
+  expected?: { emplId: string; target: PersonOrgAssignmentTarget },
 ): Promise<EidResult | null> {
   // Check if the detail page is showing (person ID field is present)
   const personIdLocator = personOrgSummary.personIdValue(frame);
@@ -431,7 +453,10 @@ async function extractSingleResultDetail(
 
   // Prefer the registry personIdValue locator; fall back to body scan for legacy renderings.
   let emplId = (await personIdLocator.first().textContent())?.trim() ?? "";
-  if (!/^10\d{6}$/.test(emplId)) {
+  if (expected && emplId !== expected.emplId) {
+    throw new Error(`Person Org Summary identity mismatch: expected ${expected.emplId}, observed ${emplId || "(blank)"}`);
+  }
+  if (!expected && !/^10\d{6}$/.test(emplId)) {
     emplId =
       (await personOrgSummary
         .body(frame)
@@ -464,9 +489,12 @@ async function extractSingleResultDetail(
   const fullName = await readPersonNameFromDetail(frame);
 
   // Extract assignment details (same logic as drillInAndGetDetails)
-  const assignment = await extractPreferredAssignmentFromBody(frame);
+  const assignment = await extractAssignmentFromBody(frame, expected?.target);
 
   if (!assignment) {
+    if (expected) {
+      throw new Error(`Person Org Summary: no unique assignment for EID ${emplId}, record ${expected.target.emplRecord ?? "unspecified"}, position ${expected.target.positionNumber ?? "unspecified"}`);
+    }
     // We already confirmed a real person (personIdLocator matched, EID
     // parsed) — a rendered single-result detail page always has at least
     // one Employment Instances row, so a missing assignment here means the
@@ -671,7 +699,7 @@ async function drillInAndGetDetails(
 
   // Extract assignment details from the Assignments grid.
   // Scan all tables for rows with 10+ cells where cell[3] is a business unit code.
-  const assignment = await extractPreferredAssignmentFromBody(frame);
+  const assignment = await extractAssignmentFromBody(frame);
 
   if (assignment) {
     const selectedTermDate = !isInactiveHrStatus(assignment.hrStatus) ? "" : termDate;
@@ -917,6 +945,7 @@ export async function searchByName(
 export async function searchByEid(
   page: Page,
   emplId: string,
+  target?: PersonOrgAssignmentTarget,
 ): Promise<EidResult | null> {
   log.step(`Person Org Summary search by EID: ${emplId}`);
   const frame = await navigateToPersonOrgSummary(page);
@@ -959,8 +988,17 @@ export async function searchByEid(
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await waitForPeopleSoftProcessing(frame);
 
-  // PeopleSoft auto-redirects to the detail page when 1 result. Extract.
-  const result = await extractSingleResultDetail(page, frame);
+  if (target && await waitForPersonOrgOutcome(frame, emplId) === "grid") {
+    const matches = (await readPersonOrgSearchRows(frame)).filter(row =>
+      row.emplId === emplId && (target.emplRecord === undefined || row.emplRecord === target.emplRecord));
+    const chosen = matches[0];
+    if (!chosen || (target.emplRecord !== undefined && matches.length !== 1)) {
+      throw new Error(`Person Org Summary: no unique search row for EID ${emplId}, record ${target.emplRecord ?? "unspecified"}`);
+    }
+    // The grid row opens the person detail, where the assignment is verified again.
+    await openPersonOrgSearchRow(frame, emplId, chosen);
+  }
+  const result = await extractSingleResultDetail(page, frame, target && { emplId, target });
   if (!result) {
     log.warn(`searchByEid: no detail page rendered for EID ${emplId}`);
     return null;
@@ -998,6 +1036,7 @@ export function resolveSeparationHireDate(
 }
 
 interface PersonOrgSearchRow {
+  emplId: string;
   emplRecord: string;
   jobCode: string;
   jobDescription: string;
@@ -1022,13 +1061,14 @@ async function readPersonOrgSearchRows(frame: FrameLocator): Promise<PersonOrgSe
   const table = personOrgSummary.resultsTable(frame);
   if (await table.count().catch(() => 0) === 0) return [];
   return table.evaluate((tableEl: HTMLTableElement) => {
-    const data: Array<{ emplRecord: string; jobCode: string; jobDescription: string; hrStatus: string; rowIndex: number }> = [];
+    const data: PersonOrgSearchRow[] = [];
     let rowIndex = 0;
     for (const row of Array.from(tableEl.rows)) {
       const cells = Array.from(row.cells);
       const emplId = cells[0]?.textContent?.trim() ?? "";
       if (cells.length >= 8 && /^\d{5,}$/.test(emplId)) {
         data.push({
+          emplId,
           emplRecord: cells[1]?.textContent?.trim() ?? "",
           hrStatus: cells[2]?.textContent?.trim() ?? "",
           jobCode: cells[4]?.textContent?.trim() ?? "",

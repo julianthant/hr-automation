@@ -20,7 +20,7 @@ import { log } from "../../../../src/utils/log.js";
 const SUCCESS_URL = "https://success.example/landed";
 const PROMPT_URL = "https://api-prod.duosecurity.com/frame/v4/prompt";
 
-type Screen = "factor" | "pushPending";
+type Screen = "factor" | "methods" | "pushPending";
 
 interface FakeState {
   screen: Screen;
@@ -39,6 +39,8 @@ function targetFor(name: RegExp): "other" | "push" | undefined {
 function makeFakePage(state: FakeState): import("playwright").Page {
   const empty = {
     count: async () => 0,
+    isVisible: async () => false,
+    filter() { return this; },
     first() { return this; },
     or() { return this; },
     click: async () => {},
@@ -48,15 +50,17 @@ function makeFakePage(state: FakeState): import("playwright").Page {
   const available = (target: "other" | "push"): boolean => {
     if (state.screen === "pushPending") return true; // both clickable; the gate must still skip them
     if (target === "other") return !state.otherClicked; // consumed once clicked
-    return state.otherClicked && !state.pushClicked; // push appears after revealing options
+    return (state.screen === "methods" || state.otherClicked) && !state.pushClicked;
   };
 
   const roleMatcher = (name: RegExp) => {
     const target = targetFor(name);
     const self = {
       or() { return self; },
+      filter() { return self; },
       first() { return self; },
       count: async () => (target && available(target) ? 1 : 0),
+      isVisible: async () => !!target && available(target),
       innerText: async () => (target === "push" ? "Duo Push" : target === "other" ? "Other options" : ""),
       click: async () => {
         if (!target || !available(target)) return;
@@ -70,6 +74,7 @@ function makeFakePage(state: FakeState): import("playwright").Page {
 
   const visibleText = (): string => {
     if (state.pushClicked || state.screen === "pushPending") return "Pushed a login request to your device";
+    if (state.screen === "methods") return "Select an option to log in\nDuo Push";
     if (state.escapePressed) return "Use Touch ID\nVerify your identity using this device";
     return "Use your security key\nInsert your security key and touch it";
   };
@@ -165,6 +170,25 @@ describe("pollDuoApproval — auto Duo Push when Duo defaults to a device factor
 
     assert.equal(approved, false, "no success URL → times out");
     assert.deepEqual(state.clicks, [], "must not click Other options / Duo Push when a push is already pending");
+  });
+
+  it("sends Duo Push from an already open method list", async () => {
+    const state: FakeState = {
+      screen: "methods",
+      otherClicked: false,
+      pushClicked: false,
+      clicks: [],
+      escapePressed: false,
+    };
+    const approved = await pollDuoApproval(makeFakePage(state), {
+      successUrlMatch: SUCCESS_URL,
+      timeoutSeconds: 5,
+      preCheckMs: 0,
+      initialCodeWaitMs: 0,
+      pollIntervalMs: 1,
+    });
+    assert.equal(approved, true);
+    assert.deepEqual(state.clicks, ["push"]);
   });
 
   it("presses Escape on the security-key screen before revealing Duo Push", async () => {

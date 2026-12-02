@@ -13,6 +13,7 @@ export { parsePayPathJob, parsePayPathReceipt };
 /** Mutable context populated during plan execution. */
 export interface WorkStudyContext {
   employeeName: string;
+  verifiedAssignment?: Pick<NonNullable<ReturnType<typeof parsePayPathJob>>, "emplRecord" | "positionNumber">;
   job?: NonNullable<ReturnType<typeof parsePayPathJob>>;
   receipt?: NonNullable<ReturnType<typeof parsePayPathReceipt>>;
   captureDryRun?: (label: string) => Promise<void>;
@@ -75,6 +76,10 @@ async function searchEmployee(
     (positionNumber !== undefined && job.positionNumber !== positionNumber)
   ) {
     throw new Error(`PayPath loaded a different or unreadable job for EID ${emplId} (record ${emplRecord ?? "unspecified"}, position ${positionNumber ?? "unspecified"}). Found ${JSON.stringify(job)}.`);
+  }
+  const verified = ctx.verifiedAssignment;
+  if (verified && (job.emplRecord !== verified.emplRecord || job.positionNumber !== verified.positionNumber)) {
+    throw new Error(`PayPath loaded record ${job.emplRecord}, position ${job.positionNumber} for EID ${emplId}. Person Lookup verified record ${verified.emplRecord}, position ${verified.positionNumber}.`);
   }
   ctx.job = job;
   const employeeName = await payPathActions.employeeNameDisplay(frame).textContent({ timeout: TIMEOUTS.fast });

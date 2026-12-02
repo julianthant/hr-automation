@@ -9,6 +9,7 @@ import {
   searchByEid,
   searchByName,
   type EidSearchResult,
+  type PersonOrgAssignmentTarget,
 } from "../../systems/ucpath/person-org-summary.js";
 import { buildLastFirstSearchNames } from "../../domain/identity/person-name.js";
 
@@ -32,6 +33,7 @@ export async function lookupPersonInUcpath(
   input: PersonLookupInput,
   options: {
     keepNonHdh?: boolean;
+    assignment?: PersonOrgAssignmentTarget;
     onAfterSearchAttempt?: (attempt: EidSearchResult) => Promise<void>;
     searchByNameImpl?: typeof searchByName;
     searchByEidImpl?: typeof searchByEid;
@@ -39,7 +41,9 @@ export async function lookupPersonInUcpath(
 ): Promise<PersonLookupRunResult> {
   if (input.kind === "by-eid") {
     const searchByEidImpl = options.searchByEidImpl ?? searchByEid;
-    const result = await searchByEidImpl(page, input.emplId);
+    const result = options.assignment
+      ? await searchByEidImpl(page, input.emplId, options.assignment)
+      : await searchByEidImpl(page, input.emplId);
     const results = result ? [result] : [];
     return {
       input,

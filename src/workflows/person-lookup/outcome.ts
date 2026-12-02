@@ -20,6 +20,8 @@ export function systemPresence(found: boolean): SystemPresence {
 
 export interface PersonLookupResult {
   emplId: string;
+  emplRecord?: string;
+  positionNumber?: string;
   name: string;
   lastName?: string;
   department?: string;

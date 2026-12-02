@@ -4,7 +4,7 @@
 
 Work Study performs a direct UCPath work-study transaction for one employee.
 
-Stages: `ucpath-auth`, `transaction`.
+Stages: `ucpath-auth`, `active-status`, `kronos-clock-in`, `transaction`. A filing needs a verified New Kronos In punch in the current Pacific calendar month between the requested effective date and today.
 
 ## Delegation Model
 

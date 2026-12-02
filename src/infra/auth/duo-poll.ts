@@ -312,9 +312,20 @@ async function triggerDuoPushFromFactorScreen(page: Page, abortSignal?: AbortSig
     const pushPending =
       (await page
         .getByText(/pushed a (login )?request|check for a duo push|sent a request|enter code/i)
+        .filter({ visible: true })
         .count()
         .catch(() => 0)) > 0;
     if (pushPending) return false;
+
+    const pushLink = page
+      .getByRole("link", { name: /duo push|send me a push/i })
+      .or(page.getByRole("button", { name: /duo push|send me a push/i }))
+      .filter({ visible: true }).first();
+    // A failed device factor can leave Duo on the method list itself.
+    if (await pushLink.isVisible()) {
+      await pushLink.click({ timeout: 5_000 });
+      return true;
+    }
 
     // Only act on the stuck device-factor screen the manual loop can't clear.
     const onFactorScreen =
@@ -336,16 +347,8 @@ async function triggerDuoPushFromFactorScreen(page: Page, abortSignal?: AbortSig
       await page.waitForTimeout(500);
     }
 
-    const pushLink = (): ReturnType<Page["getByRole"]> =>
-      page
-        .getByRole("link", { name: /duo push|send me a push/i })
-        .or(page.getByRole("button", { name: /duo push|send me a push/i }))
-        .first();
-
-    // Push may already be listed (factor list directly on screen); else reveal
-    // the full "Other options" list first, then click it.
-    if ((await pushLink().count()) > 0) {
-      await pushLink().click({ timeout: 5_000 }).catch(() => {});
+    if (await pushLink.isVisible()) {
+      await pushLink.click({ timeout: 5_000 });
       return true;
     }
 
@@ -358,8 +361,8 @@ async function triggerDuoPushFromFactorScreen(page: Page, abortSignal?: AbortSig
       // Let the options list finish rendering before clicking — clicking
       // mid-navigation lands Duo on a /error page (the UCPath race).
       await page.waitForTimeout(1_500);
-      if ((await pushLink().count()) > 0) {
-        await pushLink().click({ timeout: 5_000 }).catch(() => {});
+      if (await pushLink.isVisible()) {
+        await pushLink.click({ timeout: 5_000 });
         return true;
       }
     }

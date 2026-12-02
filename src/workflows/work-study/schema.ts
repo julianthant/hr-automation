@@ -13,6 +13,8 @@ export const WorkStudyInputSchema = z.object({
   emplRecord: z.string().regex(/^\d+$/, "Employment record must be numeric").optional(),
   positionNumber: z.string().regex(/^\d+$/, "Position number must be numeric").optional(),
   dryRun: z.boolean().optional(),
+  verifyOnly: z.boolean().optional(),
+  auditTransactionNumber: z.string().regex(/^P\d{6,}$/).optional(),
 });
 
 export type WorkStudyInput = z.infer<typeof WorkStudyInputSchema>;
