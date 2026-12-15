@@ -67,9 +67,13 @@ async function measure(mode) {
       startupCpuMs:ready.cpuMs, serverRssMiB:after.rssMiB,
       idleServerCpuMs:after.cpuMs-before.cpuMs,rendererTaskMs}));
   } finally {
-    if(proc.exitCode===null) proc.kill();
-    await exit;
-    await page.close();
+    try {
+      await page.close();
+    } finally {
+      if(proc.connected) proc.disconnect();
+      if(proc.exitCode===null) proc.kill();
+      await exit;
+    }
   }
 }
 try {

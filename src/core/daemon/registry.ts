@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import {
+  closeSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -26,17 +27,11 @@ import { readWindowsProcessTable, selectOrphanedPlaywrightChromium } from '../..
  */
 const TSX_BIN = resolve(process.cwd(), 'node_modules/.bin/tsx')
 
-/**
- * Windows cannot exec `node_modules/.bin/tsx` (a POSIX shell shim; the
- * `.cmd` sibling would need a shell, inserting the very intermediate pid the
- * note above avoids). Run tsx's own CLI entry under the current Node binary
- * instead — `child.pid` is then the tsx wrapper, exactly as on POSIX.
- */
-const TSX_CLI = resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs')
-
+// Load TypeScript in the worker itself on Windows. The tsx CLI would keep a
+// second Node process resident for the entire lifetime of each worker.
 function tsxCommand(args: string[]): { command: string; args: string[] } {
   return process.platform === 'win32'
-    ? { command: process.execPath, args: [TSX_CLI, ...args] }
+    ? { command: process.execPath, args: ['--disable-warning=DEP0205', '--import', 'tsx', ...args] }
     : { command: TSX_BIN, args }
 }
 
@@ -562,20 +557,25 @@ export async function spawnDaemon(workflow: string, trackerDir?: string): Promis
   const env = { ...process.env }
   if (trackerDir) env.HRAUTO_TRACKER_DIR = resolve(trackerDir)
 
-  // tsx 4+ re-execs itself with `--import` to mount the loader, so
+  // Windows runs the worker directly. On POSIX tsx 4+ re-execs itself, so
   // spawn(TSX_BIN, ...) returns the wrapper's pid (e.g. 99304) while the
   // actual daemon code runs in a child node process whose `process.pid` is
   // different (e.g. 99305). Match on EITHER pid OR parentPid so the
   // wrapper's child.pid pairs with the daemon's recorded `process.ppid`.
   // (Pre-2026-05-04 lockfiles lack parentPid; those still match on pid.)
   const tsx = tsxCommand(['src/cli-daemon.ts', workflow])
-  const child: ChildProcess = spawn(tsx.command, tsx.args, {
-    detached: true,
-    // Windows: a detached child otherwise gets its own visible console window.
-    windowsHide: true,
-    stdio: ['ignore', logFd, logFd],
-    env,
-  })
+  let child: ChildProcess
+  try {
+    child = spawn(tsx.command, tsx.args, {
+      detached: true,
+      windowsHide: true,
+      stdio: ['ignore', logFd, logFd],
+      env,
+    })
+  } finally {
+    // The child inherited its own handles. Release the dashboard's log handle.
+    closeSync(logFd)
+  }
   child.unref()
 
   const deadline = Date.now() + 5 * 60 * 1000
