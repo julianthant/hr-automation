@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { dateLocal } from "../jsonl.js";
 
 /** Column definition for ExcelJS worksheets. */
@@ -17,6 +16,7 @@ export async function appendRow(
   columns: ColumnDef[],
   data: Record<string, string>,
 ): Promise<void> {
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
 
   try {

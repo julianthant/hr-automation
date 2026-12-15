@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import type { TrackerEntry } from "../jsonl.js";
 import { readVisibleEntries } from "../deletions/visible.js";
 import { log } from "../../utils/log.js";
@@ -14,6 +13,7 @@ export async function exportToExcel(
   }
 
   const outPath = outputPath ?? `${workflow}-export.xlsx`;
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
 
   // Group by date

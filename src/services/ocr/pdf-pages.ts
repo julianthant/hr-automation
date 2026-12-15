@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { PDFDocument } from "pdf-lib";
 
 /**
  * PDF page utilities for the OnBase upload flow.
@@ -20,6 +19,7 @@ export async function mergePdfs(sourcePaths: string[]): Promise<Uint8Array> {
   if (sourcePaths.length === 0) {
     throw new Error("mergePdfs: no source PDFs provided");
   }
+  const { PDFDocument } = await import("pdf-lib");
   const merged = await PDFDocument.create();
   for (const sourcePath of sourcePaths) {
     const bytes = readFileSync(sourcePath);
@@ -40,6 +40,7 @@ export async function extractPdfPage(
   pageNumber: number,
 ): Promise<Uint8Array> {
   const bytes = readFileSync(srcPath);
+  const { PDFDocument } = await import("pdf-lib");
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const pageCount = src.getPageCount();
   if (pageNumber < 1 || pageNumber > pageCount) {

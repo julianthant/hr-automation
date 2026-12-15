@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
 import { parseCsv } from "../../utils/csv.js";
 import type {
@@ -228,6 +228,7 @@ async function readXlsxTable(
   rosterPath: string,
   sheet?: string,
 ): Promise<ProcessEidRosterTable> {
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(rosterPath);
   const worksheet = selectWorksheet(workbook, rosterPath, sheet);

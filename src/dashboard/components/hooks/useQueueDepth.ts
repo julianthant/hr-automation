@@ -17,6 +17,9 @@ const resource = createPolledResource<Record<string, number>>({
     return (await res.json()) as Record<string, number>;
   },
   intervalMs: 5_000,
+  visibleOnly: true,
+  equals: (a, b) => Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every(key => a[key] === b[key]),
   initial: {},
 });
 

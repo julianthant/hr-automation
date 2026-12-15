@@ -48,6 +48,8 @@ export interface PolledResourceConfig<T> {
   fetcher: () => Promise<T> | T;
   /** Poll cadence in milliseconds. */
   intervalMs: number;
+  /** Pause display-only updates while hidden and refresh immediately on return. */
+  visibleOnly?: boolean;
   /** Seed value served before the first fetch resolves. */
   initial: T;
   /**
@@ -111,8 +113,22 @@ export function createPolledResource<T>(config: PolledResourceConfig<T>): Polled
     }
   }
 
-  onHotDispose(() => {
+  function syncVisibility(): void {
+    if (config.visibleOnly && document.hidden) {
+      stopInterval();
+      return;
+    }
+    void poll();
+    startInterval();
+  }
+
+  function stopPolling(): void {
+    if (config.visibleOnly) document.removeEventListener("visibilitychange", syncVisibility);
     stopInterval();
+  }
+
+  onHotDispose(() => {
+    stopPolling();
     subscribers.clear();
     enabledCount = 0;
   });
@@ -123,9 +139,12 @@ export function createPolledResource<T>(config: PolledResourceConfig<T>): Polled
       subscribers.add(setValue);
       if (enabled) {
         enabledCount += 1;
-        // Kick an immediate fetch + ensure the shared timer is running.
-        void poll();
-        startInterval();
+        if (enabledCount === 1) {
+          if (config.visibleOnly) document.addEventListener("visibilitychange", syncVisibility);
+          syncVisibility();
+        } else if (!config.visibleOnly) {
+          void poll();
+        }
       }
       return () => {
         subscribers.delete(setValue);
@@ -133,7 +152,7 @@ export function createPolledResource<T>(config: PolledResourceConfig<T>): Polled
           enabledCount -= 1;
           if (enabledCount <= 0) {
             enabledCount = 0;
-            stopInterval();
+            stopPolling();
             if (config.resetWhenIdle && !equals(cache, config.initial)) {
               cache = config.initial;
               notify();

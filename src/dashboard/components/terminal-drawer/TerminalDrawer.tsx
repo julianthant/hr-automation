@@ -143,6 +143,11 @@ interface TerminalDrawerProps {
   queuedCounts: Record<string, number>;
 }
 
+// Keep the once-per-second update out of the worker list and drawer layout.
+function DrawerClock() {
+  return <>{useClock()}</>;
+}
+
 /**
  * Bottom-docked drawer for active workflow sessions. The bar
  * itself is the toggle (clicking it flips state). `Cmd+J` / `Ctrl+J` also
@@ -162,7 +167,6 @@ interface TerminalDrawerProps {
  */
 export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts }: TerminalDrawerProps) {
   const { open, toggle } = useTerminalDrawer();
-  const clock = useClock();
   const { state } = useSessions();
 
   // Keep crashed-on-launch instances even after pidAlive flips false so the
@@ -258,7 +262,7 @@ export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts
           <AddWorkerButton workerCounts={workerCounts} queuedCounts={queuedCounts} />
           <LiveIndicator connected={connected} viewingHistory={viewingHistory} />
           <span className="font-mono text-[12px] text-muted-foreground font-medium tabular-nums leading-none">
-            {clock}
+            <DrawerClock />
           </span>
         </span>
       </div>

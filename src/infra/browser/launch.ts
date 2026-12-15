@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
-  chromium,
   type Browser,
   type BrowserContext,
   type Page,
@@ -231,6 +230,7 @@ export async function launchBrowser(options: LaunchOptions = {}): Promise<{
   context: BrowserContext;
   page: Page;
 }> {
+  const { chromium } = await import("playwright");
   const viewport = options.viewport === undefined ? null : options.viewport;
   const headless = options.headless ?? false;
   const autopilot = await prepareDuoAutopilot();

@@ -12,6 +12,16 @@ npm.cmd run build:dashboard
 node windows/install.mjs
 ```
 
-The installer downloads a pinned WebView2 SDK package from NuGet, checks its SHA-256 digest, compiles the host in the current user's local app data directory and adds a shortcut in Downloads. Quit any existing instance from its tray menu before updating. Rebuild the dashboard after UI or private value changes. Never distribute the generated dashboard, browser profile or operator configuration.
+The installer downloads a pinned WebView2 SDK package from NuGet, checks its SHA-256 digest, builds the server and compiles the host in the current user's local app data directory under `HR-Automation\development`. It adds a shortcut in Downloads. Quit any existing instance from its tray menu before updating. Never distribute the generated dashboard, browser profile or operator configuration.
 
 Open **HR Automation** from Downloads. Closing hides the app. Double-click the tray icon to restore it. Finish active work before choosing **Quit HR Automation**. Quit stops the server only if this app started it.
+
+## Updating the development build
+
+After changing branches or pulling new code, run the installation steps again before launching workflows. The desktop server is bundled ahead of time, while worker processes still use the checkout. For backend-only edits run `npm.cmd run build:desktop-server` and restart. For UI or private value changes run `npm.cmd run build:dashboard`. To compile without installing a shortcut run `node windows/install.mjs --build-only`.
+
+## Measuring performance
+
+Run `npm.cmd run bench:desktop` to alternate between TypeScript source and the compiled server with the same dashboard in Chromium. Each run uses a fresh tracker under `generated/.desktop-bench`, a separate loopback port and no HR submissions. For a release comparison, set `HRAUTO_BENCH_SOURCE` to the path of a trusted reference cli.ts in a sibling of src within this checkout. The script reports startup to the listening socket and Live indicator, a pair of workflow tab switches, server process CPU time and resident memory, and six seconds of idle server CPU and renderer task time. These measurements exclude workflow browsers. Run multiple times with the machine otherwise idle.
+
+Run the installed executable with `--verify` to check the WebView in a separate profile on port 3988. It saves a local screenshot under `.screenshots/windows`, checks that the hidden clock stops and resumes, and writes results to `verify.log` next to the executable.

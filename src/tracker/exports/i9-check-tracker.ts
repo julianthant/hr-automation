@@ -14,7 +14,6 @@
  */
 import { existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import ExcelJS from "exceljs";
 import type { ColumnDef } from "./spreadsheet.js";
 
 export const I9_CHECK_SHEET_NAME = "I-9 Check";
@@ -126,6 +125,7 @@ export async function appendI9CheckTrackerRow(
 ): Promise<void> {
   mkdirSync(dirname(filePath), { recursive: true });
   await withFileLock(filePath, async () => {
+    const { default: ExcelJS } = await import("exceljs");
     const workbook = new ExcelJS.Workbook();
     if (existsSync(filePath)) {
       await workbook.xlsx.readFile(filePath);

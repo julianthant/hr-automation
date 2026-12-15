@@ -9,10 +9,11 @@ import { chromium } from "playwright";
 if (process.platform !== "win32" || process.arch !== "x64") throw Error("Requires x64 Windows and x64 Node.");
 if (!existsSync("dist/dashboard/index.html")) throw Error("Run npm.cmd run build:dashboard first.");
 const buildOnly = process.argv.includes("--build-only");
-const app = buildOnly ? resolve("dist/windows") : join(process.env.LOCALAPPDATA, "HR-Automation");
+const app = buildOnly ? resolve("dist/windows") : join(process.env.LOCALAPPDATA, "HR-Automation", "development");
 mkdirSync(app, { recursive: true });
 const shell = script => execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; " + script], {cwd:app, stdio:"inherit"});
-if (!buildOnly) shell("if(Get-Process HRAutomation -ErrorAction SilentlyContinue){throw 'Quit HR Automation from the system tray before installing.'}");
+if (!buildOnly) shell("if(Get-Process HRAutomation -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $PWD 'HRAutomation.exe') }){throw 'Quit HR Automation from the system tray before installing.'}");
+await import("./build-server.mjs");
 
 const version = "1.0.4370.26";
 const response = await fetch(`https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/${version}/microsoft.web.webview2.${version}.nupkg`);

@@ -13,7 +13,7 @@
  */
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { PATHS } from "../../config.js";
 import { normalizePersonNameForCompare } from "../../domain/identity/person-name.js";
 
@@ -157,6 +157,7 @@ export function loadEmployeeActionHistory(path?: string): Promise<ActionHistoryI
 }
 
 async function parseActionHistoryFile(path: string): Promise<ActionHistoryIndex> {
+  const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(path);
 

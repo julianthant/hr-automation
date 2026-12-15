@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Diagnostics;
 using System.Net.Sockets;
+using System.Net.NetworkInformation;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 class HRApp : Form {
-    const string Home = "http://127.0.0.1:3838/";
+    static int port = 3838;
+    static string Home { get { return "http://127.0.0.1:"+port+"/"; } }
     static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string[] Installation = File.ReadAllLines(Path.Combine(Folder,"installation.txt"));
     static readonly string Project = Installation[0];
@@ -20,7 +22,7 @@ class HRApp : Form {
     readonly WebView2 browser = new WebView2();
     readonly Label status = new Label();
     readonly NotifyIcon tray = new NotifyIcon();
-    readonly System.Windows.Forms.Timer activateTimer = new System.Windows.Forms.Timer();
+    RegisteredWaitHandle activation;
     readonly HttpClient http = new HttpClient(new HttpClientHandler {UseProxy=false, AllowAutoRedirect=false});
     Process server;
     bool quitting, notified;
@@ -30,9 +32,10 @@ class HRApp : Form {
     [DllImport("shell32.dll")] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
     [STAThread] static void Main(string[] args) {
         bool first;
-        using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\HR-Automation.ShowDashboard",out first)){
+        verify = Array.IndexOf(args,"--verify")>=0;
+        if(verify)port=3988;
+        using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\HR-Automation.ShowDashboard"+(verify?".Verify":""),out first)){
             if(!first){ signal.Set(); return; }
-            verify = Array.IndexOf(args,"--verify")>=0;
             SetProcessDPIAware();
             SetCurrentProcessExplicitAppUserModelID("Local.HRAutomation.Desktop");
             Application.EnableVisualStyles();
@@ -65,14 +68,19 @@ class HRApp : Form {
         tray.ContextMenuStrip.Items.Add("Quit HR Automation",null,delegate{QuitApp();});
         tray.DoubleClick+=delegate{RestoreApp();};
         tray.Visible=true;
-        activateTimer.Interval=250;
-        activateTimer.Tick+=delegate{ if(signal.WaitOne(0))RestoreApp(); };
-        activateTimer.Start();
+        Load+=delegate{
+            var ui=SynchronizationContext.Current;
+            activation=ThreadPool.RegisterWaitForSingleObject(signal,delegate{
+                ui.Post(delegate{if(!quitting)RestoreApp();},null);
+            },null,Timeout.Infinite,false);
+        };
+        VisibleChanged+=UpdateMemoryTarget;
+        Resize+=UpdateMemoryTarget;
         Shown+=StartApp;
         FormClosing+=delegate(object sender,FormClosingEventArgs e){
             if(!quitting && (e.CloseReason==CloseReason.UserClosing || e.CloseReason==CloseReason.TaskManagerClosing)){
                 e.Cancel=true;
-                Hide();
+                HideToTray();
                 if(!notified){
                     notified=true;
                     tray.ShowBalloonTip(4000,Text,"Still running. Double-click the tray icon to reopen, or right-click to quit.",ToolTipIcon.Info);
@@ -81,11 +89,28 @@ class HRApp : Form {
                 quitting=true;
                 tray.Visible=false;
                 tray.Dispose();
-                activateTimer.Stop();
+                if(activation!=null)activation.Unregister(null);
                 http.Dispose();
                 if(server!=null && !server.HasExited) server.Kill();
             }
         };
+    }
+    void HideToTray(){
+        // Hiding only the parent form leaves Chromium's page visibility unchanged.
+        browser.Visible=false;
+        Hide();
+    }
+    void UpdateMemoryTarget(object sender,EventArgs args){
+        if(quitting || browser.CoreWebView2==null)return;
+        // Keep SSE and the workflow server alive while WebView2 trims its caches.
+        bool background=!Visible || WindowState==FormWindowState.Minimized;
+        browser.Visible=!background;
+        try {
+            browser.CoreWebView2.MemoryUsageTargetLevel=background ?
+                CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
+        } catch(NotImplementedException) {
+            // Older WebView2 runtimes use their automatic memory policy.
+        }
     }
     void RestoreApp(){
         Show();
@@ -99,14 +124,29 @@ class HRApp : Form {
         Close();
     }
     async Task<bool> Ready(){
+        // A refused Windows loopback connect can take seconds. Only issue HTTP
+        // requests after a listener appears, then verify the dashboard identity.
+        if(!Array.Exists(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners(),
+            ep=>ep.Port==port && (ep.Address.Equals(System.Net.IPAddress.Loopback) ||
+                                  ep.Address.Equals(System.Net.IPAddress.Any))))return false;
+        if(verify && server==null)throw new Exception("Verification port already in use.");
         try{
             using(var r=await http.GetAsync(Home+"api/preflight")){
                 if(!r.IsSuccessStatusCode || !(await r.Content.ReadAsStringAsync()).Contains("Dashboard connected"))
-                    throw new Exception("Port 3838 is occupied by another service.");
+                    throw new Exception("Port "+port+" is occupied by another service.");
             }
-            using(var r=await http.GetAsync(Home)){
-                if(!r.IsSuccessStatusCode || !(await r.Content.ReadAsStringAsync()).Contains("<title>HR Dashboard</title>"))
+            // For our own server WebView2 makes the only request for the page.
+            // Validate the page as well when reusing a pre-existing listener.
+            if(server==null)using(var r=await http.GetAsync(Home,HttpCompletionOption.ResponseHeadersRead)){
+                if(!r.IsSuccessStatusCode || r.Content.Headers.ContentType==null ||
+                   r.Content.Headers.ContentType.MediaType!="text/html")
                     throw new Exception("The local dashboard build is unavailable.");
+                using(var reader=new StreamReader(await r.Content.ReadAsStreamAsync())){
+                    var prefix=new char[1024];
+                    int count=await reader.ReadBlockAsync(prefix,0,prefix.Length);
+                    if(!new string(prefix,0,count).Contains("<title>HR Dashboard</title>"))
+                        throw new Exception("Unexpected page on port "+port+".");
+                }
             }
             return true;
         } catch(HttpRequestException e){
@@ -117,6 +157,12 @@ class HRApp : Form {
     }
     Process RunNode(string args){
         var info=new ProcessStartInfo(Node,args){WorkingDirectory=Project,UseShellExecute=false,CreateNoWindow=true};
+        if(verify){
+            info.EnvironmentVariables["HRAUTO_TRACKER_DIR"]=Path.Combine(Project,"generated",".desktop-bench",Guid.NewGuid().ToString());
+            info.EnvironmentVariables["CAPTURE_NGROK"]="0";
+            info.EnvironmentVariables["CAPTURE_NGROK_URL"]="";
+            info.EnvironmentVariables["CAPTURE_PUBLIC_URL"]="";
+        }
         return Process.Start(info);
     }
     async Task StartServer(){
@@ -130,11 +176,13 @@ class HRApp : Form {
             }
         }
         if(quitting)return;
-        server=RunNode("--disable-warning=DEP0205 --env-file=.env --import tsx src/cli.ts dashboard --prod --no-clean --host 127.0.0.1");
+        if(!File.Exists(Path.Combine(Project,@"dist\desktop\server.mjs")))
+            throw new Exception("Run npm.cmd run build:desktop-server in the project folder.");
+        server=RunNode("--env-file=.env dist/desktop/server.mjs dashboard --prod --no-clean --host 127.0.0.1 --port "+port);
         var watch=Stopwatch.StartNew();
         while(watch.Elapsed.TotalMinutes<3 && !quitting){
             status.Text="Starting HR Automation\u2026  "+(int)watch.Elapsed.TotalSeconds+"s";
-            await Task.Delay(600);
+            await Task.Delay(120);
             if(await Ready())return;
             if(server.HasExited) throw new Exception("The dashboard server stopped during startup. Check the local installation.");
         }
@@ -144,14 +192,42 @@ class HRApp : Form {
         Uri u;
         return Uri.TryCreate(address,UriKind.Absolute,out u) && u.GetLeftPart(UriPartial.Authority)==Home.TrimEnd('/');
     }
+    async Task VerifyTray(CoreWebView2 core){
+        var host=Process.GetCurrentProcess();
+        var cpu=host.TotalProcessorTime;
+        HideToTray();
+        await Task.Delay(1500);
+        if(await core.ExecuteScriptAsync("document.hidden")!="true")
+            throw new Exception("The hidden WebView still reports itself as visible.");
+        var before=await core.ExecuteScriptAsync("document.body.innerText");
+        await Task.Delay(3000);
+        if(before!=await core.ExecuteScriptAsync("document.body.innerText"))
+            throw new Exception("The empty dashboard continued updating in the tray.");
+        var backgroundMs=(host.TotalProcessorTime-cpu).TotalMilliseconds;
+        var restore=Stopwatch.StartNew();
+        RestoreApp();
+        while(restore.ElapsedMilliseconds<5000){
+            if(await core.ExecuteScriptAsync("!document.hidden && document.body.innerText.includes('Live')")=="true"
+                && before!=await core.ExecuteScriptAsync("document.body.innerText")){
+                File.WriteAllText(Path.Combine(Folder,"verify.log"),"Live after restore (ms): "+restore.ElapsedMilliseconds+
+                    "; host CPU during 4.5s hidden (ms): "+backgroundMs);
+                return;
+            }
+            await Task.Delay(25);
+        }
+        throw new Exception("Clock or live connection failed to resume.");
+    }
+    async Task PrepareBrowser(){
+        var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Folder,verify?"VerifyProfile":"Profile"));
+        await browser.EnsureCoreWebView2Async(env);
+    }
     async void StartApp(object sender,EventArgs e){
         try{
-            await StartServer();
+            await Task.WhenAll(StartServer(),PrepareBrowser());
             if(quitting)return;
             status.Text="Opening dashboard\u2026";
-            var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Folder,"Profile"));
-            await browser.EnsureCoreWebView2Async(env);
             var core=browser.CoreWebView2;
+            UpdateMemoryTarget(this,EventArgs.Empty);
             core.Settings.IsPasswordAutosaveEnabled=false;
             core.Settings.IsGeneralAutofillEnabled=false;
             core.NavigationStarting+=(s,n)=>{if(!Local(n.Uri))n.Cancel=true;};
@@ -169,19 +245,20 @@ class HRApp : Form {
                 browser.BringToFront();
                 browser.Focus();
                 if(verify){
-                    verify=false;
                     try{
                         for(int i=0;i<30;i++){
                             await Task.Delay(500);
                             if(await core.ExecuteScriptAsync("document.querySelectorAll('button').length>10 && document.body.innerText.includes('Live')")=="true"){
                                 var dir=Directory.CreateDirectory(Path.Combine(Project,@".screenshots\windows"));
-                                using(var f=File.Create(Path.Combine(dir.FullName,"desktop-app.png")))
+                                using(var f=File.Create(Path.Combine(dir.FullName,"desktop-development.png")))
                                     await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+                                await VerifyTray(core);
                                 return;
                             }
                         }
                         File.WriteAllText(Path.Combine(Folder,"verify.log"),"Live indicator missing");
                     }catch(Exception err){File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);}
+                    finally {quitting=true; Close();}
                 }
             };
             core.Navigate(Home);

@@ -9,6 +9,7 @@ import { createPolledResource } from "./resource-factory";
 const resource = createPolledResource<number>({
   fetcher: () => Date.now(),
   intervalMs: 1_000,
+  visibleOnly: true,
   initial: Date.now(),
 });
 

@@ -1,6 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname } from "node:path";
-import { PDFDocument } from "pdf-lib";
 
 /**
  * Bundle a list of image files into a single PDF, one page per image.
@@ -19,6 +18,7 @@ export async function bundlePhotosToPdf(
     );
   }
   mkdirSync(dirname(outPath), { recursive: true });
+  const { PDFDocument } = await import("pdf-lib");
   const doc = await PDFDocument.create();
 
   for (const p of imagePaths) {

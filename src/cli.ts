@@ -1,5 +1,4 @@
 import { Command } from "commander";
-import { createServer } from "vite";
 import { log } from "./utils/log.js";
 import { errorMessage } from "./utils/errors.js";
 import { parsePositiveInt, requireEnv } from "./cli-helpers.js";
@@ -214,6 +213,7 @@ program
       log.step("Press Ctrl+C to stop.");
     } else {
       // Dev mode: start Vite dev server with proxy to SSE backend
+      const { createServer } = await import("vite");
       const vite = await createServer({
         configFile: "vite.dashboard.config.ts",
         server: { open: true },

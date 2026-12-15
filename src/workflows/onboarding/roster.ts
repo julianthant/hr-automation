@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
-import ExcelJS from "exceljs";
 import { log } from "../../utils/log.js";
 import { errorMessage } from "../../utils/errors.js";
 import { parseCsv } from "../../utils/csv.js";
@@ -117,6 +116,7 @@ export async function loadOnboardingRosterEntries(filePath: string): Promise<Onb
 }
 
 async function parseXlsxOnboardingRoster(filePath: string): Promise<OnboardingRosterEntry[]> {
+  const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(filePath);
 

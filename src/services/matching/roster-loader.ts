@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { rostersDir, sharepointDir } from "../../tracker/paths.js";
 import { parseCsv } from "../../utils/csv.js";
 import type { RosterRow } from "./match.js";
@@ -148,6 +148,7 @@ const COLUMN_PATTERNS = {
 } as const;
 
 async function parseRosterFile(path: string): Promise<RosterRow[]> {
+  const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(path);
 

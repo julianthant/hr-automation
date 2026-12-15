@@ -18,6 +18,8 @@ const resource = createPolledResource<DaemonInfo[]>({
     return (await res.json()) as DaemonInfo[];
   },
   intervalMs: 2_000,
+  visibleOnly: true,
+  equals: (a, b) => a.length === 0 && b.length === 0,
   initial: [],
 });
 

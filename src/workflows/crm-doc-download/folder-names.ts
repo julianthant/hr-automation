@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
-import ExcelJS from "exceljs";
 import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
 import { parseCsv } from "../../utils/csv.js";
 import type { CrmDocDownloadInput } from "./schema.js";
@@ -185,6 +184,7 @@ function readCsvText(filePath: string): string {
 }
 
 async function parseOnboardingLegalLivedXlsx(filePath: string): Promise<OnboardingLegalLivedEntry[]> {
+  const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(filePath);
   const out: OnboardingLegalLivedEntry[] = [];
