@@ -52,6 +52,22 @@ export function writeFileAtomic(path: string, content: string | Buffer): void {
   // fsync the directory so the rename (the file's new directory entry) is
   // durable too — without this a crash can roll back to the OLD file even
   // though the write "succeeded".
+  fsyncDirectory(dir);
+}
+
+/**
+ * fsync a directory so entry changes (create / rename / unlink) are durable.
+ *
+ * POSIX only. Windows has no directory fsync: Node opens a directory handle
+ * read-only, and FlushFileBuffers on it always fails with EPERM (verified
+ * 2026-12-02 on Windows 11 / Node 26.1.0: file fsync ok, directory fsync
+ * EPERM). On NTFS, metadata such as renames and new directory entries is
+ * persisted by the filesystem's own journal, so there is no directory-level
+ * flush to perform. This is not a fallback: the operation does not exist on
+ * the platform, and the file data itself is still fsync'd by every caller.
+ */
+function fsyncDirectory(dir: string): void {
+  if (process.platform === "win32") return;
   const dirFd = openSync(dir, "r");
   try {
     fsyncSync(dirFd);
@@ -69,12 +85,7 @@ export function unlinkFileDurable(path: string): void {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
     throw error;
   }
-  const dirFd = openSync(dir, "r");
-  try {
-    fsyncSync(dirFd);
-  } finally {
-    closeSync(dirFd);
-  }
+  fsyncDirectory(dir);
 }
 
 /** Append bytes, fsync the file, and fsync its directory when first created. */
@@ -91,12 +102,5 @@ export function appendFileDurable(path: string, content: string | Buffer): void 
   } finally {
     closeSync(fd);
   }
-  if (!existed) {
-    const dirFd = openSync(dirname(path), "r");
-    try {
-      fsyncSync(dirFd);
-    } finally {
-      closeSync(dirFd);
-    }
-  }
+  if (!existed) fsyncDirectory(dirname(path));
 }

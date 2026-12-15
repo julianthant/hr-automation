@@ -1,4 +1,5 @@
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 
 // ISS-002 (e2e run 20260618-2146): capture photo/PDF dirs were hardcoded
@@ -28,13 +29,13 @@ describe("capture dirs honor HRAUTO_TRACKER_DIR (ISS-002)", () => {
     const { CAPTURE_PHOTOS_DIR, CAPTURE_UPLOADS_DIR } = await import(
       "../../../src/tracker/dashboard/capture-state.js"
     );
-    assert.equal(CAPTURE_PHOTOS_DIR, "/tmp/e2e-iso-tracker/captures");
-    assert.equal(CAPTURE_UPLOADS_DIR, "/tmp/e2e-iso-tracker/uploads");
+    assert.equal(CAPTURE_PHOTOS_DIR, join("/tmp/e2e-iso-tracker", "captures"));
+    assert.equal(CAPTURE_UPLOADS_DIR, join("/tmp/e2e-iso-tracker", "uploads"));
   });
 
   it("paths helpers compose the captures/uploads subdirs off an arbitrary tracker dir", async () => {
     const { capturesDir, uploadsDir } = await import("../../../src/tracker/paths.js");
-    assert.equal(capturesDir("/srv/foo"), "/srv/foo/captures");
-    assert.equal(uploadsDir("/srv/foo"), "/srv/foo/uploads");
+    assert.equal(capturesDir("/srv/foo"), join("/srv/foo", "captures"));
+    assert.equal(uploadsDir("/srv/foo"), join("/srv/foo", "uploads"));
   });
 });

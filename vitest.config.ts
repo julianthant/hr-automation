@@ -82,6 +82,9 @@ export default defineConfig({
     // - env-bootstrap stamps TIMEKEEPER_NAME so src/config.ts loads.
     // - setup.ts registers a beforeEach that resets dashboard caches.
     setupFiles: [
+      // Windows-only: tolerate EPERM when afterEach removes a temp dir that
+      // still holds an open SQLite handle (no-op elsewhere).
+      "./tests/windows-fs-compat.ts",
       "./tests/env-bootstrap.ts",
       "./tests/setup.ts",
       "./tests/log-audit.ts",

@@ -559,7 +559,7 @@ test('session.healthCheck: returns false when missing system id', async () => {
 test('session.screenshotAll honors configured screenshot dir for test isolation', async () => {
   const { existsSync, mkdtempSync, rmSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
-  const { join } = await import('node:path')
+  const { join, sep } = await import('node:path')
   const shotDir = mkdtempSync(join(tmpdir(), 'session-shots-'))
   const mkPage = () => ({
     isClosed: () => false,
@@ -580,7 +580,7 @@ test('session.screenshotAll honors configured screenshot dir for test isolation'
   try {
     const paths = await s.screenshotAll('isolated-prefix')
     assert.equal(paths.length, 1)
-    assert.equal(paths[0].startsWith(`${shotDir}/`), true)
+    assert.equal(paths[0].startsWith(`${shotDir}${sep}`), true)
     assert.equal(existsSync(shotDir), true)
   } finally {
     rmSync(shotDir, { recursive: true, force: true })

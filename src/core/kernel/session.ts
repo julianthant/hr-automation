@@ -9,6 +9,7 @@ import { log } from '../../utils/log.js'
 import { numEnv } from '../../utils/env.js'
 import { classifyPlaywrightError, errorMessage } from '../../utils/errors.js'
 import { withTimeout, TimeoutError } from '../../utils/with-timeout.js'
+import { listWindowsChildPids, readWindowsProcessTable } from '../../utils/process-table.js'
 import { PATHS } from '../../config.js'
 import { idleRefreshCadence } from '../../domain/idle-refresh.js'
 import { classifyBrowserHealth, isLoginLikeUrl, type BrowserHealthVerdict } from '../../domain/browser-health.js'
@@ -728,9 +729,22 @@ export class Session {
     this.markClosing()
     const pids = Object.values(this.chromePids)
     if (pids.length === 0) return Promise.resolve(0)
+    // Windows has no SIGTERM: process.kill(pid, 'SIGTERM') is TerminateProcess,
+    // so the parent is already gone when the grace timer fires and the
+    // "still alive → sweep descendants" escalation below never runs. Snapshot
+    // the descendant trees BEFORE terminating so their renderer/GPU/crashpad
+    // children can still be swept (Windows never re-parents them).
+    const windowsDescendants = process.platform === 'win32'
+      ? new Map(pids.map((pid) => [pid, listDescendantPids(pid)]))
+      : null
     let killed = 0
     for (const pid of pids) {
       try { process.kill(pid, 'SIGTERM'); killed++ } catch { /* already dead */ }
+      // Kill the snapshot immediately, not after the grace window: a pid freed
+      // during the wait could be reused by an unrelated process.
+      for (const child of windowsDescendants?.get(pid) ?? []) {
+        try { process.kill(child, 'SIGKILL') } catch { /* exited with its parent */ }
+      }
     }
     return new Promise<number>((resolve) => {
       setTimeout(() => {
@@ -2243,10 +2257,16 @@ export class Session {
 }
 
 function listChildPids(parentPid: number): number[] {
-  // pgrep is on macOS + Linux. Windows path falls through and returns []
-  // (chromium-pid wiring is best-effort there; force-stop still SIGKILLs
-  // the parent, OS handles orphan reaping differently per platform).
-  if (process.platform === 'win32') return []
+  // pgrep on macOS + Linux; Win32_Process (no admin needed) on Windows.
+  // Best-effort on every platform: a failed query means "no children seen".
+  if (process.platform === 'win32') {
+    try {
+      return listWindowsChildPids(parentPid)
+    } catch (err) {
+      log.warn(`Unable to list Windows browser children: ${errorMessage(err)}`)
+      return []
+    }
+  }
   try {
     const out = execFileSync('pgrep', ['-P', String(parentPid)], {
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -2297,6 +2317,17 @@ export function walkDescendantPids(
  */
 function listDescendantPids(rootPid: number): number[] {
   try {
+    if (process.platform === 'win32') {
+      // One table snapshot walked in memory — a per-node query would cost a
+      // PowerShell round-trip (~1-3s) for every renderer/GPU child.
+      const byParent = new Map<number, number[]>()
+      for (const row of readWindowsProcessTable()) {
+        const list = byParent.get(row.ppid) ?? []
+        list.push(row.pid)
+        byParent.set(row.ppid, list)
+      }
+      return walkDescendantPids(rootPid, (pid) => byParent.get(pid) ?? [])
+    }
     return walkDescendantPids(rootPid, listChildPids)
   } catch (err) {
     log.warn(`[Session] descendant pid enumeration failed for pid ${rootPid}: ${errorMessage(err)}`)

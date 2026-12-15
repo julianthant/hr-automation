@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
-import { open, rm, stat } from "node:fs/promises";
-import { basename, dirname } from "node:path";
+import { open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
+import JSZip from "jszip";
 import { log } from "./log.js";
 
 const execFileAsync = promisify(execFile);
@@ -23,6 +24,10 @@ export interface ZipFolderOptions {
  * is how a pool of workers builds one combined archive (serialize the calls
  * with {@link withFileLock} — concurrent writes to one archive corrupt it).
  *
+ * Windows ships no `zip` binary, so on win32 the same contract (store by
+ * basename, append into an existing archive) is implemented in-process with
+ * JSZip — see {@link zipFolderIntoWithJsZip}.
+ *
  * Fails loud: a missing `zip` binary or a non-zero exit throws.
  */
 export async function zipFolderInto(
@@ -30,6 +35,10 @@ export async function zipFolderInto(
   folderPath: string,
   opts: ZipFolderOptions = {},
 ): Promise<void> {
+  if (process.platform === "win32") {
+    await zipFolderIntoWithJsZip(archivePath, folderPath, opts);
+    return;
+  }
   const cwd = dirname(folderPath);
   const folderName = basename(folderPath);
   try {
@@ -48,6 +57,59 @@ export async function zipFolderInto(
       );
     }
     throw new Error(`zip failed for "${folderName}" → ${archivePath}: ${e.message}`, { cause: err });
+  }
+}
+
+/**
+ * Windows implementation of {@link zipFolderInto}: load the existing archive
+ * (if any), add every file under `folderPath` as `<folderName>/<relative path>`
+ * (forward slashes, like Info-ZIP), and replace the archive atomically via a
+ * temp file + rename so a crash never leaves a half-written zip. Callers still
+ * serialize concurrent appends with {@link withFileLock}.
+ *
+ * Fails loud: an unreadable/corrupt existing archive, a missing folder, or a
+ * write failure throws with the folder and archive named.
+ */
+async function zipFolderIntoWithJsZip(
+  archivePath: string,
+  folderPath: string,
+  opts: ZipFolderOptions,
+): Promise<void> {
+  const folderName = basename(folderPath);
+  try {
+    opts.signal?.throwIfAborted();
+    let zip: JSZip;
+    try {
+      zip = await JSZip.loadAsync(await readFile(archivePath));
+    } catch (err) {
+      // A missing archive is the expected "first append creates it" case.
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+      zip = new JSZip();
+    }
+
+    const addDir = async (abs: string, rel: string): Promise<void> => {
+      zip.folder(rel);
+      for (const entry of await readdir(abs, { withFileTypes: true })) {
+        opts.signal?.throwIfAborted();
+        const childAbs = join(abs, entry.name);
+        const childRel = `${rel}/${entry.name}`;
+        if (entry.isDirectory()) await addDir(childAbs, childRel);
+        else if (entry.isFile()) zip.file(childRel, await readFile(childAbs));
+        else throw new Error(`unsupported entry type (not a file or folder): ${childAbs}`);
+      }
+    };
+    await addDir(folderPath, folderName);
+
+    const data = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+    opts.signal?.throwIfAborted();
+    const tmp = `${archivePath}.tmp-${process.pid}-${Date.now()}`;
+    await writeFile(tmp, data);
+    await rename(tmp, archivePath);
+  } catch (err) {
+    throw new Error(
+      `zip failed for "${folderName}" → ${archivePath}: ${(err as Error).message}`,
+      { cause: err },
+    );
   }
 }
 

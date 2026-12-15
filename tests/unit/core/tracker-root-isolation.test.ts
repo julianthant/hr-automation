@@ -2,7 +2,7 @@ import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
 import { clear } from '../../../src/core/kernel/registry.js'
@@ -190,7 +190,7 @@ test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not
     const paths = await session.screenshotAll('iso-prefix')
     assert.equal(paths.length, 1, 'one open page → one screenshot path')
     assert.equal(
-      paths[0].startsWith(`${shotDir}/`),
+      paths[0].startsWith(`${shotDir}${sep}`),
       true,
       `screenshot path ${paths[0]} must sit under the launch-supplied dir`,
     )

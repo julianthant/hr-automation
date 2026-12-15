@@ -332,5 +332,5 @@ test('daemonsDir returns .tracker/daemons by default', () => {
 })
 
 test('daemonsDir respects trackerDir override', () => {
-  assert.equal(daemonsDir('/tmp/custom'), '/tmp/custom/daemons')
+  assert.equal(daemonsDir('/tmp/custom'), join('/tmp/custom', 'daemons'))
 })

@@ -27,6 +27,20 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
+/**
+ * Windows-only transient contention. When a peer unlinks the lock while another
+ * process still holds a handle to it (e.g. a contender reading the owner pid
+ * below), the file lingers in a delete-pending state and a new exclusive create
+ * — or a read of it — fails with EPERM/EACCES/EBUSY instead of EEXIST/ENOENT.
+ * That is "lock busy", not a real permission failure: retry the SAME acquire
+ * until the timeout. (POSIX never produces these here, so it stays fail-loud.)
+ */
+function isWindowsTransientLockError(error: unknown): boolean {
+  if (process.platform !== "win32") return false;
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return code === "EPERM" || code === "EACCES" || code === "EBUSY";
+}
+
 function removeDeadOrStaleLock(lockPath: string): boolean {
   try {
     const stat = statSync(lockPath);
@@ -39,6 +53,8 @@ function removeDeadOrStaleLock(lockPath: string): boolean {
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+    // Delete-pending lock (Windows): still held by someone — not removable yet.
+    if (isWindowsTransientLockError(error)) return false;
     throw error;
   }
 }
@@ -67,8 +83,15 @@ export function withExclusiveFileLock<T>(
       fd = openSync(lockPath, "wx", 0o600);
       writeSync(fd, `${process.pid}\n`);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      if (removeDeadOrStaleLock(lockPath)) continue;
+      if (fd !== undefined) {
+        // Created the file but could not record our pid — release and fail loud.
+        try { closeSync(fd); } catch { /* best-effort before rethrow */ }
+        try { unlinkSync(lockPath); } catch { /* best-effort before rethrow */ }
+        throw error;
+      }
+      const busy = (error as NodeJS.ErrnoException).code === "EEXIST" || isWindowsTransientLockError(error);
+      if (!busy) throw error;
+      if ((error as NodeJS.ErrnoException).code === "EEXIST" && removeDeadOrStaleLock(lockPath)) continue;
       if (Date.now() >= deadline) {
         throw new Error(`Timed out waiting for ${label}`, { cause: error });
       }

@@ -1,10 +1,10 @@
 import { privateValue } from "../../../src/private-data.js";
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import JSZip from "jszip";
 
 import { zipFolderInto, withFileLock } from "../../../src/utils/zip.js";
 
@@ -12,16 +12,20 @@ function tmp(): string {
   return mkdtempSync(join(tmpdir(), "zip-util-test-"));
 }
 
-/** List the entry paths stored inside a zip archive (via `unzip -Z1`). */
-function listArchive(archivePath: string): string[] {
-  const out = execFileSync("unzip", ["-Z1", archivePath], { encoding: "utf8" });
-  return out.split("\n").map((s) => s.trim()).filter(Boolean);
+function rmTree(path: string): void {
+  rmSync(path, { recursive: true, force: true });
+}
+
+/** List the entry paths stored inside a zip archive (portable — no `unzip` binary). */
+async function listArchive(archivePath: string): Promise<string[]> {
+  const zip = await JSZip.loadAsync(readFileSync(archivePath));
+  return Object.keys(zip.files);
 }
 
 describe("zipFolderInto", () => {
   test("creates an archive containing the folder by its basename", async (t) => {
     const root = tmp();
-    t.onTestFinished(() => { execFileSync("rm", ["-rf", root]); });
+    t.onTestFinished(() => { rmTree(root); });
     const folder = join(root, "Smith, John (Johnny) Michael EID");
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "offer.pdf"), "%PDF-1.4 fake");
@@ -30,7 +34,7 @@ describe("zipFolderInto", () => {
     await zipFolderInto(archive, folder);
 
     assert.ok(existsSync(archive));
-    const entries = listArchive(archive);
+    const entries = await listArchive(archive);
     assert.ok(
       entries.some((e) => e.startsWith("Smith, John (Johnny) Michael EID/")),
       `expected folder-name-prefixed entries, got: ${entries.join(", ")}`,
@@ -42,7 +46,7 @@ describe("zipFolderInto", () => {
 
   test("appends a second folder into the same archive", async (t) => {
     const root = tmp();
-    t.onTestFinished(() => { execFileSync("rm", ["-rf", root]); });
+    t.onTestFinished(() => { rmTree(root); });
     const a = join(root, privateValue("name:17a6fb0c3906628f") + " EID");
     const b = join(root, "Roe, Rick EID");
     for (const f of [a, b]) {
@@ -54,7 +58,7 @@ describe("zipFolderInto", () => {
     await zipFolderInto(archive, a);
     await zipFolderInto(archive, b);
 
-    const entries = listArchive(archive);
+    const entries = await listArchive(archive);
     assert.ok(entries.some((e) => e.startsWith(privateValue("name:17a6fb0c3906628f") + " EID/")));
     assert.ok(entries.some((e) => e.startsWith("Roe, Rick EID/")));
   });
@@ -63,7 +67,7 @@ describe("zipFolderInto", () => {
 describe("withFileLock", () => {
   test("serializes concurrent critical sections", async (t) => {
     const root = tmp();
-    t.onTestFinished(() => { execFileSync("rm", ["-rf", root]); });
+    t.onTestFinished(() => { rmTree(root); });
     const lock = join(root, "x.lock");
 
     let active = 0;
@@ -91,7 +95,7 @@ describe("withFileLock", () => {
 
   test("steals an abandoned (stale) lock", async (t) => {
     const root = tmp();
-    t.onTestFinished(() => { execFileSync("rm", ["-rf", root]); });
+    t.onTestFinished(() => { rmTree(root); });
     const lock = join(root, "stale.lock");
     writeFileSync(lock, ""); // pre-existing lock from a "crashed" holder
 
@@ -104,7 +108,7 @@ describe("withFileLock", () => {
 
   test("releases the lock even when the body throws", async (t) => {
     const root = tmp();
-    t.onTestFinished(() => { execFileSync("rm", ["-rf", root]); });
+    t.onTestFinished(() => { rmTree(root); });
     const lock = join(root, "throw.lock");
 
     await assert.rejects(

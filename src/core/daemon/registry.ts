@@ -13,6 +13,9 @@ import { dirname, join, resolve } from 'node:path'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Daemon, DaemonLockfile } from './types.js'
+import { log } from '../../utils/log.js'
+import { errorMessage } from '../../utils/errors.js'
+import { readWindowsProcessTable, selectOrphanedPlaywrightChromium } from '../../utils/process-table.js'
 
 /**
  * Absolute path to the repo-local tsx binary. We spawn this directly instead
@@ -22,6 +25,20 @@ import type { Daemon, DaemonLockfile } from './types.js'
  * timeout even when the daemon came up cleanly in 2s (pre-2026-04-22 bug).
  */
 const TSX_BIN = resolve(process.cwd(), 'node_modules/.bin/tsx')
+
+/**
+ * Windows cannot exec `node_modules/.bin/tsx` (a POSIX shell shim; the
+ * `.cmd` sibling would need a shell, inserting the very intermediate pid the
+ * note above avoids). Run tsx's own CLI entry under the current Node binary
+ * instead — `child.pid` is then the tsx wrapper, exactly as on POSIX.
+ */
+const TSX_CLI = resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs')
+
+function tsxCommand(args: string[]): { command: string; args: string[] } {
+  return process.platform === 'win32'
+    ? { command: process.execPath, args: [TSX_CLI, ...args] }
+    : { command: TSX_BIN, args }
+}
 
 /**
  * Default on-disk location for daemon lockfiles + queue + log files.
@@ -452,7 +469,7 @@ const delay = sleep
  * Returns the count of processes successfully sent SIGKILL.
  */
 export async function killOrphanedChromiumProcesses(): Promise<number> {
-  if (process.platform === 'win32') return 0
+  if (process.platform === 'win32') return killOrphanedChromiumProcessesWindows()
   // pgrep -fl matches the full command line; we filter to playwright's
   // bundled chromium binary path (different from Google Chrome). The
   // patterns cover macOS (.app bundle) and Linux (chrome-linux dir).
@@ -505,6 +522,31 @@ export async function killOrphanedChromiumProcesses(): Promise<number> {
 }
 
 /**
+ * Windows variant of {@link killOrphanedChromiumProcesses}: one Win32_Process
+ * snapshot (no admin needed), Playwright-cache Chromium only, orphan rules in
+ * `selectOrphanedPlaywrightChromium`. Best-effort: a failed query kills nothing.
+ */
+function killOrphanedChromiumProcessesWindows(): number {
+  let orphans: number[]
+  try {
+    orphans = selectOrphanedPlaywrightChromium(readWindowsProcessTable(), process.pid)
+  } catch (err) {
+    log.warn(`Windows browser cleanup skipped: ${errorMessage(err)}`)
+    return 0
+  }
+  let killed = 0
+  for (const pid of orphans) {
+    try {
+      process.kill(pid, 'SIGKILL')
+      killed++
+    } catch {
+      /* already gone — race */
+    }
+  }
+  return killed
+}
+
+/**
  * Spawn a detached daemon via `tsx src/cli-daemon.ts <workflow>`. Redirects
  * stdout/stderr to a log file in `.tracker/daemons/`. Waits up to 5min for
  * the daemon's lockfile to appear AND the `/whoami` handshake to succeed
@@ -526,8 +568,11 @@ export async function spawnDaemon(workflow: string, trackerDir?: string): Promis
   // different (e.g. 99305). Match on EITHER pid OR parentPid so the
   // wrapper's child.pid pairs with the daemon's recorded `process.ppid`.
   // (Pre-2026-05-04 lockfiles lack parentPid; those still match on pid.)
-  const child: ChildProcess = spawn(TSX_BIN, ['src/cli-daemon.ts', workflow], {
+  const tsx = tsxCommand(['src/cli-daemon.ts', workflow])
+  const child: ChildProcess = spawn(tsx.command, tsx.args, {
     detached: true,
+    // Windows: a detached child otherwise gets its own visible console window.
+    windowsHide: true,
     stdio: ['ignore', logFd, logFd],
     env,
   })
