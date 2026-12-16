@@ -234,7 +234,7 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && failureTotal === 0) return;
     const controller = new AbortController();
     setLoading(true);
     setBackfillError(false);
