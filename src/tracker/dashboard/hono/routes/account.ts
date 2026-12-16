@@ -1,13 +1,13 @@
 import type { Hono } from "hono";
 import { accountInput, accountStatus, readAccount, saveAccount, windowsVault, type AccountVault } from "../../../../utils/account.js";
-import { REMOTE_ADDRESS_HEADER, isLoopbackHost } from "../security.js";
+import { remoteAddress, isLoopbackHost } from "../security.js";
 import type { DashboardHonoDeps } from "../context.js";
 
 export function registerAccountRoutes(app: Hono, deps: DashboardHonoDeps, open: () => AccountVault = windowsVault) {
   // All three actions pass through the operator-token mutation middleware.
   app.post("/api/account", async c => {
     c.header("Cache-Control", "no-store");
-    const remote = c.req.header(REMOTE_ADDRESS_HEADER)?.replace(/^::ffff:/, "");
+    const remote = remoteAddress(c)?.replace(/^::ffff:/, "");
     if (!deps.accessPolicy || !remote || !isLoopbackHost(remote) ||
         !c.req.header("content-type")?.startsWith("application/json")) {
       return c.json({ error: "Only available on the local operator dashboard." }, 403);

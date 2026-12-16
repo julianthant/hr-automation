@@ -69,6 +69,13 @@ function unauthorizedLan(): Response {
   });
 }
 
+/** The Node adapter constructs Fetch headers from rawHeaders. Use the
+ * connection itself in production, even when a request supplies a header. */
+export function remoteAddress(c: Context): string | undefined {
+  const bindings = c.env as {incoming?: {socket: {remoteAddress?: string}}} | undefined;
+  return bindings?.incoming ? bindings.incoming.socket.remoteAddress : c.req.header(REMOTE_ADDRESS_HEADER);
+}
+
 function isLoopbackAddress(value: string | undefined): boolean {
   if (!value) return true;
   const address = value.trim().toLowerCase().replace(/^::ffff:/, "");
@@ -187,7 +194,7 @@ export function createDashboardAccessPolicy(
  */
 export function dashboardAccessMiddleware(policy: DashboardAccessPolicy): MiddlewareHandler {
   return async (c, next) => {
-    const remoteIsLan = !isLoopbackAddress(c.req.header(REMOTE_ADDRESS_HEADER));
+    const remoteIsLan = !isLoopbackAddress(remoteAddress(c));
     if (remoteIsLan) {
       const supplied = basicPassword(c.req.header("authorization"));
       if (!policy.lanPassword || !tokenMatches(supplied, policy.lanPassword)) {
