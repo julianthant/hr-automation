@@ -16,7 +16,7 @@ export function registerAccountRoutes(app: Hono, deps: DashboardHonoDeps, open: 
       return c.json({ error: "Account settings require the local Windows app." }, 503);
     }
     try {
-      const body = await c.req.json();
+      const body = await c.req.json<{ action?: unknown; account?: unknown }>();
       const vault = open();
       if (body.action === "save") {
         const input = accountInput.safeParse(body.account);
