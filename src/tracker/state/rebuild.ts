@@ -238,24 +238,38 @@ export function rebuildProjectionForAllDates(
   opts: { dir: string; includeDates?: readonly string[] },
 ): string[] {
   const dates = listProjectionDates(opts.dir, opts.includeDates);
-  for (const date of dates) rebuildProjectionForDate(db, { dir: opts.dir, date });
+  if (dates.length) rebuildDates(db, opts.dir, dates);
   return dates;
 }
 
 export function rebuildProjectionForDate(db: Database, opts: RebuildProjectionOpts): void {
-  const { dir, date } = opts;
+  rebuildDates(db, opts.dir, [opts.date]);
+}
+
+// One transaction keeps replayed rows and deletion tombstones visible together.
+function rebuildDates(db: Database, dir: string, dates: string[]): void {
   transaction(db, () => {
+    const offsets = loadExistingOffsets(db);
+    const rowNames = existsSync(rowsDir(dir)) ? readdirSync(rowsDir(dir)) : [];
+    const logNames = existsSync(logsDir(dir)) ? readdirSync(logsDir(dir)) : [];
+    for (const date of dates) applyDateSources(db, dir, date, offsets, rowNames, logNames);
+    // A deletion in any partition can target a run from an earlier date.
+    replayDeletionManifests(db, dir);
+    for (const date of dates) recomputeRunOrdinals(db, date);
+  });
+}
+
+function applyDateSources(db: Database, dir: string, date: string,
+  existingOffsets: Map<string, number>, rowFilenames: string[], logFilenames: string[]): void {
     // Incremental rebuild: instead of DELETE + full replay, we read only the
     // bytes past each source's last-recorded byte_offset. INSERT OR IGNORE on
     // UNIQUE(source_path, source_offset) absorbs any over-read as a no-op, so
     // the approach is safe even if the offset is slightly stale. No DELETE needed.
-    const existingOffsets = loadExistingOffsets(db);
 
     // Tracker rows live in `<dir>/rows/<workflow>-<date>.jsonl`. The directory
     // holds only row files for one day, so a single date-suffix match selects
     // exactly this rebuild's workflows.
     const rowsRoot = rowsDir(dir);
-    const rowFilenames = existsSync(rowsRoot) ? readdirSync(rowsRoot) : [];
     for (const filename of rowFilenames) {
       const parsedName = parseWorkflowDateFilename(filename);
       if (!parsedName || parsedName.date !== date) continue;
@@ -289,7 +303,6 @@ export function rebuildProjectionForDate(db: Database, opts: RebuildProjectionOp
 
     // Operator log lines live in `<dir>/logs/<workflow>-<date>.jsonl`.
     const logsRoot = logsDir(dir);
-    const logFilenames = existsSync(logsRoot) ? readdirSync(logsRoot) : [];
     for (const filename of logFilenames) {
       const parsedName = parseWorkflowDateFilename(filename);
       if (!parsedName || parsedName.date !== date) continue;
@@ -345,14 +358,6 @@ export function rebuildProjectionForDate(db: Database, opts: RebuildProjectionOp
       generation: sessionsGeneration,
     });
 
-    // Deletion manifests are replayed AFTER source rows so a fresh database,
-    // or a crash after the durable manifest append but before SQLite commit,
-    // deterministically restores the hidden projection state. Scan every
-    // manifest partition: today's delete can target a run from an older date.
-    replayDeletionManifests(db, dir);
-
-    recomputeRunOrdinals(db, date);
-
     // Backfill workflow + item_id on screenshot files whose run row arrived
     // after `applyScreenshotFiles` ran (or that predate the join fix landing
     // in the 2026-05-07 storage-opt). `queryScreenshotsForItem` filters by
@@ -372,7 +377,6 @@ export function rebuildProjectionForDate(db: Database, opts: RebuildProjectionOp
           AND EXISTS (SELECT 1 FROM runs WHERE runs.run_id = files.run_id)
       `).run();
     }
-  });
 }
 
 export function recomputeRunOrdinals(db: Database, date: string): void {
