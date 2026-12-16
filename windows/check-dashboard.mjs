@@ -21,7 +21,13 @@ const server = createServer().listen(0, host);
 await once(server, "listening");
 const {port} = server.address();
 const origin = "http://" + host + ":" + port;
+let savedAccount = null;
 const app = createDashboardHonoApp({
+  accountVault: () => ({
+    getPassword: () => savedAccount,
+    setPassword: value => { savedAccount = value; },
+    deletePassword: () => { savedAccount = null; return true; },
+  }),
   dir, repoRoot:dir, port, stateDb:openStateDb(dir), projectionReady:true,
   staticDir:resolve("dist/dashboard"), accessPolicy:createDashboardAccessPolicy({port,bindHost:host}),
 });
@@ -102,7 +108,21 @@ try {
     assert.equal(await page.locator("#notify-failure").getAttribute("aria-checked"),"false");
     await click("Account");
     assert.equal(await page.locator("#account-duo").getAttribute("href"),"https://duo.ucsd.edu/");
-    await page.getByText("Open the updated Windows app to manage this account.").waitFor();
+    const user = page.locator("#account-username");
+    const password = page.locator("#account-password");
+    await user.fill("synthetic");
+    await password.fill("sample-only");
+    await page.locator("#account-autofill").click();
+    await click("Save account");
+    await page.getByText("Saved in Windows Credential Manager").waitFor();
+    assert.equal(await password.inputValue(),"");
+    await open();
+    await click("Settings");
+    await click("Account");
+    await page.getByText("Saved in Windows Credential Manager").waitFor();
+    assert.equal(await user.inputValue(),"synthetic");
+    assert.equal(await password.inputValue(),"");
+    assert.equal(await page.locator("#account-autofill").getAttribute("aria-checked"),"false");
     if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/account-test.png"});
     await page.keyboard.press("Escape");
     await page.evaluate(async () => {
