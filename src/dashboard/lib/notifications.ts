@@ -192,6 +192,7 @@ export function getNotificationsSnapshot(): AppNotification[] {
 /** Append a fully-formed notification to the store. Prefer `notify()`. */
 export function recordNotification(n: AppNotification): void {
   store = mergeNotification(store, n);
+  updateInbox("record", [n]);
   emit();
 }
 
@@ -290,3 +291,27 @@ export function useNotificationFeed(): AppNotification[] {
     getNotificationsSnapshot,
   );
 }
+
+type InboxRow = {key: string; state: "read" | "unread" | "dismiss" | "record"; item: AppNotification | null};
+const inboxKey = (n: AppNotification) => n.dedupeKey ?? n.id;
+let pending = Promise.resolve();
+
+export function updateInbox(action: InboxRow["state"], items: AppNotification[]) {
+  if (!items.length || typeof window === "undefined") return;
+  pending = pending.then(async () => {
+    const result = await fetch("/api/notifications", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({action, items}), keepalive: action !== "record" && items.length === 1,
+    });
+    if (!result.ok) throw new Error("Inbox update failed");
+  }).catch(() => { toast.error("Couldn’t save notifications", {description: "Changes may be lost on reload."}); });
+}
+
+export async function readInbox(signal: AbortSignal): Promise<InboxRow[]> {
+  await pending;
+  const response = await fetch("/api/notifications", {signal, cache:"no-store"});
+  if (!response.ok) throw new Error("Inbox unavailable");
+  return response.json() as Promise<InboxRow[]>;
+}
+
+export { inboxKey };

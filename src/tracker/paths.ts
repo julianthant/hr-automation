@@ -259,3 +259,7 @@ export function trackerKindForPath(path: string): "tracker" | "log" | "session" 
 export function duoCheckFile(dir: string): string {
   return join(dir, RUNTIME_SUBDIR, "duo-check.json");
 }
+
+export function notificationDbFile(dir: string): string {
+  return join(dir, "notifications.db");
+}
