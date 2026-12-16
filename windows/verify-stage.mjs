@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { inventory } from "../tooling/desktop/runtime.mjs";
+import { browserRoot, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
 
 const source = resolve(process.argv[2] ?? "dist/HR Automation");
 const manifest = readFileSync(join(source, "runtime.tsv"), "utf8");
@@ -63,10 +64,59 @@ assert.ok(existsSync(join(home, "browser/WebView2")));
 assert.ok(existsSync(join(home, "tracker/state.db")));
 const settings = JSON.parse(readFileSync(join(home, "profile/config/settings.json"), "utf8"));
 assert.equal(settings.operator.timekeeperName, "Synthetic Operator");
+await checkBrowser();
 const result = inventory(folder);
 assert.equal(result.manifest, manifest, "Program files changed during verification");
 assert.equal(readFileSync(join(folder, "runtime.tsv"), "utf8"), manifest);
 console.log(log, result.count, "files unchanged,", result.bytes, "bytes");
+
+async function checkBrowser() {
+  const input = resolve(process.argv[3] ?? browserRoot(source), chromiumFolder, "chrome-win64");
+  const target = join(browserRoot(folder), chromiumFolder, "chrome-win64");
+  const script = join(root, "browser-probe.mjs");
+  cpSync(join(import.meta.dirname, "browser-probe.mjs"), script);
+  function check(mode, override) {
+    const exe = join(override ?? browserRoot(folder), chromiumFolder, "chrome-win64/chrome.exe");
+    const output = run(node, ["--no-global-search-paths", script, exe, mode], profile, {
+      HRAUTO_DESKTOP_DATA: data, HRAUTO_TRACKER_DIR: join(data, "tracker"), HR_AUTOMATION_DUO_EXTENSION: "0",
+      ...(override ? { PLAYWRIGHT_BROWSERS_PATH: override } : {}),
+    });
+    console.log(mode, output.trim());
+    assert.ok(!existsSync(join(root, "ms-playwright")));
+  }
+  assert.ok(!existsSync(browserRoot(folder)));
+  check("missing");
+  await verifyChromium(input);
+  cpSync(input, target, { recursive: true, force: false, errorOnExist: true });
+  const metadata = join(folder, "node_modules/playwright-core/browsers.json");
+  const saved = readFileSync(metadata);
+  try {
+    const changed = JSON.parse(saved);
+    changed.browsers.find(browser => browser.name === "chromium").revision = "99999";
+    writeFileSync(metadata, JSON.stringify(changed));
+    check("mismatch");
+  } finally {
+    writeFileSync(metadata, saved);
+  }
+  const asset = join(target, "icudtl.dat");
+  const held = join(root, "held asset");
+  renameSync(asset, held);
+  try {
+    check("damaged");
+  } finally {
+    renameSync(held, asset);
+  }
+  check("ephemeral");
+  const custom = join(root, "Shared Chromium");
+  renameSync(browserRoot(folder), custom);
+  try {
+    check("persistent", custom);
+  } finally {
+    renameSync(custom, browserRoot(folder));
+  }
+  const { files, bytes } = await verifyChromium(target);
+  console.log(files.length, "browser files unchanged,", bytes, "bytes");
+}
 
 function checkMissing(path) {
   const before = new Set(readdirSync(root));

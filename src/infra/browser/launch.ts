@@ -10,6 +10,7 @@ import {
 } from "playwright";
 import { log } from "../../utils/log.js";
 import { withTimeout } from "../../utils/with-timeout.js";
+import { stagedChromium } from "./chromium.js";
 
 const FAILED_LAUNCH_CLEANUP_TIMEOUT_MS = 5_000;
 
@@ -227,6 +228,7 @@ export async function launchBrowser(options: LaunchOptions = {}): Promise<{
   page: Page;
 }> {
   const { chromium } = await import("playwright");
+  const runtime = await stagedChromium(chromium, options.sessionDir);
   const viewport = options.viewport === undefined ? null : options.viewport;
   const headless = options.headless ?? false;
   const autopilot = await prepareDuoAutopilot();
@@ -244,6 +246,7 @@ export async function launchBrowser(options: LaunchOptions = {}): Promise<{
     let context: BrowserContext | undefined;
     try {
       context = await chromium.launchPersistentContext(sessionDir, {
+        ...runtime,
         ...(autopilot ? { channel: "chromium" as const } : {}),
         headless,
         viewport,
@@ -273,10 +276,7 @@ export async function launchBrowser(options: LaunchOptions = {}): Promise<{
   }
 
   log.step("Launching browser...");
-  const browser = await chromium.launch({
-    headless,
-    args,
-  });
+  const browser = await chromium.launch({ ...runtime, headless, args });
   let context: BrowserContext | undefined;
   try {
     context = await browser.newContext({

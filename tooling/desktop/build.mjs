@@ -58,7 +58,7 @@ export async function buildDesktopBundle(name, outputDir = desktop) {
 }
 
 export async function buildStagedBundle(name, outputDir) {
-  const entry = name === "server" ? "src/desktop-server.ts" : entries.worker;
+  const entry = name === "server" ? "src/desktop-server.ts" : "src/desktop-worker.ts";
   const external = ["playwright", "pdf-to-img", "@napi-rs/keyring"];
   const result = await build({
     absWorkingDir: root,

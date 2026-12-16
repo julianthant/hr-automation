@@ -4,11 +4,13 @@ import { build } from "vite";
 import { buildHost } from "./build-host.mjs";
 import { buildStagedBundle } from "../tooling/desktop/build.mjs";
 import { copyRuntime, inventory } from "../tooling/desktop/runtime.mjs";
+import { checkChromiumVersion } from "../src/infra/browser/chromium.ts";
 
 const version = readFileSync(".nvmrc", "utf8").trim();
 if (process.platform !== "win32" || process.arch !== "x64" || process.versions.node !== version) {
   throw Error("Use x64 Windows and x64 Node " + version + ".");
 }
+await checkChromiumVersion(process.cwd());
 const folder = resolve(process.argv[2] ?? "dist/HR Automation");
 mkdirSync("dist", { recursive: true });
 try {
