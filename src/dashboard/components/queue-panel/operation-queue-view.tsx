@@ -1,6 +1,8 @@
 import { ArrowLeft, ClipboardList, Images, Inbox } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { TrackerEntry } from "@/components/shared/types";
+import { useMemo } from "react";
+import { QueueRows } from "./QueueRows";
 import { EntryItem } from "./EntryItem";
 import { cn } from "@/lib/utils";
 import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
@@ -123,6 +125,7 @@ export function OperationQueueMemberList({
   /** Shown under “No members yet” when the batch is empty. */
   emptyDescription?: string;
 }) {
+  const byRun = useMemo(() => new Map(projections?.map(item => [item.runId, item])), [projections]);
   if (members.length === 0) {
     return (
       <EmptyState
@@ -133,24 +136,19 @@ export function OperationQueueMemberList({
     );
   }
   return (
-    <>
-      {members.map((entry) => {
-        const projection = projections?.find(
-          (candidate) => candidate.runId === (entry.runId ?? entry.id),
-        );
-        return (
+    <QueueRows items={members} rowKey={entry => entry.id} selectedKey={selectedId}>
+      {entry => (
         <EntryItem
           key={entry.id}
           entry={entry}
-          projection={projection}
+          projection={byRun.get(entry.runId ?? entry.id)}
           displayNames={displayNames}
           selected={selectedId === entry.id}
           onSelect={onSelect}
           date={date}
           onDelete={onDelete}
         />
-        );
-      })}
-    </>
+      )}
+    </QueueRows>
   );
 }

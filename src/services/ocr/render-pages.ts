@@ -63,14 +63,14 @@ export async function renderPdfPagesToPngs(
       // Keep no more than three page buffers while overlapping disk writes.
       const names: string[] = [];
       const pending: Promise<void>[] = [];
-      let failure: unknown;
+      let failure: Error | undefined;
       try {
         for await (const image of document) {
           if (failure) throw failure;
           const name = "page-" + String(names.length + 1).padStart(pad, "0") + ".png";
           names.push(name);
           pending.push(fs.writeFile(path.join(outDir, name), image).catch((err: unknown) => {
-            failure = err;
+            failure = err instanceof Error ? err : new Error(String(err));
           }));
           if (pending.length >= 3) await pending.shift();
         }
