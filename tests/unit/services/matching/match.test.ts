@@ -175,7 +175,7 @@ describe("classifyNameSimilarity", () => {
   });
 
   it("'same' when the longer side only adds a middle name (all shared tokens exact)", () => {
-    assert.equal(classifyNameSimilarity(privateValue("name:e675750f859d1b38"), "Matthew James Mendoza"), "same");
+    assert.equal(classifyNameSimilarity(privateValue("name:e675750f859d1b38"), "Matthew James River"), "same");
     assert.equal(classifyNameSimilarity(privateValue("name:e675750f859d1b38") + " James", privateValue("name:548ee9298bea5631")), "same");
   });
 

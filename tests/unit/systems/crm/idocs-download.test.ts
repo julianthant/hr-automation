@@ -115,15 +115,15 @@ test("buildCrmDocumentFolderName lived name without middle", () => {
 
 test("buildCrmDocumentFolderName splits compound firstName into first and middle when middleName is absent", () => {
   assert.equal(
-    buildCrmDocumentFolderName({ firstName: "Helen Hengya", lastName: "Zhou", livedName: privateValue("name:b9e866afe29e6c4c") }),
+    buildCrmDocumentFolderName({ firstName: "Helen Hope", lastName: "Violet", livedName: privateValue("name:b9e866afe29e6c4c") }),
     privateValue("name:1f209b85a0aaf419") + " H. EID",
   );
   assert.equal(
-    buildCrmDocumentFolderName({ firstName: "Victoria Ziling", lastName: "Yin", livedName: privateValue("name:68d9acf368143e55") }),
+    buildCrmDocumentFolderName({ firstName: "Victoria Zoe", lastName: "Frost", livedName: privateValue("name:68d9acf368143e55") }),
     privateValue("name:40dd44ffef62fd97") + " (Linda) Z. EID",
   );
   assert.equal(
-    buildCrmDocumentFolderName({ firstName: "Proudman Yuheng", lastName: "Chen", livedName: privateValue("name:92b650859a1ceddd") }),
+    buildCrmDocumentFolderName({ firstName: "Paul Yale", lastName: "Green", livedName: privateValue("name:92b650859a1ceddd") }),
     privateValue("name:746f7952c3de1281") + " Y. EID",
   );
 });
@@ -195,12 +195,12 @@ test("buildCrmDocumentFolderName title-cases ALL-CAPS CRM records and formats mi
   // CRM stores some records fully capitalised. The folder/zip name must look
   // the same either way — `name:4def3e680f7b6f79 A. EID`, never `name:67d36a8c0c6ed881 ...`.
   assert.equal(
-    buildCrmDocumentFolderName({ firstName: "ALI", lastName: "ALNASSER", middleName: "ANWAR" }),
+    buildCrmDocumentFolderName({ firstName: "ALI", lastName: "EXAMPLE", middleName: "AARON" }),
     privateValue("name:4def3e680f7b6f79") + " A. EID",
   );
   // ...and an already well-cased record is unchanged (idempotent).
   assert.equal(
-    buildCrmDocumentFolderName({ firstName: "Jaden", lastName: "Campos", middleName: "Everhett" }),
+    buildCrmDocumentFolderName({ firstName: "Jaden", lastName: "Wood", middleName: "Evan" }),
     privateValue("name:9f9db2a858657b98") + " E. EID",
   );
 });

@@ -94,8 +94,8 @@ test("matchRecord: high OCR name confidence skips roster LLM disambiguation", as
   const preview = await oathOcrFormSpec.matchRecord({
     record: ocr,
     roster: [
-      { eid: "10000010", name: "Barahona Martell, Carlos" },
-      { eid: "10000011", name: "Barahona, Carlos D" },
+      { eid: "10000010", name: "Brooks Lake, Jordan" },
+      { eid: "10000011", name: "Brooks, Jordan D" },
     ],
   });
   assert.equal(preview.matchState, "lookup-pending");
@@ -117,8 +117,8 @@ test("matchRecord: low OCR name confidence keeps roster LLM disambiguation path"
   const preview = await oathOcrFormSpec.matchRecord({
     record: ocr,
     roster: [
-      { eid: "10000010", name: "Barahona Martell, Carlos" },
-      { eid: "10000011", name: "Barahona, Carlos D" },
+      { eid: "10000010", name: "Brooks Lake, Jordan" },
+      { eid: "10000011", name: "Brooks, Jordan D" },
     ],
   });
   assert.equal(preview.matchState, "lookup-pending");

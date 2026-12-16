@@ -36,6 +36,12 @@ The development host still sets the project working directory and uses system No
 
 On Windows the test runner uses up to four parallel workers. The recovery test starts four child processes to contend for one file lock. Run it with the serial project to isolate it from other test files while preserving the concurrent writes within that test.
 
+## Offline test data
+
+Run `npm test` without a `private` directory. The offline Vitest resolver and the Node preload inherited by test subprocesses route value lookups to [synthetic examples](../../tests/fixtures/offline-values.ts). Unknown labels throw. Use reserved email domains and invented identities for new examples. Keep related inputs and expected results independent, including the noisy and normalized forms of an ID.
+
+Tests that need files should open a synthetic fixture or the tracked, sanitized input directly. The live configuration and application entry points use the production loader. Dashboard and desktop builds reject imports from `tests/fixtures`.
+
 ## Windows and responsiveness
 
 Run `npm run build:desktop` from the root to compile the dashboard, local server, worker and Windows host without installing them. The host uses the shared WebView2 runtime. See the [delivery plan](repository-plan.md) for packaging and profile migration. Moving the path resolver preserves existing data locations.

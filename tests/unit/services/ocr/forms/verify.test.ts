@@ -369,7 +369,7 @@ describe("buildVerifyPersonLookupInput", () => {
   });
 
   it("normalizes a noisy EID (spaces/dashes) before choosing the EID variant", () => {
-    const rec = makePreview({ name: privateValue("name:17a6fb0c3906628f"), employeeId: "10-514-074" });
+    const rec = makePreview({ name: privateValue("name:17a6fb0c3906628f"), employeeId: "10-000-007" });
     const chosen = buildVerifyPersonLookupInput(rec, ctx);
     assert.ok(chosen);
     assert.equal(chosen.kind, "eid");

@@ -1,4 +1,4 @@
-import { privateFile, privateValue } from "../../../src/private-data.js";
+import { privateValue } from "../../../src/private-data.js";
 import { describe, it, expect, afterEach, beforeAll } from "vitest";
 import { join } from "path";
 import { writeFileSync, mkdtempSync } from "fs";
@@ -6,7 +6,7 @@ import { tmpdir } from "os";
 import { lookupEmployee, clearCache } from "../../../src/workflows/kronos-pay-rule/csv-lookup.js";
 import { determinePayRuleAction } from "../../../src/workflows/kronos-pay-rule/election-logic.js";
 
-const FIXTURE_CSV = privateFile("tests/fixtures/kronos-pay-rule/elections-tracker.csv");
+const FIXTURE_CSV = join(import.meta.dirname, "../../fixtures/kronos-pay-rule/offline-elections.csv");
 
 describe("Kronos Pay Rule - CSV lookup", () => {
   beforeAll(() => {
@@ -18,7 +18,7 @@ describe("Kronos Pay Rule - CSV lookup", () => {
   });
 
   it("finds an SX employee with blank new election and requires CT→OT change", () => {
-    const employee = lookupEmployee("10403587");
+    const employee = lookupEmployee("10000001");
     expect(employee).not.toBeNull();
     expect(employee!.unionCode).toBe("SX");
     expect(employee!.payRuleInUKG).toBe("SX-8Hol-8-CT-30");

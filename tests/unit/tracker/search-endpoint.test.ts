@@ -115,7 +115,7 @@ describe("buildSearchHandler", () => {
   it("respects the limit parameter", () => {
     const entries = Array.from({ length: 12 }).map((_, i) =>
       entry({
-        id: `u${i}@ucsd.edu`,
+        id: `u${i}@ucsd.example`,
         timestamp: `2026-04-15T10:00:${String(i).padStart(2, "0")}.000Z`,
         data: { name: "Alice" },
       }),

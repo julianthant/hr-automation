@@ -292,7 +292,7 @@ describe("crossRefI9Record — name pass tolerates I-9 middle initials", () => {
 
   it("a multi-word surname stays whole", () => {
     const parts = splitPersonNameParts(privateValue("name:cdd7f5e8e8e5dc8c"));
-    assert.deepEqual(parts, { last: "torres perez", first: "edgar", middle: "i" });
+    assert.deepEqual(parts, { last: "green vale", first: "avery", middle: "i" });
   });
 
   it("middleNamesCompatible: absent/initial/full rules", () => {

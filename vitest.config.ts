@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { recordConsoleLog } from "./tests/log-audit-core.js";
 
 export const REBUILD_COVERAGE_INCLUDE = ["temp_src/**/*.ts", "temp_src/**/*.tsx"] as const;
@@ -25,6 +25,16 @@ export const REBUILD_COVERAGE_FLOORS = {
 const crossProcessTests = ["tests/unit/tracker/jsonl-recovery.test.ts"];
 
 export default defineConfig({
+  plugins: [{
+    name: "offline-values",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (!importer || !source.endsWith("/private-data.js")) return;
+      const fixture = resolve(__dirname, "tests/fixtures/offline-values.ts");
+      if (resolve(importer) === fixture) return;
+      if (resolve(dirname(importer), source) === resolve(__dirname, "src/private-data.js")) return fixture;
+    },
+  }],
   // Vite's resolver runs on test files too. The `@/` alias is wired the same
   // way as in vite.dashboard.config.ts so dashboard source files (and the
   // tests that exercise them) can `import "@/components/..."` consistently.

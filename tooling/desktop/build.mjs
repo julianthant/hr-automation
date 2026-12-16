@@ -15,6 +15,11 @@ function moduleURL(file) {
 const modulePaths = {
   name: "desktop-module-paths",
   setup(builder) {
+    builder.onLoad({ filter: /[\\/]tests[\\/]fixtures[\\/]/i }, ({ path }) => {
+      if (/^tests[\\/]fixtures[\\/]/i.test(relative(root, path))) {
+        throw new Error("Test fixtures are unavailable to desktop bundles");
+      }
+    });
     builder.onResolve({ filter: /^@hr-automation\// }, ({ path }) => ({
       path: fileURLToPath(import.meta.resolve(path)),
     }));

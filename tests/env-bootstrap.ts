@@ -10,4 +10,5 @@ process.env.TZ = "America/Los_Angeles";
 // Loaded before other test imports so src/config.ts TIMEKEEPER_NAME validation succeeds.
 process.env.TIMEKEEPER_NAME ??= "test-timekeeper";
 
-export {};
+const loader = new URL("./fixtures/offline-loader.ts", import.meta.url);
+process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, `--import=${loader.href}`].filter(Boolean).join(" ");

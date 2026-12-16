@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -8,6 +8,20 @@ import { describe, it } from "vitest";
 import { resolveWorkerCommand } from "../../../../src/core/daemon/worker-launch.js";
 
 describe("resolveWorkerCommand", () => {
+  it("rejects test fixtures before writing a desktop bundle", (t) => {
+    const root = mkdtempSync(join(tmpdir(), "desktop-build-"));
+    t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const output = join(root, "forbidden.mjs");
+    const script = [
+      'import { buildDesktopEntry } from "./tooling/desktop/build.mjs";',
+      'await buildDesktopEntry("tests/fixtures/offline-values.ts", process.argv[1]);',
+    ].join("\n");
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", script, output], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Test fixtures are unavailable to desktop bundles/);
+    assert.equal(existsSync(output), false);
+  });
+
   it("keeps the source daemon on the local TypeScript runner", () => {
     const launch = resolveWorkerCommand("fixture");
     if (process.platform === "win32") {

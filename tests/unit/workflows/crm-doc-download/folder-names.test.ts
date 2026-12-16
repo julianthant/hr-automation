@@ -19,8 +19,8 @@ describe("folderSubjectFromLegalLived", () => {
   test("uses legal first/last and omits lived when the first names match", () => {
     const subject = folderSubjectFromLegalLived(privateValue("name:6168ff06af447daa"), privateValue("name:6168ff06af447daa"));
     assert.deepEqual(subject, {
-      firstName: "Ineza",
-      lastName: "Marekani",
+      firstName: "Nina",
+      lastName: "Example",
     });
     assert.equal(buildCrmDocumentFolderName(subject), privateValue("name:f74ff45ebc16a356") + " EID");
   });
@@ -29,7 +29,7 @@ describe("folderSubjectFromLegalLived", () => {
     const subject = folderSubjectFromLegalLived(privateValue("name:07b70263ba91e14d"), privateValue("name:fd6f43e30607c9b0"));
     assert.deepEqual(subject, {
       firstName: "Elijah",
-      lastName: "Breuer",
+      lastName: "Vale",
       livedName: "Eli",
     });
     assert.equal(buildCrmDocumentFolderName(subject), privateValue("name:ce8a4c92791c9837") + " (Eli) EID");
@@ -39,8 +39,8 @@ describe("folderSubjectFromLegalLived", () => {
     const subject = folderSubjectFromLegalLived(privateValue("name:f49b5924cc2d3f1d"), privateValue("name:f49b5924cc2d3f1d"));
     assert.deepEqual(subject, {
       firstName: "Joanna",
-      lastName: "Bustillo",
-      middleName: "Ruiz",
+      lastName: "Lane",
+      middleName: "Rose",
     });
     assert.equal(buildCrmDocumentFolderName(subject), privateValue("name:6cd8db152049272d") + " R. EID");
   });
@@ -49,8 +49,8 @@ describe("folderSubjectFromLegalLived", () => {
     const subject = folderSubjectFromLegalLived(privateValue("name:7f1fca2db867064b"), privateValue("name:68d9acf368143e55"));
     assert.deepEqual(subject, {
       firstName: "Victoria",
-      lastName: "Yin",
-      middleName: "Ziling",
+      lastName: "Frost",
+      middleName: "Zoe",
       livedName: "Linda",
     });
     assert.equal(buildCrmDocumentFolderName(subject), privateValue("name:40dd44ffef62fd97") + " (Linda) Z. EID");
@@ -93,12 +93,12 @@ describe("resolveCrmDocDownloadNameFields", () => {
 
   test("keeps explicit first/last on the input (operator override)", () => {
     const named = resolveCrmDocDownloadNameFields(
-      { email: privateValue("email:7b43427814742d74"), firstName: "Elijah", lastName: "Breuer", livedName: "Eli" },
+      { email: privateValue("email:7b43427814742d74"), firstName: "Elijah", lastName: "Vale", livedName: "Eli" },
       roster,
     );
     assert.deepEqual(named, {
       firstName: "Elijah",
-      lastName: "Breuer",
+      lastName: "Vale",
       livedName: "Eli",
     });
   });
@@ -107,7 +107,7 @@ describe("resolveCrmDocDownloadNameFields", () => {
     const named = resolveCrmDocDownloadNameFields({ email: privateValue("email:7b43427814742d74") }, roster);
     assert.deepEqual(named, {
       firstName: "Elijah",
-      lastName: "Breuer",
+      lastName: "Vale",
       livedName: "Eli",
     });
   });
@@ -154,7 +154,7 @@ describe("loadOnboardingLegalLivedEntries", () => {
     const dir = await mkdtemp(join(tmpdir(), "crm-doc-roster-"));
     const path = join(dir, "onboarding-roster.csv");
     try {
-      const body = "Email,Legal Name,Lived Name\r\nelikb06@gmail.com," + privateValue("name:07b70263ba91e14d") + "," + privateValue("name:fd6f43e30607c9b0") + "\r\n";
+      const body = "Email,Legal Name,Lived Name\r\neli@example.com," + privateValue("name:07b70263ba91e14d") + "," + privateValue("name:fd6f43e30607c9b0") + "\r\n";
       await writeFile(path, Buffer.from(body + "\xa0", "latin1"));
       const entries = await loadOnboardingLegalLivedEntries(path);
       assert.equal(entries[0]?.legalName, privateValue("name:07b70263ba91e14d"));

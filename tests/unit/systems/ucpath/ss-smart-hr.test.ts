@@ -143,7 +143,7 @@ describe("buildHireSearchName", () => {
   // every Last,First / LAST,FIRST / Last-only variant returned no rows.
   it("builds the PeopleSoft display-name key (First Last)", () => {
     assert.equal(buildHireSearchName("Jane", "Doe"), privateValue("name:01332c876518a793"));
-    assert.equal(buildHireSearchName("Ali", "Alnasser"), privateValue("name:8096aac1c5592ba3"));
+    assert.equal(buildHireSearchName("Ali", "Example"), privateValue("name:8096aac1c5592ba3"));
   });
 
   it("trims surrounding whitespace on each part", () => {

@@ -1805,7 +1805,7 @@ test("second opinion: EC form EID not on roster is re-read and adopted when corr
         data: [{
           formKind: "emergency-contact",
           sourcePage: 1,
-          employee: { name: "Shaaf Hababi", employeeId: "10843962" },
+          employee: { name: "Alec Walker", employeeId: "10000035" },
           emergencyContact: { name: privateValue("name:aa7f85d8efcd7a15"), relationship: "Friend", primary: true },
           notes: [], documentType: "expected", originallyMissing: [],
         }],
@@ -2284,7 +2284,7 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
         data: [{
           formKind: "emergency-contact",
           sourcePage: 1,
-          employee: { name: "Shaaf Hababi", employeeId: "10843962" },
+          employee: { name: "Alec Walker", employeeId: "10000035" },
           emergencyContact: { name: privateValue("name:aa7f85d8efcd7a15"), relationship: "Friend", primary: true },
           notes: [], documentType: "expected", originallyMissing: [],
         }],
@@ -2317,8 +2317,8 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
     employee?: { employeeId?: string; name?: string };
     warnings?: string[];
   }>;
-  assert.equal(parsed[0]?.employee?.employeeId, "10843962", "the ORIGINAL reading is kept — the different-person re-read is not adopted");
-  assert.equal(parsed[0]?.employee?.name, "Shaaf Hababi");
+  assert.equal(parsed[0]?.employee?.employeeId, "10000035", "the ORIGINAL reading is kept — the different-person re-read is not adopted");
+  assert.equal(parsed[0]?.employee?.name, "Alec Walker");
   assert.ok(
     parsed[0]?.warnings?.some((w) => w.includes("different person") && w.includes("Quentin Zorro")),
     `the conflict is flagged for manual review (warnings: ${JSON.stringify(parsed[0]?.warnings)})`,
@@ -2331,9 +2331,9 @@ test("namesShareIdentityToken: shares a substantive token → true; disjoint or 
   // The live-repro pair: misread "Merrell, Carlos D" vs "Barahona Martell, Carlos D" share "carlos".
   assert.equal(namesShareIdentityToken("Merrell, Carlos D", "Barahona Martell, Carlos D"), true);
   // The EC digit-misread pair: "Shaaf Hababi" vs "name:431306ac26465833" share "hababi".
-  assert.equal(namesShareIdentityToken("Shaaf Hababi", privateValue("name:431306ac26465833")), true);
+  assert.equal(namesShareIdentityToken("Alec Walker", privateValue("name:431306ac26465833")), true);
   // Different people share nothing.
-  assert.equal(namesShareIdentityToken("Shaaf Hababi", "Quentin Zorro"), false);
+  assert.equal(namesShareIdentityToken("Alec Walker", "Quentin Zorro"), false);
   // A single-letter initial is too weak to anchor identity.
   assert.equal(namesShareIdentityToken("D Xu", "D Yang"), false);
   assert.equal(namesShareIdentityToken("", "Anyone"), false);

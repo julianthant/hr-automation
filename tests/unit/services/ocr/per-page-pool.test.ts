@@ -118,7 +118,7 @@ describe("describeOcrRecords", () => {
     // marked on the fields its own kind is responsible for.
     const section1 = {
       formKind: "i9",
-      lastName: "Walters",
+      lastName: "Harbor",
       firstName: "Kimi",
       middleInitial: null,
       dateOfBirth: "04/01/1998",
@@ -169,7 +169,7 @@ describe("describeOcrRecords", () => {
         describeOcrRecords([
           {
             formKind: "i9 section 2",
-            lastName: "Walters",
+            lastName: "Harbor",
             firstName: "Kimi",
             ssn: privateValue("ssn:01a54629efb95228"),
             hireDate: "04/17/2018",

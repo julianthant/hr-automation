@@ -409,7 +409,7 @@ describe("corroborateI9Records", () => {
     });
 
   it("a Section 1 the employer's Section 2 agrees with is CONFIRMED", () => {
-    const s1 = makeRecord({ sourcePage: 4, lastName: "Werker", firstName: "Trent", name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:c7cb982fea5d0e63") });
+    const s1 = makeRecord({ sourcePage: 4, lastName: "Werker", firstName: "Robin", name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:c7cb982fea5d0e63") });
     const s2 = sheet({ sourcePage: 3, name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:c7cb982fea5d0e63"), hireDate: "03/10/2019" });
     corroborateI9Records([s2, s1]);
     assert.equal(s1.corroboration, "confirmed");
@@ -421,7 +421,7 @@ describe("corroborateI9Records", () => {
   it("REAL CASE (Werker, p55): a one-digit SSN misread is caught by Section 2 and never searched", () => {
     // OCR read ssn:2d95961e64b290fc; the employer's List C says ssn:c7cb982fea5d0e63. UCPath
     // answers "no results" for the wrong digit — a false "not in UCPath".
-    const s1 = makeRecord({ sourcePage: 55, lastName: "Werker", firstName: "Trent", name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:2d95961e64b290fc") });
+    const s1 = makeRecord({ sourcePage: 55, lastName: "Werker", firstName: "Robin", name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:2d95961e64b290fc") });
     const s2 = sheet({ sourcePage: 54, name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:c7cb982fea5d0e63") });
     corroborateI9Records([s2, s1]);
 
@@ -436,10 +436,10 @@ describe("corroborateI9Records", () => {
     assert.equal(input?.dob, "04/01/1998", "the DOB still searches");
   });
 
-  it("REAL CASE (Walters, p53): a truncated first name still PAIRS (shared token) and the surname dispute surfaces", () => {
+  it("Section 1 (p53): a truncated first name still PAIRS (shared token) and the surname dispute surfaces", () => {
     // OCR read "Kim"; the paper says "Kimi". The names still share "walters",
     // so the sheet is paired and the SSN cross-check still runs.
-    const s1 = makeRecord({ sourcePage: 53, lastName: "Walters", firstName: "Kim", name: "Walters, Kim J", ssn: privateValue("ssn:71e391652593f29a") });
+    const s1 = makeRecord({ sourcePage: 53, lastName: "Harbor", firstName: "Kim", name: "Harbor, Kim J", ssn: privateValue("ssn:71e391652593f29a") });
     const s2 = sheet({ sourcePage: 52, name: privateValue("name:69d1f1d06195aed0") + ".", ssn: privateValue("ssn:5facd8b31bec1d7c") });
     corroborateI9Records([s2, s1]);
     assert.equal(s1.corroboration, "disputed");
@@ -463,7 +463,7 @@ describe("corroborateI9Records", () => {
   });
 
   it("REAL CASE (Singh, p24): a Section 2 with NO Section 1 page is flagged as an orphan", () => {
-    const s1 = makeRecord({ sourcePage: 4, lastName: "Werker", firstName: "Trent", name: privateValue("name:bbafb5180f3dd10a") });
+    const s1 = makeRecord({ sourcePage: 4, lastName: "Werker", firstName: "Robin", name: privateValue("name:bbafb5180f3dd10a") });
     const orphan = sheet({ sourcePage: 24, name: privateValue("name:9a4defa05743dc99") });
     corroborateI9Records([s1, orphan]);
     assert.equal(orphan.orphanSection2, true);
@@ -472,7 +472,7 @@ describe("corroborateI9Records", () => {
   });
 
   it("stamps the REVERSE link: the claimed sheet points back at its Section 1 page", () => {
-    const s1 = makeRecord({ sourcePage: 9, lastName: "Sanchez", firstName: "Gabriel", name: privateValue("name:9c12f2d590ae3a2c"), ssn: privateValue("ssn:bb92de7212baf668") });
+    const s1 = makeRecord({ sourcePage: 9, lastName: "Sanchez", firstName: "Alex", name: privateValue("name:9c12f2d590ae3a2c"), ssn: privateValue("ssn:bb92de7212baf668") });
     const s2 = sheet({ sourcePage: 1, name: privateValue("name:9c12f2d590ae3a2c"), ssn: privateValue("ssn:bb92de7212baf668"), hireDate: "04/25/2016" });
     corroborateI9Records([s2, s1]);
     assert.equal(s1.section2Page, 1);
@@ -482,7 +482,7 @@ describe("corroborateI9Records", () => {
   it("an \"i9 ssn\" supplemental sheet pairs by name, stamps ssnPage, and supplies the hire date", () => {
     // The UCRS 419 case: Suh has NO Section 2 anywhere — the SSN statement is
     // his only corroborating document.
-    const s1 = makeRecord({ sourcePage: 37, lastName: "Suh", firstName: "Seung", name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:c3d3f367f50641cf"), hireDate: null });
+    const s1 = makeRecord({ sourcePage: 37, lastName: "Suh", firstName: "Casey", name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:c3d3f367f50641cf"), hireDate: null });
     const ssnSheet = sheet({ formKind: "i9 ssn", sourcePage: 36, name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:c3d3f367f50641cf"), hireDate: "02/25/2016" });
     corroborateI9Records([ssnSheet, s1]);
     assert.equal(s1.ssnPage, 36);
@@ -492,7 +492,7 @@ describe("corroborateI9Records", () => {
   });
 
   it("an \"i9 ssn\" sheet contradicting the Section 1 SSN disputes it (independent oracle)", () => {
-    const s1 = makeRecord({ sourcePage: 37, lastName: "Suh", firstName: "Seung", name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:db0773aa2380b081") });
+    const s1 = makeRecord({ sourcePage: 37, lastName: "Suh", firstName: "Casey", name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:db0773aa2380b081") });
     const ssnSheet = sheet({ formKind: "i9 ssn", sourcePage: 36, name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:c3d3f367f50641cf") });
     corroborateI9Records([ssnSheet, s1]);
     assert.equal(s1.corroboration, "disputed");
@@ -501,8 +501,8 @@ describe("corroborateI9Records", () => {
   });
 
   it("one Section 2 sheet is claimed by only ONE Section 1 (no double-pairing)", () => {
-    const a = makeRecord({ sourcePage: 2, lastName: "Tan", firstName: "Jiayi", name: privateValue("name:5023acb10ea73642"), ssn: privateValue("ssn:7076baa61dd741b5") });
-    const b = makeRecord({ sourcePage: 4, lastName: "Tan", firstName: "Jiayi", name: privateValue("name:5023acb10ea73642"), ssn: privateValue("ssn:7076baa61dd741b5") });
+    const a = makeRecord({ sourcePage: 2, lastName: "Tan", firstName: "Jamie", name: privateValue("name:5023acb10ea73642"), ssn: privateValue("ssn:7076baa61dd741b5") });
+    const b = makeRecord({ sourcePage: 4, lastName: "Tan", firstName: "Jamie", name: privateValue("name:5023acb10ea73642"), ssn: privateValue("ssn:7076baa61dd741b5") });
     const s2 = sheet({ sourcePage: 1, name: privateValue("name:5023acb10ea73642"), ssn: privateValue("ssn:7076baa61dd741b5") });
     corroborateI9Records([s2, a, b]);
     assert.equal(a.corroboration, "confirmed", "the first Section 1 claims the sheet");
@@ -513,7 +513,7 @@ describe("corroborateI9Records", () => {
 describe("i9NamesShareToken", () => {
   it("pairs a partial misread with the true name", () => {
     assert.equal(i9NamesShareToken("Miralik, Joshua A", privateValue("name:287220114a395683")), true);
-    assert.equal(i9NamesShareToken("Walters, Kim J", privateValue("name:69d1f1d06195aed0") + "."), true);
+    assert.equal(i9NamesShareToken("Harbor, Kim J", privateValue("name:69d1f1d06195aed0") + "."), true);
   });
   it("does not pair two different people", () => {
     assert.equal(i9NamesShareToken(privateValue("name:5023acb10ea73642"), privateValue("name:9a4defa05743dc99")), false);

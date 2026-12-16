@@ -28,7 +28,7 @@ describe("onboarding roster resolution", () => {
       if (page === 1) sheet.addRow([
         privateValue("email:605c0289942ac641"),
         privateValue("name:a602944e526f2e98"),
-        "Kat Clement",
+        "Kat Example",
       ]);
     }
     await workbook.xlsx.writeFile(rosterPath);
@@ -38,35 +38,35 @@ describe("onboarding roster resolution", () => {
     it("parses two-token full names into first and last", () => {
       const parsed = parseLegalNameComponents(privateValue("name:a602944e526f2e98"));
       assert.deepEqual(parsed, {
-        firstName: "Kathliyah",
-        lastName: "Clement",
+        firstName: "Katherine",
+        lastName: "Example",
       });
     });
 
     it("parses three-token full names with middle name", () => {
       const parsed = parseLegalNameComponents(privateValue("name:00a2cf7da8d52620"));
       assert.deepEqual(parsed, {
-        firstName: "Kyla",
-        middleName: "Erine",
-        lastName: "Igarta",
+        firstName: "Sara",
+        middleName: "Eve",
+        lastName: "Reed",
       });
     });
 
     it("anchors compound last names when fallbackLastName is provided", () => {
-      const parsed = parseLegalNameComponents(privateValue("name:82cd87b912843097"), "Camargo Ramirez");
+      const parsed = parseLegalNameComponents(privateValue("name:82cd87b912843097"), "Green Vale");
       assert.deepEqual(parsed, {
         firstName: "Leslie",
         middleName: undefined,
-        lastName: "Camargo Ramirez",
+        lastName: "Green Vale",
       });
     });
 
     it("parses comma-separated Last, First Middle names", () => {
       const parsed = parseLegalNameComponents(privateValue("name:b2ca7ea1f6ec0335") + " Jane");
       assert.deepEqual(parsed, {
-        firstName: "Kathliyah",
+        firstName: "Katherine",
         middleName: "Jane",
-        lastName: "Clement",
+        lastName: "Example",
       });
     });
 
@@ -84,7 +84,7 @@ describe("onboarding roster resolution", () => {
     });
 
     it("does not flag normal preferred names", () => {
-      assert.equal(isCorruptedLivedNameArtifact("Kat Clement", "Clement"), false);
+      assert.equal(isCorruptedLivedNameArtifact("Kat Example", "Example"), false);
       assert.equal(isCorruptedLivedNameArtifact("Alex Bonilla", "Bonilla"), false);
       assert.equal(isCorruptedLivedNameArtifact(privateValue("name:313c0700ee56affa"), "Lopez De Los Santos"), false);
     });
@@ -104,9 +104,9 @@ describe("onboarding roster resolution", () => {
       assert.ok(entries.some((entry) => entry.email === "student59@example.com"));
 
       const kat = entries.find((e) => e.email.toLowerCase() === privateValue("email:605c0289942ac641"));
-      assert.ok(kat, "Kathliyah should be found in roster");
+      assert.ok(kat, "Katherine should be found in roster");
       assert.equal(kat.legalName, privateValue("name:a602944e526f2e98"));
-      assert.equal(kat.livedName, "Kat Clement");
+      assert.equal(kat.livedName, "Kat Example");
     });
   });
 
@@ -119,15 +119,15 @@ describe("onboarding roster resolution", () => {
       });
 
       assert.deepEqual(resolved.legal, {
-        firstName: "Kathliyah",
-        lastName: "Clement",
+        firstName: "Katherine",
+        lastName: "Example",
       });
       assert.deepEqual(resolved.preferred, {
         firstName: "Kat",
-        lastName: "Clement",
+        lastName: "Example",
       });
       assert.equal(resolved.rawLegalName, privateValue("name:a602944e526f2e98"));
-      assert.equal(resolved.rawLivedName, "Kat Clement");
+      assert.equal(resolved.rawLivedName, "Kat Example");
     });
 
     it("triggers SharePoint fresh download when email is not on local roster", async () => {

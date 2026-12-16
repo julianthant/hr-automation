@@ -22,7 +22,7 @@ test("EidLookupEidInputSchema: rejects non-numeric Empl ID", () => {
 
 test("EidLookupEidInputSchema: accepts UCPath Empl IDs", () => {
   assert.doesNotThrow(() => EidLookupEidInputSchema.parse({ emplId: privateValue("id:699c7799ff18032d") }));
-  assert.deepEqual(EidLookupEidInputSchema.parse({ emplId: "10-706431" }), {
+  assert.deepEqual(EidLookupEidInputSchema.parse({ emplId: "10-000017" }), {
     emplId: privateValue("id:699c7799ff18032d"),
     mode: "search",
   });

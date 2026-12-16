@@ -548,7 +548,7 @@ describe("interpretPostSubmitTxnReadback", () => {
 
 const ROBLES_HIRE = { ssnLast4: "4267", dob: "08/26/2007" };
 const ROBLES_CANDIDATES: PersonMatchCandidate[] = [
-  { personId: privateValue("id:221ff7e7678bffbc"), firstName: "Emily", lastName: "Robles", nationalIdLast4: "9035", dobMonthDay: "10/8" },
+  { personId: privateValue("id:221ff7e7678bffbc"), firstName: "Pat", lastName: "Doe", nationalIdLast4: "9035", dobMonthDay: "10/8" },
 ];
 
 const SUN_HIRE = { ssnLast4: "", dob: "08/24/2003" }; // no SSN (CRM ssn:1438887c12c566c8 placeholder)
@@ -608,7 +608,7 @@ describe("candidateExcludedByHardIdentifier", () => {
   });
 
   test("same DOB and same SSN last-4 → NOT excluded (this may well be the person)", () => {
-    const c: PersonMatchCandidate = { personId: "10000002", firstName: "Emily", lastName: "Robles", nationalIdLast4: "4267", dobMonthDay: "8/26" };
+    const c: PersonMatchCandidate = { personId: "10000002", firstName: "Pat", lastName: "Doe", nationalIdLast4: "4267", dobMonthDay: "8/26" };
     assert.equal(candidateExcludedByHardIdentifier(c, ROBLES_HIRE), false);
   });
 
@@ -647,7 +647,7 @@ describe("decidePersonMatchContinue", () => {
   });
 
   test("an operator-reviewed EID that ALSO matches on hard identifiers is still honoured (operator decision wins)", () => {
-    const c: PersonMatchCandidate = { personId: "10000004", firstName: "Emily", lastName: "Robles", nationalIdLast4: "4267", dobMonthDay: "8/26" };
+    const c: PersonMatchCandidate = { personId: "10000004", firstName: "Pat", lastName: "Doe", nationalIdLast4: "4267", dobMonthDay: "8/26" };
     assert.equal(decidePersonMatchContinue([c], ROBLES_HIRE, ["10000004"]).proceed, true);
     assert.equal(decidePersonMatchContinue([c], ROBLES_HIRE, []).proceed, false);
   });
