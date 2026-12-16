@@ -1,3 +1,4 @@
+import type { BrowserMode } from '../../domain/run-launch.js'
 import { type Database } from '../../infra/sqlite/index.js'
 
 import type { ControlDb } from '../control-db.js'
@@ -74,7 +75,7 @@ export interface ControlTaskStore {
   db: Database
   close(): void
   enqueueTasks<T>(request: EnqueueTasksRequest<T>): EnqueuedTask[]
-  claimNextTask(request: { workflow: string; workerId: string; now?: string; leaseMs?: number }): ClaimedTask | null
+  claimNextTask(request: { workflow: string; workerId: string; now?: string; leaseMs?: number; browserMode?: BrowserMode }): ClaimedTask | null
   /** Extend a still-held claim's lease (worker heartbeat); returns whether a row matched. */
   renewClaim(request: { taskId: string; workerId: string; now?: string; leaseMs?: number }): boolean
   markTaskRunning(request: { taskId: string; attemptId: string; workerId: string; now?: string }): void

@@ -1,3 +1,4 @@
+import type { BrowserMode } from '../../domain/run-launch.js'
 import { type Database } from '../../infra/sqlite/index.js'
 
 import type { ControlDb } from '../control-db.js'
@@ -16,17 +17,17 @@ import {
 export function claimNextTask(
   db: Database,
   control: ControlDb,
-  request: { workflow: string; workerId: string; now?: string; leaseMs?: number },
+  request: { workflow: string; workerId: string; now?: string; leaseMs?: number; browserMode?: BrowserMode },
 ): ClaimedTask | null {
   const now = request.now ?? new Date().toISOString()
   const claimExpiresAt = new Date(Date.parse(now) + (request.leaseMs ?? 60_000)).toISOString()
-  return claimNextTaskReturning(db, control, { ...request, now, claimExpiresAt })
+  return claimNextTaskReturning(db, control, { ...request, now, claimExpiresAt, browserMode: request.browserMode ?? 'headed' })
 }
 
 function claimNextTaskReturning(
   db: Database,
   control: ControlDb,
-  request: { workflow: string; workerId: string; now: string; claimExpiresAt: string },
+  request: { workflow: string; workerId: string; now: string; claimExpiresAt: string; browserMode: BrowserMode },
 ): ClaimedTask | null {
   return control.transaction(() => {
     const row = db.prepare(`
@@ -37,6 +38,7 @@ function claimNextTaskReturning(
           AND task_kind = 'workflow_item'
           AND source = 'daemon'
           AND control_state = 'queued'
+          AND COALESCE(json_extract(input_json, '$.__runtimeOptions.browserMode'), 'headed') = @browserMode
           AND COALESCE(available_at, created_at) <= @now
           AND NOT EXISTS (
             SELECT 1

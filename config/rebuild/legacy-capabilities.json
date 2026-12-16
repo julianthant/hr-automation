@@ -824,11 +824,13 @@
     {
       "id": "legacy-route-enqueue",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/enqueue.ts"
+        "src/tracker/dashboard/hono/routes/enqueue.ts",
+        "src/tracker/dashboard/hono/routes/run-launch.ts"
       ],
       "kind": "route",
       "knownConsumers": [
-        "dashboard-route:enqueue"
+        "dashboard-route:enqueue",
+        "dashboard-route:run-launch"
       ],
       "disposition": {
         "kind": "open",
@@ -836,7 +838,8 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/enqueue.ts"
+        "legacy-source-present:src/tracker/dashboard/hono/routes/enqueue.ts",
+        "tests/unit/dashboard/run-launch.test.ts"
       ],
       "status": "open"
     },

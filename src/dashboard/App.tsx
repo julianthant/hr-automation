@@ -39,14 +39,14 @@ import {
 } from "./components/shared/entry-display";
 import type { TrackerEntry, SearchResultRow } from "./components/shared/types";
 import { WorkflowRail } from "./components/navigation/WorkflowRail";
-import { InputRunPanel } from "./components/navigation/InputRunPanel";
+import { useRunLaunchController } from "./components/run-modal/RunLauncher";
+import { RunLaunchContext } from "./components/run-modal/run-launch-context";
 import { getInputRunConfig } from "./lib/input-run-registry";
 import { RetryAllButton } from "./components/queue-panel/RetryAllButton";
 import { StopAllButton } from "./components/queue-panel/StopAllButton";
 import { DeleteAllButton } from "./components/queue-panel/DeleteAllButton";
 import { parsePrepareRowData, isResolvedPrepRow, isDiscardedPrepRow } from "./components/ocr/types";
 import { RunModal } from "./components/run-modal/RunModal";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./components/ui/dialog";
 import { isRunModalEnabled } from "./lib/run-modal-registry";
 import { dateLocal, isEditableFocus } from "./lib/utils";
 import { Settings } from "lucide-react";
@@ -463,8 +463,10 @@ export function App() {
   const [showOverview, setShowOverview] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [sessionSlot,setSessionSlot] = useState<HTMLSpanElement|null>(null);
-  const [startWorkflow,setStartWorkflow] = useState<string|null>(null);
-  const [submittingRun,setSubmittingRun] = useState(false);
+  const { open: launch, dialog: runDialog } = useRunLaunchController(name => {
+    handleWorkflowChange(name);
+    handleDateChange(dateLocal());
+  });
   const handleWorkflowChange = useCallback((wf: string) => {
     setShowOverview(false);
     setShowSettings(false);
@@ -717,6 +719,7 @@ export function App() {
   return (
     <OperationQueueParentRunIdProvider parentRunId={operationQueueParentRunId}>
     <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+    <RunLaunchContext.Provider value={launch}>
     <TerminalDrawerProvider>
     <div data-connected={connected} className="dashboard-shell relative flex flex-col h-screen overflow-hidden">
       <Toaster />
@@ -726,7 +729,7 @@ export function App() {
           onSelect: handleSearchSelect, onWorkflow: handleWorkflowChange,
           onOverview: handleShowOverview, onSettings: handleShowSettings,
           onStart: !showOverview && (getInputRunConfig(workflow) || isRunModalEnabled(workflow))
-            ? () => setStartWorkflow(workflow) : undefined,
+            ? () => launch({ workflow }) : undefined,
           recentRuns: () => dedupedEntries.filter(entry => !entry.parentRunId).slice(0, 10).map(entry => ({
             workflow: entry.workflow, date, id: entry.id, runId: entry.runId ?? "",
             status: entry.status, displayStatus: entry.step === "cancelled" ? "Cancelled" : entry.status,
@@ -742,7 +745,7 @@ export function App() {
         {collapsed => <WorkflowRail collapsed={collapsed} workflow={workflow} workflows={workflows}
           entryCounts={entryCounts} queuedCounts={wfQueuedCounts} onWorkflowChange={handleWorkflowChange}
           overviewActive={showOverview} onShowOverview={handleShowOverview}
-          onStart={wf => {handleWorkflowChange(wf);setStartWorkflow(wf);}} />}
+          onStart={wf => {handleWorkflowChange(wf);launch({ workflow: wf });}} />}
       </WorkspaceRail>
       <main className="relay-main min-h-0 flex flex-1 flex-col">
       <ConfigurationFaultBanner onOpenSettings={handleShowSettings} />
@@ -811,7 +814,7 @@ export function App() {
           onQueueSortModeChange={setQueueSortMode}
           onDateChange={handleDateChange}
           busyCount={prepareBusyCount}
-          onStartRun={getInputRunConfig(workflow) || isRunModalEnabled(workflow) ? () => setStartWorkflow(workflow) : undefined}
+          onStartRun={getInputRunConfig(workflow) || isRunModalEnabled(workflow) ? () => launch({ workflow }) : undefined}
           queueBulkActionsSlot={
             <>
               <RetryAllButton
@@ -893,16 +896,7 @@ export function App() {
       </OcrReviewPrepProvider>
       <TerminalDrawer sessionSlot={sessionSlot} connected={connected} viewingHistory={date !== dateLocal()} queuedCounts={wfQueuedCounts} />
       </main>
-      {startWorkflow && (getInputRunConfig(startWorkflow) ?
-        <Dialog open onOpenChange={open=>{ if (!open && !submittingRun) setStartWorkflow(null); }}>
-          <DialogContent className="relay-start" hideClose={submittingRun}>
-            <DialogTitle>Start run</DialogTitle>
-            <DialogDescription>{wfLabel}</DialogDescription>
-            <InputRunPanel key={startWorkflow} workflow={startWorkflow} onSubmitted={()=>setStartWorkflow(null)} onBusy={setSubmittingRun}/>
-          </DialogContent>
-        </Dialog> :
-        <RunModal open workflow={startWorkflow} onOpenChange={open=>{ if (!open) setStartWorkflow(null); }}/>
-      )}
+      {runDialog}
       <ShortcutsGuide open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <SettingsDialog
         open={showSettings}
@@ -922,6 +916,7 @@ export function App() {
       />
     </div>
     </TerminalDrawerProvider>
+    </RunLaunchContext.Provider>
     </TooltipProvider>
     </OperationQueueParentRunIdProvider>
   );

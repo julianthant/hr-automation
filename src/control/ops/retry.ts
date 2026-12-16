@@ -13,6 +13,7 @@ import { byTimestampAsc, type TrackerEntry } from "../../tracker/jsonl.js";
 import { readVisibleEntries } from "../../tracker/deletions/visible.js";
 import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
+import { taskBrowserMode } from "../../core/worker-browser-mode.js";
 import { ensureDaemonsAvailable } from "../../core/daemon/client.js";
 import type { Database } from "../../infra/sqlite/index.js";
 import {
@@ -471,7 +472,7 @@ async function reEnqueueEntry(
             : "retry: failed to emit inherited pending row for retried run",
         };
       }
-      await ensureDaemonsAvailable(wf, {}, { trackerDir: dir });
+      await ensureDaemonsAvailable(wf, { browserMode: taskBrowserMode(input) }, { trackerDir: dir });
       return { ok: true };
     }
   }

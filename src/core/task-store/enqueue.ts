@@ -24,7 +24,8 @@ export function enqueueTasks<T>(db: Database, control: ControlDb, request: Enque
         AND task_kind = 'workflow_item'
         AND source = 'daemon'
         AND control_state = 'queued'
-    `).get(request.workflow) as { n: number }).n
+        AND priority >= ?
+    `).get(request.workflow, request.priority ?? 0) as { n: number }).n
 
     return request.inputs.map((input, index) => {
       const itemId = request.deriveItemId(input, index)
@@ -77,7 +78,7 @@ export function enqueueTasks<T>(db: Database, control: ControlDb, request: Enque
           created_at, updated_at, terminal_at
         ) VALUES (
           @taskId, @workflow, @itemId, @runId, 'workflow_item', @parentTaskId,
-          '{}', @inputJson, @inputJson, 'queued', 0, @now,
+          '{}', @inputJson, @inputJson, 'queued', @priority, @now,
           @now, NULL, @parentRunId, @source, @metadataJson,
           @now, @now, NULL
         )
@@ -90,6 +91,7 @@ export function enqueueTasks<T>(db: Database, control: ControlDb, request: Enque
         inputJson,
         now,
         attemptId,
+        priority: request.priority ?? 0,
         parentRunId: request.parentRunId ?? null,
         source: request.source ?? 'daemon',
         metadataJson: request.metadata ? JSON.stringify(request.metadata) : null,

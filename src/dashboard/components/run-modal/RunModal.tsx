@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, FileText, Loader2, UploadCloud, X } from "lucide-react";
+import { LaunchLayout, RunList, Toggle, type LaunchLayoutProps } from "./LaunchLayout";
 import { toast } from "@/lib/notify";
 import {
   Dialog,
@@ -72,6 +73,8 @@ async function mergePdfFiles(files: File[]): Promise<File> {
  * workflow needs only an entry there — this component does not change.
  */
 interface RunModalProps {
+  launch?: LaunchLayoutProps;
+  method?: React.ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Active workflow — must be a key of `RUN_MODAL_REGISTRY`. */
@@ -80,7 +83,8 @@ interface RunModalProps {
   reuploadFor?: { sessionId: string; previousRunId: string };
 }
 
-export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModalProps) {
+export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, method }: RunModalProps) {
+  const [stage, setStage] = useState(0);
   const config = getRunModalConfig(workflow);
   // The workflow's registry entry can lock the form type so the modal hides
   // the picker and force-injects the value on submit (emergency-contact →
@@ -132,6 +136,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
   // matched at least one prior run; `fileName` lets the banner say WHICH file is
   // a duplicate in a multi-file upload. Single-file uploads still produce a
   // one-entry array (the banner omits the filename header for a lone file).
+  const [checkedSelection, setCheckedSelection] = useState<File[]>();
   const [duplicateGroups, setDuplicateGroups] = useState<
     Array<{ fileName: string; priorRuns: PriorRunSummary[] }>
   >([]);
@@ -150,12 +155,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
   // payloads so an unchanged status doesn't re-render the modal every tick.
   const sharePointStatus = useSharePointStatus(open && effectiveShowRoster);
   const file = files[0] ?? null;
-  // Stable identity signature for the picked files — used as an effect dep so
-  // the duplicate check re-runs only when the actual selection changes (not on
-  // every render). File objects are referentially unstable across renders.
-  const filesSignature = files
-    .map((f) => `${f.name}:${f.size}:${f.lastModified}`)
-    .join("|");
 
   useEffect(() => {
     if (open && effectiveLockedFormType) setFormType(effectiveLockedFormType);
@@ -242,8 +241,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
   // Duplicate-check effect — hash EACH picked PDF and ask the server whether
   // we've seen it before. Runs per-file so a bulk (multi-file) upload doesn't
   // silently skip the heads-up: oath-upload declares both `duplicateCheck` and
-  // `allowMultipleFiles`. Best-effort: failures surface as an inline error but
-  // don't block submit (the operator may genuinely want to re-run).
+  // `allowMultipleFiles`. Keep the result tied to the selected File objects through the Start stage.
   useEffect(() => {
     if (!showDuplicateCheck || files.length === 0) {
       setDuplicateGroups([]);
@@ -251,6 +249,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
     }
     let cancelled = false;
     const checkedFiles = files;
+    setDuplicateGroups([]);
+    setCheckedSelection(undefined);
     void (async () => {
       try {
         const results = await Promise.all(
@@ -268,12 +268,14 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
             // unwarned. Throw so the outer catch surfaces it as an error
             // banner instead of masking it as a clean check.
             if (!j.ok) throw new Error(j.error || `Duplicate check failed for ${candidate.name}`);
-            return { fileName: candidate.name, priorRuns: j.priorRuns ?? [] };
+            if (!r.ok || !Array.isArray(j.priorRuns)) throw new Error("Invalid duplicate check response.");
+            return { fileName: candidate.name, priorRuns: j.priorRuns };
           }),
         );
         if (cancelled) return;
         // Only files with at least one prior run make the banner.
         setDuplicateGroups(results.filter((g) => g.priorRuns.length > 0));
+        setCheckedSelection(checkedFiles);
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -285,11 +287,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
     return () => {
       cancelled = true;
     };
-    // `filesSignature` captures the selection identity; the `files` array read
-    // inside is referentially unstable across renders, so the signature is the
-    // real dependency that gates a re-check.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above: filesSignature IS the files identity
-  }, [filesSignature, showDuplicateCheck]);
+  }, [files, showDuplicateCheck]);
 
   // Refresh form-types cache each time the modal opens so a backend update
   // (rare) is reflected. The hook (`useFormTypes`) already serves any
@@ -544,7 +542,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
           ? { description: uploadFiles.map((nextFile) => nextFile.name).join(", ") }
           : t.description ? { description: t.description } : undefined,
       );
-      onOpenChange(false);
+      if (launch) launch.onStarted();
+      else onOpenChange(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message || "Server error — try again or check the dashboard logs.");
@@ -567,54 +566,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
       ? `${sharePointStatus.current.label} is running. This run will use it when it finishes.`
       : "Use the currently queued SharePoint download when it finishes.";
 
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          onOpenChange(true);
-          return;
-        }
-        if (!submitting) onOpenChange(false);
-      }}
-    >
-      <DialogContent
-        hideClose
-        className={cn(
-          "overflow-hidden p-0 gap-0",
-          "sm:max-w-[640px] rounded-[20px] max-h-[92vh] overflow-y-auto",
-        )}
-      >
-        <DialogHeader className="relative grid gap-3 px-[38px] pt-[36px] pb-0 space-y-0 border-b-0">
-          <div className="flex flex-col" style={{ maxWidth: 360 }}>
-            <DialogTitle className="text-[15px] font-normal tracking-[-0.005em]">
-              {config.title(ctx)}
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              {config.srDescription(ctx)}
-            </DialogDescription>
-          </div>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => {
-              if (!submitting) onOpenChange(false);
-            }}
-            disabled={submitting}
-            className={cn(
-              "absolute right-[14px] top-[14px] inline-flex h-7 w-7 items-center justify-center rounded-md",
-              "border border-transparent bg-transparent text-muted-foreground transition-colors",
-              "hover:border-border hover:text-foreground",
-              "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border",
-              "disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
-            )}
-          >
-            <X aria-hidden className="h-3.5 w-3.5" />
-          </button>
-          <hr aria-hidden className="m-0 border-0 border-t border-border/60" />
-        </DialogHeader>
-
-        <div className="px-[38px] pt-[24px] pb-0 space-y-6">
+  const uploadForm = (
+        <div className={launch ? "space-y-6" : "px-[38px] pt-[24px] pb-0 space-y-6"}>
           {showOathUploadMode && (
             <section>
               <div className="text-[9.5px] uppercase tracking-[0.10em] font-medium mb-2 text-muted-foreground">
@@ -825,7 +778,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
             </div>
           )}
 
-          {showDryRun && (
+          {showDryRun && !launch && (
             <section>
               <label
                 className={cn(
@@ -867,7 +820,92 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
             </div>
           )}
         </div>
+  );
 
+  if (launch) {
+    const count = mergeMultipleFiles && files.length ? 1 : files.length;
+    const checking = showDuplicateCheck && count > 0 && checkedSelection !== files;
+    const ready = Boolean(count && !checking && (!(showFormType || showOnbaseDocType) || formType)
+      && !(effectiveShowRoster && rosterMode === "existing" && !selectedRoster));
+    return <LaunchLayout layout={launch} stages={["Input", "Start"]} index={stage}
+      go={setStage} busy={submitting} disabled={!ready} submit={handleSubmit}
+      label={count > 1 ? `Start ${count} runs` : "Start run"}
+      hint={checking ? (error ? "Check the selected documents" : "Checking for duplicates...") : `${files.length} PDF${files.length === 1 ? "" : "s"} · ${count} run${count === 1 ? "" : "s"}`}>
+      {stage === 0 ? <section aria-label="Input" className="space-y-5">{method}{uploadForm}
+        {checking && error && <button type="button" className="relay-secondary" onClick={() => {
+          setError(null);
+          setFiles([...files]);
+        }}>Retry duplicate check</button>}
+      </section> : <>
+        <RunList title="PDF documents">
+          {files.map((pdf, i) => <div key={i} className="px-4 py-2.5 break-all">{pdf.name}</div>)}
+        </RunList>
+        {duplicateGroups.map(group => <DuplicateBanner key={group.fileName} priorRuns={group.priorRuns} fileLabel={group.fileName} />)}
+        <RunList title="Options">
+          {effectiveShowWorkers && <div className="flex items-center justify-between px-4 py-3">
+            Workers
+            <WorkerStepper value={workerChoice} onChange={setWorkerChoice} disabled={submitting} variant="footer" />
+          </div>}
+          {showDryRun && <Toggle label="Dry run" hint="Skip the final submission." value={dryRun} change={setDryRun} />}
+          {formType && <div className="flex justify-between px-4 py-3">Form<span>{formType}</span></div>}
+          <div className="flex justify-between px-4 py-3">Screenshots<span>Always on</span></div>
+        </RunList>
+        <RunList title="Checks">
+          <div role="status" className="px-4 py-3">{submitting ? `Uploading \u00b7 ${progress ?? 0}%`
+            : ready ? "PDF selection ready" : "Review the PDF and form settings."}</div>
+        </RunList>
+        {error && <p role="alert" className="text-destructive">{error}</p>}
+      </>}
+    </LaunchLayout>;
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          onOpenChange(true);
+          return;
+        }
+        if (!submitting) onOpenChange(false);
+      }}
+    >
+      <DialogContent
+        hideClose
+        className={cn(
+          "overflow-hidden p-0 gap-0",
+          "sm:max-w-[640px] rounded-[20px] max-h-[92vh] overflow-y-auto",
+        )}
+      >
+        <DialogHeader className="relative grid gap-3 px-[38px] pt-[36px] pb-0 space-y-0 border-b-0">
+          <div className="flex flex-col" style={{ maxWidth: 360 }}>
+            <DialogTitle className="text-[15px] font-normal tracking-[-0.005em]">
+              {config.title(ctx)}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {config.srDescription(ctx)}
+            </DialogDescription>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => {
+              if (!submitting) onOpenChange(false);
+            }}
+            disabled={submitting}
+            className={cn(
+              "absolute right-[14px] top-[14px] inline-flex h-7 w-7 items-center justify-center rounded-md",
+              "border border-transparent bg-transparent text-muted-foreground transition-colors",
+              "hover:border-border hover:text-foreground",
+              "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border",
+              "disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
+            )}
+          >
+            <X aria-hidden className="h-3.5 w-3.5" />
+          </button>
+          <hr aria-hidden className="m-0 border-0 border-t border-border/60" />
+        </DialogHeader>
+        {uploadForm}
         <DialogFooter className="flex flex-row items-center gap-2.5 border-t border-border/60 px-[38px] py-[18px] mt-[24px] [&_button]:box-border">
           {effectiveShowWorkers && (
             <WorkerStepper

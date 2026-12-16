@@ -2,6 +2,10 @@
 
 Declarative workflow runtime. Cross-workflow execution behavior, cancellation, task/control contracts, and new `Ctx` capabilities belong here, not in individual workflow handlers.
 
+## Dashboard run scheduling
+
+A worker owns one browser mode for its lifetime. Desktop launches default to headed. A hidden job records `__runtimeOptions.browserMode = "headless"` in its immutable input. Discovery, startup, the SQLite claim, peer handoff and shutdown queue cleanup must agree on the mode. The worker environment sets HRAUTO_WORKER_BROWSER_MODE explicitly on every spawn to avoid leaking the parent's setting to another job. Legacy tasks and workers are headed. Priority is assigned on insert so an already-polling worker sees the intended ordering.
+
 ## Public Surface
 
 - `defineWorkflow({...})` declares workflow metadata, schema, systems, steps, archetype, runtimePolicy, operator subject, and handler.

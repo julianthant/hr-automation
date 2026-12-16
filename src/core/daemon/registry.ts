@@ -93,6 +93,7 @@ export function readLockfile(path: string): DaemonLockfile | null {
     const parsed = JSON.parse(text) as Partial<DaemonLockfile>
     if (!parsed || typeof parsed !== 'object') return null
     if (parsed.version !== 1) return null
+    if (parsed.browserMode !== undefined && parsed.browserMode !== 'headless' && parsed.browserMode !== 'headed') return null
     if (typeof parsed.pid !== 'number' || typeof parsed.port !== 'number') return null
     if (typeof parsed.workflow !== 'string' || typeof parsed.instanceId !== 'string') return null
     if (typeof parsed.startedAt !== 'string' || typeof parsed.hostname !== 'string') return null
@@ -381,6 +382,7 @@ async function findAliveDaemonsUncached(workflow: string, trackerDir?: string): 
         port: lock.port,
         startedAt: lock.startedAt,
         lockfilePath: path,
+        ...(lock.browserMode ? { browserMode: lock.browserMode } : {}),
       } satisfies Daemon
     }),
   )
@@ -548,13 +550,13 @@ async function killOrphanedChromiumProcessesWindows(): Promise<number> {
  * (auth takes 30s-2min in practice). Throws if the child exits early or
  * the deadline is reached.
  */
-export async function spawnDaemon(workflow: string, trackerDir?: string): Promise<Daemon> {
+export async function spawnDaemon(workflow: string, trackerDir?: string, browserMode: Daemon['browserMode'] = 'headed'): Promise<Daemon> {
   ensureDaemonsDir(trackerDir)
   const logName = `${workflow}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
   const logPath = join(daemonsDir(trackerDir), logName)
   const logFd = openSync(logPath, 'a')
 
-  const env = { ...process.env }
+  const env: NodeJS.ProcessEnv = { ...process.env, HRAUTO_WORKER_BROWSER_MODE: browserMode }
   if (trackerDir) env.HRAUTO_TRACKER_DIR = resolve(trackerDir)
 
   // Windows runs the worker directly. On POSIX tsx 4+ re-execs itself, so

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { SystemConfig, SessionObserver, CaptureFileOpts } from './types.js'
+import { workerBrowserMode } from '../worker-browser-mode.js'
 import { launchBrowser } from '../../infra/browser/launch.js'
 import { log } from '../../utils/log.js'
 import { numEnv } from '../../utils/env.js'
@@ -2383,6 +2384,7 @@ export async function defaultLaunchOne(
   try {
     childrenBefore = new Set(await runtime.listChildPids(process.pid))
     const { browser, context, page } = await runtime.launchBrowser({
+      ...(workerBrowserMode() === 'headless' ? { headless: true } : {}),
       sessionDir,
       acceptDownloads: opts.system.acceptDownloads,
     })

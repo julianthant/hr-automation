@@ -1,3 +1,5 @@
+import type { BrowserMode } from "../../domain/run-launch.js"
+
 /**
  * Daemon-mode type surface. See docs/superpowers/specs/2026-04-22-workflow-daemon-mode-design.md
  * for the full design rationale.
@@ -8,6 +10,7 @@
  * One file per alive daemon at `.tracker/daemons/{workflow}-{instanceId}.lock.json`.
  */
 export interface DaemonLockfile {
+  browserMode?: BrowserMode
   workflow: string
   /** Short random hex per daemon, e.g. "sep-4a8e". Distinct per process. */
   instanceId: string
@@ -39,6 +42,7 @@ export interface DaemonLockfile {
  * cleanup when the daemon exits or is observed dead.
  */
 export interface Daemon {
+  browserMode?: BrowserMode
   workflow: string
   instanceId: string
   pid: number
@@ -141,6 +145,7 @@ export interface QueueState {
 
 /** CLI flags that drive daemon spawn decisions. */
 export interface DaemonFlags {
+  browserMode?: BrowserMode
   new?: boolean
   parallel?: number
 }
