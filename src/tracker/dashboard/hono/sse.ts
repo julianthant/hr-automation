@@ -13,14 +13,8 @@ export function getActiveHonoCaptureSseSubscriberCountForTests(): number {
   return activeCaptureSseSubscribersBinding;
 }
 
-/**
- * A slow client is disconnected once this many messages sit unread in the
- * stream buffer (default chunk-counting strategy: desiredSize = 1 − buffered).
- * Buffering payloads indefinitely for a stalled consumer grows process memory
- * with the full queue snapshot per tick; EventSource reconnects automatically
- * and the fresh subscription starts from a first-tick full payload.
- */
-const SSE_MAX_BUFFERED_MESSAGES = 512;
+const SSE_BUFFER_BYTES = 8 * 1024 * 1024;
+const MIN_FRAME_CHARGE = SSE_BUFFER_BYTES / 512;
 
 /** Comment ping cadence — keeps proxies (vite dev, ngrok) from reaping streams
  *  that go quiet under change-gated topics. EventSource ignores comments. */
@@ -47,6 +41,7 @@ export function sseResponse(
     }
   };
 
+  let acceptingInitialFrames = true;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       activeHonoSseStreams += 1;
@@ -59,42 +54,34 @@ export function sseResponse(
         request.signal.addEventListener("abort", () => runCleanup(), { once: true });
       }
 
-      const send: SseSend = (data, event) => {
+      function enqueue(payload: string) {
         if (cleaned) return;
-        // Backpressure: a consumer that stopped reading gets disconnected
-        // instead of buffering snapshots without bound.
-        if (
-          controller.desiredSize !== null &&
-          controller.desiredSize <= 1 - SSE_MAX_BUFFERED_MESSAGES
-        ) {
-          runCleanup();
-          try {
-            controller.close();
-          } catch {
-            /* already closed */
-          }
-          return;
-        }
-        const payload = `${event ? `event: ${event}\n` : ""}data: ${JSON.stringify(data)}\n\n`;
         try {
+          const available = controller.desiredSize ?? 0;
+          if (available <= 0) {
+            runCleanup();
+            controller.close();
+            return;
+          }
           controller.enqueue(encoder.encode(payload));
         } catch {
           runCleanup();
         }
+      }
+
+      const send: SseSend = (data, event) => {
+        if (cleaned) return;
+        const prefix = event ? "event: " + event + "\n" : "";
+        enqueue(prefix + "data: " + JSON.stringify(data) + "\n\n");
       };
 
-      keepAlive = setInterval(() => {
-        if (cleaned) return;
-        try {
-          controller.enqueue(encoder.encode(":ka\n\n"));
-        } catch {
-          runCleanup();
-        }
-      }, SSE_KEEPALIVE_MS);
+      keepAlive = setInterval(() => enqueue(":ka\n\n"), SSE_KEEPALIVE_MS);
       keepAlive.unref?.();
 
       try {
-        cleanup = (await start(send)) ?? undefined;
+        const started = start(send);
+        acceptingInitialFrames = false;
+        cleanup = (await started) ?? undefined;
         // The stream can be torn down (slow-client kick, abort) while start()
         // is still resolving — run the late-registered cleanup immediately so
         // its topic intervals don't leak.
@@ -118,6 +105,10 @@ export function sseResponse(
     cancel() {
       runCleanup();
     },
+  }, {
+    highWaterMark: SSE_BUFFER_BYTES,
+    size: chunk => Math.max(MIN_FRAME_CHARGE,
+      acceptingInitialFrames ? Math.min(chunk.byteLength, SSE_BUFFER_BYTES / 8) : chunk.byteLength),
   });
 
   return new Response(stream, {

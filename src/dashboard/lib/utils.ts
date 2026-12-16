@@ -15,7 +15,7 @@ export function dateLocal(d: Date = new Date()): string {
 }
 
 export function stableKey(parts: Array<string | number | null | undefined>): string {
-  return parts.map((part) => part ?? "").join("|");
+  return parts.join("|");
 }
 
 export function compact<T extends Record<string, unknown>>(obj: T): Partial<T> {

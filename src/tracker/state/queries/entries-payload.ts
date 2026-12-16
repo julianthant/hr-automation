@@ -3,10 +3,7 @@ import { computeFailureCounts } from "../../dashboard/failures.js";
 import { computeStepDurations, pickEarlier, pickLater } from "../../dashboard/run-timelines.js";
 import type { ProjectionEntriesPayload } from "../types.js";
 import { dateLocal, type TrackerEntry } from "../../jsonl-io.js";
-import {
-  countSidebarQueuedRowsFromTrackerHistory,
-  countSidebarRowsFromTrackerHistory,
-} from "../../queue-row-count.js";
+import { sidebarCountsFromHistory } from "../../queue-row-count.js";
 import { log } from "../../../utils/log.js";
 import { isTrackerStatus, parseJsonObject, parseTypedDataJson, readStmts } from "./statements.js";
 import {
@@ -282,8 +279,7 @@ export function queryEntriesPayload(
       ),
       ...(row.error ? { error: row.error } : {}),
     }));
-    wfCounts[wf] = countSidebarRowsFromTrackerHistory(asTracker);
-    wfQueuedCounts[wf] = countSidebarQueuedRowsFromTrackerHistory(asTracker);
+    ({ total: wfCounts[wf], queued: wfQueuedCounts[wf] } = sidebarCountsFromHistory(asTracker));
   }
 
   const failureCounts: Record<string, number> = {};

@@ -2,6 +2,7 @@ import type { TrackerEntry } from "./jsonl.js";
 import { isDelegatedOcrAwaitingApprovalEntry } from "./dashboard/prep-rows.js";
 import {
   countQueuedTopLevelQueueSurfaceRows,
+  countQueueSurfaces,
   countTopLevelQueueSurfaceRows,
 } from "./queue-surfaces.js";
 import { resolveRowArchetype } from "../domain/row-archetype.js";
@@ -99,7 +100,7 @@ export function dedupeLatestByIdWithCarriedEmplId(raw: TrackerEntry[]): TrackerE
       carried && (!entry.data?.emplId || entry.data.emplId.length === 0)
         ? { ...(entry.data ?? {}), emplId: carried }
         : entry.data;
-    return { ...entry, data };
+    return data === entry.data ? entry : { ...entry, data };
   });
 }
 
@@ -310,4 +311,12 @@ export function countSidebarQueuedRowsFromTrackerHistory(
   return countQueuedTopLevelQueueSurfaceRows(
     collapseSidebarSurfaceInput(raw, isExcluded, runtimePolicies),
   );
+}
+
+export function sidebarCountsFromHistory(
+  raw: TrackerEntry[],
+  isExcluded: (e: TrackerEntry) => boolean = () => false,
+  runtimePolicies?: WorkflowRuntimePolicyLookup,
+) {
+  return countQueueSurfaces(collapseSidebarSurfaceInput(raw, isExcluded, runtimePolicies));
 }

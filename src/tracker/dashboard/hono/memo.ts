@@ -14,6 +14,25 @@ export function ttlMemoize<TArgs extends unknown[], TResult>(
 ): TtlMemoized<TArgs, TResult> {
   const cache = new Map<string, { computedAt: number; value: TResult }>();
 
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+
+  function scheduleExpiry(ms: number) {
+    expiry = setTimeout(expire, ms);
+    expiry.unref?.();
+  }
+
+  function expire() {
+    expiry = undefined;
+    const now = Date.now();
+    let wait = Infinity;
+    for (const [key, entry] of cache) {
+      const remaining = entry.computedAt + ttlMs - now;
+      if (remaining <= 0) cache.delete(key);
+      else wait = Math.min(wait, remaining);
+    }
+    if (wait < Infinity) scheduleExpiry(wait);
+  }
+
   const memoized = ((...args: TArgs) => {
     const key = keyFn(...args);
     const now = Date.now();
@@ -25,6 +44,8 @@ export function ttlMemoize<TArgs extends unknown[], TResult>(
       return entry.value;
     }
     const value = fn(...args);
+    if (ttlMs <= 0) return value;
+    if (!expiry) scheduleExpiry(ttlMs);
     // Delete-then-set so re-compute of an existing key bumps its position.
     cache.delete(key);
     cache.set(key, { computedAt: now, value });
@@ -37,6 +58,8 @@ export function ttlMemoize<TArgs extends unknown[], TResult>(
   }) as TtlMemoized<TArgs, TResult>;
 
   memoized.reset = () => {
+    clearTimeout(expiry);
+    expiry = undefined;
     cache.clear();
   };
   return memoized;

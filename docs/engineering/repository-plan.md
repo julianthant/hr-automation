@@ -2,6 +2,20 @@
 
 Start with the architecture work already on `feature/architecture-rules`. Keep each subsequent step independently reviewable. Use a clean branch from the tested development tip for each change. Keep production and release tags unchanged.
 
+## Implementation status
+
+This table tracks work on the development branches. It does not describe what a release installer currently includes.
+
+| Area | In place | Still open |
+| --- | --- | --- |
+| 1. Code rules | New code is checked for size, comments and application effects. The queue subscription uses an external store. | Migrate the remaining effects and replace legacy directives safely. |
+| 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
+| 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
+| 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
+| 5. Windows app | WebView2 startup, tray restore and [initial workspaces](workspaces.md) for desktop, worker, contracts, domain and paths | Move the dashboard and server, package the runtime, separate profiles and work files, then verify setup and migration. |
+| 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
+| 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
+
 ## 1. Establish the code rules
 
 - [x] Add the [size budgets and source rules](codebase-conventions.md#change-limits) for new and modified code. Keep the fast local check, staged check and architecture tests aligned.

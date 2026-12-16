@@ -1,51 +1,87 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-
-import {
-  buildEntriesHash,
-  entryRenderHash,
-  isEntriesEnvelope,
-  resetEntriesMemoRefs,
-  shouldApplyEntriesUpdate,
-} from "../../../src/dashboard/components/hooks/useEntries.js";
+import { createEntriesStore, isEntriesEnvelope } from "../../../src/dashboard/components/hooks/useEntries.js";
+import { buildEntriesHash, entryRenderHash } from "../../../src/dashboard/lib/entry-list.js";
 import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-test("shouldApplyEntriesUpdate applies an empty first payload for a new date key", () => {
-  const shouldApply = shouldApplyEntriesUpdate({
-    activeKey: "active-check|2026-05-08",
-    targetKey: "active-check|2026-05-07",
-    previousHash: "",
-    nextHash: "",
+function feed(date = "2026-05-07") {
+  let receive!: (value: unknown) => void;
+  let disconnect!: () => void;
+  let notifications = 0;
+  let stopped = false;
+  const store = createEntriesStore("ocr", date, (params, deliver, offline) => {
+    assert.deepEqual(params, { workflow: "ocr", date });
+    receive = deliver;
+    disconnect = offline;
+    return () => { stopped = true; };
   });
+  const stop = store.subscribe(() => { notifications++; });
+  return { receive, disconnect, stop, snapshot: store.snapshot, notifications: () => notifications, stopped: () => stopped };
+}
 
-  assert.equal(shouldApply, true);
+const one: TrackerEntry = {
+  workflow: "ocr", id: "a", runId: "a#1", status: "pending", timestamp: "2026-05-07T12:00:00Z",
+};
+const two: TrackerEntry = { ...one, id: "b", runId: "b#1", timestamp: "2026-05-07T13:00:00Z" };
+const update = { entries: [one, two], workflows: ["ocr"], wfCounts: { ocr: 2 }, wfQueuedCounts: { ocr: 2 } };
+
+test("an empty first snapshot establishes the date and a repeat leaves the store untouched", () => {
+  const stream = feed();
+  assert.equal(stream.snapshot().loading, true);
+  stream.receive({ entries: [], workflows: [] });
+  const first = stream.snapshot();
+  assert.equal(first.entriesKey, "ocr|2026-05-07");
+  assert.equal(first.connected, true);
+  assert.equal(first.loading, false);
+  stream.receive({ entries: [], workflows: [] });
+  assert.equal(stream.snapshot(), first);
+  assert.equal(stream.notifications(), 1);
+  stream.stop();
 });
 
-test("shouldApplyEntriesUpdate skips unchanged payloads once the active key is current", () => {
-  const shouldApply = shouldApplyEntriesUpdate({
-    activeKey: "active-check|2026-05-07",
-    targetKey: "active-check|2026-05-07",
-    previousHash: "",
-    nextHash: "",
-  });
-
-  assert.equal(shouldApply, false);
+test("one delivery publishes one change and updates other workflow counts without rebuilding the queue", () => {
+  const stream = feed();
+  stream.receive(update);
+  const initial = stream.snapshot();
+  assert.deepEqual(initial.entries.map(row => row.id), ["b", "a"]);
+  stream.receive({ entries: [one, two], workflows: ["ocr", "other"], wfCounts: { ocr: 2, other: 3 } });
+  const next = stream.snapshot();
+  assert.equal(stream.notifications(), 2);
+  assert.equal(next.entries, initial.entries);
+  assert.equal(next.wfCounts.other, 3);
+  assert.deepEqual(next.wfQueuedCounts, {});
+  stream.stop();
 });
 
-test("useEntries updates aggregate SSE state only once per delivery", () => {
-  const source = readFileSync(
-    resolve(__dirname, "../../../src/dashboard/components/hooks/useEntries.ts"),
-    "utf8",
-  );
+test("a status change preserves unaffected rows and reconnect replaces the snapshot", () => {
+  const stream = feed();
+  stream.receive(update);
+  const previous = stream.snapshot().entries;
+  const changed = { ...update, entries: [{ ...one, status: "done" }, { ...two }] };
+  stream.receive(changed);
+  const current = stream.snapshot().entries;
+  assert.equal(current[0], previous[0]);
+  assert.equal(current[1].status, "done");
+  stream.disconnect();
+  assert.equal(stream.snapshot().connected, false);
+  stream.receive(changed);
+  assert.equal(stream.snapshot().connected, true);
+  assert.notEqual(stream.snapshot().entries[0], current[0]);
+  stream.stop();
+});
 
-  assert.equal(source.match(/\bsetWorkflows\(/g)?.length ?? 0, 1);
-  assert.equal(source.match(/\bsetWfCounts\(/g)?.length ?? 0, 1);
-  assert.equal(source.match(/\bsetFailureCounts\(/g)?.length ?? 0, 1);
+test("the subscription ignores stale deliveries after the user switches dates", () => {
+  const old = feed();
+  old.receive(update);
+  old.stop();
+  assert.equal(old.stopped(), true);
+  const next = feed("2026-05-08");
+  old.receive({ workflows: [], entries: [] });
+  old.disconnect();
+  assert.equal(old.notifications(), 1);
+  assert.deepEqual(next.snapshot().entries, []);
+  assert.equal(next.snapshot().entriesKey, "");
+  next.stop();
 });
 
 test("isEntriesEnvelope accepts only shallow entries payloads", () => {
@@ -103,14 +139,4 @@ test("entryRenderHash ignores unread data payload fields", () => {
     }),
     entryRenderHash(base),
   );
-});
-
-test("resetEntriesMemoRefs clears the hash and active key after SSE errors", () => {
-  const prevHashRef = { current: "same-snapshot-hash" };
-  const activeKeyRef = { current: "active-check|2026-05-15" };
-
-  resetEntriesMemoRefs(prevHashRef, activeKeyRef);
-
-  assert.equal(prevHashRef.current, "");
-  assert.equal(activeKeyRef.current, "");
 });

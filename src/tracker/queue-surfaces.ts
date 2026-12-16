@@ -384,8 +384,13 @@ function surfaceIsQueued(surface: TrackerQueueGroupSurface): boolean {
  * collapsed-queued equals the raw queued depth there.
  */
 export function countQueuedTopLevelQueueSurfaceRows(input: BuildTrackerQueueSurfacesInput): number {
+  return countQueueSurfaces(input).queued;
+}
+
+export function countQueueSurfaces(input: BuildTrackerQueueSurfacesInput) {
   const { groupRows, flatEntries } = buildTrackerQueueSurfaces(input);
-  const queuedGroups = groupRows.filter(surfaceIsQueued).length;
-  const queuedFlat = flatEntries.filter(isQueueLikeEntry).length;
-  return queuedGroups + queuedFlat;
+  let queued = 0;
+  for (const group of groupRows) if (surfaceIsQueued(group)) queued++;
+  for (const entry of flatEntries) if (isQueueLikeEntry(entry)) queued++;
+  return { total: groupRows.length + flatEntries.length, queued };
 }

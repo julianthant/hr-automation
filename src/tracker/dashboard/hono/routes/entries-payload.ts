@@ -34,10 +34,7 @@ import {
 } from "../../run-timelines.js";
 import { computeFailureCounts } from "../../failures.js";
 import { SCREENSHOTS_DIR } from "../../screenshots.js";
-import {
-  countSidebarQueuedRowsFromTrackerHistory,
-  countSidebarRowsFromTrackerHistory,
-} from "../../../queue-row-count.js";
+import { sidebarCountsFromHistory } from "../../../queue-row-count.js";
 import { ttlMemoize } from "../memo.js";
 import { isStateDbReady, openStateDb } from "../../../state/db.js";
 import { getWorkflowRuntimePolicy } from "../../../../domain/workflow-runtime/registry.js";
@@ -83,8 +80,7 @@ const getCrossWorkflowCounts = ttlMemoize(
     const failureCounts: Record<string, number> = {};
     for (const wf of workflows) {
       const all = readVisibleEntriesForDate(wf, targetDate, dir);
-      wfCounts[wf] = countSidebarRowsFromTrackerHistory(all);
-      wfQueuedCounts[wf] = countSidebarQueuedRowsFromTrackerHistory(all);
+      ({ total: wfCounts[wf], queued: wfQueuedCounts[wf] } = sidebarCountsFromHistory(all));
       const failures = computeFailureCounts(all);
       if (failures > 0) failureCounts[wf] = failures;
     }

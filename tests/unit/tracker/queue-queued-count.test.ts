@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
 import {
+  sidebarCountsFromHistory,
   countSidebarRowsFromTrackerHistory,
   countSidebarQueuedRowsFromTrackerHistory,
 } from "../../../src/tracker/queue-row-count.js";
@@ -164,3 +165,9 @@ test("ISS-002: non-delegated single workflow — collapsed-queued == raw queued 
 
 // Keep the helper referenced so an unused-export lint never trips.
 void buildAllDelegatedQueuedHistory;
+
+test("both rail badges count grouped batches and exclude completed batches from queued", () => {
+  const rows = buildAllDelegatedQueuedHistory(3, 4);
+  for (const row of rows.slice(0, 5)) row.status = "done";
+  assert.deepEqual(sidebarCountsFromHistory(rows, undefined, personLookupPolicies), { total: 3, queued: 2 });
+});

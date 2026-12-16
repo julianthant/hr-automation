@@ -35,6 +35,7 @@
     "build:dashboard": "vite build --config vite.dashboard.config.ts",
     "build:desktop-server": "node windows/build-server.mjs",
     "bench:queue": "node --import tsx windows/check-dashboard.mjs --measure-queue",
+    "bench:updates": "node --expose-gc --import tsx tooling/benchmarks/updates.mjs",
     "bench:desktop": "node windows/benchmark.mjs",
     "setup": "tsx --env-file=.env src/scripts/ops/setup.ts",
     "duo:webauthn:enroll": "tsx --env-file=.env src/scripts/ops/duo-webauthn-enroll.ts",
