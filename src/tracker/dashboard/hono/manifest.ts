@@ -43,6 +43,8 @@ const DASHBOARD_HONO_ROUTE_MANIFEST: readonly DashboardHonoRouteManifestEntry[] 
   { method: "GET", path: "/api/search" },
   { method: "GET", path: "/api/failures" },
   { method: "GET", path: "/api/selector-warnings" },
+  { method: "GET", path: "/api/notifications" },
+  { method: "POST", path: "/api/notifications" },
   { method: "GET", path: "/api/screenshots" },
   { method: "GET", path: "/api/prep/pdf-page" },
   { method: "GET", path: "/screenshots/:filename" },

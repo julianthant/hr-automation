@@ -4,7 +4,7 @@ import { toast } from "@/lib/notify";
 import {
   NOTIFY_KINDS,
   mergeNotificationLists,
-  useNotificationFeed,
+  useNotificationFeed, inboxKey, updateInbox, readInbox,
   type AppNotification,
   type NotificationEntityRef,
   type NotificationSeverity,
@@ -170,14 +170,38 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
   const [dismissed, setDismissed] = useState(new Set<string>());
   const [loaded, setLoaded] = useState<{ date: string; total: number }>();
   const live = useNotificationFeed();
+  const [history, setHistory] = useState<AppNotification[]>([]);
+  const [historyError, setHistoryError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void readInbox(controller.signal).then(rows => {
+      if (controller.signal.aborted) return;
+      setHistory(rows.flatMap(row => row.item ? [row.item] : []));
+      setOverrides(current => {
+        const next = new Map<string, boolean>();
+        for (const row of rows) {
+          if (row.state === "read" || row.state === "unread") next.set(row.key, row.state === "unread");
+        }
+        for (const [key, value] of current) next.set(key, value);
+        return next;
+      });
+      setDismissed(current => new Set([...current, ...rows.filter(row => row.state === "dismiss").map(row => row.key)]));
+      setHistoryError(false);
+    }).catch(() => { if (!controller.signal.aborted) setHistoryError(true); });
+    return () => controller.abort();
+  }, [open]);
+  function dismiss(items: AppNotification[]) {
+    setDismissed(previous => new Set([...previous, ...items.map(inboxKey)]));
+    updateInbox("dismiss", items);
+  }
   const registered = useWorkflows();
   const labelFor = (wf: string) => registered.find(r => r.name === wf)?.label ?? autoLabel(wf);
   const failureTotal = Object.values(failureCounts).reduce((sum, n) => sum + n, 0);
   const hasHistory = loaded?.date === date;
-  const merged = useMemo(() => mergeNotificationLists(live, hasHistory ? backfill : []),
-    [live, hasHistory, backfill]);
-  const feed = useMemo(() => merged.filter(n => !dismissed.has(n.id)), [merged, dismissed]);
-  const isUnread = (n: AppNotification) => overrides.get(n.id) ?? n.ts > lastSeenAt;
+  const merged = useMemo(() => mergeNotificationLists(live, hasHistory ? [...history, ...backfill] : history, 400),
+    [live, hasHistory, backfill, history]);
+  const feed = useMemo(() => merged.filter(n => !dismissed.has(inboxKey(n))).slice(0, 100), [merged, dismissed]);
+  const isUnread = (n: AppNotification) => overrides.get(inboxKey(n)) ?? n.ts > lastSeenAt;
   const knownUnread = feed.filter(isUnread);
   // Counts can arrive before the corresponding live notification. Include
   // unseen failures without counting read or dismissed history a second time.
@@ -200,11 +224,13 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
     writeNumber(LAST_SEEN_KEY, now);
     setFailureAck(failureTotal);
     writeNumber(FAILURES_ACK_KEY, failureTotal);
-    setOverrides(new Map());
+    setOverrides(new Map(feed.map(n => [inboxKey(n), false])));
+    updateInbox("read", feed);
   }
 
   function mark(n: AppNotification, unread: boolean) {
-    setOverrides(previous => new Map(previous).set(n.id, unread));
+    setOverrides(previous => new Map(previous).set(inboxKey(n), unread));
+    updateInbox(unread ? "unread" : "read", [n]);
   }
 
   useEffect(() => {
@@ -255,8 +281,8 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
             </label>}
             <button type="button" title="Mark all read" aria-label="Mark all read"
               disabled={!unread || loading || backfillError} onClick={markAllRead}><CheckCheck aria-hidden /></button>
-            <button type="button" title="Clear visible notifications for this session" aria-label="Clear visible notifications"
-              disabled={!visible.length || loading} onClick={() => setDismissed(previous => new Set([...previous, ...visible.map(n => n.id)]))}>
+            <button type="button" title="Clear visible notifications" aria-label="Clear visible notifications"
+              disabled={!visible.length || loading} onClick={() => dismiss(visible)}>
               <Trash2 aria-hidden />
             </button>
           </span>
@@ -265,8 +291,8 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
           {filterChips.find(chip => chip.id === category)?.label}<X aria-label="Clear filter" />
         </button>}
         <div className="notice-popover-scroll">
-          {backfillError && <p role="alert" className="notice-message">Couldn’t load notification history. Reopen to retry.</p>}
-          {!visible.length && !backfillError && <div className="notice-empty" role="status">
+          {(backfillError || historyError) && <p role="alert" className="notice-message">Couldn’t load notification history. Reopen to retry.</p>}
+          {!visible.length && !backfillError && !historyError && <div className="notice-empty" role="status">
             <Bell aria-hidden />
             <strong>{loading ? "Loading notifications…" : unreadOnly ? "No unread notifications" : category !== ALL_FILTER ? "No matches" : "No notifications"}</strong>
             {!loading && !unreadOnly && category === ALL_FILTER && <p>Failed runs and requests for review appear here.</p>}
@@ -301,7 +327,7 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
                       {unread ? <MailOpen aria-hidden /> : <Mail aria-hidden />}
                     </button>
                     <button type="button" title="Dismiss for this session" aria-label="Dismiss notification"
-                      onClick={() => setDismissed(previous => new Set(previous).add(n.id))}><X aria-hidden /></button>
+                      onClick={() => dismiss([n])}><X aria-hidden /></button>
                   </span>
                 </li>;
               })}

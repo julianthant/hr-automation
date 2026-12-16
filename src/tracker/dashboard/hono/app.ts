@@ -16,6 +16,7 @@ import { registerOcrRoutes } from "./routes/ocr.js";
 import { registerOpsRoutes } from "./routes/ops.js";
 import { registerProjectionRoutes } from "./routes/projection.js";
 import { registerScreenshotRoutes } from "./routes/screenshots.js";
+import { registerInboxRoutes } from "./routes/inbox.js";
 import { registerSearchRoutes } from "./routes/search.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerSharePointRoutes } from "./routes/sharepoint.js";
@@ -69,6 +70,7 @@ export function createDashboardHonoApp(deps: DashboardHonoDeps): Hono {
   registerAiAssistRoutes(app);
   registerSettingsRoutes(app, deps);
   registerSearchRoutes(app, deps);
+  registerInboxRoutes(app, deps);
   registerScreenshotRoutes(app, deps);
   registerSharePointRoutes(app);
   registerEnqueueRoute(app, deps);
