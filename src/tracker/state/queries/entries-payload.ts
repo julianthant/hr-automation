@@ -185,6 +185,8 @@ export function queryEntriesPayload(
     historyByRun.set(key, arr);
   }
 
+  const durations = new Map<string, ReturnType<typeof computeStepDurations>>();
+  for (const [key, history] of historyByRun) durations.set(key, computeStepDurations(history));
   const entries = eventRows.map((row) => {
     const key = `${row.item_id}::${row.run_id}`;
     const firstLogTs = pickEarlier(row.first_log_ts ?? undefined, row.first_work_ts ?? row.first_any_ts);
@@ -208,7 +210,7 @@ export function queryEntriesPayload(
       firstLogTs,
       lastLogTs,
       ...(row.last_log_message ? { lastLogMessage: row.last_log_message } : {}),
-      stepDurations: computeStepDurations(historyByRun.get(key) ?? []),
+      stepDurations: durations.get(key) ?? {},
       runOrdinal: row.run_ordinal,
       ...(row.status === "failed" ? { screenshotCount: row.screenshot_count } : {}),
     };

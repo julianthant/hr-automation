@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { promisify } from "node:util";
+import { execFile, execFileSync } from "node:child_process";
 
 /**
  * Windows process-table access (no `pgrep`/`ps` on win32).
@@ -48,11 +49,24 @@ export function parseWindowsProcessJson(text: string): ProcessRow[] {
  * Snapshot `Win32_Process`, optionally narrowed by a WQL filter (e.g.
  * `ParentProcessId=1234`). Throws on any query failure.
  */
-export function readWindowsProcessTable(wqlFilter?: string): ProcessRow[] {
+function windowsQuery(wqlFilter?: string): string {
   const filterArg = wqlFilter ? ` -Filter "${wqlFilter}"` : "";
   const command =
     `Get-CimInstance Win32_Process${filterArg} | ` +
     `Select-Object ProcessId,ParentProcessId,ExecutablePath | ConvertTo-Json -Compress`;
+  return command;
+}
+
+export async function readWindowsProcessTableAsync(parent?: number): Promise<ProcessRow[]> {
+  if (parent !== undefined && (!Number.isInteger(parent) || parent <= 0)) return [];
+  const command = windowsQuery(parent === undefined ? undefined : "ParentProcessId=" + parent);
+  const result = await promisify(execFile)("powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", command], { timeout: 15_000, windowsHide: true });
+  return parseWindowsProcessJson(result.stdout);
+}
+
+export function readWindowsProcessTable(wqlFilter?: string): ProcessRow[] {
+  const command = windowsQuery(wqlFilter);
   const out = execFileSync(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-Command", command],

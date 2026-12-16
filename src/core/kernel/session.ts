@@ -9,7 +9,7 @@ import { log } from '../../utils/log.js'
 import { numEnv } from '../../utils/env.js'
 import { classifyPlaywrightError, errorMessage } from '../../utils/errors.js'
 import { withTimeout, TimeoutError } from '../../utils/with-timeout.js'
-import { listWindowsChildPids, readWindowsProcessTable } from '../../utils/process-table.js'
+import { readWindowsProcessTableAsync, listWindowsChildPids, readWindowsProcessTable } from '../../utils/process-table.js'
 import { PATHS } from '../../config.js'
 import { idleRefreshCadence } from '../../domain/idle-refresh.js'
 import { classifyBrowserHealth, isLoginLikeUrl, type BrowserHealthVerdict } from '../../domain/browser-health.js'
@@ -2337,14 +2337,24 @@ function listDescendantPids(rootPid: number): number[] {
 
 interface DefaultLaunchRuntime {
   launchBrowser: typeof launchBrowser
-  listChildPids: typeof listChildPids
+  listChildPids: (pid: number) => number[] | Promise<number[]>
   signalProcess: (pid: number, signal: NodeJS.Signals | 0) => void
   delay: (ms: number) => Promise<void>
 }
 
 const DEFAULT_LAUNCH_RUNTIME: DefaultLaunchRuntime = {
   launchBrowser,
-  listChildPids,
+  async listChildPids(pid) {
+    if (process.platform !== 'win32') return listChildPids(pid)
+    try {
+      return (await readWindowsProcessTableAsync(pid))
+        .filter(row => !row.exe?.toLowerCase().endsWith('powershell.exe'))
+        .map(row => row.pid)
+    } catch (err) {
+      log.warn("Unable to list Windows browser children: " + errorMessage(err))
+      return []
+    }
+  },
   signalProcess: (pid, signal) => process.kill(pid, signal),
   delay: async (ms) => { await sleep(ms) },
 }
@@ -2369,22 +2379,24 @@ export async function defaultLaunchOne(
   // Snapshot child pids so we can diff out the new Chromium process after
   // launch. Playwright spawns Chromium as a direct child of the Node parent;
   // there's only one new direct child per launchBrowser() call.
-  const childrenBefore = new Set(runtime.listChildPids(process.pid))
+  let childrenBefore: Set<number> | undefined
   try {
+    childrenBefore = new Set(await runtime.listChildPids(process.pid))
     const { browser, context, page } = await runtime.launchBrowser({
       sessionDir,
       acceptDownloads: opts.system.acceptDownloads,
     })
-    const childrenAfter = runtime.listChildPids(process.pid)
-    const newChildren = childrenAfter.filter((p) => !childrenBefore.has(p))
+    const childrenAfter = await runtime.listChildPids(process.pid)
+    const newChildren = childrenAfter.filter((p) => !childrenBefore?.has(p))
     const chromiumPid = newChildren[0]
     return { page, context, browser, chromiumPid }
   } catch (e) {
     // launchBrowser may have acquired Chromium before context/page setup or its
     // own graceful cleanup failed. Diff the same pre-launch snapshot and reap
     // only children created by THIS serialized launch attempt.
-    const childrenAfterFailure = runtime.listChildPids(process.pid)
-    const acquired = childrenAfterFailure.filter((pid) => !childrenBefore.has(pid))
+    if (!childrenBefore) throw e
+    const childrenAfterFailure = await runtime.listChildPids(process.pid)
+    const acquired = childrenAfterFailure.filter((pid) => !childrenBefore?.has(pid))
     for (const pid of acquired) {
       try { runtime.signalProcess(pid, 'SIGTERM') } catch { /* already gone */ }
     }

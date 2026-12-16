@@ -16,7 +16,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { Daemon, DaemonLockfile } from './types.js'
 import { log } from '../../utils/log.js'
 import { errorMessage } from '../../utils/errors.js'
-import { readWindowsProcessTable, selectOrphanedPlaywrightChromium } from '../../utils/process-table.js'
+import { readWindowsProcessTableAsync, selectOrphanedPlaywrightChromium } from '../../utils/process-table.js'
 
 /**
  * Absolute path to the repo-local tsx binary. We spawn this directly instead
@@ -521,10 +521,10 @@ export async function killOrphanedChromiumProcesses(): Promise<number> {
  * snapshot (no admin needed), Playwright-cache Chromium only, orphan rules in
  * `selectOrphanedPlaywrightChromium`. Best-effort: a failed query kills nothing.
  */
-function killOrphanedChromiumProcessesWindows(): number {
+async function killOrphanedChromiumProcessesWindows(): Promise<number> {
   let orphans: number[]
   try {
-    orphans = selectOrphanedPlaywrightChromium(readWindowsProcessTable(), process.pid)
+    orphans = selectOrphanedPlaywrightChromium(await readWindowsProcessTableAsync(), process.pid)
   } catch (err) {
     log.warn(`Windows browser cleanup skipped: ${errorMessage(err)}`)
     return 0
