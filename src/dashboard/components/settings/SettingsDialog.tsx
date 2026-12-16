@@ -115,7 +115,7 @@ function NotificationsSection({
       {!supported ? (
         <p>This browser doesn&apos;t support notifications.</p>
       ) : (
-        <Card title="Notifications" subtitle="Desktop alerts apply immediately when the dashboard is in the background.">
+        <Card title="Notifications" subtitle="Save changes to update desktop alerts while the dashboard is in the background.">
           {!granted && (
             <div className="ds-switch-row">
               <span>Browser permission</span>
@@ -166,7 +166,16 @@ export function SettingsDialog({
     if (settings) setDraft(cloneOperatorSettings(settings));
   }, [settings]);
 
+  useEffect(() => {
+    if (settings && configuration?.state === "valid" && configuration.override.notifications) {
+      onNotifySettingsChange(settings.notifications);
+    }
+  }, [settings, configuration, onNotifySettingsChange]);
+
+  const [alerts, setAlerts] = useState(notifySettings);
+  useEffect(() => { setAlerts(notifySettings); }, [notifySettings]);
   const isDirty = Boolean(settings && (
+    alerts.failure !== notifySettings.failure || alerts.awaitingReview !== notifySettings.awaitingReview ||
     settings.operator.timekeeperName !== draft.operator.timekeeperName ||
     settings.annualDates.jobEndDate !== draft.annualDates.jobEndDate
   ));
@@ -193,7 +202,10 @@ export function SettingsDialog({
   const handleSave = async () => {
     if (!settings) return;
     const previous = configuration?.state === "valid" ? configuration.override : {};
-    const ok = await save(settingsOverride(draft, settings, previous));
+    const override = settingsOverride(draft, settings, previous);
+    // Persist explicit alert preferences, including a switch back to defaults.
+    override.notifications = alerts;
+    const ok = await save(override);
     if (ok) {
       toast.success("Settings saved");
       setSaveStatus("Settings saved");
@@ -215,6 +227,7 @@ export function SettingsDialog({
     if (!ok) return;
     const success = await reset();
     if (success) {
+      onNotifySettingsChange(DEFAULT_OPERATOR_SETTINGS.notifications);
       toast.success("Settings reset to defaults");
       setSaveStatus("Reset to defaults");
     } else {
@@ -300,7 +313,7 @@ export function SettingsDialog({
                       mono
                     />
                   </Card>
-                  <NotificationsSection notifySettings={notifySettings} onNotifySettingsChange={onNotifySettingsChange} />
+                  <NotificationsSection notifySettings={alerts} onNotifySettingsChange={setAlerts} />
                 </fieldset>
                 {(isDirty || saving) && (
                   <footer className="settings-save">
@@ -309,7 +322,7 @@ export function SettingsDialog({
                         {saving ? "Saving changes…" : "Unsaved changes"}
                       </span>
                       <button type="button" className="settings-action" disabled={saving}
-                        onClick={() => { setSaveStatus(""); setDraft(cloneOperatorSettings(settings)); }}>
+                        onClick={() => { setSaveStatus(""); setAlerts(notifySettings); setDraft(cloneOperatorSettings(settings)); }}>
                         Discard changes
                       </button>
                       <button type="button" className="settings-action settings-action-primary"

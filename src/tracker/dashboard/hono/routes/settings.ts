@@ -1,7 +1,8 @@
+import { effectiveSettings } from "../../../settings/general.js";
 import type { Hono } from "hono";
 
 import {
-  mergeOperatorSettings,
+
   type CredentialStatus,
 } from "../../../../domain/settings/types.js";
 import { OperatorSettingsOverrideSchema } from "../../../settings/schema.js";
@@ -48,7 +49,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
     const override = fileState.state === "valid" ? fileState.override : null;
     return jsonResponse({
       ok: true,
-      settings: fileState.state === "fault" ? null : mergeOperatorSettings(override),
+      settings: fileState.state === "fault" ? null : effectiveSettings(override),
       override,
       configuration: fileState,
       credentials: credentialStatus(),
@@ -62,7 +63,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
     }
     try {
       const validated = writeOperatorSettings(root, parsed.data);
-      return jsonResponse({ ok: true, settings: mergeOperatorSettings(validated) });
+      return jsonResponse({ ok: true, settings: effectiveSettings(validated) });
     } catch (err) {
       return jsonResponse({ ok: false, error: String(err) }, 400);
     }
@@ -71,7 +72,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
   app.delete("/api/settings", () => {
     try {
       const reverted = deleteOperatorSettings(root);
-      return jsonResponse({ ok: true, reverted, settings: mergeOperatorSettings(null) });
+      return jsonResponse({ ok: true, reverted, settings: effectiveSettings(null) });
     } catch (err) {
       return jsonResponse({ ok: false, error: String(err) }, 400);
     }
@@ -82,7 +83,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
       const recovered = recoverOperatorSettingsBackup(root);
       return jsonResponse({
         ok: true,
-        settings: mergeOperatorSettings(recovered),
+        settings: effectiveSettings(recovered),
         override: recovered,
         configuration: { state: "valid", override: recovered },
       });

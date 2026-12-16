@@ -202,6 +202,7 @@ export interface FeatureSettings {
 
 /** The fully-populated operator settings (defaults filled in). */
 export interface OperatorSettings {
+  notifications: { failure: boolean; awaitingReview: boolean };
   operator: OperatorIdentitySettings;
   annualDates: AnnualDateSettings;
   display: DisplaySettings;
@@ -227,6 +228,7 @@ export type OperatorSettingsOverride = {
  * and the consuming modules, so an empty settings file is behavior-neutral.
  */
 export const DEFAULT_OPERATOR_SETTINGS: OperatorSettings = {
+  notifications: { failure: true, awaitingReview: true },
   operator: { timekeeperName: "" },
   annualDates: {
     jobEndDate: "06/30/2027",
@@ -284,6 +286,7 @@ export function mergeOperatorSettings(
   const base = DEFAULT_OPERATOR_SETTINGS;
   const ov = override ?? {};
   return {
+    notifications: { ...base.notifications, ...ov.notifications },
     operator: { ...base.operator, ...ov.operator },
     annualDates: { ...base.annualDates, ...ov.annualDates },
     display: { ...base.display, ...ov.display },
@@ -330,6 +333,7 @@ export function diffOperatorSettings(s: OperatorSettings): OperatorSettingsOverr
 /** Structured clone of the (plain, 2-level) settings object. */
 export function cloneOperatorSettings(s: OperatorSettings): OperatorSettings {
   return {
+    notifications: { ...s.notifications },
     operator: { ...s.operator },
     annualDates: { ...s.annualDates },
     display: { ...s.display },
