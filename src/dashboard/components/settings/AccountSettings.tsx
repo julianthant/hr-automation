@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CircleCheck, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { DuoSetup } from "./DuoSetup";
 import { Card, SectionHead, ToggleField } from "./SettingsField";
 import { FIELDS } from "./settings-forms";
 
@@ -40,41 +41,7 @@ export function AccountSettings() {
           </div>
         </div>
       </Card>
-      <DuoSetupPreview />
+      <DuoSetup />
     </div>
-  );
-}
-
-function DuoSetupPreview() {
-  const [stage, setStage] = useState<"initial" | "review" | "complete">("initial");
-  const complete = stage === "complete";
-  return (
-    <Card title="Duo">
-      <div className="ds-switch-row">
-        <div className="ds-field-copy" aria-live="polite">
-          <div className="account-duo-title">
-            {complete ? <CircleCheck size={16} aria-hidden /> : <ShieldCheck size={16} aria-hidden />}
-            {complete ? "Setup preview complete" : "Duo automation"}
-          </div>
-          <p className="ds-field-description">
-            {complete ? "No account or device was connected." :
-              stage === "review" ? "In the connected app, you’ll confirm your identity with Duo. This preview won’t send a request." :
-              "Preview how to connect Duo for workflow sign-ins."}
-          </p>
-        </div>
-        {stage === "review" ? (
-          <div className="flex shrink-0 gap-2">
-            <button type="button" className="settings-action" onClick={() => setStage("initial")}>Cancel</button>
-            <button type="button" className="settings-action settings-action-primary"
-              onClick={() => setStage("complete")}>Finish preview</button>
-          </div>
-        ) : (
-          <button type="button" id={FIELDS.account.duo.id} className="settings-action"
-            onClick={() => setStage(complete ? "initial" : "review")}>
-            {complete ? "Reset preview" : "Set up Duo"}
-          </button>
-        )}
-      </div>
-    </Card>
   );
 }

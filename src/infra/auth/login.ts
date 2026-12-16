@@ -3,6 +3,8 @@ import { errorMessage } from "../../utils/errors.js";
 import { log } from "../../utils/log.js";
 import { continuePastTrainingReminder, pollDuoApproval } from "./duo-poll.js";
 import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
+import { rememberDuoCheck } from "../../tracker/duo-check.js";
+import { PATHS as signInPaths } from "../../config.js";
 import { validateEnv } from "../../utils/env.js";
 import { UKG_URL, ONBASE_URL } from "../../config.js";
 import { fillSsoCredentials, clickSsoSubmit, isSsoFormReady, waitForSsoForm } from "./sso-fields.js";
@@ -182,6 +184,7 @@ export async function ucpathSubmitAndWaitForDuo(
     return false;
   }
 
+  rememberDuoCheck(signInPaths.trackerDir);
   // After Duo, wait for redirects to settle. networkidle alone is sufficient —
   // the preceding sleep was redundant.
   log.step("Waiting for post-Duo redirects to settle...");
