@@ -269,7 +269,6 @@ function applyDateSources(db: Database, dir: string, date: string,
     // Tracker rows live in `<dir>/rows/<workflow>-<date>.jsonl`. The directory
     // holds only row files for one day, so a single date-suffix match selects
     // exactly this rebuild's workflows.
-    const rowsRoot = rowsDir(dir);
     for (const filename of rowFilenames) {
       const parsedName = parseWorkflowDateFilename(filename);
       if (!parsedName || parsedName.date !== date) continue;
@@ -302,7 +301,6 @@ function applyDateSources(db: Database, dir: string, date: string,
     }
 
     // Operator log lines live in `<dir>/logs/<workflow>-<date>.jsonl`.
-    const logsRoot = logsDir(dir);
     for (const filename of logFilenames) {
       const parsedName = parseWorkflowDateFilename(filename);
       if (!parsedName || parsedName.date !== date) continue;
