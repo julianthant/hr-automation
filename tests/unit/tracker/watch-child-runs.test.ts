@@ -1,5 +1,7 @@
 import { privateValue } from "../../../src/private-data.js";
 import { test, vi } from "vitest";
+import { EventEmitter } from "node:events";
+import type { watch } from "node:fs";
 import assert from "node:assert";
 import { mkdirSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -352,6 +354,39 @@ test("survives when target file doesn't exist initially", async () => {
   const outcomes = await promise;
   assert.equal(outcomes.length, 1);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("an asynchronous watch error closes the watcher and polling still delivers the outcome", async () => {
+  const dir = setupTrackerDir();
+  const date = "2026-05-01";
+  const file = rowFilePath("eid-lookup", date, dir);
+  writeFileSync(file, "");
+  const close = vi.fn();
+  const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
+  try {
+    const outcomes = await watchChildRuns({
+      workflow: "eid-lookup", expectedItemIds: ["child"], trackerDir: dir, date, timeoutMs: 5000,
+      watcherFactory: (() => {
+        const watcher = Object.assign(new EventEmitter(), { close });
+        queueMicrotask(() => {
+          watcher.emit("error", new Error("watch interrupted"));
+          writeEntry(file, {
+            workflow: "eid-lookup", id: "child", runId: "r1",
+            status: "done", timestamp: new Date().toISOString(),
+          });
+        });
+        return watcher;
+      }) as unknown as typeof watch,
+    });
+    assert.equal(outcomes[0].itemId, "child");
+    assert.equal(close.mock.calls.length, 1);
+    const message = warn.mock.calls[0]?.[0];
+    assert.ok(typeof message === "string");
+    assert.match(message, /polling continues/);
+  } finally {
+    warn.mockRestore();
+    rmSync(dir, {recursive: true, force: true});
+  }
 });
 
 test("backs off fs.watch creation failures while polling continues", async () => {

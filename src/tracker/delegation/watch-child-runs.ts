@@ -415,6 +415,16 @@ function rejectIfDiscardRequested(opts: WatchChildRunsOpts): void {
 export async function watchChildRuns(opts: WatchChildRunsOpts): Promise<ChildOutcome[]> {
   const dir = opts.trackerDir ?? ".tracker";
   const date = opts.date ?? dateLocal();
+  // A pre-existing cancellation should not wait for opening or migrating the
+  // control database. Both live watchers keep checking after this first read.
+  const sentinel = opts.abortIfRowState;
+  if (sentinel && readAbortRequestedCached(opts, dir, date, { current: null })) {
+    throw new ChildWatchError(
+      "cancelled",
+      `watchChildRuns aborted by parent row state (${sentinel.workflow}/${sentinel.id} step="${sentinel.step}")`,
+      [...opts.expectedItemIds],
+    );
+  }
   const sqliteOutcomes = await maybeWatchSqliteChildRuns(opts, dir);
   if (sqliteOutcomes) return sqliteOutcomes;
   const file = rowFilePath(opts.workflow, date, dir);
@@ -522,11 +532,20 @@ export async function watchChildRuns(opts: WatchChildRunsOpts): Promise<ChildOut
     timeoutHandle.unref?.();
 
     const maybeCreateWatcher = (): void => {
-      if (watcher || !existsSync(file)) return;
+      if (finalized || watcher || !existsSync(file)) return;
       const now = Date.now();
       if (watcherCreationFailed && now < watcherCreationRetryAt) return;
       try {
-        watcher = watchFile(file, { persistent: false }, () => checkFile());
+        const active = watchFile(file, { persistent: false }, () => checkFile());
+        watcher = active;
+        active.on("error", err => {
+          if (finalized || watcher !== active) return;
+          watcher = undefined;
+          active.close();
+          watcherCreationFailed = true;
+          watcherCreationRetryAt = Date.now() + 30_000;
+          log.warn(`watch-child-runs: fsWatch failed for ${file}, polling continues: ${errorMessage(err)}`);
+        });
         watcherCreationFailed = false;
         watcherCreationRetryAt = 0;
       } catch (err) {
