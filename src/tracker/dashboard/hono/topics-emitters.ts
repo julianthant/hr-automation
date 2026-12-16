@@ -29,7 +29,7 @@ import {
   resolveInstanceForOperationCoordinator,
 } from "../session-state.js";
 import { log } from "../../../utils/log.js";
-import { getDefaultWorkflow, getProjectionDb } from "./context.js";
+import { getDefaultWorkflow, getProjectionDb, type DashboardHonoDeps } from "./context.js";
 import { ttlMemoize } from "./memo.js";
 import { registerTopic, type TopicEmitter } from "./topics.js";
 import { captureStore, serializeCaptureSession } from "../capture-state.js";
@@ -77,6 +77,7 @@ export function makeDeltaTopic<T>(
   send: (data: T[]) => void,
   intervalMs: number,
   keyOf?: (entry: T) => string,
+  shouldRead?: () => boolean,
 ): () => void {
   let sentCount = 0;
   let firstTick = true;
@@ -88,6 +89,7 @@ export function makeDeltaTopic<T>(
     // tick and the next interval retries.
     let events: T[];
     try {
+      if (shouldRead && !shouldRead()) return;
       events = await fetcher();
     } catch (err) {
       log.warn(`SSE delta tick failed: ${err instanceof Error ? err.message : String(err)} — retrying next tick`);
@@ -143,10 +145,12 @@ export function makeSnapshotTopic(
   send: (data: unknown) => void,
   intervalMs: number,
   label: string,
+  shouldRead?: () => boolean,
 ): () => void {
   let lastSerialized: string | undefined;
   const tick = () => {
     try {
+      if (shouldRead && !shouldRead()) return;
       const data = fetcher();
       const serialized = JSON.stringify(data);
       if (serialized === lastSerialized) return;
@@ -212,6 +216,34 @@ export function __resetSessionStateCacheForTests(): void {
 
 // ── entries payload cache ─────────────────────────────────────────────────────
 
+// SQLite changes from other connections bump data_version. total_changes()
+// covers this connection's own commits. Recheck non-database inputs periodically.
+export function projectionChanged(readDb: () => DashboardHonoDeps["stateDb"] | undefined, onChange?: () => void) {
+  let previous: DashboardHonoDeps["stateDb"] | undefined;
+  let revision = "";
+  let deadline = 0;
+  return () => {
+    const db = readDb();
+    if (!db) return true;
+    try {
+      const row = db.prepare("SELECT data_version, total_changes() AS local FROM pragma_data_version").get() as
+        {data_version:number; local:number};
+      const next = row.data_version + ":" + row.local + ":" + dateLocal();
+      const now = Date.now();
+      if (db === previous && next === revision && now < deadline) return false;
+      if (previous && (db !== previous || next !== revision)) onChange?.();
+      previous = db;
+      revision = next;
+      deadline = now + 5000;
+      return true;
+    } catch (err) {
+      log.warn("SQLite change check failed, refreshing the dashboard: " + String(err));
+      previous = undefined;
+      return true;
+    }
+  };
+}
+
 const ENTRIES_PAYLOAD_TTL_MS = 1_000;
 /**
  * 1s TTL cache around `queryEntriesPayload`. Without caching, every 1 Hz SSE
@@ -251,9 +283,8 @@ export const entriesTopic: TopicEmitter<{ workflow?: string; date?: string }> = 
 ) => {
   const workflow = resolveWorkflow(params, deps);
   const date = params.date ?? "";
-  const today = dateLocal();
-
   return makeSnapshotTopic(() => {
+    const today = dateLocal();
     const stateDb = getProjectionDb(deps);
     if (stateDb) {
       try {
@@ -265,7 +296,7 @@ export const entriesTopic: TopicEmitter<{ workflow?: string; date?: string }> = 
       }
     }
     return buildJsonlEventsPayload(workflow, date, today, deps.dir);
-  }, send, 1_000, "entries");
+  }, send, 1_000, "entries", projectionChanged(() => getProjectionDb(deps), () => getCachedEntriesPayload.reset()));
 };
 
 registerTopic("entries", entriesTopic);
@@ -339,7 +370,7 @@ export const logsTopic: TopicEmitter<{
       );
     }
     return entries;
-  }, send, 500, logEntryKey);
+  }, send, 500, logEntryKey, projectionChanged(() => deps.projectionReady && runId ? deps.stateDb : undefined));
 };
 
 registerTopic("logs", logsTopic);
@@ -479,7 +510,7 @@ export const runEventsTopic: TopicEmitter<{
     }
     const filtered = filterEventsForRun(allEvents, trackerEntries, requestedRunId);
     return filtered;
-  }, send, 500, runEventKey);
+  }, send, 500, runEventKey, projectionChanged(() => deps.projectionReady && requestedRunId ? deps.stateDb : undefined));
 };
 
 registerTopic("runEvents", runEventsTopic);

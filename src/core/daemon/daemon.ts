@@ -1,3 +1,4 @@
+import { parkWorker } from './idle-wait.js'
 import { hostname } from 'node:os'
 import { existsSync } from 'node:fs'
 import type { RegisteredWorkflow } from '../kernel/types.js'
@@ -1096,19 +1097,7 @@ export async function runWorkflowDaemon<TData, TSteps extends readonly string[]>
                 resolve()
                 return
               }
-              state.wakeResolve = (): void => {
-                state.wakeResolve = null
-                resolve()
-              }
-              state.shutdownResolve = (): void => {
-                state.shutdownResolve = null
-                resolve()
-              }
-              setTimeout(() => {
-                state.wakeResolve = null
-                state.shutdownResolve = null
-                resolve()
-              }, parkMs).unref()
+              parkWorker(state, parkMs, resolve)
             })
 
             if (state.shuttingDown) break

@@ -60,18 +60,25 @@ export async function renderPdfPagesToPngs(
       // verify handwriting and small printed labels without opening the PDF
       // separately.
       const document = await pdf(pdfBuffer, { scale: 1.5 });
-      // Collect all rendered images first (iterator is serial — required by pdf-to-img),
-      // then flush all writes in parallel via Promise.all (saves ~4s on a 20-page PDF).
-      const pages: Array<{ name: string; data: Uint8Array }> = [];
-      let i = 1;
-      for await (const image of document) {
-        pages.push({ name: `page-${String(i).padStart(pad, "0")}.png`, data: image });
-        i += 1;
+      // Keep no more than three page buffers while overlapping disk writes.
+      const names: string[] = [];
+      const pending: Promise<void>[] = [];
+      let failure: unknown;
+      try {
+        for await (const image of document) {
+          if (failure) throw failure;
+          const name = "page-" + String(names.length + 1).padStart(pad, "0") + ".png";
+          names.push(name);
+          pending.push(fs.writeFile(path.join(outDir, name), image).catch((err: unknown) => {
+            failure = err;
+          }));
+          if (pending.length >= 3) await pending.shift();
+        }
+      } finally {
+        await Promise.all(pending);
       }
-      await Promise.all(
-        pages.map(({ name, data }) => fs.writeFile(path.join(outDir, name), data)),
-      );
-      return pages.map((p) => p.name);
+      if (failure) throw failure;
+      return names;
     });
   } catch (err) {
     log.warn(
