@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { duoCheckFile } from "./paths.js";
 import { writeFileAtomic } from "./fs-atomic.js";
 import { log } from "../utils/log.js";
@@ -6,6 +7,7 @@ import { log } from "../utils/log.js";
 // A timestamp of a completed UCPath sign-in step, never an enrollment claim.
 export function rememberDuoCheck(dir: string, now = Date.now()): void {
   try {
+    mkdirSync(dirname(duoCheckFile(dir)), { recursive: true });
     writeFileAtomic(duoCheckFile(dir), JSON.stringify(now));
   } catch {
     log.warn("Could not record the UCPath Duo check time.");
