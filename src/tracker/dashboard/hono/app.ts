@@ -1,3 +1,4 @@
+import { registerAccountRoutes } from "./routes/account.js";
 import { Hono } from "hono";
 
 import { log } from "../../../utils/log.js";
@@ -67,6 +68,7 @@ export function createDashboardHonoApp(deps: DashboardHonoDeps): Hono {
   registerWorkflowPresentationRoutes(app, deps);
   registerWorkflowDesignRoutes(app, deps);
   registerAiAssistRoutes(app);
+  registerAccountRoutes(app, deps);
   registerSettingsRoutes(app, deps);
   registerSearchRoutes(app, deps);
   registerScreenshotRoutes(app, deps);

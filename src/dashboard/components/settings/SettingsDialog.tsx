@@ -238,7 +238,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent hideClose className="settings-takeover max-w-none overflow-hidden p-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
         <DialogDescription className="sr-only">
-          General preferences, account preview and keyboard shortcuts.
+          General preferences, account and keyboard shortcuts.
         </DialogDescription>
         <SettingsNav
           activeId={activeSection}

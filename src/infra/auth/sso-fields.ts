@@ -38,8 +38,8 @@ async function firstPresent(candidates: Locator[], label: string): Promise<Locat
   );
 }
 
-export async function fillSsoCredentials(page: Page): Promise<void> {
-  const { userId, password } = validateEnv();
+export async function fillSsoCredentials(page: Page, account = validateEnv()): Promise<void> {
+  const { userId, password } = account;
 
   log.step("Entering credentials...");
 
