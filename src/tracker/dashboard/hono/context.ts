@@ -1,8 +1,11 @@
+import type { AccountVault } from "../../../utils/account.js";
 import { type Database } from "../../../infra/sqlite/index.js";
 import { openStateDb } from "../../state/db.js";
 import type { DashboardAccessPolicy } from "./security.js";
 
 export interface DashboardHonoDeps {
+  /** Optional process-local adapter for isolated integration checks. */
+  accountVault?: () => AccountVault;
   dir: string;
   stateDb: Database;
   workflow?: string;

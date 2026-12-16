@@ -68,7 +68,7 @@ export function createDashboardHonoApp(deps: DashboardHonoDeps): Hono {
   registerWorkflowPresentationRoutes(app, deps);
   registerWorkflowDesignRoutes(app, deps);
   registerAiAssistRoutes(app);
-  registerAccountRoutes(app, deps);
+  registerAccountRoutes(app, deps, deps.accountVault);
   registerSettingsRoutes(app, deps);
   registerSearchRoutes(app, deps);
   registerScreenshotRoutes(app, deps);
