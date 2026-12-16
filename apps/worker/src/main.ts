@@ -8,6 +8,14 @@ async function main(): Promise<void> {
   }
 
   const workflowName = process.argv[2];
+  if (workflowName === "--validate") {
+    for (const name of listWorkflowNames()) {
+      const workflow = await loadWorkflow(name);
+      if (workflow?.config.name !== name) throw new Error(`Invalid workflow registration for ${name}`);
+    }
+    log.success(`Validated workflow imports: ${listWorkflowNames().join(", ")}`);
+    return;
+  }
   if (!workflowName) {
     log.error("cli-daemon: missing workflow name argument");
     process.exit(1);

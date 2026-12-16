@@ -12,7 +12,7 @@ npm.cmd run build:dashboard
 node windows/install.mjs
 ```
 
-The installer downloads a pinned WebView2 SDK package from NuGet, checks its SHA-256 digest, builds the server and compiles the host in the current user's local app data directory under `HR-Automation\development`. It adds a shortcut in Downloads. Quit any existing instance from its tray menu before updating. Never distribute the generated dashboard, browser profile or operator configuration.
+The installer downloads a pinned WebView2 SDK package from NuGet, checks its SHA-256 digest, builds the server and worker and compiles the host in the current user's local app data directory under `HR-Automation\development`. It adds a shortcut in Downloads. Quit any existing instance from its tray menu before updating. Never distribute the generated dashboard, browser profile or operator configuration.
 
 Open **HR Automation** from Downloads. Closing hides the app. Double-click the tray icon to restore it. Finish active work before choosing **Quit HR Automation**. Quit stops the server only if this app started it.
 
@@ -24,7 +24,7 @@ Run the compiled host with `--verify` to use a separate WebView2 profile and tem
 
 ## Updating the development build
 
-After changing branches or pulling new code, run the installation steps again before launching workflows. The desktop server is bundled ahead of time, while worker processes still use the checkout. For backend-only edits run `npm.cmd run build:desktop-server` and restart. For UI changes run `npm.cmd run build:dashboard`. The browser build runs without private values. To compile all three outputs without installing a shortcut run `npm.cmd run build:desktop`.
+After changing branches or pulling new code, run the installation steps again before launching workflows. For backend edits run `npm.cmd run build:desktop-server` to rebuild both Node bundles and restart after active work finishes. The server requires `worker.mjs` beside it. Restore a missing worker with `npm.cmd run build:desktop-worker`. See the [runtime dependencies](../docs/engineering/workspaces.md#desktop-worker). For UI changes run `npm.cmd run build:dashboard`. The browser build runs without private values. To compile all outputs without installing a shortcut run `npm.cmd run build:desktop`.
 
 ## Measuring performance
 

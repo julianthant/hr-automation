@@ -17,23 +17,7 @@ import type { Daemon, DaemonLockfile } from './types.js'
 import { log } from '../../utils/log.js'
 import { errorMessage } from '../../utils/errors.js'
 import { readWindowsProcessTableAsync, selectOrphanedPlaywrightChromium } from '../../utils/process-table.js'
-
-/**
- * Absolute path to the repo-local tsx binary. We spawn this directly instead
- * of `npx tsx` so `child.pid` matches the tsx process's pid (and therefore
- * the lockfile pid) — npx inserts an intermediate shell whose pid never
- * matches anything we can discover, which caused `spawnDaemon`'s 5-minute
- * timeout even when the daemon came up cleanly in 2s (pre-2026-04-22 bug).
- */
-const TSX_BIN = resolve(process.cwd(), 'node_modules/.bin/tsx')
-
-// Load TypeScript in the worker itself on Windows. The tsx CLI would keep a
-// second Node process resident for the entire lifetime of each worker.
-function tsxCommand(args: string[]): { command: string; args: string[] } {
-  return process.platform === 'win32'
-    ? { command: process.execPath, args: ['--disable-warning=DEP0205', '--import', 'tsx', ...args] }
-    : { command: TSX_BIN, args }
-}
+import { resolveWorkerCommand } from './worker-launch.js'
 
 /**
  * Default on-disk location for daemon lockfiles + queue + log files.
@@ -543,14 +527,8 @@ async function killOrphanedChromiumProcessesWindows(): Promise<number> {
   return killed
 }
 
-/**
- * Spawn a detached daemon via `tsx src/cli-daemon.ts <workflow>`. Redirects
- * stdout/stderr to a log file in `.tracker/daemons/`. Waits up to 5min for
- * the daemon's lockfile to appear AND the `/whoami` handshake to succeed
- * (auth takes 30s-2min in practice). Throws if the child exits early or
- * the deadline is reached.
- */
 export async function spawnDaemon(workflow: string, trackerDir?: string, browserMode: Daemon['browserMode'] = 'headed'): Promise<Daemon> {
+  const { command, args } = resolveWorkerCommand(workflow)
   ensureDaemonsDir(trackerDir)
   const logName = `${workflow}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
   const logPath = join(daemonsDir(trackerDir), logName)
@@ -565,10 +543,9 @@ export async function spawnDaemon(workflow: string, trackerDir?: string, browser
   // different (e.g. 99305). Match on EITHER pid OR parentPid so the
   // wrapper's child.pid pairs with the daemon's recorded `process.ppid`.
   // (Pre-2026-05-04 lockfiles lack parentPid; those still match on pid.)
-  const tsx = tsxCommand(['src/cli-daemon.ts', workflow])
   let child: ChildProcess
   try {
-    child = spawn(tsx.command, tsx.args, {
+    child = spawn(command, args, {
       detached: true,
       windowsHide: true,
       stdio: ['ignore', logFd, logFd],

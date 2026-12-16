@@ -74,7 +74,7 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (target?.[0].startsWith("apps/")) return "Applications cannot be imported";
   if (target && !isPublic(target[1], specifier)) return "Use an exported package entry";
   if (name.startsWith("@hr-automation/") && !target) return "Unknown internal workspace";
-  const tooling = file === "apps/dashboard/vite.config.ts" || file === "apps/server/build.mjs" ||
+  const tooling = file === "apps/dashboard/vite.config.ts" ||
     (file === "apps/server/src/dashboard.ts" && specifier === "vite");
   if (tooling && !target && source.devDependencies?.[name]) return;
   if (!source.dependencies?.[name]) return "Declare the dependency in " + root + "/package.json";

@@ -552,7 +552,7 @@ Production default for dashboard-exposed workflows since 2026-04-22.
 
 ```
 Operator submits an input run from the dashboard
-  → No alive daemon? Spawn one detached (tsx src/cli-daemon.ts onboarding)
+  → No alive daemon? Spawn one detached (desktop runs node dist/desktop/worker.mjs onboarding, source runs tsx src/cli-daemon.ts onboarding)
   → Daemon authenticates once (CRM Duo + UCPath Duo)
   → Item enqueued to SQLite tasks table (.tracker/state.db)
   → Daemon claims item via UPDATE … RETURNING (atomic claim)

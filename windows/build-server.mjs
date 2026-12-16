@@ -1,1 +1,4 @@
-import "../apps/server/build.mjs";
+import { buildDesktopBundle } from "../tooling/desktop/build.mjs";
+
+await buildDesktopBundle("worker");
+await buildDesktopBundle("server");
