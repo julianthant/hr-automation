@@ -255,3 +255,7 @@ export function trackerKindForPath(path: string): "tracker" | "log" | "session" 
   if (parent === SESSIONS_SUBDIR) return "session";
   return "tracker";
 }
+
+export function duoCheckFile(dir: string): string {
+  return join(dir, RUNTIME_SUBDIR, "duo-check.json");
+}

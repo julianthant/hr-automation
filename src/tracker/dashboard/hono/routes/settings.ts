@@ -1,3 +1,4 @@
+import { readDuoCheck } from "../../../duo-check.js";
 import type { Hono } from "hono";
 
 import {
@@ -52,6 +53,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
       override,
       configuration: fileState,
       credentials: credentialStatus(),
+      duoLastCheck: readDuoCheck(deps.dir),
     });
   });
 
