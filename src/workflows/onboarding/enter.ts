@@ -1,3 +1,4 @@
+import { getJobEndDate } from "../../config.js";
 import type { Page } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { log } from "../../utils/log.js";
@@ -6,7 +7,7 @@ import {
   TEMPLATE_ID,
   REASON_CODE,
   COMP_RATE_CODE,
-  JOB_END_DATE,
+
   CONC_HIRE_TEMPLATE_ID,
   CONC_HIRE_REASON_CODE,
 } from "./config.js";
@@ -125,11 +126,11 @@ export function buildJobDataInput(data: EmployeeData): JobDataInput {
   // were the submit confirmation, so the hire silently never filed (live
   // 2026-08-18: effdt 09/11/2026 against a 06/30/2026 default).
   const crmJobEndDate = data.expectedJobEndDate?.trim();
-  const expectedJobEndDate = crmJobEndDate || JOB_END_DATE;
+  const expectedJobEndDate = crmJobEndDate || getJobEndDate();
   if (crmJobEndDate) {
     log.step(`Expected Job End Date from CRM: ${crmJobEndDate}`);
   } else {
-    log.step(`CRM had no Expected Job End Date — using the configured default ${JOB_END_DATE}`);
+    log.step(`CRM had no Expected Job End Date — using the configured default ${expectedJobEndDate}`);
   }
   // Fail loud BEFORE building a transaction UCPath will refuse. Comparing the
   // two MM/DD/YYYY dates here turns a silent, mis-read dialog into a legible

@@ -30,6 +30,7 @@ const urlString = z
 
 export const OperatorSettingsOverrideSchema = z
   .strictObject({
+    notifications: z.strictObject({ failure: z.boolean(), awaitingReview: z.boolean() }).partial(),
     operator: z
       .strictObject({
         timekeeperName: z.string().trim().max(120),

@@ -41,5 +41,8 @@ export function settingsOverride(
     if (Object.keys(updated).length) Object.assign(next, { [group]: updated });
     else delete next[group];
   }
+  if (draft.annualDates.jobEndDate !== saved.annualDates.jobEndDate) {
+    next.annualDates = { ...next.annualDates, jobEndDate: draft.annualDates.jobEndDate };
+  }
   return next;
 }

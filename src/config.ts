@@ -9,7 +9,9 @@ import { screenshotsDir } from "./tracker/paths.js";
 import {
   applyOperatorSettingsToEnv,
   loadMergedOperatorSettings,
+  readOperatorSettingsOverride,
 } from "./tracker/settings/store.js";
+import { effectiveSettings } from "./tracker/settings/general.js";
 import { EnvValidationError } from "./utils/env.js";
 
 // Operator settings (`config/settings.json`) layer in UNDER explicit env vars
@@ -104,20 +106,24 @@ export const SCREEN = {
 //   ANNUAL_DATES_END         → jobEndDate            (e.g. 06/30/2027)
 //   KRONOS_DEFAULT_END_DATE  → kronosDefaultEndDate  (e.g. 2/1/2027)
 //   KRONOS_DEFAULT_START_DATE → kronosDefaultStartDate (e.g. 1/1/2017)
-// Env values override at module-load time; unset → fall back to hardcoded default.
+// The onboarding fallback is resolved when the workflow needs it.
 
 export const ANNUAL_DATES = {
-  jobEndDate: process.env.ANNUAL_DATES_END ?? SETTINGS.annualDates.jobEndDate,
+  jobEndDate: process.env.ANNUAL_DATES_END || SETTINGS.annualDates.jobEndDate,
   kronosDefaultEndDate: process.env.KRONOS_DEFAULT_END_DATE ?? SETTINGS.annualDates.kronosDefaultEndDate,
   kronosDefaultStartDate: process.env.KRONOS_DEFAULT_START_DATE ?? SETTINGS.annualDates.kronosDefaultStartDate,
 } as const;
 
+export function getJobEndDate(): string {
+  return effectiveSettings(readOperatorSettingsOverride()).annualDates.jobEndDate;
+}
+
 // ─── Separations ─────────────────────────────────────────────
 // TIMEKEEPER_NAME comes from .env (or the Settings page) — used by
 // fillTimekeeperTasks (Kuali). Validated lazily so dashboard/other commands
-// don't require it at startup. Env wins over the settings value.
+// don't require it at startup. Read the latest preference on each use.
 export function getTimekeeperName(): string {
-  const name = process.env.TIMEKEEPER_NAME || SETTINGS.operator.timekeeperName;
+  const name = effectiveSettings(readOperatorSettingsOverride()).operator.timekeeperName;
   if (!name) throw new EnvValidationError(["TIMEKEEPER_NAME"]);
   return name;
 }
