@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { isBuiltin } from "node:module";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { relative, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,8 +16,9 @@ function moduleURL(file) {
 const modulePaths = {
   name: "desktop-module-paths",
   setup(builder) {
-    builder.onLoad({ filter: /[\\/]tests[\\/]fixtures[\\/]/i }, ({ path }) => {
-      if (/^tests[\\/]fixtures[\\/]/i.test(relative(root, path))) {
+    builder.onLoad({ filter: /[\\/](tests|private|config|data|\.auth|\.tracker|\.env)|\.(test|spec)\./i }, ({ path }) => {
+      const name = relative(root, path).replaceAll("\\", "/");
+      if (/^(tests|private|config|data|\.auth|\.tracker|\.env(?:\..*)?)(\/|$)|\.(test|spec)\./i.test(name)) {
         throw new Error("Test fixtures are unavailable to desktop bundles");
       }
     });
@@ -53,6 +55,38 @@ export async function buildDesktopBundle(name, outputDir = desktop) {
   if (!Object.hasOwn(entries, name)) throw new Error("Expected server or worker");
   const size = await buildDesktopEntry(entries[name], resolve(outputDir, name + ".mjs"));
   console.log("Built desktop", name, size, "bytes");
+}
+
+export async function buildStagedBundle(name, outputDir) {
+  const entry = name === "server" ? "src/desktop-server.ts" : entries.worker;
+  const external = ["playwright", "pdf-to-img", "@napi-rs/keyring"];
+  const result = await build({
+    absWorkingDir: root,
+    entryPoints: [entry],
+    bundle: true, platform: "node", target: "node26", format: "esm",
+    external, keepNames: true, minify: true, write: false, metafile: true,
+    banner: { js: 'import { fileURLToPath as desktopPath } from "node:url"; import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
+    define: {
+      __HRAUTO_DESKTOP_DIR__: "import.meta.dirname",
+      __HRAUTO_STAGED__: "true",
+      "process.env.HRAUTO_E2E_STUBS": "undefined",
+      "process.env.WS_NO_BUFFER_UTIL": "true",
+      "process.env.WS_NO_UTF_8_VALIDATE": "true",
+    },
+    plugins: [modulePaths],
+  });
+  for (const output of Object.values(result.metafile.outputs)) {
+    for (const item of output.imports) {
+      if (!isBuiltin(item.path) && !external.includes(item.path)) throw Error("Unpackaged dependency: " + item.path);
+    }
+    for (const path of Object.keys(output.inputs)) {
+      if (!/^(?:src|apps|packages|node_modules)\//.test(path) || /^src\/(?:private-data|core\/e2e\/)/.test(path)) {
+        throw Error("Unexpected packaged source: " + path);
+      }
+    }
+  }
+  await mkdir(outputDir, { recursive: true });
+  await writeFile(resolve(outputDir, name + ".mjs"), result.outputFiles[0].contents, { flag: "wx" });
 }
 
 if (import.meta.main) await buildDesktopBundle(process.argv[2]);

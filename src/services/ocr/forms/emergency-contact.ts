@@ -5,7 +5,6 @@
  * Replaces schemas + match logic that lived in `preview-schema.ts` + `prepare.ts`
  * (both deleted in Task 25).
  */
-import { privateValue } from "../../../private-data.js";
 import { z } from "zod/v4";
 import { log } from "../../../utils/log.js";
 import { normalizeUcpathEmployeeId } from "../../../domain/identity/eid.js";
@@ -263,8 +262,8 @@ OUTPUT SHAPE (CRITICAL — must be a FLAT JSON ARRAY at the top level):
     "formKind": "emergency-contact",
     "sourcePage": 1,
     "employee": {
-      "name": "${privateValue("name:17a6fb0c3906628f")}",
-      "employeeId": "${privateValue("id:bcd23a9c2a43b1d6")}",
+      "name": "Example, Avery",
+      "employeeId": "10000089",
       "homeAddress": { "street": "123 Main St", "city": "La Jolla", "state": "CA", "zip": "92093", "country": "US" },
       "cellPhone": "(858) 555-0100"
     },
@@ -289,8 +288,8 @@ Field-level rules — extract EVERY filled field on emergency-contact pages:
 - One record per page. For handwritten text, transcribe your best reading; if genuinely illegible set null and add to originallyMissing.
 
 Employee ID (CRITICAL — digit accuracy):
-- UCPath Employee IDs are exactly 8 digits starting with "10" (e.g. "${privateValue("id:bcd23a9c2a43b1d6")}", "${privateValue("id:aa9d0dcadcdb2257")}").
-- Read the Employee ID# box digit-by-digit. Do NOT transpose adjacent digits — especially 8↔9 and 3↔8 (live misreads: "10843962" when the form says "${privateValue("id:bcd23a9c2a43b1d6")}"; "10983978" when the form says "${privateValue("id:4de5904cd57366c7")}").
+- UCPath Employee IDs are exactly 8 digits starting with "10" (e.g. "10000089", "10000002").
+- Read the Employee ID# box digit-by-digit. Do NOT transpose adjacent digits — especially 8↔9 and 3↔8 (example misreads: "10000099" when the form says "10000089"; "10000088" when the form says "10000038").
 - Copy ALL digits exactly. Ignore stray marks or crossed-out characters in the box; read the final intended digits.
 - Return null ONLY when the Employee ID field is genuinely blank on the paper.
 

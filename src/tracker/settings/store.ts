@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { desktopPaths } from "@hr-automation/platform/paths";
 
 // NOTE: no `utils/log.js` import — this module loads at `src/config.ts` module
 // init (before the logger can), and the logger itself persists through the
@@ -36,6 +37,7 @@ import { OperatorSettingsOverrideSchema } from "./schema.js";
 
 /** Repo root resolved from this module's location (`src/tracker/settings/store.ts`). */
 function defaultRepoRoot(): string {
+  if (process.env.HRAUTO_DESKTOP_DATA) return desktopPaths(process.env.HRAUTO_DESKTOP_DATA).profile;
   return join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 }
 

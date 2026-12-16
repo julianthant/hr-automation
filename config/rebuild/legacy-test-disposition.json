@@ -103,6 +103,11 @@
       "rebuildEvidenceIds": []
     },
     {
+      "path": "tests/unit/desktop",
+      "disposition": "preserved",
+      "rebuildEvidenceIds": []
+    },
+    {
       "path": "tests/unit/domain",
       "disposition": "preserved",
       "rebuildEvidenceIds": []

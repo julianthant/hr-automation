@@ -2,7 +2,7 @@
 // Shared URLs and constants used across all workflows.
 
 import { homedir } from "os";
-import { resolveOperatorPaths } from "@hr-automation/platform/paths";
+import { desktopPaths, resolveOperatorPaths } from "@hr-automation/platform/paths";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
@@ -25,8 +25,8 @@ applyOperatorSettingsToEnv();
 const SETTINGS = loadMergedOperatorSettings();
 
 const locations = resolveOperatorPaths({
-  project: join(dirname(fileURLToPath(import.meta.url)), ".."),
-  home: homedir(),
+  project: process.env.HRAUTO_DESKTOP_DATA || join(dirname(fileURLToPath(import.meta.url)), ".."),
+  home: process.env.HRAUTO_DESKTOP_DATA ? desktopPaths(process.env.HRAUTO_DESKTOP_DATA).browser : homedir(),
   settings: SETTINGS.paths,
   trackerDir: process.env.HRAUTO_TRACKER_DIR,
   workbook: process.env.I9_CHECK_TRACKER_PATH,

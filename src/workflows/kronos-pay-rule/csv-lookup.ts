@@ -1,12 +1,15 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import Papa from "papaparse";
+import { rostersDir } from "../../tracker/paths.js";
 import { log } from "../../utils/log.js";
 import type { EmployeeElectionData } from "./election-logic.js";
 
 const DEFAULT_CSV_PATH = resolve(
-  import.meta.dirname,
-  "../../../.tracker/rosters/RRSS June 2026 OT Elections Tracker(Represented EEs RRSS - OT -CT).csv",
+  process.env.HRAUTO_DESKTOP_DATA && process.env.HRAUTO_TRACKER_DIR
+    ? rostersDir(process.env.HRAUTO_TRACKER_DIR)
+    : resolve(import.meta.dirname, "../../../.tracker/rosters"),
+  "RRSS June 2026 OT Elections Tracker(Represented EEs RRSS - OT -CT).csv",
 );
 
 function resolveCsvPath(): string {

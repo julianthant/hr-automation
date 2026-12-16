@@ -1,5 +1,13 @@
 import { join } from "node:path";
 
+export function desktopPaths(data: string) {
+  return {
+    profile: join(data, "profile"),
+    tracker: join(data, "tracker"),
+    browser: join(data, "browser"),
+  };
+}
+
 interface OperatorPaths {
   reportsDir?: string;
   downloadsDir?: string;

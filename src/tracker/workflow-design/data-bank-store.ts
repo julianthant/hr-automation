@@ -5,6 +5,8 @@ import { dataBankIndexFile } from "../paths.js";
 import type { DataBank } from "../../domain/workflow-design/data-bank.js";
 import { DataBankSchema } from "./schema.js";
 
+declare const __HRAUTO_STAGED__: boolean;
+
 /**
  * Read the assembled Data Bank (`config/workflow-design/data-bank/index.json`) —
  * the palette + per-workflow automation the Workflow Graph Editor loads. Built
@@ -14,7 +16,7 @@ import { DataBankSchema } from "./schema.js";
 export function readDataBank(repoRoot: string): DataBank | null {
   const tracked = dataBankIndexFile(repoRoot);
   if (!existsSync(tracked)) return null;
-  const file = readPrivateIfListed(tracked);
+  const file = typeof __HRAUTO_STAGED__ !== "undefined" ? tracked : readPrivateIfListed(tracked);
   try {
     const parsed = DataBankSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
     if (!parsed.success) {

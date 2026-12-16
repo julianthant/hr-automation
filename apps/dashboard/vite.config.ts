@@ -13,7 +13,7 @@ function rejectPrivateData(): Plugin {
     enforce: "pre",
     load(id) {
       const path = relative(repo, id.split(/[?#]/)[0]).replaceAll("\\", "/");
-      if (/^(?:private\/|tests\/fixtures\/|src\/private-data\.[jt]s$|config\/settings\.json$|\.env(?:\.|$))/i.test(path)) {
+      if (/^(?:(?:private|tests|data|config|\.auth|\.tracker)\/|src\/private-data\.[jt]s$|\.env(?:\.|$))/i.test(path)) {
         this.error("Private configuration is unavailable to the dashboard");
       }
     },

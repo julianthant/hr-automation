@@ -15,10 +15,8 @@ using Microsoft.Web.WebView2.WinForms;
 class HRApp : Form {
     static int port = 3838;
     static string Home { get { return "http://127.0.0.1:"+port+"/"; } }
-    static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
-    static readonly string[] Installation = File.ReadAllLines(Path.Combine(Folder,"installation.txt"));
-    static readonly string Project = Installation[0];
-    static readonly string Node = Installation[1];
+    static string Project { get { return DesktopRuntime.Project; } }
+    static string Logs { get { return DesktopRuntime.Logs; } }
     readonly WebView2 browser = new WebView2();
     readonly StartupScreen status = new StartupScreen();
     bool waitingForDashboard = true, retryAvailable;
@@ -28,21 +26,11 @@ class HRApp : Form {
     Process server;
     bool quitting, notified;
     static bool verify;
-    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
-    [DllImport("shell32.dll")] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
-    [STAThread] static void Main(string[] args) {
-        bool first;
-        verify = Array.IndexOf(args,"--verify")>=0;
+    public static void Run(EventWaitHandle signal, bool verification) {
+        verify = verification;
         if(verify)port=3988;
-        using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\HR-Automation.ShowDashboard"+(verify?".Verify":""),out first)){
-            if(!first){ signal.Set(); return; }
-            SetProcessDPIAware();
-            SetCurrentProcessExplicitAppUserModelID("Local.HRAutomation.Desktop");
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new HRApp(signal));
-        }
+        Application.Run(new HRApp(signal));
     }
     HRApp(EventWaitHandle signal){
         Text="HR Automation";
@@ -126,7 +114,7 @@ class HRApp : Form {
         if(!Array.Exists(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners(),
             ep=>ep.Port==port && (ep.Address.Equals(System.Net.IPAddress.Loopback) ||
                                   ep.Address.Equals(System.Net.IPAddress.Any))))return false;
-        if(verify && server==null)throw new Exception("Verification port already in use.");
+        if((verify || DesktopRuntime.Staged) && server==null)throw new Exception("Port "+port+" is already in use. Close the other dashboard first.");
         try{
             using(var r=await http.GetAsync(Home+"api/preflight")){
                 if(!r.IsSuccessStatusCode || !(await r.Content.ReadAsStringAsync()).Contains("Dashboard connected"))
@@ -153,41 +141,44 @@ class HRApp : Form {
             throw;
         }
     }
-    Process RunNode(string args){
-        var info=new ProcessStartInfo(Node,args){WorkingDirectory=Project,UseShellExecute=false,CreateNoWindow=true};
-        if(verify){
-            info.EnvironmentVariables["HRAUTO_TRACKER_DIR"]=Path.Combine(Project,"generated",".desktop-bench",Guid.NewGuid().ToString());
-            info.EnvironmentVariables["CAPTURE_NGROK"]="0";
-            info.EnvironmentVariables["CAPTURE_NGROK_URL"]="";
-            info.EnvironmentVariables["CAPTURE_PUBLIC_URL"]="";
-        }
-        return Process.Start(info);
-    }
     async Task StartServer(){
         http.Timeout=TimeSpan.FromSeconds(12);
         if(await Ready())return;
-        if(!File.Exists(Path.Combine(Project,@"dist\dashboard\index.html"))){
+        if(!DesktopRuntime.Staged && !File.Exists(Path.Combine(Project,@"dist\dashboard\index.html"))){
             status.UpdateStage("Preparing the dashboard\u2026");
-            using(var build=RunNode("node_modules/vite/bin/vite.js build --config vite.dashboard.config.ts")){
+            using(var build=DesktopRuntime.StartNode("node_modules/vite/bin/vite.js build --config vite.dashboard.config.ts",verify)){
                 await Task.Run(()=>build.WaitForExit());
                 if(build.ExitCode!=0)throw new Exception("Dashboard build failed.");
             }
         }
         if(quitting)return;
-        if(!File.Exists(Path.Combine(Project,@"dist\desktop\server.mjs")))
+        if(!DesktopRuntime.Staged && !File.Exists(Path.Combine(Project,@"dist\desktop\server.mjs")))
             throw new Exception("Run npm.cmd run build:desktop-server in the project folder.");
-        server=RunNode((verify ? "" : "--env-file-if-exists=.env ")+"dist/desktop/server.mjs dashboard --prod --no-clean --host 127.0.0.1 --port "+port);
+        var arguments=DesktopRuntime.Staged ? "--no-global-search-paths \""+Path.Combine(Project,@"dist\desktop\server.mjs")+"\" "+port :
+            (verify ? "" : "--env-file-if-exists=.env ")+"dist/desktop/server.mjs dashboard --prod --no-clean --host 127.0.0.1 --port "+port;
+        server=DesktopRuntime.StartNode(arguments,verify);
         var watch=Stopwatch.StartNew();
         while(watch.Elapsed.TotalMinutes<3 && !quitting){
             await Task.Delay(120);
+            if(server.HasExited) throw new Exception("The dashboard server stopped during startup. Restore the complete application folder and check port "+port+".");
             if(await Ready())return;
-            if(server.HasExited) throw new Exception("The dashboard server stopped during startup. Check the local installation.");
         }
         throw new Exception("Dashboard startup timed out.");
     }
     static bool Local(string address){
         Uri u;
         return Uri.TryCreate(address,UriKind.Absolute,out u) && u.GetLeftPart(UriPartial.Authority)==Home.TrimEnd('/');
+    }
+    async Task VerifySettings(CoreWebView2 core){
+        await core.ExecuteScriptAsync(
+            "fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},"+
+            "body:JSON.stringify({operator:{timekeeperName:'Synthetic Operator'}})})"+
+            ".then(r=>window.savedSettings=r.ok)");
+        for(int i=0;i<50;i++){
+            if(await core.ExecuteScriptAsync("window.savedSettings")=="true")return;
+            await Task.Delay(100);
+        }
+        throw new Exception("Could not save synthetic settings.");
     }
     async Task VerifyTray(CoreWebView2 core){
 
@@ -209,7 +200,7 @@ class HRApp : Form {
         while(restore.ElapsedMilliseconds<5000){
             if(await core.ExecuteScriptAsync("!document.hidden && !!document.querySelector('.dashboard-shell[data-connected=true]')")=="true"
                 && before!=await core.ExecuteScriptAsync("document.body.innerText")){
-                File.WriteAllText(Path.Combine(Folder,"verify.log"),"Live after restore (ms): "+restore.ElapsedMilliseconds+
+                File.WriteAllText(Path.Combine(Logs,"verify.log"),"Live after restore (ms): "+restore.ElapsedMilliseconds+
                     "; host CPU during 4.5s hidden (ms): "+backgroundMs);
                 return;
             }
@@ -218,7 +209,7 @@ class HRApp : Form {
         throw new Exception("Clock or live connection failed to resume.");
     }
     async Task PrepareBrowser(){
-        var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Folder,verify?"VerifyProfile":"Profile"));
+        var env=await CoreWebView2Environment.CreateAsync(null,DesktopRuntime.Browser);
         await browser.EnsureCoreWebView2Async(env);
     }
     protected override bool ProcessCmdKey(ref Message msg,Keys key){
@@ -255,21 +246,22 @@ class HRApp : Form {
                     for(int i=0;i<30;i++){
                         await Task.Delay(500);
                         if(await core.ExecuteScriptAsync("document.querySelectorAll('button').length>10 && !!document.querySelector('.dashboard-shell[data-connected=true]')")=="true"){
-                            var dir=Directory.CreateDirectory(Path.Combine(Project,@".screenshots\windows"));
-                            using(var f=File.Create(Path.Combine(dir.FullName,"desktop-development.png")))
+                            var dir=Directory.CreateDirectory(DesktopRuntime.Staged ? Logs : Path.Combine(Project,@".screenshots\windows"));
+                            using(var f=File.Create(Path.Combine(dir.FullName,DesktopRuntime.Staged ? "dashboard.png" : "desktop-development.png")))
                                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+                            if(DesktopRuntime.Staged)await VerifySettings(core);
                             await VerifyTray(core);
                             return;
                         }
                     }
-                    File.WriteAllText(Path.Combine(Folder,"verify.log"),"Dashboard stream not connected");
-                }catch(Exception err){File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);}
+                    File.WriteAllText(Path.Combine(Logs,"verify.log"),"Dashboard stream not connected");
+                }catch(Exception err){File.WriteAllText(Path.Combine(Logs,"verify.log"),err.Message);}
                 finally {quitting=true; Close();}
             }
         }catch(Exception err){
             if(quitting)return;
             if(verify){
-                File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);
+                File.WriteAllText(Path.Combine(Logs,"verify.log"),err.Message);
                 quitting=true;
                 Close();
                 return;
@@ -285,7 +277,7 @@ class HRApp : Form {
             if(verify){
                 using(var preview=new Bitmap(status.Width,status.Height)){
                     status.DrawToBitmap(preview,status.ClientRectangle);
-                    preview.Save(Path.Combine(Folder,"startup.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    preview.Save(Path.Combine(Logs,"startup.png"),System.Drawing.Imaging.ImageFormat.Png);
                 }
             }
             await Task.WhenAll(StartServer(),PrepareBrowser());
@@ -305,8 +297,7 @@ class HRApp : Form {
             core.Navigate(Home);
         }catch(Exception err){
             if(quitting)return;
-            File.WriteAllText(Path.Combine(Folder,"app-error.log"),err.ToString());
-            if(!verify)MessageBox.Show(this,err.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error);
+            DesktopRuntime.Fail(err,verify);
             quitting=true;
             Close();
         }

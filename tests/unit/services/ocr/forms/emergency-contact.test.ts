@@ -502,8 +502,8 @@ describe("EC OCR prompt — vision extraction guidance", () => {
   it("requires digit-accurate UCPath EIDs and full EC section extraction", () => {
     const prompt = emergencyContactOcrFormSpec.prompt;
     assert.match(prompt, /digit-by-digit/i);
-    assert.match(prompt, new RegExp("10843962.*" + privateValue("id:bcd23a9c2a43b1d6") + "|" + privateValue("id:bcd23a9c2a43b1d6") + ".*10843962"));
-    assert.match(prompt, new RegExp("10983978.*" + privateValue("id:4de5904cd57366c7") + "|" + privateValue("id:4de5904cd57366c7") + ".*10983978"));
+    assert.match(prompt, /"10000099" when the form says "10000089"/);
+    assert.match(prompt, /"10000088" when the form says "10000038"/);
     assert.match(prompt, /Emergency section/i);
     assert.match(prompt, /Contact address field contains email/i);
     assert.match(prompt, /0918|mailstop|Apt/i);

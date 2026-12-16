@@ -19,7 +19,6 @@
  * answer (the orchestrator's eid-lookup fan-out is suppressed by
  * `needsLookup` always returning null).
  */
-import { privateValue } from "../../../private-data.js";
 import { z } from "zod/v4";
 import { log } from "../../../utils/log.js";
 import {
@@ -221,8 +220,8 @@ OUTPUT SHAPE (CRITICAL — must be a FLAT JSON ARRAY at the top level):
 
 \`\`\`json
 [
-  { "formKind": "i9 section 1", "sourcePage": 1, "lastName": "Doe", "firstName": "Jane", "middleInitial": "A", "dateOfBirth": "04/01/1998", "ssn": "${privateValue("ssn:01a54629efb95228")}", "hireDate": null, "documentType": "expected", "originallyMissing": [], "illegible": [], "notes": [] },
-  { "formKind": "i9 section 2", "sourcePage": 2, "lastName": "Doe", "firstName": "Jane", "middleInitial": "A", "dateOfBirth": null, "ssn": "${privateValue("ssn:01a54629efb95228")}", "hireDate": "04/17/2018", "documentType": "expected", "originallyMissing": [], "illegible": [], "notes": [] },
+  { "formKind": "i9 section 1", "sourcePage": 1, "lastName": "Doe", "firstName": "Jane", "middleInitial": "A", "dateOfBirth": "04/01/1998", "ssn": "000000000", "hireDate": null, "documentType": "expected", "originallyMissing": [], "illegible": [], "notes": [] },
+  { "formKind": "i9 section 2", "sourcePage": 2, "lastName": "Doe", "firstName": "Jane", "middleInitial": "A", "dateOfBirth": null, "ssn": "000000000", "hireDate": "04/17/2018", "documentType": "expected", "originallyMissing": [], "illegible": [], "notes": [] },
   { "formKind": "unknown", "sourcePage": 3, "lastName": null, "firstName": null, "middleInitial": null, "dateOfBirth": null, "ssn": null, "hireDate": null, "documentType": "unknown", "originallyMissing": [], "illegible": [], "notes": [] }
 ]
 \`\`\`

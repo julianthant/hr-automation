@@ -5,7 +5,6 @@
  * Replaces the schemas + match phase that lived in `preview-schema.ts` +
  * `prepare.ts` (both deleted in Task 25 of this plan).
  */
-import { privateValue } from "../../../private-data.js";
 import { z } from "zod/v4";
 import { matchAgainstRoster } from "../../matching/index.js";
 import { log } from "../../../utils/log.js";
@@ -130,7 +129,7 @@ OUTPUT SHAPE (CRITICAL — must be a FLAT JSON ARRAY at the top level):
 
 \`\`\`json
 [
-  { "formKind": "oath", "rowIndex": 0, "printedName": "${privateValue("name:17a6fb0c3906628f")}, A", "employeeId": "${privateValue("id:dfa73f9264a72c07")}", "dateSigned": "4-23-26", "employeeSigned": true, "officerSigned": true, "documentType": "expected", "originallyMissing": [] }
+  { "formKind": "oath", "rowIndex": 0, "printedName": "Example, Avery A", "employeeId": "10000001", "dateSigned": "4-23-26", "employeeSigned": true, "officerSigned": true, "documentType": "expected", "originallyMissing": [] }
 ]
 \`\`\`
 

@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
+import { inventory } from "../tooling/desktop/runtime.mjs";
+
+const source = resolve(process.argv[2] ?? "dist/HR Automation");
+const manifest = readFileSync(join(source, "runtime.tsv"), "utf8");
+const root = mkdtempSync(join(tmpdir(), "HR relocation "));
+const outside = relative(resolve(import.meta.dirname, ".."), root);
+assert.ok(outside.startsWith("..") || /^[a-z]:/i.test(outside), "Choose a TEMP directory outside the repository");
+const folder = join(root, "Program Files");
+const data = join(root, "Worker Data");
+const profile = join(data, "profile");
+const node = join(folder, "node.exe");
+const system = process.env.SystemRoot;
+const env = {
+  SystemRoot: system, WINDIR: system, PATH: join(system, "System32"),
+  TEMP: root, TMP: root, USERPROFILE: root, APPDATA: root, LOCALAPPDATA: root,
+};
+assert.ok(!existsSync(join(env.PATH, "node.exe")), "System32 must not provide Node");
+assert.equal(inventory(source).manifest, manifest, "Restage the complete application before verification");
+cpSync(source, folder, { recursive: true, force: false, errorOnExist: true });
+mkdirSync(profile, { recursive: true });
+console.log("Isolated verification", root);
+
+function run(executable, args, cwd, overrides = {}) {
+  const child = spawnSync(executable, args, {
+    cwd, env: { ...env, ...overrides }, windowsHide: true, encoding: "utf8", timeout: 90_000,
+  });
+  if (child.error) throw child.error;
+  if (child.status !== 0) throw Error("Verification failed in " + executable + "\n" + child.stderr + "\nCheck logs under " + root);
+  return child.stdout;
+}
+
+const probe = [
+  "const assert = require('node:assert/strict');",
+  "assert.equal(process.arch, 'x64');",
+  "assert.equal(process.version, require('./versions.json').node);",
+  "assert.equal(typeof require('@napi-rs/keyring').Entry, 'function');",
+  "assert.equal(typeof require('playwright').chromium.launch, 'function');",
+  "assert.equal(typeof require('pdf-to-img').pdf, 'function');",
+  "const canvas = require('./node_modules/pdf-to-img/node_modules/@napi-rs/canvas');",
+  "assert.ok(canvas.createCanvas(2,2).toBuffer('image/png').length);",
+  "assert.ok(Object.keys(require.cache).every(file => file.startsWith(process.cwd() + require('node:path').sep)));",
+].join("\n");
+run(node, ["--no-global-search-paths", "-e", probe], folder, { DISABLE_SYSTEM_FONTS_LOAD: "1" });
+console.log("Local Node, Playwright imports, PDF.js, x64 keyring and canvas loaded");
+const worker = run(node, ["--no-global-search-paths", join(folder, "dist/desktop/worker.mjs"), "--validate"], profile, {
+  HRAUTO_DESKTOP_DATA: data, HRAUTO_TRACKER_DIR: join(data, "tracker"),
+});
+assert.match(worker, /Validated workflow imports: .+/);
+assert.ok(!existsSync(join(data, "tracker/daemons")));
+console.log(worker.trim());
+run(join(folder, "HRAutomation.exe"), ["--verify"], root);
+const dirs = readdirSync(root).filter(name => name.startsWith("HR Verify "));
+assert.equal(dirs.length, 1, "Expected one fresh WebView2 verification profile");
+const home = join(root, dirs[0]);
+const log = readFileSync(join(home, "logs/verify.log"), "utf8");
+assert.match(log, /^Live after restore/, log);
+assert.ok(existsSync(join(home, "browser/WebView2")));
+assert.ok(existsSync(join(home, "tracker/state.db")));
+const settings = JSON.parse(readFileSync(join(home, "profile/config/settings.json"), "utf8"));
+assert.equal(settings.operator.timekeeperName, "Synthetic Operator");
+const result = inventory(folder);
+assert.equal(result.manifest, manifest, "Program files changed during verification");
+assert.equal(readFileSync(join(folder, "runtime.tsv"), "utf8"), manifest);
+console.log(log, result.count, "files unchanged,", result.bytes, "bytes");
+
+function checkMissing(path) {
+  const before = new Set(readdirSync(root));
+  const held = join(root, "held");
+  renameSync(join(folder, path), held);
+  try {
+    const failed = spawnSync(join(folder, "HRAutomation.exe"), ["--verify"], {
+      cwd: root, env, windowsHide: true, timeout: 15_000,
+    });
+    assert.equal(failed.status, 1);
+    const missing = readdirSync(root).find(name => name.startsWith("HR Verify ") && !before.has(name));
+    assert.ok(missing);
+    const error = readFileSync(join(root, missing, "logs/app-error.log"), "utf8");
+    assert.ok(error.includes(path + ". Restore"), error);
+    console.log("Missing dependency refused before startup:", path);
+  } finally {
+    renameSync(held, join(folder, path));
+  }
+}
+
+checkMissing("node.exe");
+checkMissing("dist/desktop/worker.mjs");
+checkMissing("Microsoft.Web.WebView2.WinForms.dll");
+checkMissing("node_modules/@napi-rs/keyring-win32-x64-msvc/keyring.win32-x64-msvc.node");

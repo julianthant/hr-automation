@@ -56,6 +56,7 @@ export interface StartDashboardOptions {
 }
 
 export interface CreateDashboardServerOptions {
+  staticDir?: string;
   workflow?: string;
   port?: number;
   dir?: string;
@@ -155,7 +156,7 @@ export function createDashboardServer(opts: CreateDashboardServerOptions = {}): 
         log.error(`Durable OCR approval recovery failed: ${errorMessage(error)}`);
       });
   }
-  const staticDir = opts.serveStatic ? resolve(process.cwd(), "dist/dashboard") : undefined;
+  const staticDir = opts.staticDir ?? (opts.serveStatic ? resolve(process.cwd(), "dist/dashboard") : undefined);
   const sharedDeps = {
     dir,
     stateDb,

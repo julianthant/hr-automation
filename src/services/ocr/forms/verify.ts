@@ -14,7 +14,6 @@
  * → watchChildRuns → patch records from outcomes (twice — once for
  * person-lookup, once for i9-lookup).
  */
-import { privateValue } from "../../../private-data.js";
 import { z } from "zod/v4";
 import { log } from "../../../utils/log.js";
 import { normalizeUcpathEmployeeId } from "../../../domain/identity/eid.js";
@@ -186,7 +185,7 @@ OUTPUT SHAPE (CRITICAL — must be a FLAT JSON ARRAY at the top level):
 
 \`\`\`json
 [
-  { "formKind": "oath", "sourcePage": 1, "printedName": "${privateValue("name:17a6fb0c3906628f")} A", "employeeId": "${privateValue("id:dfa73f9264a72c07")}", "paperEmploymentDate": "4-1-26", "paperDateSigned": "4-23-26", "employeeSigned": true, "officerSigned": true, "paperOfficialName": "Smith, John", "documentType": "expected", "originallyMissing": [], "notes": [] },
+  { "formKind": "oath", "sourcePage": 1, "printedName": "Example, Avery A", "employeeId": "10000001", "paperEmploymentDate": "4-1-26", "paperDateSigned": "4-23-26", "employeeSigned": true, "officerSigned": true, "paperOfficialName": "Smith, John", "documentType": "expected", "originallyMissing": [], "notes": [] },
   { "formKind": "emergency-contact", "sourcePage": 2, "printedName": "Roe, Sam", "employeeId": null, "documentType": "expected", "originallyMissing": ["employeeId"], "notes": [] }
 ]
 \`\`\`
