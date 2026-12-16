@@ -1,3 +1,4 @@
+import { workerBrowserMode } from '../worker-browser-mode.js'
 import { hostname } from 'node:os'
 import { existsSync } from 'node:fs'
 import type { RegisteredWorkflow } from '../kernel/types.js'
@@ -305,6 +306,7 @@ export async function runWorkflowDaemon<TData, TSteps extends readonly string[]>
   const instanceName = generateInstanceName(wf.config.name, trackerDir, reservedInstanceNames)
 
   const lock: DaemonLockfile = {
+    browserMode: workerBrowserMode(),
     workflow: wf.config.name,
     instanceId,
     pid: process.pid,
@@ -758,7 +760,7 @@ export async function runWorkflowDaemon<TData, TSteps extends readonly string[]>
                   const peers =
                     state.reassignInFlight || state.forceShutdown
                       ? (await findAliveDaemons(wf.config.name, trackerDir)).filter(
-                          (d) => d.instanceId !== instanceId,
+                          (d) => d.instanceId !== instanceId && (d.browserMode ?? 'headed') === workerBrowserMode(),
                         )
                       : []
                   // Reassign is only SAFE if a peer will ACTUALLY claim the

@@ -1,3 +1,4 @@
+import { taskBrowserMode, workerBrowserMode } from '../worker-browser-mode.js'
 import { randomUUID } from 'node:crypto'
 import { unlinkSync } from 'node:fs'
 import type { RegisteredWorkflow } from '../kernel/types.js'
@@ -233,7 +234,7 @@ export async function runDaemonShutdownCleanup<TData, TSteps extends readonly st
     // `otherAlive.length === 0` means "this is the last daemon; nobody else
     // will process these items".
     const otherAlive = (await findAliveDaemons(wf.config.name, trackerDir)).filter(
-      (d: Daemon) => d.instanceId !== instanceId,
+      (d: Daemon) => d.instanceId !== instanceId && (d.browserMode ?? 'headed') === workerBrowserMode(),
     )
 
     if (inFlightSnapshot) {
@@ -509,7 +510,8 @@ export async function runDaemonShutdownCleanup<TData, TSteps extends readonly st
       otherAlive.length > 0 ? await filterPeersAvailableForHandoff(otherAlive) : []
     if (handoffPeers.length === 0 && !state.drainOnlyShutdown) {
       const queueState = await readQueueState(wf.config.name, trackerDir)
-      if (queueState.queued.length > 0) {
+      const ownQueue = queueState.queued.filter(item => taskBrowserMode(item.input) === workerBrowserMode())
+      if (ownQueue.length > 0) {
         // Auth never completed (Duo hang / browser closed mid-login / stop while
         // authenticating): leave the queue intact. Mass-failing here is what made
         // "Add a worker" look broken — the first daemon dies mid-Duo and every
@@ -523,12 +525,12 @@ export async function runDaemonShutdownCleanup<TData, TSteps extends readonly st
         ) {
           if (!state.authCompleted) {
             log.warn(
-              `[Daemon ${wf.config.name}/${instanceId}] last daemon exiting during auth with ${queueState.queued.length} unclaimed queue item(s); leaving them queued for a new worker`,
+              `[Daemon ${wf.config.name}/${instanceId}] last daemon exiting during auth with ${ownQueue.length} unclaimed queue item(s); leaving them queued for a new worker`,
             )
           }
         } else {
           log.warn(
-            `[Daemon ${wf.config.name}/${instanceId}] last daemon exiting with ${queueState.queued.length} unclaimed queue item(s); marking failed (no daemon available)`,
+            `[Daemon ${wf.config.name}/${instanceId}] last daemon exiting with ${ownQueue.length} unclaimed queue item(s); marking failed (no daemon available)`,
           )
           const nowIso = new Date().toISOString()
           const failReason =
@@ -542,7 +544,7 @@ export async function runDaemonShutdownCleanup<TData, TSteps extends readonly st
             () => queueState,
           )
           const stillQueued = new Set(freshState.queued.map((q) => q.id))
-          for (const item of queueState.queued) {
+          for (const item of ownQueue) {
             if (!stillQueued.has(item.id)) {
               // Concurrent cancel-queued already terminated this item.
               // Don't overwrite — the cancel handler's tracker row stays

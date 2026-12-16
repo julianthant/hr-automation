@@ -1,3 +1,4 @@
+import { taskBrowserMode } from '../worker-browser-mode.js'
 import { randomUUID, type UUID } from 'node:crypto'
 import { filterDaemonsNotShuttingDown, findAliveDaemons, invalidateAliveDaemonsCache, killOrphanedChromiumProcesses, spawnDaemon } from './registry.js'
 import { enqueueItems } from './queue.js'
@@ -122,7 +123,7 @@ function withDaemonSpawnLock<T>(
  * binding so unit tests can exercise the spawn-dedup path without launching
  * a real subprocess — see `__setSpawnDaemonImplForTests`.
  */
-type SpawnDaemonFn = (workflow: string, trackerDir?: string) => Promise<Daemon>
+type SpawnDaemonFn = (workflow: string, trackerDir?: string, mode?: Daemon['browserMode']) => Promise<Daemon>
 let spawnDaemonImpl: SpawnDaemonFn = spawnDaemon
 
 /** Test-only: override the daemon spawn implementation. Pass `null` to restore. */
@@ -209,7 +210,12 @@ export async function ensureDaemonsAvailable(
     // tasks wedge `queued` forever behind a zombie (2026-06-22). Plan and wake
     // against the claimable subset only; an unreachable-but-PID-alive daemon is
     // KEPT (no duplicate spawn for a momentarily-busy healthy daemon).
-    const alive = await filterDaemonsNotShuttingDown(aliveRaw)
+    const mode = flags.browserMode ?? 'headed'
+    // Older workers claim all tasks regardless of browser mode.
+    if (mode === 'headless' && aliveRaw.some(d => d.browserMode === undefined)) {
+      throw new Error('Restart older workers for this workflow before starting a hidden run.')
+    }
+    const alive = await filterDaemonsNotShuttingDown(aliveRaw.filter(d => (d.browserMode ?? 'headed') === mode))
     const spawnCount = computeSpawnPlan(alive.length, flags)
 
     if (spawnCount > 0) {
@@ -250,7 +256,8 @@ export async function ensureDaemonsAvailable(
 
     const spawned: Daemon[] = []
     for (let i = 0; i < spawnCount; i++) {
-      const d = await spawnDaemonImpl(workflow, trackerDir)
+      const d = await spawnDaemonImpl(workflow, trackerDir, mode)
+      if ((d.browserMode ?? 'headed') !== mode) throw new Error('Worker started with the wrong browser mode')
       spawned.push(d)
       invalidateAliveDaemonsCache(workflow, trackerDir)
     }
@@ -311,6 +318,7 @@ export async function ensureDaemonsAndEnqueue<TData, TSteps extends readonly str
   opts: {
     trackerDir?: string
     quiet?: boolean
+    priority?: number
     /**
      * Caller-provided hook fired per item IMMEDIATELY at the top of this
      * function, BEFORE any spawn or task enqueue. Lets internal adapters /
@@ -364,6 +372,11 @@ export async function ensureDaemonsAndEnqueue<TData, TSteps extends readonly str
 
   if (inputs.length === 0) {
     throw new Error('ensureDaemonsAndEnqueue: inputs[] must not be empty')
+  }
+
+  const browserMode = taskBrowserMode(inputs[0])
+  if (inputs.some(input => taskBrowserMode(input) !== browserMode)) {
+    throw new Error('One queue request cannot mix browser modes')
   }
 
   // Fail-fast input validation via workflow schema — consistent with runWorkflow.
@@ -496,7 +509,7 @@ export async function ensureDaemonsAndEnqueue<TData, TSteps extends readonly str
     // withDaemonSpawnLock serializes the section so the second caller
     // re-discovers AFTER the first's spawn registers, finds that daemon, and
     // computeSpawnPlan returns 0 for it — it reuses the existing daemon.
-    const daemons = await ensureDaemonsAvailable(wf.config.name, flags, { trackerDir, quiet, skipWake: true })
+    const daemons = await ensureDaemonsAvailable(wf.config.name, { ...flags, browserMode }, { trackerDir, quiet, skipWake: true })
 
     // Step 5: write task rows + queue audit. Now safe — at least one daemon is registered
     // for this workflow, so the orphan sweep won't false-positive on these
@@ -512,6 +525,7 @@ export async function ensureDaemonsAndEnqueue<TData, TSteps extends readonly str
       runIds,
       parentRunId ? inputs.map(() => parentRunId) : undefined,
       opts.existingTaskPolicy,
+      opts.priority,
     )
 
     // Idempotent approval recovery must discover whether each stable run id

@@ -1,7 +1,6 @@
 import { privateValue } from "../../private-data.js";
 import {
   DASHBOARD_INPUT_RUN_WORKFLOWS,
-  DASHBOARD_UPLOAD_RUN_WORKFLOWS,
 } from "../../domain/dashboard-run-surfaces.js";
 import { parsePersonLookupMatchLine } from "../../workflows/person-lookup/schema.js";
 import { WorkStudyInputSchema } from "../../workflows/work-study/schema.js";
@@ -11,20 +10,11 @@ import {
 } from "../../workflows/salary-cost-transfer/schema.js";
 
 type DashboardInputRunWorkflow = (typeof DASHBOARD_INPUT_RUN_WORKFLOWS)[number];
-type DashboardUploadRunWorkflow = (typeof DASHBOARD_UPLOAD_RUN_WORKFLOWS)[number];
 
 /**
  * Input-run registry — maps a workflow name to a text-box parser + UI
- * hints for the InputRunPanel's top-of-queue "Run" row. Workflows not in
- * this registry do not get a dashboard input-run affordance.
- *
- * Adding a workflow:
- *   1. Register its backend loader in `src/core/workflow-loaders.ts`
- *      (the dashboard's POST /api/enqueue uses that).
- *   2. Add an entry here with a `placeholder` and a `parseInput` that
- *      maps the operator's free-form text into typed workflow inputs.
- *   3. Add the workflow name to `DASHBOARD_INPUT_RUN_WORKFLOWS`.
- *      That's it — the InputRunPanel will appear automatically.
+ * hints for the shared launch dialog and server-side planner. Register new
+ * typed workflows in the loader map and DASHBOARD_INPUT_RUN_WORKFLOWS.
  *
  * Input-format conventions:
  *   - Comma-separated single-field workflows (separations / onboarding /
@@ -86,25 +76,18 @@ export interface InputRunConfig {
   parseInput: (raw: string) => InputRunParseResult;
   /**
    * Optional peer modes for one workflow. The first entry is the default.
-   * InputRunPanel renders these generically and folds the selected `key` onto
+   * The launcher renders these generically and folds the selected `key` onto
    * every parsed input; workflow-specific branching belongs in this registry.
    */
   modes?: readonly InputRunMode[];
-  /**
-   * Where the mode picker renders. `inline` (default) — a segmented control
-   * above the text box (person-lookup Search | Match, which also swaps the
-   * parser/placeholder). `run-settings` — a radio section inside the gear
-   * popover beside Workers / Dry run (onboarding Hire type: the modes share
-   * one parser, so the picker is a run setting, not an input-shape switch).
-   */
-  modesPlacement?: "inline" | "run-settings";
+  /** Preserve text when modes share the same parser. */
+  sharedModeInput?: boolean;
   /** Section heading for the mode picker when it lives in run settings (e.g. "Hire type"). */
   modesLabel?: string;
   /** Surface the independent CRM-check toggle in run settings. */
   supportsCrmCheck?: boolean;
   /**
-   * When true, the input-run panel surfaces a per-page-load **Dry run**
-   * toggle in its run-settings gear. On submit it folds `dryRun: true`
+   * On submit the launcher folds `dryRun: true`
    * onto every parsed input (the field rides `input_json` and is validated
    * by the workflow's Zod schema, which must declare an optional `dryRun`).
    * Use for workflows whose dry-run path skips an irreversible external
@@ -112,19 +95,6 @@ export interface InputRunConfig {
    */
   supportsDryRun?: boolean;
   dryRunDescription?: string;
-  /**
-   * Optional: when set, clicking Run with an empty text box opens the
-   * RunModal instead of being a no-op. Use for workflows whose Run
-   * affordance has both an input-run path (typed IDs) and an
-   * upload-run path (e.g. PDF → OCR → fan-out).
-   */
-  runEmptyAction?: {
-    /**
-     * Pass-through to RunModal's `workflow` prop — must be an upload-run
-     * workflow. The modal's own registry entry owns any locked formType.
-     */
-    modalWorkflow: DashboardUploadRunWorkflow;
-  };
 }
 
 /**
@@ -389,7 +359,6 @@ export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfi
       regex: /^\d{5,}$/,
       message: "EID must be numeric (5+ digits)",
     }),
-    runEmptyAction: { modalWorkflow: "oath-signature" },
   },
   "crm-doc-download": {
     placeholder: "Enter EIDs or emails, comma-separated (e.g. 10873611, " + privateValue("ucsd:9e895cc9310c8df0") + ")",
@@ -404,7 +373,7 @@ export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfi
     // already exists in UCPath: no I-9, UC_CONC_HIRE concurrent hire on the
     // matched Empl ID (2026-08-21). Lives in the run-settings gear beside
     // Workers / Dry run (operator ask 2026-08-21), not as a row above the box.
-    modesPlacement: "run-settings",
+    sharedModeInput: true,
     modesLabel: "Hire type",
     modes: [
       {
@@ -451,6 +420,38 @@ export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfi
     }),
   },
 };
+
+/** Keep the preview and server plan on the same parser, including Match tuple boundaries. */
+export function parseRunEntries(workflow: string, raw: string, mode?: string) {
+  const config = getInputRunConfig(workflow);
+  if (!config) throw new Error("Workflow does not accept typed input.");
+  const selected = config.modes?.find((entry) => entry.key === mode);
+  if (config.modes ? !selected : mode !== undefined) throw new Error("Choose a valid input mode.");
+  const single = workflow === "process-eid" || workflow === "comp-update";
+  const separator = workflow === "person-lookup" ? ";" : ",";
+  const pieces = single ? [raw] : raw.split(separator === ";" ? /[;\n]/ : /[,;\n]/);
+  const entries: string[] = [];
+  const inputs: InputRunParseOk["inputs"] = [];
+  const seen = new Set<string>();
+  for (const piece of pieces) {
+    const entry = mode === "match" || single ? piece.trim() : piece.trim().replace(/\s+/g, " ");
+    if (!entry) continue;
+    const parsed = (selected?.parseInput ?? config.parseInput)(entry);
+    if (!parsed.ok) {
+      if (mode === "match") {
+        throw new Error(`Entry ${inputs.length + 1}: enter Last, First, DOB, SSN. Use x for one missing identifier.`);
+      }
+      throw new Error(parsed.error);
+    }
+    if (parsed.inputs.length !== 1) throw new Error("Expected one record per entry.");
+    const key = JSON.stringify(parsed.inputs[0]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    entries.push(entry);
+    inputs.push(parsed.inputs[0]);
+  }
+  return { entries, inputs, normalized: entries.join(separator + " ") };
+}
 
 export function getInputRunConfig(workflow: string): InputRunConfig | undefined {
   return INPUT_RUN_REGISTRY[workflow as DashboardInputRunWorkflow];

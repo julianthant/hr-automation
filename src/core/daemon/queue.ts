@@ -1,3 +1,4 @@
+import { workerBrowserMode } from '../worker-browser-mode.js'
 import { type UUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -80,7 +81,8 @@ async function readQueueStateInternal(
       AND task_kind = 'workflow_item'
       AND source = 'daemon'
       ${terminalFilter}
-    ORDER BY COALESCE(enqueued_at, created_at) ASC, rowid ASC
+    ORDER BY CASE WHEN control_state = 'queued' THEN priority ELSE 0 END DESC,
+             COALESCE(enqueued_at, created_at) ASC, rowid ASC
   `).all(
     ...(opts.activeOnly ? [workflow, ...TERMINAL_CONTROL_STATES] : [workflow]),
   ) as Array<TaskDbRow>
@@ -119,6 +121,7 @@ export async function enqueueItems<T>(
   preAssignedRunIds?: ReadonlyArray<UUID>,
   preAssignedParentRunIds?: ReadonlyArray<string | undefined>,
   existingTaskPolicy?: 'adopt' | 'idempotent',
+  priority?: number,
 ): Promise<Array<{ id: string; position: number; runId: UUID; taskId?: string; attemptId?: string; reused?: boolean }>> {
   if (inputs.length === 0) return []
   if (preAssignedRunIds && preAssignedRunIds.length !== inputs.length) {
@@ -147,6 +150,7 @@ export async function enqueueItems<T>(
       ...(sharedParentRunId ? { parentRunId: sharedParentRunId } : {}),
       source: 'daemon',
       now: ts,
+      priority,
       ...(existingTaskPolicy ? { existingTaskPolicy } : {}),
     })
     const enqueuedBy = `cli-${process.pid}`
@@ -198,7 +202,7 @@ export async function claimNextItem(
   const store = openQueueTaskStore(trackerDir)
   return store.control.transaction(() => {
     const ts = nowIso()
-    const claimed = store.claimNextTask({ workflow, workerId: instanceId, now: ts })
+    const claimed = store.claimNextTask({ workflow, workerId: instanceId, now: ts, browserMode: workerBrowserMode() })
     if (!claimed) return null
     appendEvent(
       workflow,

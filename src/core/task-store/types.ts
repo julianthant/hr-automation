@@ -107,6 +107,7 @@ export interface EnqueueTasksRequest<T> {
   now?: string
   runIds?: ReadonlyArray<string>
   source?: string
+  priority?: number
   metadata?: Record<string, unknown>
   /** Exact replay: verify and return an existing identity without mutating it. */
   existingTaskPolicy?: 'adopt' | 'idempotent'

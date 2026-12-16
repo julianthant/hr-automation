@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, CheckCheck, ListFilter, Mail, MailOpen, Trash2, X, RotateCw, CheckCircle2, Info, AlertTriangle, XOctagon, type LucideIcon } from "lucide-react";
-import { toast } from "@/lib/notify";
+import { useRunLauncher } from "../run-modal/run-launch-context";
 import {
   NOTIFY_KINDS,
   mergeNotificationLists,
@@ -18,7 +18,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import "../../relay/notifications.css";
 import { cn } from "@/lib/utils";
 import { useWorkflows, autoLabel } from "@/lib/workflows-context";
-import { useWorkflowActionDispatcher } from "@/components/hooks/useWorkflowActionDispatcher";
 import type { FailureRow } from "@/components/shared/types";
 
 export interface NotificationBellProps {
@@ -78,60 +77,18 @@ function writeNumber(key: string, value: number): void {
   }
 }
 
-/**
- * Hover-revealed Re-run for a single failed notification — re-enqueues via the
- * shared dispatcher (`POST /api/retry` with the persisted input), the same
- * transport the queue-row `RetryButton` uses. Disables + spins during the
- * roundtrip and reports through the toast manager. Stops propagation so it never triggers
- * the card's open-the-row click.
- */
-function RerunButton({
-  workflow,
-  id,
-  runId,
-  date,
-}: {
-  workflow: string;
-  id: string;
-  runId: string;
-  date: string;
+function RerunButton({ workflow, id, runId, close }: {
+  workflow: string; id: string; runId: string; close: () => void;
 }) {
-  const [pending, setPending] = useState(false);
-  const { dispatchWorkflowAction } = useWorkflowActionDispatcher();
-
-  const onClick = async (e: MouseEvent) => {
-    e.stopPropagation();
-    if (pending) return;
-    setPending(true);
-    const t = toast.loading(`Retrying ${id}…`);
-    try {
-      const result = await dispatchWorkflowAction<{ ok?: boolean; error?: string }>({
-        transport: "retry",
-        kind: "retry",
-        fallbackTarget: { workflowId: workflow, id, runId, date },
-      });
-      if (result.ok) {
-        toast.success("Retry scheduled", { id: t, description: id });
-      } else {
-        toast.error("Couldn't retry", { id: t, description: result.error ?? `HTTP ${result.status}` });
-      }
-    } catch (err) {
-      toast.error("Couldn't retry", {
-        id: t,
-        description: err instanceof Error ? err.message : String(err),
-      });
-    } finally {
-      setPending(false);
-    }
-  };
-
+  const launch = useRunLauncher();
+  if (!runId) return null;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={pending}
-      title="Re-run"
-      aria-label={`Re-run failed run ${id}`}
+    <button type="button" title="Rerun" aria-label={"Rerun failed run " + id}
+      onClick={event => {
+        event.stopPropagation();
+        close();
+        launch({ workflow, source: { workflow, id, runId } });
+      }}
       className={cn(
         "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium cursor-pointer",
         "text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors",
@@ -139,7 +96,7 @@ function RerunButton({
         "disabled:opacity-50 disabled:cursor-default",
       )}
     >
-      <RotateCw className={cn("h-3 w-3", pending && "motion-safe:animate-spin")} aria-hidden />
+      <RotateCw className="h-3 w-3" aria-hidden />
     </button>
   );
 }
@@ -296,7 +253,7 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
                     <span className="notice-meta">{[n.source && labelFor(n.source), n.traceId ?? ref?.id].filter(Boolean).join(" · ")}</span>
                   </button>
                   <span className="notice-action">
-                    {n.rerunnable && ref && <RerunButton workflow={ref.workflow} id={ref.id} runId={ref.runId ?? ""} date={ref.date ?? date} />}
+                    {n.rerunnable && ref && <RerunButton workflow={ref.workflow} id={ref.id} runId={ref.runId ?? ""} close={() => setOpen(false)} />}
                     <button type="button" title={action} aria-label={action} onClick={() => mark(n, !unread)}>
                       {unread ? <MailOpen aria-hidden /> : <Mail aria-hidden />}
                     </button>

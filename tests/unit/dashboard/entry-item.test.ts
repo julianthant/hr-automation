@@ -53,7 +53,7 @@ test("delegated OCR needs-review rows keep normal retry delete and timer footer 
   assert.match(html, /awaiting review/);
   assert.doesNotMatch(html, /Review extracted rows/);
   assert.match(html, /0m 48s/);
-  assert.match(html, /aria-label="Retry this run"/);
+  assert.match(html, /aria-label="Rerun"/);
   assert.match(html, /aria-label="Delete this entry permanently"/);
 });
 

@@ -210,17 +210,13 @@ export interface LaunchOptions {
   args?: string[];
   /** Accept downloads (default: false). */
   acceptDownloads?: boolean;
-  /**
-   * Run Chromium headless. Default `false` (headed) — production never sets this;
-   * it exists for unattended integration tests (`tests/live/`). The CDP WebAuthn
-   * virtual-authenticator path (hands-off Duo) works under headless Chromium.
-   */
+  /** Hidden dashboard workers and unattended tests opt into headless Chromium. */
   headless?: boolean;
 }
 
 /**
  * Launch a Chromium browser (headed by default; pass `headless: true` for
- * unattended integration tests).
+ * hidden workers and unattended integration tests).
  *
  * Without sessionDir: fresh context every time (default for UCPath/CRM).
  * With sessionDir: persistent context that survives across runs (for UKG).

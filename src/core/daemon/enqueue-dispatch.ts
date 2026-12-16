@@ -59,6 +59,8 @@ export interface EnqueueHttpResult {
 
 /** Options for {@link enqueueFromHttp} (queue dir + optional batch / delegation id). */
 export interface EnqueueFromHttpOptions {
+  priority?: number;
+  rerunOf?: string;
   trackerDir?: string;
   /** Stamps every queued item + pre-emitted tracker rows with this parent run id. */
   parentRunId?: string;
@@ -436,6 +438,7 @@ export async function enqueueFromHttp(
       daemonFlags,
       {
         trackerDir,
+        priority: typeof trackerDirOrOptions === "object" ? trackerDirOrOptions.priority : undefined,
         ...(effectiveParentRunId ? { parentRunId: effectiveParentRunId } : {}),
         ...(deriveItemId ? { deriveItemId } : {}),
         // Enforce "one active run per queue row": cancel prior non-terminal
@@ -474,6 +477,9 @@ export async function enqueueFromHttp(
           /** Pending + spawn-failure rows share stamp; `??` tolerates enqueue-client vs HTTP-option drift. */
           const stampedParentRunId = passedParentRunId ?? effectiveParentRunId;
           const data = buildHttpPendingData(wf, item, stampedParentRunId, runId);
+          if (typeof trackerDirOrOptions === "object" && trackerDirOrOptions.rerunOf) {
+            data.__retriedFrom = trackerDirOrOptions.rerunOf;
+          }
           if (batchDisplayOrdinal !== undefined) {
             data.batchDisplayOrdinal = String(batchDisplayOrdinal);
           }

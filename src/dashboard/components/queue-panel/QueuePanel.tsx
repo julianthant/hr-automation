@@ -5,7 +5,9 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { FileText, Plus, SlidersHorizontal } from "lucide-react";
+import { useRunLauncher } from "../run-modal/run-launch-context";
+import { StartRunButton } from "../navigation/TopBarRunButton";
+import { FileText, SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { DayPicker } from "@/components/navigation/TopBar";
 import { dateLocal } from "@/lib/utils";
@@ -114,8 +116,7 @@ interface QueuePanelProps {
    */
   queueBulkActionsSlot?: ReactNode;
   /**
-   * Input-run strip (`InputRunPanel`: text input + play) in the panel
-   * footer only — bulk actions live in {@link queueBulkActionsSlot}.
+   * Start run button below the queue.
    */
   runControlsSlot?: ReactNode;
   /** Controlled sort mode (persisted at App level — matches batch screenshot preview). */
@@ -439,6 +440,7 @@ export function QueuePanel({
   // Keyboard row actions (Ctrl+Shift+R = retry, x = cancel) reuse the exact dispatch +
   // status-gating the footer buttons use — refs keep the [] keydown effect
   // stable while still seeing the latest rows / date / dispatcher.
+  const launch = useRunLauncher();
   const { dispatchWorkflowAction } = useWorkflowActionDispatcher();
   const rowsById = useMemo(
     () => new Map(sortedFiltered.map((item) => [item.row.entry.id, item.row])),
@@ -485,24 +487,10 @@ export function QueuePanel({
           const retry = findEnabledAction(actions, "retry");
           if (!retry) return;
           e.preventDefault();
-          const t = toast.loading(`Retrying ${row.entry.id}…`);
-          void dispatchRef
-            .current<{ ok?: boolean; error?: string }>({
-              transport: "retry",
-              kind: "retry",
-              action: retry,
-              fallbackTarget: {
-                workflowId: row.entry.workflow,
-                id: row.entry.id,
-                runId: row.entry.runId,
-                date: dateRef.current,
-              },
-            })
-            .then((r) =>
-              r?.ok
-                ? toast.success("Retry scheduled", { id: t, description: row.entry.id })
-                : toast.error("Couldn't retry", { id: t, description: r?.error }),
-            );
+          const target = retry.targets[0];
+          const workflow = target?.workflowId ?? row.entry.workflow;
+          const runId = target?.runId ?? row.entry.runId;
+          if (runId) launch({ workflow, source: { workflow, id: target?.id ?? row.entry.id, runId } });
         } else {
           const cancel = findEnabledAction(actions, "cancel");
           if (!cancel) return;
@@ -548,7 +536,7 @@ export function QueuePanel({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [launch]);
 
   const renderQueueGroupSurface = (row: QueueGroupProjectionRow): ReactNode => {
     const { surface, projection } = row;
@@ -641,7 +629,7 @@ export function QueuePanel({
               {!operationQueueParentRunId && <div className="flex items-center gap-2 border-t border-border pt-2"><span className="mr-auto">Bulk actions</span>{queueBulkActionsSlot}</div>}
             </PopoverContent>
           </Popover>
-          {onStartRun && <button type="button" className="relative" aria-label="Start run" title="Start run" onClick={onStartRun}><Plus aria-hidden/>{!!busyCount && <span className="absolute top-0 right-0 size-1.5 rounded-full bg-warning"/>}</button>}
+          {onStartRun && <StartRunButton onClick={onStartRun} busyCount={busyCount} />}
         </div>
       </header>
       {operationQueueParentRunId ? (
