@@ -177,3 +177,4 @@
 .settings-tab-body .account-reveal { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); }
 .account-duo-title { display: flex; gap: 8px; align-items: center; font-size: var(--ds-text-body-row); }
 .settings-tab-body .settings-action { flex-shrink: 0; }
+.account-fields { min-width: 0; margin-bottom: var(--ds-settings-section-gap); }

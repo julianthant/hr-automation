@@ -58,7 +58,7 @@ export function AccountSettings() {
   return (
     <div className="settings-compact-page">
       <SectionHead title="Account" subtitle="Changes apply at the next UCPath sign-in. Existing sessions stay signed in." />
-      <fieldset disabled={busy || !status}>
+      <fieldset className="account-fields" disabled={busy || !status}>
       <Card title="UCPath" subtitle={status ? status.source === "windows" ? "Saved in Windows Credential Manager" :
         status.configured ? "Using environment credentials" : "No credentials saved" : "Windows account settings"}>
         <ToggleField {...FIELDS.account.autofill}
@@ -84,11 +84,14 @@ export function AccountSettings() {
             </button>
           </div>
         </div>
-        <div className="ds-body-row">
+        <div className="ds-switch-row">
+          <span className="ds-field-description">{status?.source === "windows" ? "Leave the password blank to keep it." : "Saved on this PC."}</span>
+          <div className="flex gap-2">
           {status?.source === "windows" && <button type="button" className="settings-action" onClick={() => void update("remove")}>Remove account</button>}
           <button type="button" className="settings-action settings-action-primary" onClick={() => void update("save")}>
             {busy ? "Saving…" : "Save account"}
           </button>
+          </div>
         </div>
       </Card>
       </fieldset>
