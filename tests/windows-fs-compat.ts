@@ -37,7 +37,7 @@ if (process.platform === "win32") {
     } catch (err) {
       if (!isTolerable(target, opts, err)) throw err;
     }
-  } as typeof fs.rmSync;
+  };
 
   const realRm = fs.promises.rm;
   fs.promises.rm = async function rmTolerant(target: fs.PathLike, opts?: fs.RmOptions): Promise<void> {
@@ -46,7 +46,7 @@ if (process.platform === "win32") {
     } catch (err) {
       if (!isTolerable(target, opts, err)) throw err;
     }
-  } as typeof fs.promises.rm;
+  };
 
   // Propagate the patched CJS exports to ESM named imports
   // (`import { rmSync } from "node:fs"`).

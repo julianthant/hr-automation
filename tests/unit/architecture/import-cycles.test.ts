@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, normalize, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 /**
  * Import-cycle ratchet guard.
@@ -38,7 +38,7 @@ function walk(dir: string): string[] {
 }
 
 function rel(path: string): string {
-  return normalize(relative(ROOT, path));
+  return relative(ROOT, path).replaceAll("\\", "/");
 }
 
 function resolveRelativeImport(fromFile: string, spec: string): string | null {

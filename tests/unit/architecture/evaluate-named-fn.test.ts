@@ -98,7 +98,7 @@ describe("architecture: no named functions inside page-evaluated callbacks", () 
           const hit = NAMED_BINDING.exec(stripComments(span.body));
           if (!hit) continue;
           
-          const relativePath = relative(ROOT, file);
+          const relativePath = relative(ROOT, file).replaceAll("\\", "/");
           if (ALLOWLIST.includes(relativePath)) continue;
 
           offenders.push(

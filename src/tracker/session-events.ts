@@ -1,3 +1,4 @@
+import { registerDashboardCacheReset } from "./test-caches.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_DIR, dateLocal } from "./jsonl-core.js";
@@ -50,6 +51,7 @@ const sessionEventsCache = new Map<string, SessionFileCache>();
 export function __resetSessionEventsCacheForTests(): void {
   sessionEventsCache.clear();
 }
+registerDashboardCacheReset(__resetSessionEventsCacheForTests);
 
 export function getSessionsFilePath(dir: string = DEFAULT_DIR): string {
   return getSessionsFilePathForDate(dateLocal(), dir);

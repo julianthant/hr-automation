@@ -199,7 +199,7 @@ test('runWorkflowDaemon: /stop during launch/auth aborts session launch and leav
       const session = Session.forTesting({
         systems,
         browsers: new Map([
-          ['ucpath', { page: fakePage, browser: null as never, context: fakeContext, chromiumPid: 424243 }],
+          ['ucpath', { page: fakePage, browser: null as never, context: fakeContext }],
         ]),
         readyPromises: new Map([['ucpath', new Promise(() => {})]]),
       })

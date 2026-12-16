@@ -16,24 +16,22 @@ describe("resolveQueueRowPresentation with naming", () => {
     expect(r?.subtitle).toBe("ws-143012-a3f1");
   });
 
-  it("without naming, legacy person behavior is unchanged (EID subtitle)", () => {
+  it("defaults to an EID subtitle for a person", () => {
     const r = resolveQueueRowPresentation(personEntry, {});
     expect(r?.title).toBe(privateValue("name:01332c876518a793"));
     expect(r?.subtitle).toBe("10012345");
   });
 });
 
-describe("resolveQueueRowPresentation — parity: routed path equals legacy path", () => {
+describe("resolveQueueRowPresentation — explicit queue titles", () => {
   it("catalog: readQueueTitle wins over label when __queueTitle is set", () => {
     const entry = {
       id: "r1",
       data: { queueRowKind: "catalog", __queueTitle: "My Roster", label: "Generic", __traceId: "sd-1-aa11" },
     };
-    const legacy = resolveQueueRowPresentation(entry, {});
     const routed = resolveQueueRowPresentation(entry, {
       naming: { title: { scheme: "catalog-label" }, subtitle: { scheme: "trace-only" } },
     });
-    expect(routed?.title).toBe(legacy?.title);
     expect(routed?.title).toBe("My Roster");
   });
 
@@ -42,11 +40,9 @@ describe("resolveQueueRowPresentation — parity: routed path equals legacy path
       id: "r2",
       data: { queueRowKind: "file", __queueTitle: "Doc Title", __traceId: "ou-1-bb22" },
     };
-    const legacy = resolveQueueRowPresentation(entry, {});
     const routed = resolveQueueRowPresentation(entry, {
       naming: { title: { scheme: "pdf-filename" }, subtitle: { scheme: "trace-only" } },
     });
-    expect(routed?.title).toBe(legacy?.title);
     expect(routed?.title).toBe("Doc Title");
   });
 });

@@ -1,3 +1,4 @@
+import { registerDashboardCacheReset } from "../../../test-caches.js";
 
 import type { Hono } from "hono";
 
@@ -43,6 +44,7 @@ export function __resetPreflightThrottleForTests(): void {
   lastPruneAtMs = 0;
   cachedPruneResult = { deleted: 0, sessionsCleaned: false };
 }
+registerDashboardCacheReset(__resetPreflightThrottleForTests);
 
 export function registerBaseRoutes(app: Hono, deps: DashboardHonoDeps): void {
   app.get("/api/workflows", () => jsonResponse(filterRetiredDashboardWorkflows(listWorkflows(deps.dir))));

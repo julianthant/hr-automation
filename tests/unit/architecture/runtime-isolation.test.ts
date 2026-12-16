@@ -326,18 +326,21 @@ globalThis[method](process.env.REBUILD_URL);
   });
 
   it("rejects missing, duplicate, or open module-family catalog entries", () => {
-    const missing = { ...isolation, moduleFamilies: isolation.moduleFamilies.slice(1) };
-    assert.ok(auditRuntimeIsolation(REPO_ROOT, missing, packageJson.scripts)
-      .some(({ bridgeClass, detail }) => bridgeClass === "runtime-binding" && detail.includes("moduleFamilies")));
+    withActiveFixture((root, contract, scripts) => {
+      assert.deepEqual(auditRuntimeIsolation(root, contract, scripts), []);
+      const missing = { ...contract, moduleFamilies: contract.moduleFamilies.slice(1) };
+      assert.ok(auditRuntimeIsolation(root, missing, scripts)
+        .some(({ bridgeClass, detail }) => bridgeClass === "runtime-binding" && detail.includes("moduleFamilies")));
 
-    const duplicate = {
-      ...isolation,
-      moduleFamilies: isolation.moduleFamilies.map((family, index) => index === 1
-        ? { ...family, specifiers: [...family.specifiers, "node:fs"] }
-        : family),
-    };
-    assert.ok(auditRuntimeIsolation(REPO_ROOT, duplicate, packageJson.scripts)
-      .some(({ bridgeClass, detail }) => bridgeClass === "runtime-binding" && detail.includes("moduleFamilies")));
+      const duplicate = {
+        ...contract,
+        moduleFamilies: contract.moduleFamilies.map((family, index) => index === 1
+          ? { ...family, specifiers: [...family.specifiers, "node:fs"] }
+          : family),
+      };
+      assert.ok(auditRuntimeIsolation(root, duplicate, scripts)
+        .some(({ bridgeClass, detail }) => bridgeClass === "runtime-binding" && detail.includes("moduleFamilies")));
+    });
   });
 
   it("accepts only executable exact runtime config consumed by every composition root", () => {

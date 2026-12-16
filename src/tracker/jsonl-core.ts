@@ -1,3 +1,4 @@
+import { registerDashboardCacheReset } from "./test-caches.js";
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { createInterface } from "node:readline";
 
@@ -132,6 +133,7 @@ export async function* readJsonlStream<T>(path: string): AsyncIterable<T> {
 export function __resetParseCacheForTests(): void {
   parseCache.clear();
 }
+registerDashboardCacheReset(__resetParseCacheForTests);
 
 /** Test-only — observable cache size for size-cap assertions. */
 export function __getParseCacheSizeForTests(): number {

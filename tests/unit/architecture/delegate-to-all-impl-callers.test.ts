@@ -48,7 +48,7 @@ test("delegateToAllImpl direct production callers stay limited to OCR orchestrat
   const callPattern = /\bdelegateToAllImpl(?:\s*<[^;\n]*?>)?\s*\(/;
 
   for (const file of listSourceFiles(SRC_DIR)) {
-    const rel = relative(ROOT, file);
+    const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (IGNORED_FILES.has(rel) || ALLOWED_CALLERS.has(rel)) continue;
 
     const src = stripCommentsPreserveLines(readFileSync(file, "utf8"));

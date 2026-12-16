@@ -1,3 +1,4 @@
+import { registerDashboardCacheReset } from "../../../test-caches.js";
 /**
  * JSONL-fallback payload builder for the `/events` (entries) SSE topic.
  *
@@ -99,6 +100,7 @@ const getCrossWorkflowCounts = ttlMemoize(
 export function __resetCrossWorkflowCountsCacheForTests(): void {
   getCrossWorkflowCounts.reset();
 }
+registerDashboardCacheReset(__resetCrossWorkflowCountsCacheForTests);
 
 // ── Payload builder ───────────────────────────────────────────────────────────
 

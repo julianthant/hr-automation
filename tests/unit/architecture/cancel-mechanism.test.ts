@@ -53,7 +53,7 @@ test("no references to legacy `state.cancelTarget` or `state.currentRunControlle
   const offenders: Array<{ file: string; line: number; match: string }> = [];
   const pattern = /\bstate\s*\.\s*(cancelTarget|currentRunController)\b/;
   for (const file of ALL_SRC_FILES) {
-    const rel = relative(ROOT, file);
+    const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (LEGACY_NAME_ALLOWLIST.has(rel)) continue;
     const raw = readFileSync(file, "utf8");
     const src = stripCommentsPreserveLines(raw);
@@ -79,7 +79,7 @@ test("no references to legacy in-process-runs API (`registerInProcessRun` / `unr
   const offenders: Array<{ file: string; line: number; match: string }> = [];
   const pattern = /\b(registerInProcessRun|unregisterInProcessRun|cancelInProcessRun)\b/;
   for (const file of ALL_SRC_FILES) {
-    const rel = relative(ROOT, file);
+    const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (LEGACY_NAME_ALLOWLIST.has(rel)) continue;
     const raw = readFileSync(file, "utf8");
     const src = stripCommentsPreserveLines(raw);
@@ -123,7 +123,7 @@ test("no direct `session.killChromeHard()` calls outside `runRegistry`/`shutdown
   const offenders: Array<{ file: string; line: number; match: string }> = [];
   const pattern = /\bkillChromeHard\s*\(/;
   for (const file of ALL_SRC_FILES) {
-    const rel = relative(ROOT, file);
+    const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (KILL_CHROME_HARD_ALLOWLIST.has(rel)) continue;
     const raw = readFileSync(file, "utf8");
     const src = stripCommentsPreserveLines(raw);

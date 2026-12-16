@@ -1,9 +1,14 @@
 import { test } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
 import { defineWorkflow, runWorkflow } from '../../../src/core/kernel/workflow.js'
 
-test('integration: mock workflow with 2 systems runs end-to-end', async () => {
+test('integration: mock workflow with 2 systems runs end-to-end', async (t) => {
+  const trackerDir = mkdtempSync(join(tmpdir(), 'mock-workflow-'))
+  t.onTestFinished(() => rmSync(trackerDir, { recursive: true, force: true }))
   const events: string[] = []
 
   const wf = defineWorkflow({
@@ -37,7 +42,7 @@ test('integration: mock workflow with 2 systems runs end-to-end', async () => {
   await runWorkflow(
     wf,
     { name: 'Alice' },
-    { launchFn: () => Promise.resolve(fakeSlot()), trackerStub: true },
+    { launchFn: () => Promise.resolve(fakeSlot()), trackerStub: true, trackerDir },
   )
 
   // With parallel-staggered auth, Session.launch returns once readyPromises

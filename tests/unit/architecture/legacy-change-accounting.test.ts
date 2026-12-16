@@ -59,6 +59,7 @@ describe("D90 legacy change accounting", () => {
     const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
     try {
       git("init", "--quiet");
+      git("config", "core.autocrlf", "false");
       mkdirSync(join(root, "src"));
       mkdirSync(join(root, "tests"));
       writeFileSync(join(root, "src/example.ts"), "export const value = 1;\n");

@@ -1,7 +1,7 @@
 /**
  * Task 6.2 — override-changes-projection
  *
- * Positive complement to 6.1 (no-op parity): prove that a delegation-naming
+ * Verify that a delegation-naming
  * OVERRIDE changes the projected member/prep title+subtitle end-to-end, and
  * reverts when the override is deleted.
  *

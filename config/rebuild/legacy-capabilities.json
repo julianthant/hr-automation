@@ -727,6 +727,25 @@
       "status": "open"
     },
     {
+      "id": "legacy-route-account",
+      "sourcePaths": [
+        "src/tracker/dashboard/hono/routes/account.ts"
+      ],
+      "kind": "route",
+      "knownConsumers": [
+        "dashboard-route:account"
+      ],
+      "disposition": {
+        "kind": "open",
+        "milestone": "2i"
+      },
+      "ownerMilestone": "2i",
+      "verificationEvidence": [
+        "legacy-source-present:src/tracker/dashboard/hono/routes/account.ts"
+      ],
+      "status": "open"
+    },
+    {
       "id": "legacy-route-ai-assist",
       "sourcePaths": [
         "src/tracker/dashboard/hono/routes/ai-assist.ts"
@@ -897,6 +916,25 @@
       "ownerMilestone": "2i",
       "verificationEvidence": [
         "legacy-source-present:src/tracker/dashboard/hono/routes/hub.ts"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "legacy-route-inbox",
+      "sourcePaths": [
+        "src/tracker/dashboard/hono/routes/inbox.ts"
+      ],
+      "kind": "route",
+      "knownConsumers": [
+        "dashboard-route:inbox"
+      ],
+      "disposition": {
+        "kind": "open",
+        "milestone": "2i"
+      },
+      "ownerMilestone": "2i",
+      "verificationEvidence": [
+        "legacy-source-present:src/tracker/dashboard/hono/routes/inbox.ts"
       ],
       "status": "open"
     },

@@ -1,3 +1,4 @@
+import { registerDashboardCacheReset } from "../../test-caches.js";
 import { readSessionEvents, type SessionEvent } from "../../../tracker/session-events.js";
 import {
   dateLocal,
@@ -213,6 +214,7 @@ const getCachedSessionState = ttlMemoize(
 export function __resetSessionStateCacheForTests(): void {
   getCachedSessionState.reset();
 }
+registerDashboardCacheReset(__resetSessionStateCacheForTests);
 
 // ── entries payload cache ─────────────────────────────────────────────────────
 
@@ -264,6 +266,7 @@ const getCachedEntriesPayload = ttlMemoize(
 export function __resetEntriesPayloadCacheForTests(): void {
   getCachedEntriesPayload.reset();
 }
+registerDashboardCacheReset(__resetEntriesPayloadCacheForTests);
 
 // ── entries topic ─────────────────────────────────────────────────────────────
 

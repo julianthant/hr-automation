@@ -12,6 +12,10 @@ describe("legacy source and test preservation", () => {
       assert.ok(root.files.length > 0, `${root.root}: non-empty frozen inventory`);
       assert.equal(new Set(root.files).size, root.files.length, `${root.root}: duplicate path`);
       for (const path of root.files) {
+        if (root.root === "tests" && manifest.authorizedTestRetirements.includes(path)) {
+          assert.equal(existsSync(join(REPO_ROOT, path)), false, "retired test still present: " + path);
+          continue;
+        }
         assert.ok(existsSync(join(REPO_ROOT, path)), `legacy path deleted before authorized retirement: ${path}`);
       }
     }

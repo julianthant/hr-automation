@@ -1315,6 +1315,8 @@ test('defaultLaunchOne: serializes pid snapshots so concurrent systems receive d
   const page = {} as import('playwright').Page
   const context = {} as import('playwright').BrowserContext
   const browser = {} as import('playwright').Browser
+  let notifyStarted!: () => void
+  const started = new Promise<void>((resolve) => { notifyStarted = resolve })
   let releaseFirst!: () => void
   const firstLaunch = new Promise<void>((resolve) => { releaseFirst = resolve })
   let launchCalls = 0
@@ -1324,12 +1326,15 @@ test('defaultLaunchOne: serializes pid snapshots so concurrent systems receive d
     launchCalls++
     activeLaunches++
     maxActiveLaunches = Math.max(maxActiveLaunches, activeLaunches)
-    if (launchCalls === 1) await firstLaunch
+    if (launchCalls === 1) {
+      notifyStarted()
+      await firstLaunch
+    }
     activeLaunches--
     return { page, context, browser }
   }
   const pidSnapshots = [[100], [100, 201], [100, 201], [100, 201, 202]]
-  const listPids = () => pidSnapshots.shift() ?? []
+  const listPids = () => Promise.resolve(pidSnapshots.shift() ?? [])
 
   const runtime = {
     launchBrowser: launch,
@@ -1339,9 +1344,13 @@ test('defaultLaunchOne: serializes pid snapshots so concurrent systems receive d
   }
   const first = defaultLaunchOne({ system: makeSystem('a') }, runtime)
   const second = defaultLaunchOne({ system: makeSystem('b') }, runtime)
-  await Promise.resolve()
-  assert.equal(launchCalls, 1, 'the second pid snapshot must wait until the first launch is attributed')
-  releaseFirst()
+  await started
+  try {
+    assert.equal(launchCalls, 1)
+    assert.equal(pidSnapshots.length, 3, 'the second pid snapshot must wait until the first launch is attributed')
+  } finally {
+    releaseFirst()
+  }
 
   const [a, b] = await Promise.all([first, second])
   assert.equal(maxActiveLaunches, 1)

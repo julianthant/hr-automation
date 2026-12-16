@@ -18,7 +18,7 @@ function walk(dir: string): string[] {
 }
 
 function rel(path: string): string {
-  return relative(ROOT, path);
+  return relative(ROOT, path).replaceAll("\\", "/");
 }
 
 /** Kebab-case file stem + .ts / .tsx (no uppercase). */

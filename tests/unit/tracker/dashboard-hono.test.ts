@@ -1,7 +1,7 @@
 import { privateValue } from "../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { renameSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { z } from "zod";
@@ -48,7 +48,14 @@ test("Hono projection routes reopen state.db when the file was replaced after se
       projectionReady: true,
     });
 
-    rmSync(stateDbPath(dir), { force: true });
+    if (process.platform === "win32") {
+      // Windows locks an open SQLite file. Release only the OS handle.
+      // Keep the old identity in the cache and on disk to prevent inode reuse.
+      staleDb.close();
+      renameSync(stateDbPath(dir), stateDbPath(dir) + ".previous");
+    } else {
+      rmSync(stateDbPath(dir), { force: true });
+    }
     rmSync(`${stateDbPath(dir)}-wal`, { force: true });
     rmSync(`${stateDbPath(dir)}-shm`, { force: true });
 

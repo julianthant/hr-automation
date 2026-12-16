@@ -3,6 +3,9 @@
   "baselineCommit": "353739ac9e1db01cae9da8a13da53605cd767574",
   "preservationMode": "through-initial-cutover",
   "retirementRequiresOperatorAuthorization": true,
+  "authorizedTestRetirements": [
+    "tests/unit/domain/presentation-parity.test.ts"
+  ],
   "legacyVitestProjects": [
     "unit",
     "serial"

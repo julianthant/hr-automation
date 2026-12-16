@@ -101,7 +101,7 @@ test("no new production callers of legacy trackEvent / trackEventForDate", () =>
   const callPattern = /\btrackEvent(?:ForDate)?\s*\(/;
 
   for (const file of SRC_FILES) {
-    const rel = relative(ROOT, file);
+    const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (TRACK_EVENT_ALLOWLIST.has(rel)) continue;
     const raw = readFileSync(file, "utf8");
     // Strip block comments so `/* trackEvent(...) */` doesn't
@@ -135,7 +135,7 @@ test("no direct *.jsonl appendFile writes outside the allow-listed I/O modules",
   const writePattern = /append(?:File|FileSync)\s*\([^)]*\.jsonl/;
 
   for (const file of SRC_FILES) {
-    const rel = relative(ROOT, file);
+    const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (JSONL_WRITE_ALLOWLIST.has(rel)) continue;
     const raw = readFileSync(file, "utf8");
     // Strip block comments so `/* appendFileSync(...jsonl) */` doesn't

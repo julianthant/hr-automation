@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { renameSync, existsSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -107,7 +107,14 @@ test("openStateDb reopens when the DB file is replaced under a live process", ()
       )
     `).run();
 
-    rmSync(stateDbPath(dir), { force: true });
+    if (process.platform === "win32") {
+      // Windows locks an open SQLite file. Release only the OS handle.
+      // Keep the old identity in the cache and on disk to prevent inode reuse.
+      first.close();
+      renameSync(stateDbPath(dir), stateDbPath(dir) + ".previous");
+    } else {
+      rmSync(stateDbPath(dir), { force: true });
+    }
     rmSync(`${stateDbPath(dir)}-wal`, { force: true });
     rmSync(`${stateDbPath(dir)}-shm`, { force: true });
 

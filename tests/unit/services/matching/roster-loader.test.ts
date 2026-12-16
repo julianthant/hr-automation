@@ -179,8 +179,7 @@ describe("loadRoster", () => {
 
   // The Employee Action History Report ships "Employee Name Current" — an
   // "existing" roster run picks it up (newest file in data/rosters), so it must
-  // load rather than throw "no recognizable header row". Parity with the
-  // dedicated action-history parser's HEADER.name.
+  // load rather than throw "no recognizable header row".
   it("recognizes an 'Employee Name Current' column (Action History Report shape)", async () => {
     const p = join(tmp, "action-history.xlsx");
     const wb = new ExcelJS.Workbook();
@@ -231,7 +230,7 @@ describe("loadRoster", () => {
     assert.equal(rows[0].zip, "92101");
   });
 
-  it("csv: throws loud on a file with no recognizable header (fail-loud parity with xlsx)", async () => {
+  it("csv: throws loud on a file with no recognizable header", async () => {
     const p = join(tmp, "bogus.csv");
     writeFileSync(p, "colA,colB\n1,2\n", "utf-8");
     await assert.rejects(loadRoster(p), /no recognizable header/);

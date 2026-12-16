@@ -2,6 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * Guard: no inline Playwright selectors outside per-system `selectors.ts`.
@@ -30,7 +31,7 @@ import path from "node:path";
  */
 
 const SYSTEMS_DIR = path.resolve(
-  new URL("../../../src/systems", import.meta.url).pathname,
+  fileURLToPath(new URL("../../../src/systems", import.meta.url)),
 );
 
 const ALLOWED_FILENAMES = new Set(["selectors.ts", "types.ts", "index.ts"]);

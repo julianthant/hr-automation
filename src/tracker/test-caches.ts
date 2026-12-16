@@ -1,17 +1,11 @@
-import { __resetParseCacheForTests } from "./jsonl.js";
-import {
-  __resetSessionStateCacheForTests,
-  __resetEntriesPayloadCacheForTests,
-} from "./dashboard/hono/topics-emitters.js";
-import { __resetPreflightThrottleForTests } from "./dashboard/hono/routes/base.js";
-import { __resetCrossWorkflowCountsCacheForTests } from "./dashboard/hono/routes/entries-payload.js";
-import { __resetSessionEventsCacheForTests } from "./session-events.js";
+// This leaf is loaded by every test file. Importing cache owners here would
+// pull the tracker, SQLite and HTTP routes into otherwise unrelated suites.
+const resets = new Set<() => void>();
+
+export function registerDashboardCacheReset(reset: () => void): void {
+  if (process.env.VITEST) resets.add(reset);
+}
 
 export function __resetAllDashboardCachesForTests(): void {
-  __resetParseCacheForTests();
-  __resetSessionStateCacheForTests();
-  __resetEntriesPayloadCacheForTests();
-  __resetPreflightThrottleForTests();
-  __resetCrossWorkflowCountsCacheForTests();
-  __resetSessionEventsCacheForTests();
+  for (const reset of resets) reset();
 }

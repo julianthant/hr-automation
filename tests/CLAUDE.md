@@ -2,6 +2,10 @@
 
 Unit tests for pure/near-pure logic. Playwright automation, login flows, and live system interactions are NOT tested here — they require real sessions, Duo MFA, and PII.
 
+## Local checks
+
+Run `npm run test:changed` for unit tests affected by uncommitted edits. Use `npm run test:changed -- origin/development` to include committed branch changes. Vitest follows imports, so this shortcut can miss files used through filesystem reads or dynamic lookups. Changes to shared setup can select every unit test. Run `npm test` and `npm run test:architecture` before committing. Live tests remain opt-in.
+
 ## Conventions
 
 - Framework: **vitest** for the runner (`describe`, `it`, `test`, hooks, `vi.*`) + `node:assert/strict` for assertions. We deliberately keep `node:assert/strict` rather than vitest's `expect` — both work side by side; the existing ~1800 assertion calls stay readable and the diffs vitest gives on a thrown AssertionError are still rich.

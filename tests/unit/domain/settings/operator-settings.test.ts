@@ -3,7 +3,7 @@
  * the dashboard Settings page. The invariant that matters most: an empty
  * override is behavior-neutral (merge → defaults), and `diff` is a left inverse
  * of `merge` so the page persists ONLY operator-changed fields (a sparse
- * override keeps `config/settings.json` small and the env-population parity-safe).
+ * override keeps `config/settings.json` small and environment defaults predictable).
  */
 
 import { test, describe } from "vitest";
