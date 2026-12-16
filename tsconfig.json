@@ -1,20 +1,13 @@
 {
   "compilerOptions": {
-    "target": "ES2024",
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "noEmit": true,
     "rootDir": ".",
-    "resolveJsonModule": true,
-    "verbatimModuleSyntax": true,
-    "jsx": "react-jsx",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "paths": {
-      "@/*": ["./src/dashboard/*"]
+      "@/*": [
+        "./src/dashboard/*"
+      ]
     }
   },
   "include": [
@@ -23,7 +16,12 @@
     "scripts/architecture/**/*",
     "tests/**/*",
     "vitest.config.ts",
-    "data/documents/make-e2e-roster.mjs"
+    "data/documents/make-e2e-roster.mjs",
+    "apps/worker/src/**/*.ts",
+    "packages/*/src/**/*.ts"
   ],
-  "exclude": ["src/dashboard/**/*"]
+  "exclude": [
+    "src/dashboard/**/*"
+  ],
+  "extends": "./tsconfig.base.json"
 }

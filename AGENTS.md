@@ -23,13 +23,16 @@ This local Windows app coordinates HR workflows across several web systems. The 
 | Architecture suite | `npm run test:architecture` |
 | New test lint violations | `npm run lint:legacy-tests-ratchet` |
 | Dashboard and desktop server builds | `npm run build:dashboard` and `npm run build:desktop-server` |
+| Build the Windows app without installing | `npm run build:desktop` |
+| Measure the synthetic queue after building | `npm run bench:queue` |
 | Isolated browser integration | `node --import tsx windows/check-dashboard.mjs --integrated` |
 
 Run the full default test command and the architecture suite before committing. Check changed types, lint and builds. Run the browser integration for UI or local API changes with synthetic fixtures. Report failures, skipped checks and any effects on operating data. Fetch full Git history for architecture checks.
 
 ## Boundaries
 
-- Start workflows through the dashboard. Keep orchestration in `src/core`, queue controls in `src/control`, system adapters in `src/systems`, and individual operations in `src/workflows`. Put reusable domain logic in `src/domain` and shared I/O in services or infrastructure.
+- Follow the [workspace boundaries](docs/engineering/workspaces.md) for the Windows host, worker and shared packages.
+- Start workflows through the dashboard. Keep orchestration in `src/core`, queue controls in `src/control`, system adapters in `src/systems`, and individual operations in `src/workflows`. Put independent domain rules in `packages/domain` and shared I/O in services or infrastructure.
 - Put shared code outside a single workflow once a second area uses it. Use named exports and structured logging. Surface unexpected failures. A failed lookup must remain distinguishable from a verified empty result.
 - Keep row shape, parent scope and subject kind independent. Preserve run IDs, trace IDs and exact attempt ownership through retries. Route cancellation through the existing control paths. Check cancellation before irreversible steps.
 - For selector work run `npm run selector:search "<intent>"`. Verify against the actual system, use the selector registry and regenerate with `npm run selectors:catalog`. Keep verification evidence in tests or maintained documentation.

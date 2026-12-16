@@ -32,6 +32,14 @@
   },
   "guards": [
     {
+      "name": "workspaces",
+      "file": "tests/unit/architecture/workspaces.test.ts",
+      "status": "active",
+      "owner": "docs/engineering/workspaces.md",
+      "invariant": "Keep application entry points independent and enforce explicit, acyclic package dependencies.",
+      "replacementRequired": true
+    },
+    {
       "name": "source-policy",
       "file": "tests/unit/architecture/source-policy.test.ts",
       "status": "active",

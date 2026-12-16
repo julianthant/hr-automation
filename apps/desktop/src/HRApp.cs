@@ -20,7 +20,8 @@ class HRApp : Form {
     static readonly string Project = Installation[0];
     static readonly string Node = Installation[1];
     readonly WebView2 browser = new WebView2();
-    readonly Label status = new Label();
+    readonly StartupScreen status = new StartupScreen();
+    bool waitingForDashboard = true, retryAvailable;
     readonly NotifyIcon tray = new NotifyIcon();
     RegisteredWaitHandle activation;
     readonly HttpClient http = new HttpClient(new HttpClientHandler {UseProxy=false, AllowAutoRedirect=false});
@@ -51,11 +52,7 @@ class HRApp : Form {
         Size=new Size(Math.Min(1360,work.Width-40),Math.Min(900,work.Height-40));
         MinimumSize=new Size(840,540);
         BackColor=Color.FromArgb(15,15,17);
-        status.Dock=DockStyle.Fill;
-        status.Font=new Font("Segoe UI",14);
-        status.TextAlign=ContentAlignment.MiddleCenter;
-        status.ForeColor=Color.WhiteSmoke;
-        status.Text="Starting HR Automation\u2026";
+        browser.Visible=false;
         browser.Dock=DockStyle.Fill;
         browser.DefaultBackgroundColor=BackColor;
         Controls.Add(status);
@@ -96,20 +93,20 @@ class HRApp : Form {
         };
     }
     void HideToTray(){
-        // Hiding only the parent form leaves Chromium's page visibility unchanged.
+
         browser.Visible=false;
         Hide();
     }
     void UpdateMemoryTarget(object sender,EventArgs args){
         if(quitting || browser.CoreWebView2==null)return;
-        // Keep SSE and the workflow server alive while WebView2 trims its caches.
+
         bool background=!Visible || WindowState==FormWindowState.Minimized;
-        browser.Visible=!background;
+        browser.Visible=!background && !waitingForDashboard;
         try {
             browser.CoreWebView2.MemoryUsageTargetLevel=background ?
                 CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
         } catch(NotImplementedException) {
-            // Older WebView2 runtimes use their automatic memory policy.
+
         }
     }
     void RestoreApp(){
@@ -124,8 +121,8 @@ class HRApp : Form {
         Close();
     }
     async Task<bool> Ready(){
-        // A refused Windows loopback connect can take seconds. Only issue HTTP
-        // requests after a listener appears, then verify the dashboard identity.
+
+
         if(!Array.Exists(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners(),
             ep=>ep.Port==port && (ep.Address.Equals(System.Net.IPAddress.Loopback) ||
                                   ep.Address.Equals(System.Net.IPAddress.Any))))return false;
@@ -135,8 +132,8 @@ class HRApp : Form {
                 if(!r.IsSuccessStatusCode || !(await r.Content.ReadAsStringAsync()).Contains("Dashboard connected"))
                     throw new Exception("Port "+port+" is occupied by another service.");
             }
-            // For our own server WebView2 makes the only request for the page.
-            // Validate the page as well when reusing a pre-existing listener.
+
+
             if(server==null)using(var r=await http.GetAsync(Home,HttpCompletionOption.ResponseHeadersRead)){
                 if(!r.IsSuccessStatusCode || r.Content.Headers.ContentType==null ||
                    r.Content.Headers.ContentType.MediaType!="text/html")
@@ -170,7 +167,7 @@ class HRApp : Form {
         http.Timeout=TimeSpan.FromSeconds(12);
         if(await Ready())return;
         if(!File.Exists(Path.Combine(Project,@"dist\dashboard\index.html"))){
-            status.Text="Building HR Automation\u2026";
+            status.UpdateStage("Preparing the dashboard\u2026");
             using(var build=RunNode("node_modules/vite/bin/vite.js build --config vite.dashboard.config.ts")){
                 await Task.Run(()=>build.WaitForExit());
                 if(build.ExitCode!=0)throw new Exception("Dashboard build failed.");
@@ -179,10 +176,9 @@ class HRApp : Form {
         if(quitting)return;
         if(!File.Exists(Path.Combine(Project,@"dist\desktop\server.mjs")))
             throw new Exception("Run npm.cmd run build:desktop-server in the project folder.");
-        server=RunNode("--env-file=.env dist/desktop/server.mjs dashboard --prod --no-clean --host 127.0.0.1 --port "+port);
+        server=RunNode((verify ? "" : "--env-file-if-exists=.env ")+"dist/desktop/server.mjs dashboard --prod --no-clean --host 127.0.0.1 --port "+port);
         var watch=Stopwatch.StartNew();
         while(watch.Elapsed.TotalMinutes<3 && !quitting){
-            status.Text="Starting HR Automation\u2026  "+(int)watch.Elapsed.TotalSeconds+"s";
             await Task.Delay(120);
             if(await Ready())return;
             if(server.HasExited) throw new Exception("The dashboard server stopped during startup. Check the local installation.");
@@ -194,7 +190,7 @@ class HRApp : Form {
         return Uri.TryCreate(address,UriKind.Absolute,out u) && u.GetLeftPart(UriPartial.Authority)==Home.TrimEnd('/');
     }
     async Task VerifyTray(CoreWebView2 core){
-        // Exercise the live clock in the sessions drawer. It sleeps while the drawer is closed.
+
         await core.ExecuteScriptAsync("document.querySelector('[aria-controls=terminal-drawer][aria-expanded=false]')?.click()");
         await Task.Delay(450);
         var host=Process.GetCurrentProcess();
@@ -225,11 +221,76 @@ class HRApp : Form {
         var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Folder,verify?"VerifyProfile":"Profile"));
         await browser.EnsureCoreWebView2Async(env);
     }
+    protected override bool ProcessCmdKey(ref Message msg,Keys key){
+        if(retryAvailable && key==(Keys.Control|Keys.R)){
+            retryAvailable=false;
+            status.UpdateStage("Reconnecting to the dashboard\u2026");
+            browser.CoreWebView2.Navigate(Home);
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg,key);
+    }
+
+    async void DashboardLoaded(object sender,CoreWebView2NavigationCompletedEventArgs e){
+        if(quitting || !waitingForDashboard)return;
+        var core=browser.CoreWebView2;
+        try{
+            if(!e.IsSuccess)throw new Exception("Dashboard navigation failed: "+e.WebErrorStatus);
+            var wait=Stopwatch.StartNew();
+            while(!quitting){
+                string rendered=await core.ExecuteScriptAsync("!!document.querySelector('.dashboard-shell') || !!document.querySelector('#root')?.innerText?.trim()");
+                if(rendered=="true")break;
+                if(wait.ElapsedMilliseconds>15000)throw new Exception("The dashboard did not render.");
+                await Task.Delay(60);
+            }
+            if(quitting)return;
+            core.NavigationCompleted-=DashboardLoaded;
+            waitingForDashboard=false;
+            status.Hide();
+            UpdateMemoryTarget(this,EventArgs.Empty);
+            browser.BringToFront();
+            if(browser.Visible)browser.Focus();
+            if(verify){
+                try{
+                    for(int i=0;i<30;i++){
+                        await Task.Delay(500);
+                        if(await core.ExecuteScriptAsync("document.querySelectorAll('button').length>10 && !!document.querySelector('.dashboard-shell[data-connected=true]')")=="true"){
+                            var dir=Directory.CreateDirectory(Path.Combine(Project,@".screenshots\windows"));
+                            using(var f=File.Create(Path.Combine(dir.FullName,"desktop-development.png")))
+                                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+                            await VerifyTray(core);
+                            return;
+                        }
+                    }
+                    File.WriteAllText(Path.Combine(Folder,"verify.log"),"Dashboard stream not connected");
+                }catch(Exception err){File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);}
+                finally {quitting=true; Close();}
+            }
+        }catch(Exception err){
+            if(quitting)return;
+            if(verify){
+                File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);
+                quitting=true;
+                Close();
+                return;
+            }
+            retryAvailable=true;
+            status.UpdateStage("Dashboard unavailable. Press Ctrl+R to retry.",true);
+        }
+    }
+
     async void StartApp(object sender,EventArgs e){
         try{
+            status.Refresh();
+            if(verify){
+                using(var preview=new Bitmap(status.Width,status.Height)){
+                    status.DrawToBitmap(preview,status.ClientRectangle);
+                    preview.Save(Path.Combine(Folder,"startup.png"),System.Drawing.Imaging.ImageFormat.Png);
+                }
+            }
             await Task.WhenAll(StartServer(),PrepareBrowser());
             if(quitting)return;
-            status.Text="Opening dashboard\u2026";
+            status.UpdateStage("Opening the dashboard\u2026");
             var core=browser.CoreWebView2;
             UpdateMemoryTarget(this,EventArgs.Empty);
             core.Settings.IsPasswordAutosaveEnabled=false;
@@ -240,36 +301,12 @@ class HRApp : Form {
                 if(n.IsUserInitiated && (Local(n.Uri)||n.Uri.StartsWith("https://",StringComparison.OrdinalIgnoreCase)))
                     Process.Start(new ProcessStartInfo(n.Uri){UseShellExecute=true});
             };
-            core.NavigationCompleted+=async (s,n)=>{
-                if(!n.IsSuccess){
-                    status.Text="Dashboard unavailable. Press Ctrl+R to retry.";
-                    status.BringToFront();
-                    return;
-                }
-                browser.BringToFront();
-                browser.Focus();
-                if(verify){
-                    try{
-                        for(int i=0;i<30;i++){
-                            await Task.Delay(500);
-                            if(await core.ExecuteScriptAsync("document.querySelectorAll('button').length>10 && !!document.querySelector('.dashboard-shell[data-connected=true]')")=="true"){
-                                var dir=Directory.CreateDirectory(Path.Combine(Project,@".screenshots\windows"));
-                                using(var f=File.Create(Path.Combine(dir.FullName,"desktop-development.png")))
-                                    await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
-                                await VerifyTray(core);
-                                return;
-                            }
-                        }
-                        File.WriteAllText(Path.Combine(Folder,"verify.log"),"Dashboard stream not connected");
-                    }catch(Exception err){File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);}
-                    finally {quitting=true; Close();}
-                }
-            };
+            core.NavigationCompleted+=DashboardLoaded;
             core.Navigate(Home);
         }catch(Exception err){
             if(quitting)return;
             File.WriteAllText(Path.Combine(Folder,"app-error.log"),err.ToString());
-            MessageBox.Show(this,err.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error);
+            if(!verify)MessageBox.Show(this,err.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error);
             quitting=true;
             Close();
         }

@@ -25,7 +25,7 @@ export function formatSeconds(diff: number): string {
 
 /** Returns a live, rolled-up duration string that counts up from startTime. */
 export function useElapsed(startTime: string | null): string {
-  const now = useNow();
+  const now = useNow(Boolean(startTime));
   if (!startTime) return "";
   const start = new Date(startTime).getTime();
   const diff = Math.max(0, Math.floor((now - start) / 1000));

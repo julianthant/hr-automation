@@ -13,7 +13,7 @@ import { DayPicker } from "@/components/navigation/TopBar";
 import { dateLocal } from "@/lib/utils";
 import { isAuthRunningEntry } from "./queue-status";
 import { StatPills } from "./StatPills";
-import { QueueRows } from "./QueueRows";
+import { QueueRows, queueItemKey } from "./QueueRows";
 import { EntryItem } from "./EntryItem";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { QueueEmptyCta } from "./QueueEmptyCta";
@@ -690,7 +690,7 @@ export function QueuePanel({
                   : <QueueEmptyCta workflow={workflow}/>}
               />
             ) : (
-              <QueueRows items={sortedUnifiedQueueRows} rowKey={row => row.sortKey} selectedKey={selectedId ? "flat:" + selectedId : null}>
+              <QueueRows items={sortedUnifiedQueueRows} rowKey={queueItemKey} selectedKey={selectedId ? "flat:" + selectedId : null}>
               {(item,index) => {
                 const band = bandOf(item);
                 const showBand=grouped && (!index || bandOf(sortedUnifiedQueueRows[index-1])!==band);

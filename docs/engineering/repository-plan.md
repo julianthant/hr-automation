@@ -61,20 +61,53 @@ Keep `.agents/` as the sole directory for agent-specific tooling. Keep Git hooks
 - [x] Check the map against tracked and visible untracked TSX files in the architecture suite.
 - [ ] Review keyboard navigation, light and dark mode, dense queues, narrow windows and empty/error states with synthetic data.
 
-## 5. Separate private outputs from inputs
+## 5. Separate the Windows application, operator profile and work files
 
-Prefer one ignored `outputs/` root in the operator's writable data location. Use per-workflow subfolders. Honor existing configured destinations first. Resolve paths consistently for the desktop app, CLI and daemon regardless of launch directory. Keep files outside packaged application assets and source control.
+### Launch experience
 
-| Material | Default for new files | Migration constraint |
+A cold launch immediately shows the native HR Automation logo and activity bar. Prepare WebView2 and the local service concurrently. Open the dashboard when the app shell renders. Restoring from the tray returns to the current dashboard without a second startup screen.
+
+For the distributable build, let a new user reach the dashboard before configuration. Show one **Finish setup** action that opens the existing Settings dialog. General covers operator identity and a single workspace location with **Open folder** and **Change**. Account handles optional saved UCPath credentials and Duo setup through the official enrollment flow. Keep the dashboard usable if the user postpones setup. Before each workflow, check only its required configuration and link directly to missing settings.
+
+### Windows storage contract
+
+Use [Windows known folders](https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid) to resolve per-user locations. Do not infer them from the current directory, executable path or a developer checkout. One path resolver supplies the host, backend, CLI and worker processes. Keep benchmark, test and development profiles separate from production.
+
+| Location | Contents | Lifetime |
 | --- | --- | --- |
-| CRM document folders and ZIPs | `outputs/crm-doc-download/` | Preserve date folders, batch grouping and temporary staging. Keep old `data/onboarding/` paths readable. |
-| Reports and general downloads | `outputs/reports/` and `outputs/downloads/` | Trace downstream consumers before switching defaults. Keep the existing I-9 tracker workbook path until explicitly migrated. |
-| Operator-supplied rosters and documents | Existing configured paths, `data/rosters/` and `data/documents/` | Preserve file pickers and existing references. Keep synthetic test fixtures separate. |
-| Internal runtime state | Existing tracker and credential stores | Never put authentication data, logs, screenshots or databases into operator export folders. |
+| `%LOCALAPPDATA%\Programs\HR Automation\` | Host, server, workers, runtime, dashboard and immutable assets | Installer replaces program files. The Downloads shortcut points here. |
+| `%LOCALAPPDATA%\HR Automation\profile\` | Versioned settings, non-secret preferences and setup status | Per Windows account. Preserve through updates, repair and reinstall. |
+| `%LOCALAPPDATA%\HR Automation\tracker\` | Run history, database, queued tasks, retry inputs and evidence | Durable operational state. Keep out of cloud-sync folders and cache cleanup. |
+| `%LOCALAPPDATA%\HR Automation\browser\` | Separate WebView2 and workflow browser profiles | Keep writable and isolated by profile. Follow [WebView2 data guidance](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder). |
+| `%LOCALAPPDATA%\HR Automation\cache\` and `logs\` | Rebuildable previews, temporary work and redacted diagnostics | Bound by age and size. Never clear active jobs or irreplaceable files. |
+| Windows Credential Manager | Saved credentials using the existing native keyring | Per Windows user. Never put passwords into settings JSON, frontend storage, packages, logs or exports. |
+| Operator workspace | User-selected HR file location with Inputs and Outputs | Preserve independent of updates and uninstall. Use an approved local folder by default. Offer a folder picker and direct access from the dashboard. |
 
-**Input decision.** Keep the current input locations. Introduce an optional inbox only for a concrete folder-based import workflow with validation, duplicate detection and an explicit processing action. An upload picker already provides a clear source for ordinary runs.
+Proposed local workspace default is `%LOCALAPPDATA%\HR Automation\workspace\` until an approved location is selected. Avoid assuming Documents, Desktop or Downloads is private or unsynced. The app creates only the folders it needs.
 
-**Done when** synthetic exports work on Windows with spaces in paths, settings overrides win, retries find earlier artifacts, missing permissions produce an actionable error, and Git ignores new outputs. Never relocate or overwrite existing HR documents as part of this change.
+```text
+workspace/
+  Inputs/
+    Rosters/
+    Documents/
+  Outputs/
+    CRM Documents/
+    Reports/
+    Downloads/
+```
+
+Inputs is optional. Keep the file picker and allow in-place selection. Do not copy every HR document, move originals or start work on folder changes. Retain only the private run snapshots needed for recovery. A file selected from outside the workspace remains in its original location. Give every completed export an **Open folder** action. Keep CRM date folders, batch grouping and archive names. Protect against same-name collisions and interrupted writes.
+
+### Delivery order
+
+1. **Host startup** — show the native loading screen, navigate on shell readiness, verify retry and tray restore, and avoid forced delays.
+2. **Release build** — replace the current `installation.txt` reference to the source checkout and system Node. Bundle server, worker entry points, runtime and native dependencies. Provision browser dependencies and check WebView2. A clean PC must not require Git, npm, a developer checkout, manual environment files or a build step.
+3. **Clean release inputs** — remove the Vite injection of `private/values.json` into distributable HTML. Classify every required value, provide safe defaults, and load deployment-specific configuration at runtime. Expose only allowlisted non-secret fields to the UI. Fail release checks on private material or missing required assets.
+4. **Profile and migration** — initialize the profile before resolving settings. Preserve explicit settings and deployment overrides. Discover existing `config/settings.json`, `.tracker`, browser profiles, roster references and output paths. Verify backups before migration. Avoid copying a live SQLite file. Make migration restartable and preserve original files and the existing I-9 workbook. Never silently merge two profiles.
+5. **Settings and workspace** — persist account-independent preferences in the local profile, validate folder permissions, handle unavailable network paths and preserve the prior valid location when a selection fails. Explain that existing outputs stay in place when switching the destination.
+6. **Lifecycle tests** — verify first launch, offline launch, a second Windows account, paths containing spaces and Unicode, recovery after a failed migration, upgrade, rollback and uninstall/reinstall. Check that no personal data ships in the package. Test with synthetic data only.
+
+The current Windows development launcher still needs its project checkout. The storage table is the release target. Installing a newer host alone does not migrate existing users.
 
 ## 6. Rebuild the human documentation
 

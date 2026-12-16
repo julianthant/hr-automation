@@ -1,4 +1,4 @@
-import type { BrowserMode } from "../../domain/run-launch.js"
+import type { BrowserMode } from "@hr-automation/contracts/run-launch"
 
 /**
  * Daemon-mode type surface. See docs/superpowers/specs/2026-04-22-workflow-daemon-mode-design.md

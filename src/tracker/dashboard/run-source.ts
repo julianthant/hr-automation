@@ -6,7 +6,7 @@ import { readEntriesForRetryItem } from "../../core/find-input.js";
 import { taskBrowserMode } from "../../core/worker-browser-mode.js";
 import { splitPrefilled } from "../../core/kernel/workflow.js";
 import { isDashboardInputRunWorkflow } from "../../domain/dashboard-run-surfaces.js";
-import type { RunSource, RunTarget } from "../../domain/run-launch.js";
+import type { RunSource, RunTarget } from "@hr-automation/contracts/run-launch";
 import { byTimestampAsc } from "../jsonl.js";
 import { readOcrPrepareInput } from "../state/ocr-prepare-input-store.js";
 import { OcrPrepareInputSchema } from "./ocr/prepare-contract.js";

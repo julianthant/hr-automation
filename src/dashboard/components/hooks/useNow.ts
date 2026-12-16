@@ -1,18 +1,48 @@
-import { createPolledResource } from "./resource-factory";
+import { useSyncExternalStore } from "react";
 
-/**
- * Shared 1Hz clock. One module-level interval (via `createPolledResource`)
- * drives every subscriber — replaces N independent `setInterval`s across all
- * `useElapsed` call sites. Component re-renders happen in the same React batch
- * (React 18+ auto-batching). The "fetch" is a synchronous `Date.now()` tick.
- */
-const resource = createPolledResource<number>({
-  fetcher: () => Date.now(),
-  intervalMs: 1_000,
-  visibleOnly: true,
-  initial: Date.now(),
-});
+export function createDisplayClock() {
+  const listeners = new Set<() => void>();
+  let now = Date.now();
+  let interval: ReturnType<typeof setInterval> | undefined;
 
-export function useNow(): number {
-  return resource.useResource();
+  function tick() {
+    now = Date.now();
+    for (const notify of listeners) notify();
+  }
+
+  function stop() {
+    if (interval !== undefined) clearInterval(interval);
+    interval = undefined;
+  }
+
+  function syncVisibility() {
+    stop();
+    if (document.hidden || !listeners.size) return;
+    interval = setInterval(tick, 1000);
+    tick();
+  }
+
+  function subscribe(notify: () => void) {
+    listeners.add(notify);
+    if (listeners.size === 1) {
+      document.addEventListener("visibilitychange", syncVisibility);
+      syncVisibility();
+    }
+    return () => {
+      listeners.delete(notify);
+      if (listeners.size) return;
+      stop();
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }
+
+  return { subscribe, snapshot: () => now };
+}
+
+const clock = createDisplayClock();
+const idle = () => () => {};
+const stopped = () => 0;
+
+export function useNow(active = true): number {
+  return useSyncExternalStore(active ? clock.subscribe : idle, active ? clock.snapshot : stopped, stopped);
 }

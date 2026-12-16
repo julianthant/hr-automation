@@ -1,6 +1,7 @@
 # Documentation
 
 - [Agent instructions](../AGENTS.md)
+- [Application and package boundaries](engineering/workspaces.md)
 - [Frontend component and design map](engineering/frontend-map.md)
 - [Architecture and code limits](engineering/codebase-conventions.md)
 - [Repository migration plan and skills review](engineering/repository-plan.md)

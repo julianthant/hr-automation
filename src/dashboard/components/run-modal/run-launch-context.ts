@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { RunTarget } from "../../../domain/run-launch";
+import type { RunTarget } from "@hr-automation/contracts/run-launch";
 
 export interface LaunchRequest {
   workflow: string;

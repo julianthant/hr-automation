@@ -16,6 +16,12 @@ The installer downloads a pinned WebView2 SDK package from NuGet, checks its SHA
 
 Open **HR Automation** from Downloads. Closing hides the app. Double-click the tray icon to restore it. Finish active work before choosing **Quit HR Automation**. Quit stops the server only if this app started it.
 
+## Startup
+
+The native loading screen opens on a cold start while the local server and WebView2 initialize. The app switches to the rendered dashboard without a fixed delay. If dashboard navigation fails, press Ctrl+R to retry. Restoring from the tray skips startup.
+
+Run the compiled host with `--verify` to use a separate WebView2 profile and temporary tracker on port 3988. Use synthetic build inputs. Check `startup.png` and `verify.log` beside the verification executable. See the [production storage plan](../docs/engineering/repository-plan.md#5-separate-the-windows-application-operator-profile-and-work-files).
+
 ## Updating the development build
 
 After changing branches or pulling new code, run the installation steps again before launching workflows. The desktop server is bundled ahead of time, while worker processes still use the checkout. For backend-only edits run `npm.cmd run build:desktop-server` and restart. For UI or private value changes run `npm.cmd run build:dashboard`. To compile without installing a shortcut run `node windows/install.mjs --build-only`.

@@ -40,6 +40,7 @@ try {
     await page.setViewportSize({width:size, height:size});
     await page.setContent("<style>body{margin:0}</style>" + svg.replace('width="64" height="64"', `width="${size}" height="${size}"`));
     const png = await page.screenshot({omitBackground:true});
+    if (size === 256) writeFileSync(join(app, "startup-mark.png"), png);
     const pos = 6 + 16 * i;
     header[pos] = header[pos+1] = size % 256;
     header.writeUInt16LE(1, pos+4);
@@ -55,9 +56,9 @@ try {
 }
 
 execFileSync(join(process.env.SystemRoot,"Microsoft.NET","Framework64","v4.0.30319","csc.exe"), [
-  "/nologo", "/target:winexe", "/platform:x64", "/win32icon:HR.ico", "/out:HRAutomation.exe",
+  "/nologo", "/target:winexe", "/platform:x64", "/win32icon:HR.ico", "/resource:startup-mark.png,StartupMark", "/out:HRAutomation.exe",
   "/reference:Microsoft.Web.WebView2.Core.dll", "/reference:Microsoft.Web.WebView2.WinForms.dll",
-  "/reference:System.Net.Http.dll", resolve("windows/HRApp.cs")
+  "/reference:System.Net.Http.dll", resolve("apps/desktop/src/HRApp.cs"), resolve("apps/desktop/src/StartupScreen.cs")
 ], {cwd:app, stdio:"inherit"});
 writeFileSync(join(app,"installation.txt"), process.cwd()+"\n"+process.execPath+"\n");
 if (buildOnly) process.exit(0);

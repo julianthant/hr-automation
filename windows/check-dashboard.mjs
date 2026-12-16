@@ -9,7 +9,9 @@ import { strict as assert } from "node:assert";
 import { chromium } from "playwright";
 import { getRequestListener } from "@hono/node-server";
 
-const integrated = process.argv.includes("--integrated");
+const benchmark = process.argv.includes("--measure-queue");
+const integrated = benchmark || process.argv.includes("--integrated");
+const totalRows = benchmark ? 2500 : 250;
 const dir = mkdtempSync(join(tmpdir(), "hr-dashboard-check-"));
 process.env.HRAUTO_TRACKER_DIR = dir;
 process.env.HRAUTO_E2E_STUBS = "1";
@@ -41,7 +43,7 @@ if (integrated) {
   const { buildOperatorSubject, operatorSubjectData } = await import("../src/domain/operator-subject.ts");
   mkdirSync(rowsDir(dir), {recursive:true});
   const day = dateLocal();
-  const rows = Array.from({length:250}, (_,i) => {
+  const rows = Array.from({length:totalRows}, (_,i) => {
     const id = String(5001+i);
     const runId = randomUUID();
     const at = new Date(day + "T12:00:00");
@@ -85,6 +87,10 @@ try {
   if (integrated) {
     const rows = page.locator("[data-queue-entry-id]");
     await rows.first().waitFor();
+    if (benchmark) {
+      const { measureQueue } = await import("../tooling/benchmarks/queue.mjs");
+      await measureQueue(page, totalRows);
+    }
     const first = await rows.first().getAttribute("data-queue-entry-id");
     assert.ok(await rows.count() < 60, "Expected a windowed queue");
     await page.locator(".relay-queue-body").evaluate(el => { el.scrollTop = el.scrollHeight; });

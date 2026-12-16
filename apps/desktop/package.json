@@ -1,0 +1,9 @@
+{
+  "name": "@hr-automation/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "cd ../.. && node windows/install.mjs --build-only",
+    "installLocal": "cd ../.. && node windows/install.mjs"
+  }
+}

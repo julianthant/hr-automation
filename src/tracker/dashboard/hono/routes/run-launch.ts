@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod/v4";
-import { RunDraftSchema, RunTargetSchema } from "../../../../domain/run-launch.js";
+import { RunDraftSchema, RunTargetSchema } from "@hr-automation/contracts/run-launch";
 import { errorMessage } from "../../../../utils/errors.js";
 import { createRunLauncher } from "../../run-launch.js";
 import { readRunSource } from "../../run-source.js";

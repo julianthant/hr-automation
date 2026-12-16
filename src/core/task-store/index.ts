@@ -1,4 +1,4 @@
-import type { BrowserMode } from '../../domain/run-launch.js'
+import type { BrowserMode } from '@hr-automation/contracts/run-launch'
 import { type Database } from '../../infra/sqlite/index.js'
 
 import type { ControlDb } from '../control-db.js'

@@ -1,5 +1,5 @@
-import { decidePersonMatchContinue, formatPersonMatchCandidate, normalizeDobMonthDay, normalizeNationalIdLast4, type PersonMatchCandidate, type PersonMatchHireIdentity } from "./person-match.js";
-export * from "./person-match.js";
+import { decidePersonMatchContinue, formatPersonMatchCandidate, normalizeDobMonthDay, normalizeNationalIdLast4, type PersonMatchCandidate, type PersonMatchHireIdentity } from "@hr-automation/domain/person-match";
+export * from "@hr-automation/domain/person-match";
 import { commentsMatchTermination, matchesSeparationJob, type SeparationJob } from "../../domain/separation-job.js";
 import { findTerminationTransactionStatus } from "./ss-smart-hr.js";
 import { readTerminationJob, verifyTerminationJob } from "./termination-job.js";

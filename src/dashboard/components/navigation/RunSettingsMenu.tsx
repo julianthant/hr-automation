@@ -1,4 +1,4 @@
-import type { BrowserMode } from "../../../domain/run-launch";
+import type { BrowserMode } from "@hr-automation/contracts/run-launch";
 import { cn } from "@/lib/utils";
 import type { InputRunConfig } from "@/lib/input-run-registry";
 import { RunList, Toggle } from "../run-modal/LaunchLayout";

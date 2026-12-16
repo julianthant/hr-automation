@@ -10,7 +10,9 @@
     "npm": ">=11.0.0"
   },
   "packageManager": "npm@11.13.0",
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
+    "build:desktop": "npm run build:dashboard && npm run build --workspace=@hr-automation/desktop",
     "test-login": "tsx --env-file=.env src/cli.ts test-login",
     "onboarding:stop": "tsx --env-file=.env src/cli.ts daemon-stop onboarding",
     "crm-doc-download:stop": "tsx --env-file=.env src/cli.ts daemon-stop crm-doc-download",
@@ -32,6 +34,7 @@
     "dev:dashboard": "vite --config vite.dashboard.config.ts",
     "build:dashboard": "vite build --config vite.dashboard.config.ts",
     "build:desktop-server": "node windows/build-server.mjs",
+    "bench:queue": "node --import tsx windows/check-dashboard.mjs --measure-queue",
     "bench:desktop": "node windows/benchmark.mjs",
     "setup": "tsx --env-file=.env src/scripts/ops/setup.ts",
     "duo:webauthn:enroll": "tsx --env-file=.env src/scripts/ops/duo-webauthn-enroll.ts",
@@ -64,6 +67,10 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@hr-automation/contracts": "0.1.0",
+    "@hr-automation/domain": "0.1.0",
+    "@hr-automation/platform": "0.1.0",
+    "@hr-automation/worker": "0.1.0",
     "@base-ui/react": "1.9.0",
     "@google/genai": "^2.15.0",
     "@heroui/calendar": "^2.2.32",

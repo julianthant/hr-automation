@@ -1,4 +1,4 @@
-import type { BrowserMode } from "../domain/run-launch.js";
+import type { BrowserMode } from "@hr-automation/contracts/run-launch";
 
 // Each daemon authenticates before its first claim and owns one browser
 // session until shutdown. Legacy tasks and workers are always headed.

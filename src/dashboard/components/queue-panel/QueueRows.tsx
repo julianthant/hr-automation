@@ -1,5 +1,8 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+
+export const queueItemKey = (row: { sortKey: string }) => row.sortKey;
+export const memberKey = (row: { id: string }) => row.id;
 
 type Props<T> = {
   items: T[];
@@ -13,16 +16,26 @@ export function QueueRows<T>(props: Props<T>) {
   return <WindowedRows {...props} />;
 }
 
+function RowContent<T>({ item, index, render }: { item: T; index: number; render: Props<T>["children"] }) {
+  return render(item, index);
+}
+
+const VisibleRow = memo(RowContent) as typeof RowContent;
+
 function WindowedRows<T>({ items, rowKey, selectedKey, children }: Props<T>) {
   const container = useRef<HTMLDivElement>(null);
+  const getItemKey = useCallback((index: number) => rowKey(items[index]), [items, rowKey]);
   const list = useVirtualizer({
     count: items.length,
     getScrollElement: () => container.current?.parentElement ?? null,
-    getItemKey: index => rowKey(items[index]),
+    getItemKey,
     estimateSize: () => 105,
     overscan: 6,
   });
-  const index = selectedKey === null ? -1 : items.findIndex(row => rowKey(row) === selectedKey);
+  const index = useMemo(
+    () => selectedKey === null ? -1 : items.findIndex(row => rowKey(row) === selectedKey),
+    [items, rowKey, selectedKey],
+  );
   // Navigate even when the keyboard target or deep link is outside the DOM.
   useLayoutEffect(() => {
     if (index !== -1) list.scrollToIndex(index, { align: "auto" });
@@ -32,7 +45,7 @@ function WindowedRows<T>({ items, rowKey, selectedKey, children }: Props<T>) {
       {list.getVirtualItems().map(row => (
         <div key={row.key} ref={list.measureElement} data-index={row.index}
           className="absolute inset-x-0 top-0 flow-root" style={{ transform: "translateY(" + row.start + "px)" }}>
-          {children(items[row.index], row.index)}
+          <VisibleRow item={items[row.index]} index={row.index} render={children} />
         </div>
       ))}
     </div>

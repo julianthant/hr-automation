@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { relative, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Preserve module-relative config, private data, roster and Capture paths even
 // though the desktop backend is now one file in dist/desktop.
@@ -12,6 +13,9 @@ const result = await build({
   plugins: [{
     name: "desktop-module-paths",
     setup(builder) {
+      builder.onResolve({filter: /^@hr-automation\//}, ({ path }) => ({
+        path: fileURLToPath(import.meta.resolve(path)),
+      }));
       builder.onLoad({filter:/\.ts$/}, async ({path}) => {
         const source = await readFile(path, "utf8");
         if (!source.includes("import.meta.")) return { contents: source, loader: "ts" };

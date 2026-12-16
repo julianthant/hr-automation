@@ -22,6 +22,8 @@ export const REBUILD_COVERAGE_FLOORS = {
   branches: { phase1ReportOnly: true, phase2Global: 50, phase2SafetyCritical: 70 },
 } as const;
 
+const crossProcessTests = ["tests/unit/tracker/jsonl-recovery.test.ts"];
+
 export default defineConfig({
   // Vite's resolver runs on test files too. The `@/` alias is wired the same
   // way as in vite.dashboard.config.ts so dashboard source files (and the
@@ -43,6 +45,7 @@ export default defineConfig({
     // every project and erase the split. `tests/live/**` stays excluded here —
     // it runs only via `npm run test:live` (vitest.live.config.ts).
     pool: "forks",
+    ...(process.platform === "win32" ? { maxWorkers: 4 } : {}),
     allowOnly: false,
     isolate: true,
     projects: [
@@ -50,7 +53,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["tests/unit/**/*.test.ts", "tests/workflows/**/*.test.ts"],
+          exclude: crossProcessTests,
+          include: ["tests/unit/**/*.test.ts", "tests/workflows/**/*.test.ts", "packages/*/src/**/*.test.ts", "apps/*/src/**/*.test.ts"],
           fileParallelism: true,
         },
       },
@@ -74,7 +78,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "serial",
-          include: ["tests/delegation/**/*.test.ts", "tests/integration/**/*.test.ts"],
+          include: [...crossProcessTests, "tests/delegation/**/*.test.ts", "tests/integration/**/*.test.ts"],
           fileParallelism: false,
         },
       },

@@ -2,7 +2,7 @@ import { ArrowLeft, ClipboardList, Images, Inbox } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { TrackerEntry } from "@/components/shared/types";
 import { useMemo } from "react";
-import { QueueRows } from "./QueueRows";
+import { QueueRows, memberKey } from "./QueueRows";
 import { EntryItem } from "./EntryItem";
 import { cn } from "@/lib/utils";
 import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
@@ -136,7 +136,7 @@ export function OperationQueueMemberList({
     );
   }
   return (
-    <QueueRows items={members} rowKey={entry => entry.id} selectedKey={selectedId}>
+    <QueueRows items={members} rowKey={memberKey} selectedKey={selectedId}>
       {entry => (
         <EntryItem
           key={entry.id}

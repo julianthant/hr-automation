@@ -1,0 +1,31 @@
+import { runWorkflowDaemon } from "../../../src/core/daemon/daemon.js";
+import { log } from "../../../src/utils/log.js";
+import { loadWorkflow, listWorkflowNames } from "../../../src/core/workflow-loaders.js";
+
+async function main(): Promise<void> {
+  if (process.env.HR_AUTOMATION_DUO_WEBAUTHN === undefined) {
+    process.env.HR_AUTOMATION_DUO_WEBAUTHN = "1";
+  }
+
+  const workflowName = process.argv[2];
+  if (!workflowName) {
+    log.error("cli-daemon: missing workflow name argument");
+    process.exit(1);
+  }
+  const workflow = await loadWorkflow(workflowName);
+  if (!workflow) {
+    log.error(
+      `cli-daemon: unknown workflow '${workflowName}' (registered: ${listWorkflowNames().join(", ")})`,
+    );
+    process.exit(1);
+  }
+  await runWorkflowDaemon(workflow);
+  process.exit(0);
+}
+
+main().catch((err) => {
+  const msg = err instanceof Error ? err.message : String(err);
+  log.error(`cli-daemon: fatal ${msg}`);
+  if (err instanceof Error && err.stack) log.error(err.stack);
+  process.exit(1);
+});

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { parseRunResponse, type RunResults } from "../../../src/domain/run-launch.js";
+import { parseRunResponse, type RunResults } from "@hr-automation/contracts/run-launch";
 import { Hono } from "hono";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
