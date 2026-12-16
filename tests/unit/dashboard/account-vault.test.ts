@@ -19,6 +19,11 @@ it("preserves a password only on the same account, and never sends it back", asy
   });
   expect((await request("save","192.0.2.1")).status).toBe(403);
   expect(record).toBeNull();
+  const remote = await app.request("/api/account", {
+    method:"POST", headers:{"content-type":"application/json","x-hr-auto-remote-address":"127.0.0.1"},
+    body:JSON.stringify({action:"status"}),
+  }, {incoming:{socket:{remoteAddress:"192.0.2.1"}}});
+  expect(remote.status).toBe(403);
   expect(await (await request("save")).json()).toEqual({username:"sample",configured:true,source:"windows",autofill:true});
   saveAccount(vault,{username:"sample",password:"",autofill:false});
   expect(readAccount(vault)?.password).toBe("mock-only");
