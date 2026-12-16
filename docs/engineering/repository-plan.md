@@ -12,7 +12,7 @@ This table tracks work on the development branches. It does not describe what a 
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
-| 5. Windows app | WebView2 startup, tray restore and [initial workspaces](workspaces.md) for desktop, worker, contracts, domain and paths | Move the dashboard and server, package the runtime, separate profiles and work files, then verify setup and migration. |
+| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain and paths. The dashboard build is independent of private values. | Move remaining features and HTTP routes incrementally, package the runtime, separate profiles and work files, then verify setup and migration. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
 | 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
 
@@ -114,9 +114,12 @@ Inputs is optional. Keep the file picker and allow in-place selection. Do not co
 
 ### Delivery order
 
+- [x] Move the browser entry and Vite build to `apps/dashboard` and the dashboard command and desktop server build to `apps/server`. Preserve the CLI, Windows fallback build, operator authentication and tracker paths.
+- [x] Remove private value injection and use synthetic browser and editor examples. Verify an isolated production build without the values table and cover forbidden imports in [build tests](../../tests/unit/dashboard/browser-build.test.ts).
+
 1. **Host startup** — show the native loading screen, navigate on shell readiness, verify retry and tray restore, and avoid forced delays.
 2. **Release build** — replace the current `installation.txt` reference to the source checkout and system Node. Bundle server, worker entry points, runtime and native dependencies. Provision browser dependencies and check WebView2. A clean PC must not require Git, npm, a developer checkout, manual environment files or a build step.
-3. **Clean release inputs** — remove the Vite injection of `private/values.json` into distributable HTML. Classify every required value, provide safe defaults, and load deployment-specific configuration at runtime. Expose only allowlisted non-secret fields to the UI. Fail release checks on private material or missing required assets.
+3. **Clean release inputs** — classify the remaining server and worker values, provide safe defaults, and load deployment-specific configuration at runtime. Expose only allowlisted non-secret fields to the UI. Fail release checks on private material or missing required assets.
 4. **Profile and migration** — initialize the profile before resolving settings. Preserve explicit settings and deployment overrides. Discover existing `config/settings.json`, `.tracker`, browser profiles, roster references and output paths. Verify backups before migration. Avoid copying a live SQLite file. Make migration restartable and preserve original files and the existing I-9 workbook. Never silently merge two profiles.
 5. **Settings and workspace** — persist account-independent preferences in the local profile, validate folder permissions, handle unavailable network paths and preserve the prior valid location when a selection fails. Explain that existing outputs stay in place when switching the destination.
 6. **Lifecycle tests** — verify first launch, offline launch, a second Windows account, paths containing spaces and Unicode, recovery after a failed migration, upgrade, rollback and uninstall/reinstall. Check that no personal data ships in the package. Test with synthetic data only.

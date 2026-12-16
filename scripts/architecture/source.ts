@@ -53,6 +53,7 @@ function runtimeDependency(node: ts.Node): string | undefined {
 }
 
 function serverOnly(name: string): boolean {
+  if (/(?:^|\/)(?:private-data(?:\.[jt]s)?(?:[?#]|$)|private\/|config\/settings\.json)/i.test(name)) return true;
   return isBuiltin(name) || /^(?:node:|(?:@napi-rs\/keyring|playwright(?:-core)?|better-sqlite3)(?:\/|$))/.test(name);
 }
 
@@ -65,7 +66,7 @@ export function inspectSource(path: string, code: string): Finding[] {
     message: "Move explanations to docs or a focused test. Code comments are prohibited.",
   }));
   const kind = fileBudget(path);
-  const dashboard = /^(?:temp_)?src\/dashboard\//.test(path);
+  const dashboard = /^(?:(?:temp_)?src\/dashboard|apps\/dashboard\/src)\//.test(path);
   const lineAt = (pos: number) => source.getLineAndCharacterOfPosition(pos).line + 1;
   if (kind) measure(findings, kind, 1, lineAt(code.trimEnd().length));
   function visit(node: ts.Node): void {

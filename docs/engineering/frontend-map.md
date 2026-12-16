@@ -2,7 +2,7 @@
 
 Use this page before changing the dashboard. Find the surface below, follow its source link and use the closest existing component. Edit this map when ownership or a design decision changes.
 
-[main.tsx](../../src/dashboard/main.tsx) installs local request authentication and mounts [App.tsx](../../src/dashboard/App.tsx). The app owns workflow, date and run selection. A route change should update the selected content while preserving the surrounding workspace.
+[main.tsx](../../apps/dashboard/src/main.tsx) installs local request authentication and mounts [App.tsx](../../src/dashboard/App.tsx). The app owns workflow, date and run selection. A route change should update the selected content while preserving the surrounding workspace.
 
 ## Choose a surface
 
@@ -37,7 +37,8 @@ The index lists TSX files by ownership. Open [components](../../src/dashboard/co
 
 - [App](../../src/dashboard/App.tsx)
 - [lib/workflows-context](../../src/dashboard/lib/workflows-context.tsx)
-- [main](../../src/dashboard/main.tsx)
+- [Browser entry](../../apps/dashboard/src/main.tsx)
+- [Legacy HTML entry bridge](../../src/dashboard/main.tsx)
 - [relay/Toaster](../../src/dashboard/relay/Toaster.tsx)
 - [relay/base-toast](../../src/dashboard/relay/base-toast.tsx)
 

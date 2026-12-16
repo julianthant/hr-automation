@@ -20,8 +20,8 @@ describe("source policy", () => {
     const map = readFileSync("docs/engineering/frontend-map.md", "utf8");
     const index = map.split("## Component index")[1];
     assert.ok(index, "Missing frontend component index");
-    const mapped = Array.from(index.matchAll(/\]\(\.\.\/\.\.\/(src\/dashboard\/[^)]+\.tsx)\)/g), match => match[1]);
-    const views = gitVisibleFiles(["src/dashboard"]).filter(path => path.endsWith(".tsx"));
+    const mapped = Array.from(index.matchAll(/\]\(\.\.\/\.\.\/((?:src|apps)\/dashboard\/[^)]+\.tsx)\)/g), match => match[1]);
+    const views = gitVisibleFiles(["src/dashboard", "apps/dashboard"]).filter(path => path.endsWith(".tsx"));
     assert.ok(views.length > 0);
     assert.deepEqual(mapped.sort(), views.sort());
   });
@@ -78,7 +78,9 @@ describe("source policy", () => {
     for (const code of [
       'import fs from "fs";', 'import "node:path";', 'export * from "playwright";',
       'require("better-sqlite3");', 'import("@napi-rs/keyring");',
+      'import "../../private-data.js";', 'import "../../private/values.json?raw";',
     ]) assert.equal(findings(code).length, 1, code);
+    assert.equal(inspect("apps/dashboard/src/main.tsx", 'import "playwright";').length, 1);
     assert.deepEqual(inspect("src/core/server.ts", 'import "node:fs";'), []);
   });
 });

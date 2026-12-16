@@ -1,0 +1,19 @@
+{
+  "name": "@hr-automation/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/dashboard.ts",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "cd ../.. && tsx --env-file-if-exists=.env src/cli.ts dashboard"
+  },
+  "dependencies": {
+    "commander": "^14.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "tsx": "^4.21.0",
+    "vite": "^8.0.8"
+  }
+}

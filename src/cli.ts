@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { log } from "./utils/log.js";
 import { errorMessage } from "./utils/errors.js";
-import { parsePositiveInt, requireEnv } from "./cli-helpers.js";
+import { requireEnv } from "./cli-helpers.js";
 import { launchBrowser } from "./infra/browser/launch.js";
 import { DUO_LOGIN_FLOWS } from "./infra/auth/duo-login-flows.js";
 import { isDuoWebAuthnEnabled } from "./infra/auth/duo-webauthn.js";
@@ -9,7 +9,7 @@ import "./workflows/ocr/index.js";
 import { exportToExcel } from "./tracker/exports/export-excel.js";
 import { startDashboard } from "./tracker/dashboard.js";
 import { stopDaemons } from "./core/index.js";
-import { startNgrokTunnel, type NgrokTunnel } from "./services/capture/ngrok.js";
+import { registerDashboardCommand } from "@hr-automation/server";
 
 const program = new Command();
 
@@ -122,132 +122,7 @@ program
 
 // ─── dashboard ───
 
-program
-  .command("dashboard")
-  .description("Start the live monitoring dashboard (run in a separate terminal)")
-  .option("-p, --port <port>", "SSE server port", (v) => parsePositiveInt(v, "--port"))
-  .option("--host <host>", "Dashboard bind host (non-loopback also requires HRAUTO_DASHBOARD_ALLOW_LAN=1)")
-  .option("--prod", "Serve built dashboard instead of Vite dev server")
-  .option("--no-clean", "Skip the one-time startup prune of old tracker files")
-  .option("--capture-ngrok", "Start ngrok and use its public URL for phone Capture QR links")
-  .option("--capture-ngrok-url <url>", "Optional static ngrok URL/domain to pass to ngrok --url")
-  .action(
-    async (opts: {
-      port?: number;
-      prod?: boolean;
-      clean?: boolean;
-      captureNgrok?: boolean;
-      captureNgrokUrl?: string;
-      host?: string;
-    }) => {
-    // Dashboard runs default to hands-off Duo. Without it, a daemon login
-    // (person-lookup, oath-signature, …) stalls on Duo's native "insert your
-    // security key and touch it" dialog — Duo defaults to the security-key
-    // factor once the hands-off WebAuthn key is enrolled, and the native dialog
-    // blocks the page with nothing to answer it, so the run hangs at auth.
-    // Setting the flag arms the enrolled virtual key so the prompt auto-approves;
-    // spawned daemons inherit it via `{ ...process.env }` (daemon/registry.ts),
-    // which is where auth actually happens. Falls back to manual Duo cleanly when
-    // `.auth/duo-webauthn.json` is absent. Set HR_AUTOMATION_DUO_WEBAUTHN=0 to
-    // force manual approval.
-    if (process.env.HR_AUTOMATION_DUO_WEBAUTHN === undefined) {
-      process.env.HR_AUTOMATION_DUO_WEBAUTHN = "1";
-    }
-    const handsOffDuo = process.env.HR_AUTOMATION_DUO_WEBAUTHN === "1";
-    const port = opts.port ?? 3838;
-    log.step(
-      handsOffDuo
-        ? "Hands-off Duo ON — daemon logins auto-approve via the enrolled WebAuthn key (set HR_AUTOMATION_DUO_WEBAUTHN=0 to require manual approval)."
-        : "Hands-off Duo OFF — daemon logins require manual Duo approval.",
-    );
-
-    const captureNgrokUrl = opts.captureNgrokUrl ?? process.env.CAPTURE_NGROK_URL;
-    const shouldStartNgrok =
-      Boolean(opts.captureNgrok || captureNgrokUrl || process.env.CAPTURE_NGROK === "1");
-    if (shouldStartNgrok) {
-      if (process.env.CAPTURE_PUBLIC_URL) {
-        log.step(
-          `CAPTURE_PUBLIC_URL=${process.env.CAPTURE_PUBLIC_URL} will be replaced by the ngrok URL for this dashboard process.`,
-        );
-      }
-      const capturePort = port + 1;
-      log.step(`Starting ngrok tunnel for Capture: https://ngrok → http://127.0.0.1:${capturePort}`);
-      const captureNgrokTunnel = await startNgrokTunnel(capturePort, { url: captureNgrokUrl });
-      if (captureNgrokTunnel) {
-        process.env.CAPTURE_PUBLIC_URL = captureNgrokTunnel.url;
-        registerTunnelCleanup(captureNgrokTunnel);
-        log.success(`Capture QR will use ngrok URL ${captureNgrokTunnel.url}`);
-      } else {
-        log.error(
-          "Capture ngrok tunnel did not start. Capture requires ngrok or CAPTURE_PUBLIC_URL; no LAN fallback will be used. Check `ngrok config check` / your auth token and restart.",
-        );
-        process.exit(1);
-      }
-    }
-
-    // No public URL configured at all: the dashboard still serves — Capture
-    // degrades loudly instead of blocking startup. /api/capture/start already
-    // fails with a 503 when publicUrl is absent (src/services/capture/server.ts),
-    // so no QR can ever encode a LAN URL. Only an explicitly requested ngrok
-    // tunnel that FAILED (handled above) remains a hard startup error.
-    if (!process.env.CAPTURE_PUBLIC_URL) {
-      log.warn(
-        "Capture disabled: no public URL (start with --capture-ngrok or set CAPTURE_PUBLIC_URL). /api/capture/start will return 503; everything else works.",
-      );
-    }
-
-    // Commander's --no-clean sets opts.clean === false; default is `undefined` → clean = true.
-    startDashboard("all", port, {
-      noClean: opts.clean === false,
-      serveStatic: Boolean(opts.prod),
-      // Honor the isolated-tracker env on the dashboard itself, not just spawned
-      // daemons — otherwise HRAUTO_E2E_STUBS runs write rows/state.db into the
-      // real `.tracker/` while daemons write the isolated root (split-brain).
-      dir: process.env.HRAUTO_TRACKER_DIR,
-      host: opts.host,
-    });
-
-    if (opts.prod) {
-      // Production mode: serve built HTML from SSE server only
-      log.success(`Dashboard running at http://localhost:${port}`);
-      log.step("Press Ctrl+C to stop.");
-    } else {
-      // Dev mode: start Vite dev server with proxy to SSE backend
-      const { createServer } = await import("vite");
-      const vite = await createServer({
-        configFile: "vite.dashboard.config.ts",
-        server: { open: true },
-      });
-      await vite.listen();
-      vite.printUrls();
-      log.step(`SSE backend on port ${port}`);
-    }
-
-    if (process.env.CAPTURE_PUBLIC_URL) {
-      log.step(`Capture QR will use CAPTURE_PUBLIC_URL=${process.env.CAPTURE_PUBLIC_URL}`);
-    }
-
-    // Keep process alive
-    await new Promise(() => {});
-  });
-
-function registerTunnelCleanup(tunnel: NgrokTunnel): void {
-  let stopped = false;
-  const stop = (): void => {
-    if (stopped) return;
-    stopped = true;
-    tunnel.stop();
-  };
-  process.once("exit", stop);
-  process.once("SIGINT", () => {
-    stop();
-    process.exit(130);
-  });
-  process.once("SIGTERM", () => {
-    stop();
-    process.exit(143);
-  });
-}
+registerDashboardCommand(program, startDashboard);
 
 // ─── export ───
 

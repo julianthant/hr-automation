@@ -223,10 +223,12 @@ Current consumption:
 
 ## Frontend Files
 
+[The dashboard workspace](../../apps/dashboard/src/main.tsx) installs operator authentication and mounts the React app. See the [frontend map](frontend-map.md) for component ownership.
+
 ```
 src/dashboard/
   App.tsx                    # Top-level layout (TopBar + QueuePanel + LogPanel + TerminalDrawer)
-  main.tsx                   # React root + WorkflowsProvider
+  main.tsx                   # Forwards to the dashboard workspace
   index.css                  # CSS variables, @import "@heroui/styles", Tailwind setup
   index.html                 # Vite entry
   components/

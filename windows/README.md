@@ -24,7 +24,7 @@ Run the compiled host with `--verify` to use a separate WebView2 profile and tem
 
 ## Updating the development build
 
-After changing branches or pulling new code, run the installation steps again before launching workflows. The desktop server is bundled ahead of time, while worker processes still use the checkout. For backend-only edits run `npm.cmd run build:desktop-server` and restart. For UI or private value changes run `npm.cmd run build:dashboard`. To compile without installing a shortcut run `node windows/install.mjs --build-only`.
+After changing branches or pulling new code, run the installation steps again before launching workflows. The desktop server is bundled ahead of time, while worker processes still use the checkout. For backend-only edits run `npm.cmd run build:desktop-server` and restart. For UI changes run `npm.cmd run build:dashboard`. The browser build runs without private values. To compile all three outputs without installing a shortcut run `npm.cmd run build:desktop`.
 
 ## Measuring performance
 

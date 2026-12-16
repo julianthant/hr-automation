@@ -1,0 +1,21 @@
+{
+  "name": "@hr-automation/dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/main.tsx",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.2",
+    "@vitejs/plugin-react": "^6.0.1",
+    "vite": "^8.0.8",
+    "vite-plugin-singlefile": "^2.3.2"
+  }
+}

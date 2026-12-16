@@ -7,6 +7,7 @@ interface Workspace {
   name: string;
   private: boolean;
   dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
   exports?: string | Record<string, string>;
 }
 
@@ -38,6 +39,18 @@ function isPublic(manifest: Workspace, specifier: string): boolean {
   return typeof entries === "string" ? key === "." : !!entries && Object.hasOwn(entries, key);
 }
 
+const legacyImports = new Map<string, string[]>([
+  ["apps/dashboard/src/main.tsx", [
+    "src/dashboard/App.js", "src/dashboard/lib/operator-auth.js", "src/dashboard/index.css",
+  ]],
+  ["apps/server/src/dashboard.ts", [
+    "src/cli-helpers.js", "src/services/capture/ngrok.js", "src/tracker/dashboard.js", "src/utils/log.js",
+  ]],
+  ["apps/worker/src/main.ts", [
+    "src/core/daemon/daemon.js", "src/core/workflow-loaders.js", "src/utils/log.js",
+  ]],
+]);
+
 export function violation(file: string, specifier: string, registry: Registry): string | undefined {
   const root = file.split("/").slice(0, 2).join("/");
   const source = registry.get(root);
@@ -45,12 +58,11 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (specifier.startsWith(".")) {
     const destination = posix.join(posix.dirname(file), specifier);
     if (destination.startsWith(root + "/")) return;
-    if (root === "apps/worker" && [
-      "src/core/daemon/daemon.js", "src/core/workflow-loaders.js", "src/utils/log.js",
-    ].includes(destination)) return;
+    if (legacyImports.get(file)?.includes(destination)) return;
     return "Relative import escapes the workspace";
   }
   if (isBuiltin(specifier)) {
+    if (file === "apps/dashboard/vite.config.ts" && specifier === "node:path") return;
     if (["packages/domain", "packages/contracts", "packages/ui", "apps/dashboard"].includes(root)) {
       return "Node built-in in a portable workspace";
     }
@@ -62,6 +74,9 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (target?.[0].startsWith("apps/")) return "Applications cannot be imported";
   if (target && !isPublic(target[1], specifier)) return "Use an exported package entry";
   if (name.startsWith("@hr-automation/") && !target) return "Unknown internal workspace";
+  const tooling = file === "apps/dashboard/vite.config.ts" || file === "apps/server/build.mjs" ||
+    (file === "apps/server/src/dashboard.ts" && specifier === "vite");
+  if (tooling && !target && source.devDependencies?.[name]) return;
   if (!source.dependencies?.[name]) return "Declare the dependency in " + root + "/package.json";
   if (root === "packages/domain") return "Domain rules must stay independent";
 }

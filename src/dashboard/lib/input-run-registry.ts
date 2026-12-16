@@ -1,4 +1,3 @@
-import { privateValue } from "../../private-data.js";
 import {
   DASHBOARD_INPUT_RUN_WORKFLOWS,
 } from "../../domain/dashboard-run-surfaces.js";
@@ -282,7 +281,7 @@ function parseWorkStudyInputs(raw: string): InputRunParseResult {
   return { ok: true, inputs };
 }
 
-const ONBOARDING_PLACEHOLDER = "Enter emails, comma-separated (e.g. " + privateValue("ucsd:9e895cc9310c8df0") + ", " + privateValue("ucsd:66246b85383e70e7") + ")";
+const ONBOARDING_PLACEHOLDER = "Enter emails, comma-separated (e.g. alex@example.invalid, casey@example.invalid)";
 // Comma-separated emails → a `pool` batch (onboarding declares
 // `batch: { mode: "pool" }`). The regex catches obviously-malformed input
 // before enqueue; the workflow's Zod `z.string().email()` is the
@@ -361,7 +360,7 @@ export const INPUT_RUN_REGISTRY: Record<DashboardInputRunWorkflow, InputRunConfi
     }),
   },
   "crm-doc-download": {
-    placeholder: "Enter EIDs or emails, comma-separated (e.g. 10873611, " + privateValue("ucsd:9e895cc9310c8df0") + ")",
+    placeholder: "Enter EIDs or emails, comma-separated (e.g. 10873611, alex@example.invalid)",
     parseInput: parseCrmDocDownloadInputs,
   },
   onboarding: {

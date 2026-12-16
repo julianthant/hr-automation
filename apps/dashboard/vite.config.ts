@@ -1,0 +1,43 @@
+import { relative, resolve } from "node:path";
+import { defineConfig, type Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
+
+const repo = resolve(import.meta.dirname, "../..");
+const root = resolve(repo, "src/dashboard");
+
+function rejectPrivateData(): Plugin {
+  return {
+    name: "dashboard-private-data-boundary",
+    enforce: "pre",
+    load(id) {
+      const path = relative(repo, id.split(/[?#]/)[0]).replaceAll("\\", "/");
+      if (/^(?:private\/|src\/private-data\.[jt]s$|config\/settings\.json$|\.env(?:\.|$))/i.test(path)) {
+        this.error("Private configuration is unavailable to the dashboard");
+      }
+    },
+  };
+}
+
+export default defineConfig({
+  root,
+  envDir: false,
+  envPrefix: [],
+  plugins: [rejectPrivateData(), react(), tailwindcss(), viteSingleFile()],
+  resolve: { alias: { "@": root } },
+  build: {
+    outDir: resolve(repo, "dist/dashboard"),
+    emptyOutDir: true,
+  },
+  server: {
+    fs: {
+      allow: ["src", "apps/dashboard", "packages", "node_modules"].map(path => resolve(repo, path)),
+    },
+    proxy: {
+      "/api": "http://127.0.0.1:3838",
+      "/events": "http://127.0.0.1:3838",
+      "/screenshots": "http://127.0.0.1:3838",
+    },
+  },
+});

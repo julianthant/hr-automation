@@ -1,4 +1,3 @@
-import { privateValue } from "../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
@@ -166,21 +165,21 @@ test("crm-doc-download input run accepts EIDs separated by commas", () => {
 
   assert.ok(config);
   assert.match(config.placeholder, /EIDs/);
-  assert.deepEqual(config.parseInput("10873698, " + privateValue("id:77e513b80355ae3b")), {
+  assert.deepEqual(config.parseInput("10873698, 10000002"), {
     ok: true,
-    inputs: [{ emplId: "10873698" }, { emplId: privateValue("id:77e513b80355ae3b") }],
+    inputs: [{ emplId: "10873698" }, { emplId: "10000002" }],
   });
 });
 
 test("crm-doc-download input run accepts emails and EIDs interchangeably", () => {
   assert.deepEqual(
-    parseCrmDocDownloadInputs("10873698, " + privateValue("ucsd:9e895cc9310c8df0") + ", " + privateValue("ucsd:66246b85383e70e7")),
+    parseCrmDocDownloadInputs("10873698, alex@example.invalid, casey@example.invalid"),
     {
       ok: true,
       inputs: [
         { emplId: "10873698" },
-        { email: privateValue("ucsd:9e895cc9310c8df0") },
-        { email: privateValue("ucsd:66246b85383e70e7") },
+        { email: "alex@example.invalid" },
+        { email: "casey@example.invalid" },
       ],
     },
   );
@@ -191,6 +190,7 @@ test("crm-doc-download input run mentions emails in its placeholder", () => {
 
   assert.ok(config);
   assert.match(config.placeholder, /emails/);
+  assert.ok(config.placeholder.includes("alex@example.invalid"));
 });
 
 test("crm-doc-download input run rejects a token that is neither EID nor email", () => {
@@ -215,10 +215,11 @@ test("onboarding input run accepts comma-separated emails and opts into dry-run"
 
   assert.ok(config);
   assert.match(config.placeholder, /emails/);
+  assert.ok(config.placeholder.includes("alex@example.invalid, casey@example.invalid"));
   assert.equal(config.supportsDryRun, true);
-  assert.deepEqual(config.parseInput(privateValue("ucsd:9e895cc9310c8df0") + ", " + privateValue("ucsd:66246b85383e70e7")), {
+  assert.deepEqual(config.parseInput("alex@example.invalid, casey@example.invalid"), {
     ok: true,
-    inputs: [{ email: privateValue("ucsd:9e895cc9310c8df0") }, { email: privateValue("ucsd:66246b85383e70e7") }],
+    inputs: [{ email: "alex@example.invalid" }, { email: "casey@example.invalid" }],
   });
 });
 

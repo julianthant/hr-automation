@@ -61,7 +61,7 @@ await withTrackedWorkflow("separations", docId, {}, async (setStep, updateData) 
 
 ## Dashboard SSE Server
 
-`startDashboard(opts?)` starts an HTTP server (default port 3838 — see `StartDashboardOptions`). Endpoints:
+The [dashboard command](../../apps/server/src/dashboard.ts) calls `startDashboard(workflow, port, opts)` to start the HTTP server. The default port is 3838. See `StartDashboardOptions` for listener settings.
 
 - `GET /api/workflows` — list all workflows with JSONL data
 - `GET /api/workflow-definitions` — kernel registry payload (label, steps, detailFields, getName/getId)

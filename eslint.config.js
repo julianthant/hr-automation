@@ -93,7 +93,7 @@ export default ts.config(
 
   // Back-end / Node sources: everything under src EXCEPT the browser dashboard.
   {
-    files: ["src/**/*.ts"],
+    files: ["src/**/*.ts", "apps/server/src/**/*.ts", "apps/dashboard/vite.config.ts"],
     ignores: ["src/dashboard/**"],
     plugins: { "unused-imports": unusedImports },
     languageOptions: { globals: { ...globals.node } },
@@ -123,7 +123,7 @@ export default ts.config(
   // the React Hooks rules (rules-of-hooks is an error, exhaustive-deps a warn)
   // and the Vite fast-refresh boundary check.
   {
-    files: ["src/dashboard/**/*.ts", "src/dashboard/**/*.tsx"],
+    files: ["src/dashboard/**/*.ts", "src/dashboard/**/*.tsx", "apps/dashboard/src/**/*.{ts,tsx}"],
     plugins: {
       "unused-imports": unusedImports,
       "react-hooks": reactHooks,

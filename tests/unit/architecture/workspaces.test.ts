@@ -8,7 +8,7 @@ const registry = workspaceRegistry(files);
 
 describe("workspace dependencies", () => {
   it("checks each migrated app and package without permitting cycles", () => {
-    for (const path of ["apps/desktop", "apps/worker", "packages/contracts", "packages/domain", "packages/platform"]) {
+    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/contracts", "packages/domain", "packages/platform"]) {
       assert.ok(registry.has(path), path);
     }
     assert.deepEqual(workspaceErrors(files), []);
@@ -21,6 +21,13 @@ describe("workspace dependencies", () => {
     assert.match(violation(from, "../../desktop/src/main", registry) ?? "", /escapes/);
     assert.match(violation("packages/domain/src/logic.ts", "node:fs", registry) ?? "", /built-in/);
     assert.match(violation(from, "unlisted-package", registry) ?? "", /Declare/);
+    const main = "apps/dashboard/src/main.tsx";
+    assert.match(violation(main, "node:path", registry) ?? "", /built-in/);
+    assert.match(violation(main, "vite", registry) ?? "", /Declare/);
+    assert.match(violation(main, "@hr-automation/server", registry) ?? "", /Applications/);
+    assert.match(violation(main, "../../../src/private-data.js", registry) ?? "", /escapes/);
+    assert.match(violation("apps/dashboard/src/page.tsx", "../../../src/dashboard/App.js", registry) ?? "", /escapes/);
+    assert.match(violation("apps/server/src/dashboard.ts", "../../../src/config.js", registry) ?? "", /escapes/);
     assert.equal(violation("packages/contracts/src/run-launch.ts", "zod/v4", registry), undefined);
   });
 });

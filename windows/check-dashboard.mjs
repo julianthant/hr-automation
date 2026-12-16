@@ -1,6 +1,6 @@
 // Run after building the dashboard with node --import tsx windows/check-dashboard.mjs.
 // Add --integrated when the account, Duo, preferences and inbox branches are merged.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:http";
@@ -12,6 +12,10 @@ import { getRequestListener } from "@hono/node-server";
 const benchmark = process.argv.includes("--measure-queue");
 const integrated = benchmark || process.argv.includes("--integrated");
 const totalRows = benchmark ? 2500 : 250;
+const html = readFileSync("dist/dashboard/index.html", "utf8");
+assert.ok(html.includes("alex@example.invalid"), "Missing synthetic launch example");
+assert.ok(!/MissingPrivateDataError|private\/values\.json|(?:ucsd|name|id):[a-f0-9]{16}/i.test(html),
+  "Private data markers in the dashboard build");
 const dir = mkdtempSync(join(tmpdir(), "hr-dashboard-check-"));
 process.env.HRAUTO_TRACKER_DIR = dir;
 process.env.HRAUTO_E2E_STUBS = "1";

@@ -1,6 +1,6 @@
 # HR Dashboard
 
-Real-time split-panel dashboard for monitoring HR workflow progress. See the [frontend map](../../docs/engineering/frontend-map.md) for layout, component ownership and shared design decisions.
+The [dashboard workspace](../../apps/dashboard/) builds and mounts this React interface. See the [frontend map](../../docs/engineering/frontend-map.md) for layout, component ownership and shared design decisions.
 
 ## Running
 
@@ -24,4 +24,4 @@ npm run dev:dashboard
 npm run build:dashboard
 ```
 
-Outputs a single-file HTML to `dist/dashboard/index.html`.
+The build writes a single HTML file to `dist/dashboard/index.html`. It requires no private values. Keep examples synthetic and run the [browser integration](../../windows/check-dashboard.mjs) against isolated data.

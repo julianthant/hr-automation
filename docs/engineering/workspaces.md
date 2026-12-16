@@ -4,17 +4,27 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 
 | Location | Responsibility |
 | --- | --- |
+| `apps/dashboard` | Browser bootstrap, operator fetch authentication before mount and Vite development and production configuration |
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
+| `apps/server` | Dashboard CLI options, local startup, optional Capture tunnel, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point. The original `src/cli-daemon.ts` forwards existing launches here. |
 | `packages/contracts` | Shared run launch validation and types |
 | `packages/domain` | Pure person matching rules |
 | `packages/platform` | Resolution of the existing operator, tracker and project paths |
-| `src/dashboard` and `src/tracker/dashboard` | React dashboard and local HTTP service during migration |
+| `src/dashboard` and `src/tracker/dashboard` | React features, HTML, assets, HTTP listeners and API routes during migration |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
 Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker still imports the daemon, workflow loader and logger from the original runtime. Remove those exceptions when the runtime moves.
 
 The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check these rules for JavaScript and TypeScript under `apps` and `packages`. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
+
+## Entry points during migration
+
+Run `npm run dev:dashboard` or `npm run build:dashboard` at the root. The [dashboard workspace](../../apps/dashboard/) keeps the Vite root at `src/dashboard` for the existing HTML, public assets, Tailwind scanning and development demo URLs. The HTML entry forwards to the workspace, which imports the existing app, operator authentication and stylesheet. The root Vite config forwards desktop fallback builds and CLI development launches to the workspace.
+
+Keep browser examples synthetic. Vite disables environment-file loading and client environment prefixes and rejects imports of the private helper, private files and operator settings. The dashboard build needs no `private/values.json`. The backend still uses local configuration. Never copy that configuration into the bundle.
+
+The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the root CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the tracker listener. The command uses the existing argument parser, Capture service and logger. `npm run build:desktop-server` and the Windows build use [one esbuild entry](../../apps/server/build.mjs). Bundling the CLI preserves the desktop arguments and module-relative paths. The outputs remain `dist/dashboard/index.html` and `dist/desktop/server.mjs`.
 
 On Windows the test runner uses up to four parallel workers. The recovery test starts four child processes to contend for one file lock. Run it with the serial project to isolate it from other test files while preserving the concurrent writes within that test.
 

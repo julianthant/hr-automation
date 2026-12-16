@@ -13,7 +13,6 @@
 //     Trace), so the blueprint updates instantly and byte-identically — no
 //     debounce, no "Press Preview" round-trip.
 
-import { privateValue } from "../../../private-data.js";
 import type {
   WorkflowOverride,
   NamingPartTitle,
@@ -65,19 +64,17 @@ export function isDelegatingWorkflow(name: string): boolean {
 }
 
 // ── Sample data ───────────────────────────────────────────────────────────────
-// Matches the server preview record (name:01332c876518a793 / 10012345) so the blueprint reads
-// the same as a real row would.
 export function buildSampleVars(label: string): Record<string, string> {
   return {
-    name: privateValue("name:01332c876518a793"),
-    employeeName: privateValue("name:01332c876518a793"),
-    searchName: privateValue("name:01332c876518a793"),
-    __name: privateValue("name:01332c876518a793"),
-    __subject: privateValue("name:01332c876518a793"),
+    name: "Alex Example",
+    employeeName: "Alex Example",
+    searchName: "Alex Example",
+    __name: "Alex Example",
+    __subject: "Alex Example",
     emplId: "10012345",
     employeeId: "10012345",
     eid: "10012345",
-    email: privateValue("ucsd:69324e501216292c"),
+    email: "alex@example.invalid",
     pdfOriginalName: "Onboarding_Packet.pdf",
     label,
     code: "oa",
@@ -101,7 +98,7 @@ export function buildSecondMemberVars(label: string): Record<string, string> {
     emplId: "10067890",
     employeeId: "10067890",
     eid: "10067890",
-    email: privateValue("ucsd:00dc0c4a5acb9723"),
+    email: "john@example.invalid",
     runId4: "b7d2",
     traceId: "oa-143012-b7d2",
     __traceId: "oa-143012-b7d2",
