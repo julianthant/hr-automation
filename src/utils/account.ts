@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { z } from "zod";
 
@@ -53,6 +54,7 @@ export function saveAccount(vault: AccountVault, input: Account) {
 }
 
 export function currentAccount() {
-  return process.platform === "win32" && !process.env.VITEST && !process.env.HRAUTO_TRACKER_DIR
+  return process.platform === "win32" && !process.env.VITEST && !process.env.HRAUTO_E2E_STUBS &&
+    (!process.env.HRAUTO_TRACKER_DIR || resolve(process.env.HRAUTO_TRACKER_DIR) === resolve(".tracker"))
     ? readAccount(windowsVault()) : null;
 }
