@@ -2,7 +2,7 @@ import { toast } from "@/lib/notify";
 import { notify, NOTIFY_KINDS } from "@/lib/notifications";
 
 /**
- * Action-toast registry. Wires sonner's `toast.loading` ids to entries
+ * Action-toast registry. Wires `toast.loading` ids to entries
  * SSE so a "Cancel requested…" toast resolves to a concrete state when the
  * watched entry reaches a terminal status — instead of staying in the
  * intermediate "Cancelling 3934…" state forever.

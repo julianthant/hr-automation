@@ -5,7 +5,11 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { Inbox } from "lucide-react";
+import { FileText, Plus, SlidersHorizontal } from "lucide-react";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { DayPicker } from "@/components/navigation/TopBar";
+import { dateLocal } from "@/lib/utils";
+import { isAuthRunningEntry } from "./queue-status";
 import { StatPills } from "./StatPills";
 import { EntryItem } from "./EntryItem";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -72,6 +76,9 @@ interface QueuePanelProps {
   onSelect: (id: string) => void;
   /** The tracker date — forwarded to EntryItem delete buttons. */
   date?: string;
+  onDateChange?: (date:string) => void;
+  onStartRun?: () => void;
+  busyCount?: number;
   /** Called after a hard-delete so App.tsx can remove the row from state. */
   onDelete?: (id: string) => void;
   /** Bulk delete callback for daemon batch cards (same shape as DeleteAllButton). */
@@ -161,6 +168,15 @@ function QueueSortToolbar({
   );
 }
 
+const bandNames = ["Needs you", "Active", "Queued", "Completed"] as const;
+function bandOf(item: {kind:"group";row:QueueGroupProjectionRow} | {kind:"flat";row:QueueEntryProjectionRow}): number {
+  const entry = item.kind==="group" ? item.row.surface.parent : item.row.entry;
+  if (entryMatchesStatusFilter(entry,"failed") || isAuthRunningEntry(entry) || entry.step==="awaiting-approval" || entry.data?.eidApproval==="pending") return 0;
+  if (entry.status==="running") return 1;
+  if (entry.status==="pending" || entry.status==="skipped") return 2;
+  return 3;
+}
+
 function QueueLoadingSkeleton() {
   return (
     <div className="space-y-0">
@@ -178,24 +194,7 @@ function QueueLoadingSkeleton() {
   );
 }
 
-/**
- * QueuePanel — left column of the main split.
- *
- *   [ Status filter strip ]    ← top of panel; tab-like pills
- *   [ Entry list ]             ← scrollable
- *   [ Input-run footer ]       ← input + play only
- *
- * The cross-workflow search lives in the TopBar (centered) — there is no
- * panel-internal search input. The previous "Search by name, email, or
- * ID…" affordance was a near-duplicate of TopBar's `SearchBar`; folding
- * the two together removes a redundant control and gives the entry list
- * more vertical real estate.
- *
- * Border treatment: the panel's right divider is gone (the `bg-card`
- * neighbours visually separate themselves via tone alone). The footer's
- * top border keeps the run controls visually distinct from the scrollable
- * list above.
- */
+/** The queue header owns date, sort, filter and bulk controls. The list scrolls independently. */
 export function QueuePanel({
   entries,
   delegationSourceEntries,
@@ -219,12 +218,14 @@ export function QueuePanel({
   onExitOperationQueue,
   onOpenOperationPreview,
   loading,
+  onDateChange, onStartRun, busyCount,
   queueBulkActionsSlot,
   runControlsSlot,
   queueSortMode,
   onQueueSortModeChange,
   fill,
 }: QueuePanelProps) {
+  const [grouped,setGrouped] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
   // Resolved prep rows (approved/discarded) are treated as fully retired —
@@ -372,6 +373,8 @@ export function QueuePanel({
     }
 
     const sorted = sortQueueRenderItems(sortItems, queueSortMode, displayNames);
+    // Group after sorting so the user-selected order holds within each band.
+    if (grouped) sorted.sort((a,b)=>bandOf(a)-bandOf(b));
     // Re-narrow per arm: destructuring the intersection would decouple `kind`
     // from `row` and widen to an invalid cross-product type.
     return sorted.map((item): UnifiedQueueRow =>
@@ -380,6 +383,7 @@ export function QueuePanel({
         : { kind: "flat", row: item.row, sortKey: item.sortKey },
     );
   }, [
+    grouped,
     visiblePreviewSurfaces,
     visibleOperationSurfaces,
     filtered,
@@ -388,6 +392,15 @@ export function QueuePanel({
     queueSortMode,
     displayNames,
   ]);
+
+  const bands = useMemo(() => {
+    const counts = new Map<number, number>();
+    if (grouped) for (const item of sortedUnifiedQueueRows) {
+      const band = bandOf(item);
+      counts.set(band,(counts.get(band) ?? 0)+1);
+    }
+    return counts;
+  },[grouped,sortedUnifiedQueueRows]);
 
   const sortedFiltered = useMemo(
     () => sortedUnifiedQueueRows.filter((row): row is UnifiedQueueRow & { kind: "flat" } => row.kind === "flat"),
@@ -451,7 +464,7 @@ export function QueuePanel({
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return;
       if (isEditableFocus(e.target)) return;
 
       // Ctrl+Shift+R = retry, x = cancel — act on the selected top-level row,
@@ -600,12 +613,37 @@ export function QueuePanel({
   return (
     <div
       className={cn(
-        "flex flex-col bg-background min-h-0",
+        "dashboard-queue-column flex flex-col min-h-0",
         fill
           ? "h-full w-full flex-1"
           : "shrink-0 w-[300px] min-[1440px]:w-[380px] 2xl:w-[460px]",
       )}
     >
+      <header className="queue-header" aria-label="Queue header">
+        <h2 className="queue-header-title" title={workflowLabel}>{workflowLabel}</h2>
+        <div className="queue-header-actions">
+          {date && date!==dateLocal() && <span className="text-xs text-warning">{date.slice(5)}</span>}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" title="Queue options" aria-label="Queue options" className="relative">
+                <SlidersHorizontal aria-hidden />
+                {(statusFilter || !grouped || queueSortMode!=="start-newest") && <span className="absolute top-0 right-0 size-1.5 rounded-full bg-info" />}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="relay-options w-[300px]">
+              {date && onDateChange && <DayPicker date={date} onDateChange={onDateChange}/>}
+              <QueueSortDropdown value={queueSortMode} onChange={onQueueSortModeChange} disabled={loading} className="w-full"/>
+              {!operationQueueParentRunId && <>
+                <StatPills entries={collapsedStatPillEntries} activeFilter={statusFilter} onFilter={setStatusFilter}/>
+                <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={grouped} onChange={e=>setGrouped(e.target.checked)} />Group by attention</label>
+              </>}
+              <button type="button" className="text-left text-info" onClick={()=>{setGrouped(true);setStatusFilter(null);onQueueSortModeChange("start-newest");onDateChange?.(dateLocal());}}>Reset to defaults</button>
+              {!operationQueueParentRunId && <div className="flex items-center gap-2 border-t border-border pt-2"><span className="mr-auto">Bulk actions</span>{queueBulkActionsSlot}</div>}
+            </PopoverContent>
+          </Popover>
+          {onStartRun && <button type="button" className="relative" aria-label="Start run" title="Start run" onClick={onStartRun}><Plus aria-hidden/>{!!busyCount && <span className="absolute top-0 right-0 size-1.5 rounded-full bg-warning"/>}</button>}
+        </div>
+      </header>
       {operationQueueParentRunId ? (
         // Batch-queue mode: one consolidated toolbar (the old title/"Started …"
         // header band is gone). Back sits before the sort dropdown; the
@@ -636,27 +674,9 @@ export function QueuePanel({
             }
           />
         </div>
-      ) : (
-        <div className="flex flex-col shrink-0 border-b border-border bg-card/60">
-          <div className="h-[69.5px] flex items-center px-3 min-[1440px]:px-4 py-2">
-            <StatPills
-              entries={collapsedStatPillEntries}
-              activeFilter={statusFilter}
-              onFilter={setStatusFilter}
-            />
-          </div>
-          <div className="px-3 min-[1440px]:px-4 py-2 border-t border-border/60">
-            <QueueSortToolbar
-              value={queueSortMode}
-              onChange={onQueueSortModeChange}
-              disabled={loading}
-              actions={queueBulkActionsSlot}
-            />
-          </div>
-        </div>
-      )}
+      ) : null}
 
-      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto border-b border-border">
+      <div ref={scrollAreaRef} className="relay-queue-body flex-1 overflow-y-auto">
         {operationQueueParentRunId ? (
           <OperationQueueMemberList
             members={sortedOperationMembers}
@@ -673,14 +693,22 @@ export function QueuePanel({
               <QueueLoadingSkeleton />
             ) : sortedUnifiedQueueRows.length === 0 ? (
               <EmptyState
-                icon={Inbox}
-                title="No entries yet"
-                description="Runs you start will appear here."
-                action={<QueueEmptyCta workflow={workflow} />}
+                icon={FileText}
+                title={statusFilter ? "No matching runs" : "No runs on this day"}
+                description={statusFilter ? "Clear the filter to see all runs." : ""}
+                action={statusFilter ? <button type="button" className="relay-secondary" onClick={()=>setStatusFilter(null)}>Clear filter</button>
+                  : onStartRun ? <button type="button" className="relay-secondary" onClick={onStartRun}>Start run</button>
+                  : <QueueEmptyCta workflow={workflow}/>}
               />
             ) : (
-              sortedUnifiedQueueRows.map((item) =>
-                item.kind === "group" ? (
+              sortedUnifiedQueueRows.map((item,index) => {
+                const band = bandOf(item);
+                const showBand=grouped && (!index || bandOf(sortedUnifiedQueueRows[index-1])!==band);
+                return <div key={item.sortKey}>
+                  {showBand && <div className="relay-band" data-attention={band===0}>
+                    {bandNames[band]}<span>{bands.get(band)}</span>
+                  </div>}
+                  {item.kind === "group" ? (
                   renderQueueGroupSurface(item.row)
                 ) : (
                   <EntryItem
@@ -693,8 +721,8 @@ export function QueuePanel({
                     date={date}
                     onDelete={onDelete}
                   />
-                ),
-              )
+                )}</div>;
+              })
             )}
           </>
         )}

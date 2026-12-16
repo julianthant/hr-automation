@@ -62,6 +62,7 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@google/genai": "^2.15.0",
     "@heroui/calendar": "^2.2.32",
     "@heroui/react": "^3.0.2",
@@ -96,7 +97,6 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-resizable-panels": "^2.1.9",
-    "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",
     "yaml": "^2.8.2",
     "zod": "^4.3.6"

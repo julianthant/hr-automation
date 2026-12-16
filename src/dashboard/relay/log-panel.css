@@ -1,0 +1,70 @@
+/* Relay run-detail header, navigation and menu adapted for HR Automation. */
+.relay-detail { container-type: inline-size; }
+.relay-log-head { padding: 7px 16px; min-height: 44px; flex: none; background: var(--ui-table); border-bottom: 1px solid var(--ui-stroke); }
+.relay-log-row, .relay-log-tools, .relay-log-tools [role=tablist], .relay-log-footer {
+  display: flex; align-items: center; min-width: 0;
+}
+.relay-log-row { gap: 12px; min-height: 29px; }
+.relay-log-row h2 { min-width: 0; margin: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relay-log-tools { margin-left: auto; gap: 6px; flex: none; }
+.relay-log-tools [role=tablist] { gap: 4px; }
+.relay-log-tools button, .relay-log-footer button {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; border-radius: 8px; color: var(--ui-secondary);
+  height: 28px; min-width: 28px; padding: 0 6px; cursor: pointer; box-shadow: none;
+}
+.relay-log-tools button svg, .relay-log-footer button svg, .relay-log-actions svg { width: 16px; height: 16px; }
+.relay-log-tools button:is(:hover,[aria-selected=true],[aria-expanded=true],[aria-pressed=true]),
+.relay-log-footer button:enabled:hover { background: var(--ds-surface-3); color: var(--ui-primary); }
+.relay-log-tools button[data-filtered=true], .relay-log-footer button[aria-pressed=true] { color: var(--ui-info); }
+.relay-log-tools button:focus-visible, .relay-log-footer button:focus-visible { outline: 2px solid var(--ui-info); }
+.relay-log-head .relay-search-input { margin: 8px 0 2px auto; width: min(360px, 100%); }
+.relay-log-actions { width: 220px; padding: 6px; border-radius: 16px; }
+.relay-log-actions [role=menuitem] { display: flex; align-items: center; gap: 10px; min-height: 36px; padding-inline: 10px; border-radius: 9px; font-size: 13px; }
+.relay-run-status, .relay-dry { display: inline-flex; gap: 5px; align-items: center; flex: none; height: 21px; font-size: 12px; font-weight: 500; text-transform: capitalize; color: var(--ui-secondary); }
+.relay-run-status svg { width: 14px; height: 14px; }
+.relay-run-status[data-status=done] { color: var(--ui-positive); }
+.relay-run-status[data-status=failed] { color: var(--ui-danger); }
+.relay-run-status[data-status=running] { color: var(--ui-info); }
+.relay-run-status[data-status=pending] { color: var(--ui-warning); }
+.relay-dry { border: 1px solid currentColor; border-radius: 6px; padding-inline: 6px; text-transform: uppercase; font-size: 11px; color: var(--ds-rehearsal-fg, var(--ui-warning)); }
+.relay-log-footer { flex: none; min-height: 40px; padding: 5px 12px 5px 16px; gap: 10px; }
+.relay-log-footer button:disabled { cursor: default; opacity: .35; }
+.relay-log-footer button[aria-haspopup=menu] { min-width: auto; background: var(--ui-table); padding-inline: 10px; }
+.relay-log-footer button[aria-haspopup=menu] span { font: 12px var(--font-sans); }
+.relay-log-footer button[aria-label^=Delete]:hover { color: var(--ui-danger); }
+@container (max-width: 550px) {
+  .relay-log-row { flex-wrap: wrap; gap: 6px; }
+  .relay-log-tools { gap: 2px; max-width: 100%; flex-wrap: wrap; }
+  .relay-log-row h2 { max-width: 55%; }
+  .relay-log-footer { padding-inline: 6px; gap: 4px; }
+  .relay-log-footer button { min-width: 23px; padding: 0 3px; }
+}
+
+.log-step-card { box-sizing: border-box; padding: 8px 12px; font-size: 12px; line-height: 18px; }
+.log-step-card p { margin: 0; }
+.log-step-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.log-step-card-head:not(:last-child) { padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--ui-primary) 12%, transparent); }
+.log-step-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ui-primary); }
+.log-step-card-meta { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ui-muted); }
+.log-step-card-rows { margin: 0; padding: 6px 0 0; list-style: none; }
+.log-step-card-rows li { display: flex; height: 20px; align-items: center; gap: 8px; line-height: 20px; }
+.log-step-card[data-dense] .log-step-card-rows li { height: 16px; line-height: 16px; }
+.relay-timeline {
+  display: grid; grid-auto-columns: minmax(60px, 1fr); grid-auto-flow: column;
+  flex: none; gap: 4px; padding: 8px 16px; overflow-x: auto; scrollbar-width: thin;
+  border-bottom: 1px solid var(--ui-stroke);
+}
+.relay-stage { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 4px 2px; align-items: stretch; text-align: left; font: 12px/16px var(--font-sans); color: var(--ui-muted); }
+.relay-stage-label { display: flex; align-items: center; gap: 6px; }
+.relay-stage-label::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.relay-stage-bar { height: 10px; border-radius: 4px; background: currentColor; }
+.relay-stage-time { font-variant-numeric: tabular-nums; }
+.relay-stage[data-status=completed], .log-step-card svg[data-status=completed] { color: var(--ui-positive); }
+.relay-stage[data-status=completed] .relay-stage-time { color: var(--ui-muted); }
+.relay-stage[data-status=running], .log-step-card svg[data-status=running] { color: var(--ui-info); }
+.relay-stage[data-status=failed], .log-step-card svg[data-status=failed] { color: var(--ui-danger); }
+.relay-stage[data-status=pending] .relay-stage-label::before { background: transparent; border: 1px solid currentColor; }
+.relay-stage[data-status=pending] .relay-stage-bar { background: var(--ds-surface-3); }
+.relay-stage-tooltip { padding: 0; background: var(--ui-table); border-radius: 12px; }
+.relay-stage:hover .relay-stage-bar { filter: brightness(.9); }

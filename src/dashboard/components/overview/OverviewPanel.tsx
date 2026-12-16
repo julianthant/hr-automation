@@ -1,3 +1,4 @@
+import { DayPicker } from "../navigation/TopBar";
 import { useMemo } from "react";
 import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ interface OverviewPanelProps {
   /** Selected tracker date (YYYY-MM-DD). */
   date: string;
   /** Drill into a workflow's queue. */
+  onDateChange?: (date: string) => void;
   onPick: (workflow: string) => void;
 }
 
@@ -56,6 +58,7 @@ export function OverviewPanel({
   wfCounts,
   failureCounts,
   date,
+  onDateChange,
   onPick,
 }: OverviewPanelProps) {
   const registered = useWorkflows();
@@ -83,14 +86,14 @@ export function OverviewPanel({
       <div className="mb-1 flex items-center gap-2">
         <LayoutGrid aria-hidden className="h-4 w-4 text-muted-foreground" />
         <h1 className="text-[15px] font-semibold">Overview</h1>
-        <span className="font-mono text-[12px] text-muted-foreground">· {date}</span>
+        <div className="ml-auto text-sm">{onDateChange ? <DayPicker date={date} onDateChange={onDateChange} /> : date}</div>
       </div>
       <p className="mb-5 text-[12.5px] text-muted-foreground">
         Every workflow at a glance for the selected day. Click a row to open its queue.
       </p>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Runs" value={totalRuns} sub={`across ${activeWorkflows} workflows`} />
+        <StatCard label="Runs" value={totalRuns} sub={`across ${activeWorkflows} workflow${activeWorkflows === 1 ? "" : "s"}`} />
         <StatCard label="Failed" value={totalFailed} tone="failed" sub={totalFailed === 0 ? "all clear" : "needs attention"} />
         <StatCard label="Workflows active" value={activeWorkflows} />
         <StatCard label="Non-failed rate" value={`${okRate}%`} tone={okRate >= 90 ? "ok" : "review"} />

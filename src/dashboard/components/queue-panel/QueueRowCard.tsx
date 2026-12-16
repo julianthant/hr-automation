@@ -57,23 +57,13 @@ export function QueueRowCard({
       <div
         {...rootProps}
         className={cn(
-          "group relative bg-card border border-border rounded-lg outline-none overflow-hidden transition-all duration-200",
+          "group relative bg-card border border-border rounded-lg outline-none overflow-hidden transition-colors duration-100",
           accent && "border-l-[3px]",
           accent && ACCENT_BORDER[accent],
-          interactive && "hover:border-primary/40 hover:shadow-lg hover:shadow-black/20",
+          interactive && "hover:border-ui-stroke-control",
           interactive && "focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
           !interactive && "cursor-default",
-          // Selection ring is universal; the border/shadow shift is for flat
-          // rows only (accent cards keep their colored left border intact).
-          // Top-level rows get the bright primary ring; nested member rows get
-          // a dimmer INSET ring so it sits a step below the parent's ring and
-          // traces the full card outline without being clipped by the
-          // coordinator's overflow box.
-          selected && !muted && "ring-2 ring-primary",
-          selected && !muted && !accent && "border-primary/50 shadow-lg shadow-black/20",
-          // Nested member rows: a dim full border (not an outset ring) so the
-          // highlight traces the whole card — footer included — and reads
-          // clearly subordinate to the parent's bright ring.
+          selected && !muted && "border-ui-info/75 bg-ui-info/5",
           selected && muted && "border-primary/25",
           rootProps?.className,
         )}

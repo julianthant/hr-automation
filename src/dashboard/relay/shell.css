@@ -1,0 +1,61 @@
+/* Adapted from hr-relay f543db9. See LICENSE. */
+.dashboard-shell { --ds-sidebar-width: clamp(232px, 18.5vw, 252px); }
+.dashboard-shell:not([data-settings-takeover="true"]) { --shell-rail-width: var(--ds-sidebar-width); }
+.workspace-rail { position: absolute; inset: 0 auto 0 0; z-index: 30; width: var(--shell-rail-width); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--ui-stroke); background: var(--ds-surface-1); color: var(--ui-primary); pointer-events: none; }
+
+.workspace-rail-header { display: flex; height: 64px; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 0 calc(16px - (28px - 16px) / 2) 0 16px; background: var(--ds-surface-1); pointer-events: auto; }
+.workspace-rail-header button { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; }
+.workspace-rail { --rail-hover-fill: color-mix(in srgb, var(--ds-fg) 8.5%, var(--ds-surface-1)); }
+.workspace-rail-header button:not([aria-pressed="true"]):hover, .workspace-rail-header button:not([aria-pressed="true"]):focus-visible { background: var(--rail-hover-fill); color: var(--ui-primary); }
+.workspace-rail-header h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ui-primary); font-size: var(--ds-text-section); line-height: var(--ds-lh-section); font-weight: 500; }
+.workspace-rail-body { display: flex; flex: 1; min-height: 0; flex-direction: column; pointer-events: auto; }
+
+.workflow-rail { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 8px 8px 16px; }
+.workflow-rail-groups { display: flex; flex-direction: column; gap: 20px; overflow-y: auto; min-height: 0; scrollbar-width: none; }
+.workflow-rail-groups::-webkit-scrollbar, .rail-scroll::-webkit-scrollbar { display: none; }
+.rail-scroll { scrollbar-width: none; }
+.workflow-rail-group li + li { margin-top: var(--ds-space-hair); }
+.workflow-rail-group { display: flex; flex-direction: column; gap: 2px; }
+.workflow-rail h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 8px 6px; color: var(--ds-sidebar-grey); font-size: 14px; font-weight: 400; }
+.workflow-rail button { display: flex; width: 100%; height: 32px; align-items: center; gap: 8px; padding: 0 8px 0 30px; border: 0; border-radius: 10px; color: var(--ds-sidebar-fg); font-size: var(--ds-text-ui); font-weight: 400; text-align: left; cursor: pointer; }
+.workflow-rail button:hover { background: var(--ds-surface-3); }
+.workflow-rail button[aria-current="page"] { background: var(--ds-surface-selected); }
+.workflow-rail-initials { display: inline-flex; width: 20px; flex-shrink: 0; justify-content: center; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1; }
+
+.dashboard-shell:not([data-settings-takeover="true"]):has(.workspace-rail[data-collapsed]) { --shell-rail-width: 56px; }
+.workspace-rail-actions { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
+.workspace-rail[data-collapsed] .workspace-rail-header { height: auto; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 16px 0 8px; }
+.workspace-rail[data-collapsed] .workspace-rail-header h2 { display: none; }
+.workspace-rail[data-collapsed] .workspace-rail-actions { flex-direction: column; gap: 4px; }
+.workflow-rail[data-collapsed] { padding: 8px 0 16px; align-items: center; }
+.workflow-rail[data-collapsed] .workflow-rail-groups { gap: 18px; align-items: center; width: 100%; padding: 6px 0 0; overflow-x: visible; }
+.workflow-rail[data-collapsed] .workflow-rail-group { gap: 0; align-items: center; }
+.workflow-rail[data-collapsed] li + li { margin-top: 4px; }
+.workflow-rail[data-collapsed] button { position: relative; background: color-mix(in srgb, var(--ds-fg) 5%, transparent); width: 28px; height: 28px; justify-content: center; gap: 0; padding: 0; border-radius: 8px; color: var(--ui-secondary); }
+.workflow-rail[data-collapsed] button:hover { background: var(--ds-surface-3); color: var(--ui-primary); }
+.workflow-rail[data-collapsed] button[aria-current="page"] { color: var(--ui-primary); }
+
+
+/* The sidebar is flush: full window height, square, one divider on the right. Its list scrolls between the fixed header and footer. */
+.workspace-rail-footer { display: flex; flex-shrink: 0; flex-direction: column; gap: 8px; padding: 0 10px 10px; pointer-events: auto; }
+.workspace-rail-icons { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--ui-stroke); padding-top: 8px; margin: 0 -10px; padding-inline: 10px; }
+.workspace-rail-icon-group { display: flex; align-items: center; gap: 4px; }
+/* Footer icons share one 26px box and 15px glyph, expanded and collapsed. */
+.workspace-rail-icons button { width: 26px; height: 26px; min-width: 26px; border-radius: 8px; }
+.workspace-rail-icons button svg { width: 15px; height: 15px; }
+.workspace-rail[data-collapsed] .workspace-rail-icons { flex-direction: column; gap: 4px; }
+.workspace-rail[data-collapsed] .workspace-rail-icon-group { flex-direction: column; gap: 4px; }
+/* Start run beside a workflow: a sibling of the row, so Tab reaches it; it shows on hover and keyboard focus only, never after a click. */
+.workflow-rail-item { position: relative; }
+.workflow-rail .workflow-rail-start { position: absolute; top: 50%; right: 4px; display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ui-primary); opacity: 0; transform: translateY(-50%); cursor: pointer; }
+.workflow-rail-item:hover .workflow-rail-start, .workflow-rail .workflow-rail-item:has(:focus-visible) .workflow-rail-start { opacity: 1; }
+.workflow-rail .workflow-rail-start:hover { background: var(--ds-surface-3); }
+.workflow-rail[data-collapsed] .workflow-rail .workflow-rail-start { display: none; }
+
+/* The queue header card: the workflow's title, then icon buttons with no button background. */
+.queue-header { display: flex; flex-shrink: 0; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 16px; border: 1px solid var(--ui-stroke); border-radius: var(--ds-radius-lg); background: var(--ui-panel); margin-bottom: var(--ds-space-cozy); }
+.queue-header-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
+.queue-header-actions { display: flex; flex-shrink: 0; align-items: center; gap: 14px; }
+.queue-header-actions button > svg, .queue-header-actions button span > svg { width: 15px; height: 15px; }
+.queue-header-actions button { width: 28px; height: 28px; background: transparent; box-shadow: none; }
+.queue-header-actions button:hover, .queue-header-actions button[data-popup-open], .queue-header-actions button[aria-expanded="true"] { background: var(--ui-hover); }

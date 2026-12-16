@@ -1,0 +1,41 @@
+/* Adapted from hr-relay f543db9. See LICENSE. */
+/* Search palette: input first, then a list that is a whole number of 36px rows, then the filter row. */
+.search-palette { --pal-row: 36px; --pal-text: color-mix(in srgb, var(--ds-fg) 76%, var(--ds-surface-1)); --pal-label: color-mix(in srgb, var(--ds-fg) 50%, var(--ds-surface-1)); --pal-faint: color-mix(in srgb, var(--ds-fg) 38%, var(--ds-surface-1)); --palette-fill: color-mix(in srgb, var(--ds-fg) 8%, var(--ds-surface-1)); border-color: var(--palette-fill); background: var(--ds-surface-1); box-shadow: 0 12px 40px rgb(0 0 0 / 0.12); }
+[data-demo-theme="dark"] .search-palette { box-shadow: 0 12px 40px rgb(0 0 0 / 0.45); }
+.search-palette-scrim { position: fixed; inset: 0; background: var(--ds-surface-scrim); }
+.search-palette { position: fixed; left: 50%; top: 64px; width: min(760px, calc(100vw - 32px)); transform: translateX(-50%); display: flex; flex-direction: column; overflow: hidden; padding: 0; outline: none; }
+.search-palette-field { flex: none; padding: var(--ds-space-base); }
+.search-palette-chips { display: flex; flex: none; gap: var(--ds-space-tight); padding: var(--ds-space-base); border-top: 1px solid var(--ui-stroke); }
+.search-palette-chips button { height: 28px; padding: 0 var(--ds-space-cozy); border: 0; border-radius: 9999px; background: transparent; color: var(--pal-label); font-size: 13px; cursor: pointer; }
+.search-palette-chips button:hover { background: color-mix(in srgb, var(--ds-fg) 6%, transparent); }
+.search-palette-chips button[aria-pressed="true"] { background: color-mix(in srgb, var(--ds-fg) 10%, transparent); color: var(--ui-primary); }
+.search-palette-list { box-sizing: content-box; min-height: 0; flex: 1; overflow-y: auto; padding: var(--ds-space-tight); overscroll-behavior: contain; scrollbar-width: none; max-height: round(down, min(9 * var(--pal-row), 100vh - 260px), var(--pal-row)); }
+.search-palette-list::-webkit-scrollbar { display: none; }
+.search-palette-label { display: flex; height: var(--pal-row); align-items: center; padding: 0 var(--ds-space-cozy); font-size: 12px; color: var(--pal-label); }
+.search-palette-row { display: flex; box-sizing: border-box; height: var(--pal-row); align-items: center; gap: var(--ds-space-cozy); padding: 0 var(--ds-space-cozy); border-radius: 10px; color: var(--pal-text); font-size: 13px; cursor: default; user-select: none; }
+.search-palette-row[data-selected="true"] { background: var(--palette-fill); }
+.search-palette-row > svg { width: 16px; height: 16px; flex: none; color: var(--pal-label); }
+.search-palette-row-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-palette-row-tag { max-width: 50%; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--pal-faint); }
+.search-palette-empty { display: flex; height: var(--pal-row); align-items: center; margin: 0; padding: 0 var(--ds-space-cozy); font-size: 13px; color: var(--pal-label); }
+.search-palette-notice { margin: 0; padding: var(--ds-space-snug) var(--ds-space-loose); border-top: 1px solid var(--ui-stroke); font-size: 12px; color: var(--ui-secondary); }
+.search-palette-skeleton-row { pointer-events: none; }
+
+.search-palette-scrim { z-index: 60; }
+.search-palette { z-index: 61; border: 1px solid var(--palette-fill); border-radius: 16px; color: var(--ui-primary); max-height: calc(100dvh - 80px); }
+.search-palette-list { flex: 0 1 auto; }
+.search-palette-row { cursor: pointer; }
+.search-palette-row > svg[data-tone=danger] { color: var(--ui-danger); }
+.search-palette-row > svg[data-tone=positive] { color: var(--ui-positive); }
+.search-palette-row > svg[data-tone=warning] { color: var(--ui-warning); }
+.search-palette-row > svg[data-tone=info] { color: var(--ui-info); }
+.relay-search-input {
+  display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px;
+  border-radius: 9999px; background: color-mix(in srgb, var(--ds-fg) 2%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ds-fg) 14%, transparent);
+}
+.relay-search-input:focus-within { border-color: color-mix(in srgb, var(--ds-fg) 26%, transparent); }
+.relay-search-input input { min-width: 0; flex: 1; font: 13px/18px var(--font-sans); outline: none; }
+.relay-search-input svg { width: 14px; height: 14px; color: var(--ui-muted); }
+.relay-search-input button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; }
+.relay-search-input button:hover { background: var(--ds-surface-3); }

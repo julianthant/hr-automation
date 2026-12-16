@@ -117,18 +117,18 @@ export function RowFooter({
   return (
     <>
       <div className="border-t border-border/60" />
-      <div className="px-3.5 py-1.5 bg-secondary/20 flex items-center gap-2 text-[11px] font-mono text-muted-foreground min-w-0">
+      <div className="@container px-3.5 py-1.5 bg-ui-table/75 flex items-center gap-2 text-[11px] font-mono text-muted-foreground min-w-0">
         <div
           {...metaProps}
-          className={cn("flex items-center gap-2 min-w-0 flex-1 outline-none", metaProps?.className)}
+          className={cn("flex items-center gap-2 @max-[210px]:gap-1 min-w-0 flex-1 outline-none", metaProps?.className)}
         >
-          <span className="tabular-nums shrink-0">{time}</span>
-          <span className="bg-secondary/80 px-1.5 py-px rounded font-medium shrink-0 tabular-nums">
+          <span className="tabular-nums shrink-0" title={`Run #${runNumber} · ${time}`}>{time}</span>
+          <span className="bg-secondary/80 px-1.5 @max-[210px]:px-0 @max-[180px]:hidden py-px rounded font-medium shrink-0 tabular-nums">
             #{runNumber}
           </span>
           {showId && (
             <span
-              className="truncate text-foreground/80 flex-shrink min-w-0 tabular-nums"
+              className="truncate text-foreground/80 flex-shrink min-w-0 tabular-nums @max-[210px]:hidden"
               title={secondaryId}
             >
               {secondaryId}
@@ -136,7 +136,9 @@ export function RowFooter({
           )}
           <span className="flex-1" />
           {(elapsed || duration) && (
-            <span className="tabular-nums shrink-0">{elapsed || duration}</span>
+            <span className="tabular-nums truncate @min-[211px]:shrink-0" title={elapsed || duration || undefined}>
+              {elapsed || duration}
+            </span>
           )}
         </div>
         {actionCluster ? (

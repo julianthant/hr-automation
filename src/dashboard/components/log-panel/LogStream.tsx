@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronsDown, Check, ChevronDown, Database, Eye, Image as ImageIcon, Maximize2, Minimize2, ScrollText, Search, SquarePen, X } from "lucide-react";
+import { ChevronsDown, Check, ListFilter, Database, Eye, Image as ImageIcon, Maximize2, Minimize2, ScrollText, Search, SquarePen, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LogLine } from "./LogLine";
 import type { CollapsedLogEntry } from "@/components/hooks/useLogs";
@@ -21,6 +21,9 @@ import {
 type LazySlot = ReactNode | (() => ReactNode);
 
 interface LogStreamProps {
+  headingSlot?: ReactNode;
+  summarySlot?: ReactNode;
+  actionsSlot?: ReactNode;
   logs: CollapsedLogEntry[];
   events?: RunEvent[];
   loading: boolean;
@@ -218,6 +221,7 @@ export function mergeDisplayItems(logs: CollapsedLogEntry[], events: RunEvent[])
 }
 
 export function LogStream({
+  headingSlot, summarySlot, actionsSlot,
   logs,
   events = [],
   loading,
@@ -255,6 +259,13 @@ export function LogStream({
   }, [initialTab]);
   const [autoScroll, setAutoScroll] = useState(true);
   const [filterText, setFilterText] = useState("");
+  const [searching, setSearching] = useState(false);
+  const searchToggle = useRef<HTMLButtonElement>(null);
+  function closeSearch() {
+    setFilterText("");
+    setSearching(false);
+    searchToggle.current?.focus();
+  }
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevLenRef = useRef(0);
 
@@ -352,116 +363,59 @@ export function LogStream({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Row 1 — segmented surface control + category dropdown; resize toggle on the far right. */}
-      <div className="flex items-center gap-2.5 border-b border-border px-4 py-2 shrink-0">
-        <div
-          role="tablist"
-          aria-label="Log panel surface"
-          className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-border bg-secondary/30 p-0.5"
-        >
-          {visibleSurfaces.map((s) => {
-            const Icon = s.icon;
-            const active = surface === s.key;
-            return (
-              <button
-                key={s.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSurface(s.key)}
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs font-medium outline-none transition-colors cursor-pointer",
-                  "focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-accent text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Icon aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-90" />
-                <span>{s.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Category dropdown — shown only under Logs; hidden on other surfaces. */}
-        {isLogs && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              type="button"
-              aria-label={`Log category: ${activeCategory.label}. Open menu.`}
-              className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-md border border-border bg-secondary px-2.5 text-xs font-medium text-foreground outline-none transition-colors cursor-pointer",
-                "hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-                "data-[state=open]:border-border data-[state=open]:bg-muted",
-              )}
-            >
-              <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", activeCategory.dot)} />
-              <span>{activeCategory.label}</span>
-              <ChevronDown aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-[10rem]">
-              {CATEGORIES.map((c) => (
-                <DropdownMenuItem
-                  key={c.key}
-                  onClick={() => setCategory(c.key)}
-                  className={cn("gap-2", c.key === category && "bg-accent")}
-                >
-                  <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", c.dot)} />
-                  <span>{c.label}</span>
-                  {c.key === category && <Check aria-hidden className="ml-auto h-3.5 w-3.5" />}
-                </DropdownMenuItem>
+      <header className="relay-log-head">
+        <div className="relay-log-row">
+          {headingSlot}
+          <div className="relay-log-tools">
+            <div role="tablist" aria-label="Log panel surface">
+              {visibleSurfaces.map(s => (
+                <button key={s.key} type="button" role="tab" aria-label={s.label}
+                  title={s.label} aria-selected={surface === s.key}
+                  onClick={() => { setSurface(s.key); setSearching(false); setFilterText(""); }}>
+                  <s.icon aria-hidden />
+                </button>
               ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {onToggleMaximize && (
-          <button
-            type="button"
-            onClick={onToggleMaximize}
-            aria-pressed={maximized}
-            title={maximized ? "Exit fullscreen" : "Maximize tab content"}
-            className={cn(
-              "ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md outline-none transition-colors cursor-pointer",
-              "focus-visible:ring-2 focus-visible:ring-ring",
-              "text-muted-foreground hover:bg-secondary hover:text-foreground",
-              maximized && "bg-accent text-foreground",
-            )}
-          >
-            {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </button>
-        )}
-      </div>
-
-      {/* Run-level failure banner — reason + Retry, surfaced above all surfaces. */}
-      {failureBanner && (
-        <div className="shrink-0 border-b border-border px-4 py-2.5">{failureBanner}</div>
-      )}
-
-      {/* Free-text log filter — only under Logs (a lens on the stream, like categories). */}
-      {isLogs && (
-        <div className="flex items-center gap-2 border-b border-border px-4 py-1.5 shrink-0">
-          <Search aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <input
-            type="text"
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Filter logs…"
-            aria-label="Filter log lines"
-            className="w-full bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          {filterText && (
-            <button
-              type="button"
-              onClick={() => setFilterText("")}
-              aria-label="Clear log filter"
-              className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
+            </div>
+            {isLogs && <DropdownMenu>
+              <DropdownMenuTrigger type="button" aria-label={"Log category: " + activeCategory.label}
+                title={"Log category: " + activeCategory.label} data-filtered={category !== "all"}>
+                <ListFilter aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[10rem]">
+                {CATEGORIES.map(c => (
+                  <DropdownMenuItem key={c.key} onClick={() => setCategory(c.key)} className="gap-2">
+                    <span aria-hidden className={cn("size-1.5 rounded-full", c.dot)} />
+                    {c.label}
+                    {c.key === category && <Check aria-hidden className="ml-auto size-3.5" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>}
+            {onToggleMaximize && <button type="button" onClick={onToggleMaximize} aria-pressed={maximized}
+              aria-label={maximized ? "Exit fullscreen" : "Maximize tab content"}
+              title={maximized ? "Exit fullscreen" : "Maximize tab content"}>
+              {maximized ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </button>}
+            {isLogs && <button type="button" ref={searchToggle} aria-label="Search logs" title="Search logs"
+              aria-expanded={searching} onClick={() => searching ? closeSearch() : setSearching(true)}>
+              <Search aria-hidden />
+            </button>}
+            {actionsSlot}
+          </div>
         </div>
-      )}
+        {isLogs && searching && <div className="relay-search-input" role="search">
+          <Search aria-hidden />
+          <input autoFocus value={filterText} onChange={e => setFilterText(e.target.value)}
+            onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); closeSearch(); } }}
+            placeholder="Search logs" aria-label="Filter log lines" />
+          {filterText.trim() && <span role="status" className="text-xs text-ui-muted">
+            {visible.length === 1 ? "1 match" : visible.length + " matches"}
+          </span>}
+          <button type="button" aria-label="Close search" onClick={closeSearch}><X aria-hidden /></button>
+        </div>}
+      </header>
+      {!maximized && summarySlot}
+      {failureBanner && <div className="shrink-0 border-b border-border px-4 py-2.5">{failureBanner}</div>}
 
       {/* Preview: optional header chrome + scroll body (two-column content lives in previewSlot). */}
       {previewVisible && (
@@ -582,27 +536,11 @@ export function LogStream({
         )}
       </div>
 
-      {/* Footer — h-12 matches QueuePanel's run-controls footer height so
-          the two panels' bottom edges tile cleanly across the column gap.
-          Streaming/auto-scroll affordances hide when a non-log surface owns
-          the pane, but run controls stay available. */}
-      <div className="h-12 flex items-center justify-between gap-3 px-6 text-[12px] text-muted-foreground shrink-0">
-        {!isLogs ? (
-          <div />
-        ) : (
-          // Minimal live cue — the noisy "Streaming · N entries · collapsed"
-          // text was dropped; the count stays screen-reader-only.
-          <div className="flex items-center leading-none">
-            <span aria-hidden className="relative flex items-center justify-center w-[7px] h-[7px]">
-              <span className="absolute inset-0 rounded-full bg-primary/50 motion-safe:animate-ping" />
-              <span className="relative w-[7px] h-[7px] rounded-full bg-primary" />
-            </span>
-            <span className="sr-only" aria-live="polite">{visible.length} log entries streaming</span>
-          </div>
-        )}
+      <footer className="relay-log-footer">
+        {isLogs && <span className="sr-only" aria-live="polite">{visible.length} log entries</span>}
         {footerRunLabel && (
           <span
-            className="px-2 py-0.5 rounded-md bg-secondary text-[11px] font-mono text-muted-foreground border border-border/60 whitespace-nowrap shrink-0"
+            className="truncate text-xs font-mono text-ui-muted"
             title={footerRunLabel}
           >
             {footerRunLabel}
@@ -635,7 +573,7 @@ export function LogStream({
             </Tooltip>
           )}
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

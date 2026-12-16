@@ -1,0 +1,33 @@
+// Relay's Base UI viewport, with the shared HR Automation notification manager.
+import { Toast as Primitive } from "@base-ui/react/toast";
+import { toastManager } from "../lib/notify";
+import { Toast, ToastContent, ToastDescription, ToastIcon, ToastTitle, ToastViewport } from "./base-toast";
+
+function Stack() {
+  const { toasts, close } = Primitive.useToastManager();
+  return <ToastViewport aria-label="Notifications" data-ds-toast-viewport="default">
+    {toasts.map(item => (
+      <Toast key={item.id} toast={item} role={item.type === "error" ? "alert" : "status"}
+        data-ds-toast-state="full" tabIndex={0} aria-label="Dismiss notification"
+        onClick={() => close(item.id)}
+        onKeyDown={event => {
+          if (["Enter", "Escape", " "].includes(event.key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            close(item.id);
+          }
+        }}>
+        <ToastContent>
+          <ToastIcon type={item.type} />
+          <div className="min-w-0 flex-1"><ToastTitle /><ToastDescription /></div>
+        </ToastContent>
+      </Toast>
+    ))}
+  </ToastViewport>;
+}
+
+export function Toaster() {
+  return <Primitive.Provider toastManager={toastManager} limit={3}>
+    <Stack />
+  </Primitive.Provider>;
+}

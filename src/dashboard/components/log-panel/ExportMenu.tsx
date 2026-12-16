@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ArrowDownToLine, Braces, Copy, MoreHorizontal } from "lucide-react";
 import { toast } from "@/lib/notify";
 import {
   DropdownMenu,
@@ -6,7 +6,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import type { TrackerEntry, RunEvent } from "@/components/shared/types";
 import type { CollapsedLogEntry } from "@/components/hooks/useLogs";
 
@@ -86,21 +85,15 @@ export function ExportMenu({ entry, logs, events, workflow, runId, date }: Expor
     <DropdownMenu>
       <DropdownMenuTrigger
         type="button"
-        aria-label="Export this run"
-        title="Export logs / run"
-        className={cn(
-          "h-8 w-8 inline-flex items-center justify-center rounded-md border cursor-pointer transition-colors outline-none",
-          "bg-secondary text-muted-foreground border-border hover:text-foreground hover:border-border/80",
-          "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card",
-          "data-[state=open]:bg-accent data-[state=open]:text-foreground",
-        )}
+        aria-label="More actions"
+        title="More actions"
       >
-        <Download className="h-3.5 w-3.5" />
+        <MoreHorizontal aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[10rem]">
-        <DropdownMenuItem onClick={exportLogs}>Logs (.txt)</DropdownMenuItem>
-        <DropdownMenuItem onClick={exportRun}>Run (.json)</DropdownMenuItem>
-        <DropdownMenuItem onClick={copyTrace}>Copy trace id</DropdownMenuItem>
+      <DropdownMenuContent align="end" className="relay-log-actions">
+        <DropdownMenuItem onClick={exportLogs}><ArrowDownToLine aria-hidden />Download logs (.txt)</DropdownMenuItem>
+        <DropdownMenuItem onClick={exportRun}><Braces aria-hidden />Download run (.json)</DropdownMenuItem>
+        <DropdownMenuItem onClick={copyTrace}><Copy aria-hidden />Copy trace ID</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

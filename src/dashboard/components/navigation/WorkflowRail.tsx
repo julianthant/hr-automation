@@ -1,8 +1,12 @@
 import { useMemo } from "react";
-import { cn } from "@/lib/utils";
+import { Clock, ClipboardCheck, FileText, Folder, LayoutDashboard, Plus, Search, UserMinus, UserPlus, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { getInputRunConfig } from "@/lib/input-run-registry";
+import { isRunModalEnabled } from "@/lib/run-modal-registry";
 import { useWorkflows, autoLabel, type WorkflowMetadata } from "@/lib/workflows-context";
 
 interface WorkflowRailProps {
+  collapsed?: boolean;
+  onStart?: (wf:string) => void;
   workflow: string;
   /** Workflow names seen via SSE (file-on-disk discovery). */
   workflows: string[];
@@ -20,10 +24,6 @@ interface WorkflowRailProps {
   overviewActive?: boolean;
   /** Opens the cross-workflow Overview landing. Omit to hide the entry. */
   onShowOverview?: () => void;
-  /** When true, the Workflow Editor entry is highlighted. */
-  editorActive?: boolean;
-  /** Opens the Workflow Editor (presentation/graph config). Omit to hide the entry. */
-  onShowEditor?: () => void;
 }
 
 interface Group {
@@ -53,25 +53,20 @@ const PREFERRED_CATEGORY_ORDER: readonly string[] = [
 
 const OTHER_GROUP = "Other";
 
-/**
- * Vertical workflow selector — Variant C ("Status") with category groupings.
- * Replaces the workflow dropdown that previously lived in TopBar's left zone.
- *
- * Each row: 3px primary left bar (visible on active/hover), label, optional
- * queue-depth pill (yellow), and entry count badge (primary when active).
- * Group headers are short uppercase labels with the same tracking as TopBar's
- * SESSIONS label so the rail reads as part of the same chrome.
- */
+const icons: Record<string, LucideIcon> = {
+  Search, Onboarding: UserPlus, OnBase: FileText, Separations: UserMinus,
+  "Work Study": ClipboardCheck, Payroll: Wallet, Timekeeping: Clock, Utils: Wrench,
+};
+
 export function WorkflowRail({
   workflow,
   workflows,
   entryCounts,
   queuedCounts,
   onWorkflowChange,
+  collapsed = false, onStart,
   overviewActive = false,
   onShowOverview,
-  editorActive = false,
-  onShowEditor,
 }: WorkflowRailProps) {
   const registered = useWorkflows();
 
@@ -82,172 +77,41 @@ export function WorkflowRail({
     return computeDisplayGroups({ registered, seen: workflows });
   }, [registered, workflows]);
 
-  return (
-    <nav
-      aria-label="Workflows"
-      className="w-[200px] shrink-0 bg-card flex flex-col"
-    >
-      <div className="flex-1 overflow-y-auto py-3">
-        {(onShowOverview || onShowEditor) && (
-          <div className="mb-4">
-            <div className="px-3 mb-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Overview
-              </span>
-            </div>
-            <ul className="px-1.5 flex flex-col gap-px">
-              {onShowOverview && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={onShowOverview}
-                    aria-current={overviewActive ? "page" : undefined}
-                    className={cn(
-                      "group w-full h-10 pl-1 pr-2.5 flex items-stretch gap-2 rounded-md text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
-                      overviewActive ? "bg-accent/40" : "hover:bg-secondary",
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "w-[3px] my-1.5 rounded-r-full transition-colors",
-                        overviewActive
-                          ? "bg-primary"
-                          : "bg-transparent group-hover:bg-border",
-                      )}
-                    />
-                    <span className="flex-1 min-w-0 flex items-center">
-                      <span
-                        className={cn(
-                          "text-[13px] truncate",
-                          overviewActive
-                            ? "font-semibold text-foreground"
-                            : "font-medium text-foreground/90",
-                        )}
-                      >
-                        Dashboard
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )}
-              {onShowEditor && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={onShowEditor}
-                    aria-current={editorActive ? "page" : undefined}
-                    className={cn(
-                      "group w-full h-10 pl-1 pr-2.5 flex items-stretch gap-2 rounded-md text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
-                      editorActive ? "bg-accent/40" : "hover:bg-secondary",
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "w-[3px] my-1.5 rounded-r-full transition-colors",
-                        editorActive
-                          ? "bg-primary"
-                          : "bg-transparent group-hover:bg-border",
-                      )}
-                    />
-                    <span className="flex-1 min-w-0 flex items-center">
-                      <span
-                        className={cn(
-                          "text-[13px] truncate",
-                          editorActive
-                            ? "font-semibold text-foreground"
-                            : "font-medium text-foreground/90",
-                        )}
-                      >
-                        Workflow Editor
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )}
-            </ul>
-          </div>
-        )}
-        {displayGroups.map((group, idx) => (
-          <div
-            key={group.label}
-            className={cn(idx > 0 && "mt-4")}
-          >
-            <div className="px-3 mb-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                {group.label}
-              </span>
-            </div>
-            <ul className="px-1.5 flex flex-col gap-px">
-              {group.members.map((wf) => {
-                const active = wf === workflow && !overviewActive && !editorActive;
-                const count = entryCounts[wf] || 0;
-                const queued = queuedCounts[wf] || 0;
-                return (
-                  <li key={wf}>
-                    <button
-                      type="button"
-                      onClick={() => onWorkflowChange(wf)}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "group w-full h-10 pl-1 pr-2.5 flex items-stretch gap-2 rounded-md text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
-                        active ? "bg-accent/40" : "hover:bg-secondary",
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "w-[3px] my-1.5 rounded-r-full transition-colors",
-                          active
-                            ? "bg-primary"
-                            : "bg-transparent group-hover:bg-border",
-                        )}
-                      />
-                      <span className="flex-1 min-w-0 flex items-center">
-                        <span
-                          className={cn(
-                            "text-[13px] truncate",
-                            active
-                              ? "font-semibold text-foreground"
-                              : "font-medium text-foreground/90",
-                          )}
-                        >
-                          {labelFor(wf)}
-                        </span>
-                      </span>
-                      <span className="shrink-0 flex items-center gap-1.5">
-                        {queued > 0 && (
-                          <span
-                            className="px-1 py-0.5 rounded-sm bg-[#fbbf24]/15 text-[#fbbf24] text-[9px] font-mono font-semibold tabular-nums leading-none"
-                            title={`${queued} queued`}
-                          >
-                            {queued}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            "font-mono text-[11px] tabular-nums leading-none",
-                            count === 0
-                              ? "text-muted-foreground/50"
-                              : active
-                                ? "text-primary font-semibold"
-                                : "text-foreground",
-                          )}
-                        >
-                          {count}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </nav>
-  );
+  return <nav aria-label="Workflows" className="workflow-rail" data-collapsed={collapsed || undefined}>
+    <div className="workflow-rail-groups">
+      {onShowOverview && <section className="workflow-rail-group">
+        <button type="button" onClick={onShowOverview} aria-current={overviewActive ? "page":undefined}
+          aria-label="Dashboard" title="Dashboard" className="rail-overview">
+          <LayoutDashboard aria-hidden className="size-3.5"/>{!collapsed && "Dashboard"}
+        </button>
+      </section>}
+      {displayGroups.map(group=>{
+        const Icon=icons[group.label] ?? Folder;
+        return <section key={group.label} className="workflow-rail-group">
+          {!collapsed && <h3><Icon aria-hidden className="size-3.5 shrink-0"/>{group.label}</h3>}
+          <ul>{group.members.map(wf=>{
+            const label=labelFor(wf);
+            const active=wf===workflow && !overviewActive;
+            const count=entryCounts[wf] || 0;
+            const queued=queuedCounts[wf] || 0;
+            const canStart=!!(getInputRunConfig(wf) || isRunModalEnabled(wf));
+            return <li key={wf} className="workflow-rail-item">
+              <button type="button" aria-current={active?"page":undefined} aria-label={label} title={label}
+                onClick={()=>onWorkflowChange(wf)}>
+                {collapsed ? <span className="workflow-rail-initials">{label.split(/[ -]+/).map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span> :
+                 <span className="truncate">{label}</span>}
+                {!collapsed && count>0 && <span className="rail-count">
+                  {queued>0 && <span title={queued+" queued"} className="mr-1.5 text-ui-warning">{queued} queued</span>}<span title={count+" total"}>{count}</span>
+                </span>}
+              </button>
+              {!collapsed && canStart && onStart && <button type="button" className="workflow-rail-start"
+                aria-label={"Start run: "+label} title={"Start run: "+label} onClick={()=>onStart(wf)}><Plus aria-hidden className="size-3.5"/></button>}
+            </li>;
+          })}</ul>
+        </section>;
+      })}
+    </div>
+  </nav>;
 }
 
 /**

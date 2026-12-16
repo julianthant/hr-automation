@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Loader2 } from "lucide-react";
+import { UserPlus, Plus, Loader2 } from "lucide-react";
 import { toast } from "@/lib/notify";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -115,7 +115,7 @@ export function AddWorkerButton({ workerCounts, queuedCounts }: AddWorkerButtonP
             "focus-visible:ring-2 focus-visible:ring-ring",
           )}
         >
-          <Plus aria-hidden className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <UserPlus aria-hidden className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="end" sideOffset={8} className="w-72 p-1.5">

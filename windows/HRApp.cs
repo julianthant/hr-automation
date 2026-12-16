@@ -144,7 +144,8 @@ class HRApp : Form {
                 using(var reader=new StreamReader(await r.Content.ReadAsStreamAsync())){
                     var prefix=new char[1024];
                     int count=await reader.ReadBlockAsync(prefix,0,prefix.Length);
-                    if(!new string(prefix,0,count).Contains("<title>HR Dashboard</title>"))
+                    var page=new string(prefix,0,count);
+                    if(!page.Contains("<title>HR Automation</title>") && !page.Contains("<title>HR Dashboard</title>"))
                         throw new Exception("Unexpected page on port "+port+".");
                 }
             }
@@ -193,6 +194,9 @@ class HRApp : Form {
         return Uri.TryCreate(address,UriKind.Absolute,out u) && u.GetLeftPart(UriPartial.Authority)==Home.TrimEnd('/');
     }
     async Task VerifyTray(CoreWebView2 core){
+        // Exercise the live clock in the sessions drawer. It sleeps while the drawer is closed.
+        await core.ExecuteScriptAsync("document.querySelector('[aria-controls=terminal-drawer][aria-expanded=false]')?.click()");
+        await Task.Delay(450);
         var host=Process.GetCurrentProcess();
         var cpu=host.TotalProcessorTime;
         HideToTray();
@@ -207,7 +211,7 @@ class HRApp : Form {
         var restore=Stopwatch.StartNew();
         RestoreApp();
         while(restore.ElapsedMilliseconds<5000){
-            if(await core.ExecuteScriptAsync("!document.hidden && document.body.innerText.includes('Live')")=="true"
+            if(await core.ExecuteScriptAsync("!document.hidden && !!document.querySelector('.dashboard-shell[data-connected=true]')")=="true"
                 && before!=await core.ExecuteScriptAsync("document.body.innerText")){
                 File.WriteAllText(Path.Combine(Folder,"verify.log"),"Live after restore (ms): "+restore.ElapsedMilliseconds+
                     "; host CPU during 4.5s hidden (ms): "+backgroundMs);
@@ -248,7 +252,7 @@ class HRApp : Form {
                     try{
                         for(int i=0;i<30;i++){
                             await Task.Delay(500);
-                            if(await core.ExecuteScriptAsync("document.querySelectorAll('button').length>10 && document.body.innerText.includes('Live')")=="true"){
+                            if(await core.ExecuteScriptAsync("document.querySelectorAll('button').length>10 && !!document.querySelector('.dashboard-shell[data-connected=true]')")=="true"){
                                 var dir=Directory.CreateDirectory(Path.Combine(Project,@".screenshots\windows"));
                                 using(var f=File.Create(Path.Combine(dir.FullName,"desktop-development.png")))
                                     await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
@@ -256,7 +260,7 @@ class HRApp : Form {
                                 return;
                             }
                         }
-                        File.WriteAllText(Path.Combine(Folder,"verify.log"),"Live indicator missing");
+                        File.WriteAllText(Path.Combine(Folder,"verify.log"),"Dashboard stream not connected");
                     }catch(Exception err){File.WriteAllText(Path.Combine(Folder,"verify.log"),err.Message);}
                     finally {quitting=true; Close();}
                 }

@@ -1,6 +1,8 @@
+import "../../relay/log-panel.css";
+import { isDryRunEntry } from "../../../domain/queue-row-status";
 import { useState, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
-import { TerminalSquare, TriangleAlert } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleMinus, Clock, LoaderCircle, PanelRight, TriangleAlert } from "lucide-react";
 import { StepPipeline, computeOcrPipelineView } from "./StepPipeline";
 import { LogStream } from "./LogStream";
 import { RunSelector } from "./RunSelector";
@@ -282,9 +284,9 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
     return (
       <div className="flex-1 flex flex-col bg-card">
         <EmptyState
-          icon={TerminalSquare}
-          title="Select an entry"
-          description="Click an entry in the queue to view its logs"
+          icon={PanelRight}
+          title="No run open"
+          description={allEntries?.length ? "Select a run in the queue to see its details." : ""}
         />
       </div>
     );
@@ -368,87 +370,88 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
       <EidApprovalBanner entry={entry} workflow={logSourceWorkflow} date={date} />
     ) : undefined;
 
+  const subject = (detailEntry ? resolveEntryName(detailEntry, displayNames) || detailEntry.id : activeItemId) ?? entry.id;
+  const status = isCancelledRun ? "cancelled" : runStatus;
+  const StatusIcon = status === "done" ? CircleCheck : status === "failed" ? CircleAlert :
+    status === "running" ? LoaderCircle : status === "pending" ? Clock : CircleMinus;
+
   return (
     <div className="flex-1 flex flex-col bg-card min-w-0 min-h-0 overflow-hidden">
-      {/* Detail grid + step pipeline are hidden when the operator maximizes
-          a tab so the tab content takes the full LogPanel height. The
-          previous title/action header was removed to move content up. */}
-      {!maximized && (<>
-      {/* Detail grid — rendered from registry metadata via formatTrackerValue;
-          auto-adapts to any workflow's detailFields declaration. Wraps to
-          rows of 4. */}
-      {!hideDetailGrid && (
-        historicalDataUnavailable ? (
-          <div className="flex items-center gap-2 px-6 py-3 border-b border-border shrink-0 text-sm text-muted-foreground">
-            <TriangleAlert aria-hidden className="h-4 w-4 shrink-0 text-warning" />
-            <span>Data unavailable for this run — no fields were recorded.</span>
-          </div>
-        ) : (
-        <div className="grid grid-cols-4 shrink-0">
-          {allDetailFields.map((f) => {
-            const value = renderDetailValue(f.key);
-            // Conditional fields hide when empty so ordinary separation rows
-            // don't grow blank I-9 Action History cells.
-            //
-            // `formatTrackerValue` renders a MISSING value as an em-dash
-            // placeholder, never "" — so the original `!value.trim()` check was
-            // always false and `conditional` silently hid nothing. Test for the
-            // placeholder, not just whitespace.
-            if (f.conditional && isBlankDetailValue(value)) return null;
-            const mono = isMonospaceKey(f.key);
-            return (
-              <div
-                key={f.key}
-                style={{ height: "69.5px" }}
-                className="px-6 flex flex-col justify-center gap-1 overflow-hidden border-b border-r border-border"
-              >
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium leading-none">
-                  {f.label}
-                </div>
-                {showSkeleton ? (
-                  <Skeleton className="h-4 w-20" />
-                ) : (
-                  <div className={cn(
-                    "text-sm truncate leading-tight",
-                    mono ? "font-mono" : "font-medium",
-                  )} title={value}>
-                    {value}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        )
-      )}
-
-      {/* Step pipeline — every row, including the operation coordinator, shows
-          its own lifecycle timeline (Prepare → Review → Fan-out for
-          coordinators, whose steps are derived in `computeOperationPipelineView`). */}
-      {showSkeleton ? (
-        <div className="flex items-center gap-3 px-6 py-4 border-b border-border">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center">
-              {i > 0 && <Skeleton className="w-8 h-0.5 mx-1.5" />}
-              <Skeleton className="w-6 h-6 rounded-full" />
-              <Skeleton className="h-3 w-16 ml-1.5" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <StepPipeline
-          steps={pipeline.steps}
-          currentStep={pipeline.currentStep}
-          status={pipeline.status}
-          stepDurations={isOperationCoordinator ? undefined : runStepDurations}
-          entry={entry ?? undefined}
-          stepDisplay={registered?.presentation?.steps}
-        />
-      )}
-
-      </>)}
-
       <LogStream
+        headingSlot={<>
+          <h2 title={subject}>{subject}</h2>
+          {detailEntry && isDryRunEntry(detailEntry) && <span className="relay-dry">Dry run</span>}
+          <span className="relay-run-status" data-status={status}>
+            <StatusIcon aria-hidden />{status === "pending" ? "Queued" : status}
+          </span>
+        </>}
+        summarySlot={<>
+          {/* Step pipeline — every row, including the operation coordinator, shows
+              its own lifecycle timeline (Prepare → Review → Fan-out for
+              coordinators, whose steps are derived in `computeOperationPipelineView`). */}
+          {showSkeleton ? (
+            <div className="flex items-center gap-3 px-6 py-4 border-b border-border">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center">
+                  {i > 0 && <Skeleton className="w-8 h-0.5 mx-1.5" />}
+                  <Skeleton className="w-6 h-6 rounded-full" />
+                  <Skeleton className="h-3 w-16 ml-1.5" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <StepPipeline
+              steps={pipeline.steps}
+              currentStep={pipeline.currentStep}
+              status={pipeline.status}
+              stepDurations={isOperationCoordinator ? undefined : runStepDurations}
+              entry={entry ?? undefined}
+              stepDisplay={registered?.presentation?.steps}
+            />
+          )}
+
+          {/* Detail grid — rendered from registry metadata via formatTrackerValue;
+              auto-adapts to any workflow's detailFields declaration. Wraps to
+              rows of 4. */}
+          {!hideDetailGrid && (
+            historicalDataUnavailable ? (
+              <div className="flex items-center gap-2 px-6 py-3 border-b border-border shrink-0 text-sm text-muted-foreground">
+                <TriangleAlert aria-hidden className="h-4 w-4 shrink-0 text-warning" />
+                <span>Data unavailable for this run — no fields were recorded.</span>
+              </div>
+            ) : (
+            <div className="relay-fields flex flex-wrap shrink-0">
+              {allDetailFields.map((f) => {
+                const value = renderDetailValue(f.key);
+                // Missing fields use an em dash. Keep the summary compact until values arrive.
+                if (!showSkeleton && isBlankDetailValue(value)) return null;
+                const mono = isMonospaceKey(f.key);
+                return (
+                  <div
+                    key={f.key}
+                    className="px-4 py-2 flex flex-col justify-center gap-1 overflow-hidden"
+                  >
+                    <div className="text-xs text-muted-foreground font-medium leading-none">
+                      {f.label}
+                    </div>
+                    {showSkeleton ? (
+                      <Skeleton className="h-4 w-20" />
+                    ) : (
+                      <div className={cn(
+                        "text-sm truncate leading-tight",
+                        mono ? "font-mono" : "font-medium",
+                      )} title={value}>
+                        {value}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            )
+          )}
+
+        </>}
         logs={displayedLogs}
         events={events}
         loading={logsLoading}
@@ -486,8 +489,7 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
         previewHeaderSlot={previewHeaderSlot}
         previewAvailable={previewAvailable}
         onPreviewVisibleChange={onPreviewVisibleChange}
-        runControlsSlot={
-          <>
+        actionsSlot={
           <ExportMenu
             entry={entry}
             logs={displayedLogs}
@@ -496,6 +498,8 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
             runId={activeRunId}
             date={date}
           />
+        }
+        runControlsSlot={
           <RunSelector
             runs={runs}
             activeRunId={activeRunId}
@@ -516,7 +520,6 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
               onDeleted: handleRunDeleted,
             } : undefined}
           />
-          </>
         }
         initialTab={defaultTab}
         maximized={maximized}

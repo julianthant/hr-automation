@@ -74,7 +74,7 @@ function statusColor(run: RunInfo, workflow: string): string {
   const display = runDisplayStatus(workflow, run);
   if (run.status === "failed") return "text-destructive";
   if (display === "Not found") return "text-muted-foreground";
-  if (run.status === "done") return "text-[#4ade80]";
+  if (run.status === "done") return "text-ui-positive";
   if (run.status === "running") return "text-primary";
   return "text-muted-foreground";
 }

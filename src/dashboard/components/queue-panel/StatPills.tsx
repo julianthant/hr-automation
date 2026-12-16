@@ -26,8 +26,8 @@ const STATS = [
   { key: "failed",    label: "Failed",    color: "text-destructive", tint: "bg-destructive/12", ring: "ring-destructive/40" },
   // Cancelled (failed + step=cancelled) is its own bucket so "Failed" stays
   // genuine failures (E2E-009). Warning tone matches the row badge.
-  { key: "cancelled", label: "Cancel", color: "text-warning",     tint: "bg-warning/12",     ring: "ring-warning/40" },
-  { key: "pending",   label: "Queue",     color: "text-warning",     tint: "bg-warning/12",     ring: "ring-warning/40" },
+  { key: "cancelled", label: "Cancelled", color: "text-warning",     tint: "bg-warning/12",     ring: "ring-warning/40" },
+  { key: "pending",   label: "Queued",     color: "text-warning",     tint: "bg-warning/12",     ring: "ring-warning/40" },
 ] as const;
 
 export function StatPills({ entries, activeFilter, onFilter }: StatPillsProps) {

@@ -1,0 +1,77 @@
+/* HR Automation mounts existing workflow controls inside Relay's shell. */
+:root[data-demo-theme] {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: Consolas, "Courier New", monospace;
+  --font-data: var(--font-mono);
+  --radius: 8px;
+}
+body { font-family: var(--font-sans); }
+.relay-main { margin-left: var(--shell-rail-width); }
+.relay-columns { padding: 12px; }
+.relay-main .relay-split { width: 12px; background: transparent; }
+.relay-split::after { background: transparent; }
+.relay-split:hover::after, .relay-split:focus-visible::after { background: var(--ui-info); }
+.relay-detail, .relay-queue-body {
+  border: 1px solid var(--ui-stroke);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ui-panel);
+}
+.relay-queue-body { display: flex; flex-direction: column; min-height: 0; padding-bottom: 12px; }
+.relay-queue-body > * { flex-shrink: 0; }
+.workspace-rail-header h2 { white-space: nowrap; }
+.workspace-rail-icons button, .workspace-rail-header button, .queue-header-actions button, .relay-day button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--ui-secondary);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.workspace-rail-header button svg, .relay-day svg { width: 16px; height: 16px; }
+.workspace-rail-icons button:hover, .relay-day button:hover, .queue-header-actions button:hover,
+.workspace-rail-icons button[aria-expanded=true] { background: var(--ds-surface-3); color: var(--ui-primary); }
+.workflow-rail:not([data-collapsed]) .rail-overview { padding-left: 8px; }
+.rail-count { margin-left: auto; color: var(--ui-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.workflow-rail-item:has(.workflow-rail-start):is(:hover, :focus-within) .rail-count { visibility: hidden; }
+.workflow-rail-item:has(.workflow-rail-start):is(:hover, :focus-within) > button:first-child { padding-right: 30px; }
+.relay-band {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--ui-secondary); text-transform: uppercase; letter-spacing: .055em;
+  font-size: 11px; font-weight: 600; margin: 16px 12px 2px;
+}
+.relay-band[data-attention=true] { color: var(--ui-warning); }
+.relay-band::after { content: ""; flex: 1; height: 1px; background: var(--ui-stroke); }
+.relay-band span { text-align: center; border-radius: 999px; min-width: 19px; padding: 1px 5px; background: var(--ds-surface-3); letter-spacing: normal; }
+.relay-options { display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.relay-day { display: flex; justify-content: space-between; align-items: center; }
+.relay-day button { padding: 6px 9px; color: var(--ui-primary); }
+.relay-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 12px; color: var(--ui-primary); border-radius: 8px; font-size: 13px;
+  font-weight: 500; border: 1px solid var(--ui-stroke); background: var(--ui-field); cursor: pointer;
+}
+.relay-secondary:hover { background: var(--ds-surface-3); }
+.relay-start { width: min(92vw, 540px); max-height: 90vh; overflow-y: auto; }
+
+.relay-start { padding: 24px; border-radius: 16px; }
+.relay-start h2 { font-size: 18px; font-weight: 600; }
+.relay-start p { margin: 4px 0 18px; color: var(--ui-secondary); font-size: 14px; }
+.relay-start .relay-submit { background: var(--ds-brand-solid-bg); color: var(--ds-brand-solid-fg); border: none; }
+.relay-submit:enabled:hover { background: var(--ds-brand-solid-hover); }
+.relay-options { padding: 14px; border-radius: 12px; }
+.relay-options [aria-label="Filter queue by status"] { grid-template-columns: 1fr; gap: 2px; }
+.relay-options [aria-label="Filter queue by status"] button { flex-direction: row-reverse; justify-content: space-between; padding: 8px; }
+.relay-options [aria-label="Filter queue by status"] span { font: 13px/1.2 var(--font-sans); letter-spacing: normal; text-transform: none; }
+.settings-tab-body .ds-body-row:has(.relay-secondary) { grid-template-columns: 1fr auto; }
+.settings-tab-body .ds-body-row .ds-field-label:has(svg) { display: flex; }
+.workflow-rail h3 { color: var(--ui-muted); }
+
+.relay-fields:not(:empty) { border-bottom: 1px solid var(--ui-stroke); }
+.relay-fields > div { flex: 1 0 25%; min-width: 0; }
+.relay-fields > div:only-child { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
+.rail-count { white-space: nowrap; }
+.relay-columns .relay-queue-body { scrollbar-width: thin; }

@@ -25,7 +25,7 @@ interface RetryButtonProps {
 /**
  * Small icon-only button that re-enqueues via POST /api/retry using the persisted input.
  * Tooltip-wrapped (a11y) and disables itself during the in-flight roundtrip
- * to prevent double-fire. Uses sonner toasts for feedback — non-destructive,
+ * to prevent double-fire. Uses toasts for feedback — non-destructive,
  * so no AlertDialog confirmation step.
  */
 export function RetryButton({

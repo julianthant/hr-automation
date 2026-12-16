@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { Toaster } from "sonner";
+import { Toaster } from "./relay/Toaster";
 import { toast } from "./lib/notify";
 import { notify, NOTIFY_KINDS, type NotificationEntityRef } from "./lib/notifications";
 import {
@@ -8,7 +8,7 @@ import {
   ResizableHandle,
 } from "./components/ui/resizable";
 import { TooltipProvider } from "./components/ui/tooltip";
-import { TopBar } from "./components/navigation/TopBar";
+import { WorkspaceRail } from "./components/navigation/TopBar";
 import { QueuePanel } from "./components/queue-panel/QueuePanel";
 import { countQueuePanelTopLevelRows } from "./components/queue-panel/queue-surface-classifier";
 import { resolveDaemonOperationQueueTitle } from "./components/queue-panel/operation-queue-view";
@@ -26,7 +26,6 @@ import { useEntries } from "./components/hooks/useEntries";
 import { usePreflight } from "./components/hooks/usePreflight";
 import { prefetchRosters } from "./components/hooks/useRosters";
 import { prefetchFormTypes } from "./components/hooks/useFormTypes";
-import { useCaptureToasts } from "./components/hooks/useCaptureToasts";
 import { resolveActionToastsForEntry } from "./components/hooks/useActionToasts";
 import { WorkflowsProvider, useWorkflow, useWorkflows, autoLabel } from "./lib/workflows-context";
 import { buildWorkflowRailEntryCounts } from "./lib/workflow-rail-counts";
@@ -40,30 +39,21 @@ import {
 } from "./components/shared/entry-display";
 import type { TrackerEntry, SearchResultRow } from "./components/shared/types";
 import { WorkflowRail } from "./components/navigation/WorkflowRail";
-import { useConfirm } from "@/components/shared/useConfirm";
 import { InputRunPanel } from "./components/navigation/InputRunPanel";
 import { getInputRunConfig } from "./lib/input-run-registry";
 import { RetryAllButton } from "./components/queue-panel/RetryAllButton";
 import { StopAllButton } from "./components/queue-panel/StopAllButton";
 import { DeleteAllButton } from "./components/queue-panel/DeleteAllButton";
-import { TopBarRunButton } from "./components/navigation/TopBarRunButton";
 import { parsePrepareRowData, isResolvedPrepRow, isDiscardedPrepRow } from "./components/ocr/types";
 import { RunModal } from "./components/run-modal/RunModal";
-import { cn, dateLocal, isEditableFocus } from "./lib/utils";
-import {
-  HelpCircle,
-  Settings,
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  Info,
-  Loader2,
-} from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./components/ui/dialog";
+import { isRunModalEnabled } from "./lib/run-modal-registry";
+import { dateLocal, isEditableFocus } from "./lib/utils";
+import { Settings } from "lucide-react";
 import { ShortcutsGuide } from "./components/navigation/ShortcutsGuide";
 import { OverviewPanel } from "./components/overview/OverviewPanel";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { ConfigurationFaultBanner } from "./components/settings/ConfigurationFaultBanner";
-import { WorkflowEditorScreen } from "./components/workflow-modifier/WorkflowEditorScreen";
 import {
   fireDesktopNotification,
   readNotifySettings,
@@ -81,8 +71,6 @@ import {
   type QueueSortMode,
 } from "./components/queue-panel/queue-sort";
 import { AppErrorBoundary } from "./components/shared/AppErrorBoundary";
-import { UiGallery } from "./components/dev/UiGallery";
-import { RebuildDemo } from "./components/dev/rebuild-demo/RebuildDemo";
 
 /** Default workflow when ?wf= is missing or unknown. Must always exist
  *  in the registry; if it doesn't, we fall through to the first registered
@@ -130,7 +118,6 @@ export function App() {
   const [runModalOpen, setRunModalOpen] = useState(false);
   const [runModalReuploadFor, setRunModalReuploadFor] = useState<{ sessionId: string; previousRunId: string } | undefined>(undefined);
   const [date, setDate] = useState(initial.date);
-  const [availableDates, setAvailableDates] = useState<string[]>([]);
   const [queueSortMode, setQueueSortMode] = useState<QueueSortMode>(() =>
     readStoredQueueSortMode(),
   );
@@ -152,7 +139,6 @@ export function App() {
 
   // Pre-flight check on mount
   usePreflight();
-  useCaptureToasts();
 
   // Prime caches at app boot so the Run modal's first paint already has
   // the rosters listing AND the form-type picker — no fetch-blank frame.
@@ -285,19 +271,6 @@ export function App() {
     dedupedEntries,
   ]);
 
-  // Fetch available dates when workflow changes. The selected date is
-  // preserved across workflow switches — operators want to stay on the date
-  // they were investigating, even if the new workflow has no data there
-  // (the queue will simply read empty for that date). The URL already
-  // persists `date` across reloads via syncUrlState below.
-  useEffect(() => {
-    fetch("/api/dates?workflow=" + encodeURIComponent(workflow))
-      .then((r) => r.json())
-      .then((dates: string[]) => {
-        setAvailableDates(dates);
-      })
-      .catch(() => {});
-  }, [workflow]);
 
   const meta = useWorkflow(workflow);
   const wfLabel = meta?.label ?? autoLabel(workflow);
@@ -487,39 +460,11 @@ export function App() {
     document.title = running > 0 ? `${running} running \u2014 HR Dashboard` : "HR Dashboard";
   }, [dedupedEntries]);
 
-  // Cross-workflow Overview landing (rail "Dashboard" entry), the Settings
-  // overlay (navbar gear — a centered Dialog over the dimmed dashboard), and the
-  // full-page Workflow Editor takeover (launched FROM the Settings overlay; it
-  // hides the top bar + rail + drawer so the editor's own sidebar is never
-  // nested under another).
   const [showOverview, setShowOverview] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showEditor, setShowEditor] = useState(false);
-  // Unsaved-draft state lifted from the full-page Workflow Editor; gates the
-  // leave guard. Only ever true while the editor takeover is mounted
-  // (WorkflowModifierPage reports `false` on unmount), so a plain `editorDirty`
-  // check covers leaving the editor with unsaved graph edits.
-  const [editorDirty, setEditorDirty] = useState(false);
-
-  const { confirm, confirmDialog } = useConfirm();
-
-  // Leaving a dirty Workflow Editor (inside Settings) confirms before
-  // discarding; a clean leave (or any non-editor view) switches instantly.
-  const requestLeaveEditor = useCallback(async (): Promise<boolean> => {
-    if (!editorDirty) return true;
-    return confirm({
-      title: "Discard unsaved changes?",
-      description:
-        "Your Workflow Editor changes haven't been saved. Leaving will discard them.",
-      confirmLabel: "Discard",
-      cancelLabel: "Keep editing",
-      tone: "destructive",
-    });
-  }, [confirm, editorDirty]);
-
-  // Clear selection when switching workflows (also closes Overview + Settings).
-  // The editor is a separate full-page view (rail hidden), so no leave guard is
-  // needed here — global shortcuts are disabled while it's open.
+  const [sessionSlot,setSessionSlot] = useState<HTMLSpanElement|null>(null);
+  const [startWorkflow,setStartWorkflow] = useState<string|null>(null);
+  const [submittingRun,setSubmittingRun] = useState(false);
   const handleWorkflowChange = useCallback((wf: string) => {
     setShowOverview(false);
     setShowSettings(false);
@@ -539,19 +484,6 @@ export function App() {
   const handleShowSettings = useCallback(() => {
     setShowSettings(true);
   }, []);
-
-  // Settings → "Workflow Editor": close the overlay and take over the full page.
-  const handleLaunchEditor = useCallback(() => {
-    setShowSettings(false);
-    setShowEditor(true);
-  }, []);
-
-  // Editor "Back to dashboard" — guarded against unsaved graph edits.
-  const handleLeaveEditor = useCallback(async () => {
-    if (!(await requestLeaveEditor())) return;
-    setEditorDirty(false);
-    setShowEditor(false);
-  }, [requestLeaveEditor]);
 
   // Notification preferences live in App (the status-transition effect reads
   // them) but are EDITED from the Settings page's Notifications section.
@@ -576,15 +508,14 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (isEditableFocus(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      // The full-page editor owns the keyboard; suppress dashboard shortcuts.
-      if (showEditor) return;
+      if (showSettings || document.querySelector('[role="dialog"][data-state="open"]')) return;
 
       if (e.key === "?") {
         e.preventDefault();
         setShortcutsOpen((v) => !v);
       } else if (e.key === "/") {
         e.preventDefault();
-        document.querySelector<HTMLInputElement>('input[aria-label="Search history"]')?.focus();
+        document.getElementById("history-search")?.click();
       } else if (e.key === "[" || e.key === "]") {
         if (workflows.length === 0) return;
         const idx = workflows.indexOf(workflow);
@@ -609,7 +540,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [workflows, workflow, handleWorkflowChange, handleDateChange, showEditor]);
+  }, [workflows, workflow, handleWorkflowChange, handleDateChange, showSettings]);
 
   // Cross-date search → deep-link to the matching (workflow, date, id).
   // Each setter triggers the URL-sync effect; useEntries re-subscribes when
@@ -617,17 +548,17 @@ export function App() {
   // fetch logic needed here — the existing SSE stream for that workflow/date
   // will surface the entry once entries for that bucket arrive.
   const handleSearchSelect = useCallback((row: SearchResultRow) => {
-    if (row.workflow !== workflow) handleWorkflowChange(row.workflow);
+    handleWorkflowChange(row.workflow);
     if (row.date !== date) handleDateChange(row.date);
     setSelectedId(row.id);
-  }, [workflow, date, handleWorkflowChange, handleDateChange]);
+  }, [date, handleWorkflowChange, handleDateChange]);
 
 
   const handleOpenNotification = useCallback((ref: NotificationEntityRef) => {
-    if (ref.workflow !== workflow) handleWorkflowChange(ref.workflow);
+    handleWorkflowChange(ref.workflow);
     if (ref.date && ref.date !== date) handleDateChange(ref.date);
     setSelectedId(ref.id);
-  }, [workflow, date, handleWorkflowChange, handleDateChange]);
+  }, [date, handleWorkflowChange, handleDateChange]);
 
   // Stable handlers for QueuePanel — inline arrows here would mint a fresh
   // identity on every App render and defeat the React.memo on EntryItem.
@@ -787,65 +718,33 @@ export function App() {
     <OperationQueueParentRunIdProvider parentRunId={operationQueueParentRunId}>
     <TooltipProvider delayDuration={150} skipDelayDuration={300}>
     <TerminalDrawerProvider>
-    <div className="flex flex-col h-screen">
-      <Toaster
-        theme="dark"
-        position="top-right"
-        offset={{ top: "60px", right: "16px" }}
-        expand
-        visibleToasts={4}
-        gap={10}
-        closeButton
-        icons={{
-          success: <CheckCircle2 className="h-[18px] w-[18px]" aria-hidden />,
-          info: <Info className="h-[18px] w-[18px]" aria-hidden />,
-          warning: <AlertTriangle className="h-[18px] w-[18px]" aria-hidden />,
-          error: <AlertCircle className="h-[18px] w-[18px]" aria-hidden />,
-          loading: (
-            <Loader2 className="h-[18px] w-[18px] animate-spin motion-reduce:animate-none" aria-hidden />
-          ),
-        }}
-      />
-      {showEditor ? (
-        <WorkflowEditorScreen onBack={handleLeaveEditor} onDirtyChange={setEditorDirty} />
-      ) : (
-        <>
-      <TopBar
-        date={date}
-        onDateChange={handleDateChange}
-        availableDates={availableDates}
-        onSearchSelect={handleSearchSelect}
+    <div data-connected={connected} className="dashboard-shell relative flex flex-col h-screen overflow-hidden">
+      <Toaster />
+      <WorkspaceRail date={date} sessionRef={setSessionSlot}
         onOpenNotification={handleOpenNotification}
+        palette={{
+          onSelect: handleSearchSelect, onWorkflow: handleWorkflowChange,
+          onOverview: handleShowOverview, onSettings: handleShowSettings,
+          onStart: !showOverview && (getInputRunConfig(workflow) || isRunModalEnabled(workflow))
+            ? () => setStartWorkflow(workflow) : undefined,
+          recentRuns: () => dedupedEntries.filter(entry => !entry.parentRunId).slice(0, 10).map(entry => ({
+            workflow: entry.workflow, date, id: entry.id, runId: entry.runId ?? "",
+            status: entry.status, displayStatus: entry.step === "cancelled" ? "Cancelled" : entry.status,
+            summary: resolveEntryName(entry, displayNames) || entry.id, lastTs: entry.timestamp,
+          })),
+        }}
         failureCounts={failureCounts ?? {}}
-        rightSlot={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              aria-label="Keyboard shortcuts"
-              title="Keyboard shortcuts (?)"
-              className="h-8 w-8 rounded-md border border-border bg-secondary flex items-center justify-center text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleShowSettings}
-              aria-label="Settings"
-              aria-pressed={showSettings}
-              title="Settings"
-              className={cn(
-                "h-8 w-8 rounded-md border flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                showSettings
-                  ? "border-primary bg-accent text-foreground"
-                  : "border-border bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          </div>
-        }
-      />
+        tools={
+          <button type="button" onClick={handleShowSettings} aria-label="Settings" aria-pressed={showSettings} title="Settings">
+            <Settings aria-hidden />
+          </button>
+        }>
+        {collapsed => <WorkflowRail collapsed={collapsed} workflow={workflow} workflows={workflows}
+          entryCounts={entryCounts} queuedCounts={wfQueuedCounts} onWorkflowChange={handleWorkflowChange}
+          overviewActive={showOverview} onShowOverview={handleShowOverview}
+          onStart={wf => {handleWorkflowChange(wf);setStartWorkflow(wf);}} />}
+      </WorkspaceRail>
+      <main className="relay-main min-h-0 flex flex-1 flex-col">
       <ConfigurationFaultBanner onOpenSettings={handleShowSettings} />
       <OcrReviewPrepProvider
         active={Boolean(
@@ -862,20 +761,9 @@ export function App() {
         }}
       >
       <div className="flex flex-1 overflow-hidden">
-        {/* Settings is a centered overlay (Dialog) and the Workflow Editor is a
-            full-page takeover — neither renders here, so the rail only toggles
-            between the Overview and a workflow's queue/detail panels. */}
-        <WorkflowRail
-          workflow={workflow}
-          workflows={workflows}
-          entryCounts={entryCounts}
-          queuedCounts={wfQueuedCounts}
-          onWorkflowChange={handleWorkflowChange}
-          overviewActive={showOverview}
-          onShowOverview={handleShowOverview}
-        />
         {showOverview ? (
           <OverviewPanel
+            onDateChange={handleDateChange}
             workflows={workflows}
             wfCounts={wfCounts}
             failureCounts={failureCounts ?? {}}
@@ -885,14 +773,14 @@ export function App() {
         ) : (
         <ResizablePanelGroup
           direction="horizontal"
-          autoSaveId="dashboard.queue-split"
-          className="min-w-0 flex-1"
+          autoSaveId="relay.queue-split-v2"
+          className="relay-columns min-w-0 flex-1"
         >
           <ResizablePanel
             id="queue"
             order={1}
-            defaultSize={28}
-            minSize={18}
+            defaultSize={29}
+            minSize={24}
             maxSize={50}
             className="flex"
           >
@@ -921,9 +809,11 @@ export function App() {
           loading={loading}
           queueSortMode={queueSortMode}
           onQueueSortModeChange={setQueueSortMode}
+          onDateChange={handleDateChange}
+          busyCount={prepareBusyCount}
+          onStartRun={getInputRunConfig(workflow) || isRunModalEnabled(workflow) ? () => setStartWorkflow(workflow) : undefined}
           queueBulkActionsSlot={
             <>
-              <TopBarRunButton activeWorkflow={workflow} busyCount={prepareBusyCount} />
               <RetryAllButton
                 workflow={workflow}
                 ids={retryAllIds}
@@ -948,14 +838,11 @@ export function App() {
               />
             </>
           }
-          runControlsSlot={
-            getInputRunConfig(workflow) ? <InputRunPanel workflow={workflow} /> : undefined
-          }
           fill
         />
           </ResizablePanel>
-          <ResizableHandle />
-          <ResizablePanel id="detail" order={2} defaultSize={72} minSize={40} className="flex">
+          <ResizableHandle withHandle={false} className="relay-split" />
+          <ResizablePanel id="detail" order={2} defaultSize={71} minSize={40} className="relay-detail flex">
         {(() => {
           if (operationQueueParentRunId && !selectedEntry) {
             return (
@@ -1004,8 +891,17 @@ export function App() {
         )}
       </div>
       </OcrReviewPrepProvider>
-      <TerminalDrawer connected={connected} viewingHistory={date !== dateLocal()} queuedCounts={wfQueuedCounts} />
-        </>
+      <TerminalDrawer sessionSlot={sessionSlot} connected={connected} viewingHistory={date !== dateLocal()} queuedCounts={wfQueuedCounts} />
+      </main>
+      {startWorkflow && (getInputRunConfig(startWorkflow) ?
+        <Dialog open onOpenChange={open=>{ if (!open && !submittingRun) setStartWorkflow(null); }}>
+          <DialogContent className="relay-start" hideClose={submittingRun}>
+            <DialogTitle>Start run</DialogTitle>
+            <DialogDescription>{wfLabel}</DialogDescription>
+            <InputRunPanel key={startWorkflow} workflow={startWorkflow} onSubmitted={()=>setStartWorkflow(null)} onBusy={setSubmittingRun}/>
+          </DialogContent>
+        </Dialog> :
+        <RunModal open workflow={startWorkflow} onOpenChange={open=>{ if (!open) setStartWorkflow(null); }}/>
       )}
       <ShortcutsGuide open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <SettingsDialog
@@ -1013,9 +909,7 @@ export function App() {
         onOpenChange={setShowSettings}
         notifySettings={notifySettings}
         onNotifySettingsChange={handleNotifySettingsChange}
-        onLaunchEditor={handleLaunchEditor}
       />
-      {confirmDialog}
       {/* Reupload RunModal — opened by the Reupload action in the OCR review toolbar */}
       <RunModal
         open={runModalOpen}
@@ -1034,26 +928,6 @@ export function App() {
 }
 
 export function DashboardApp() {
-  // TEMPORARY dev route — ?view=ui-gallery catalogs the dashboard's reusable
-  // surfaces (queue rows, session cards, controls) with the real components.
-  // Remove this gate + src/dashboard/components/dev/UiGallery.tsx when done.
-  const devView = new URLSearchParams(window.location.search).get("view");
-  if (devView === "ui-gallery") {
-    return (
-      <AppErrorBoundary>
-        <UiGallery />
-      </AppErrorBoundary>
-    );
-  }
-  // TEMPORARY dev route — ?view=rebuild-demo: the rebuild's target queue +
-  // per-row log panel as a living demo (dev/rebuild-demo/, synthetic data).
-  if (devView === "rebuild-demo") {
-    return (
-      <AppErrorBoundary>
-        <RebuildDemo />
-      </AppErrorBoundary>
-    );
-  }
   return (
     <AppErrorBoundary>
       <WorkflowsProvider>

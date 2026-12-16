@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Terminal as TerminalIcon, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -130,6 +131,7 @@ function hasReassignablePeer(
 }
 
 interface TerminalDrawerProps {
+  sessionSlot?: HTMLSpanElement | null;
   /** SSE-backend connection state, surfaced as the right-edge Live pill. */
   connected: boolean;
   /** When viewing a past date, the Live pill downgrades to a muted History pill. */
@@ -153,8 +155,8 @@ function DrawerClock() {
  * itself is the toggle (clicking it flips state). `Cmd+J` / `Ctrl+J` also
  * toggles, registered globally in `useTerminalDrawer`.
  *
- * Closed: 36px-tall status bar showing chevron + "session" label + active-
- * instance count. Open: bar + horizontal scroller of `WorkflowBox` cards,
+ * Closed: sidebar button showing a dot when there are active sessions.
+ * Open: bar + horizontal scroller of `WorkflowBox` cards,
  * with the body height auto-fitting to the tallest card (capped at
  * `MAX_DRAWER_HEIGHT`) so a single small card doesn't leave dead space.
  *
@@ -165,7 +167,7 @@ function DrawerClock() {
  * Only workflows whose process is alive (or crashed-on-launch) and whose
  * batch has not ended are shown.
  */
-export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts }: TerminalDrawerProps) {
+export function TerminalDrawer({ sessionSlot, connected, viewingHistory = false, queuedCounts }: TerminalDrawerProps) {
   const { open, toggle } = useTerminalDrawer();
   const { state } = useSessions();
 
@@ -208,7 +210,17 @@ export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts
   const openHeight = Math.min(BAR_HEIGHT + bodyHeight, MAX_DRAWER_HEIGHT);
 
   return (
+    <>
+    {sessionSlot && createPortal(<>
+      <button type="button" className="relative" aria-label="Sessions console" title="Sessions console (Ctrl+J)" aria-expanded={open} aria-controls="terminal-drawer" onClick={toggle}>
+        <TerminalIcon aria-hidden />
+        {count>0 && <span className="absolute top-0 right-0 size-1.5 rounded-full bg-info"/>}
+      </button>
+      <AddWorkerButton workerCounts={workerCounts} queuedCounts={queuedCounts} />
+    </>,sessionSlot)}
     <div
+      aria-hidden={!open}
+      inert={!open}
       id="terminal-drawer"
       role="region"
       aria-label="Active sessions drawer"
@@ -220,7 +232,7 @@ export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts
         // Height transition uses ease-out-expo for a snappy open. Closing
         // uses standard ease-out via the inverse transition. `prefers-
         // reduced-motion` zeroes the transition via the .terminal-drawer class.
-        height: open ? `${openHeight}px` : `${BAR_HEIGHT}px`,
+        height: open ? `${openHeight}px` : "0px",
         transition: "height 180ms cubic-bezier(0.16, 1, 0.3, 1)",
       }}
     >
@@ -259,10 +271,10 @@ export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts
             connection state first when scanning the screen's bottom-right
             corner — the clock is ambient and only checked on demand. */}
         <span className="flex items-center gap-3 shrink-0 pl-3">
-          <AddWorkerButton workerCounts={workerCounts} queuedCounts={queuedCounts} />
+          {!sessionSlot && <AddWorkerButton workerCounts={workerCounts} queuedCounts={queuedCounts} />}
           <LiveIndicator connected={connected} viewingHistory={viewingHistory} />
           <span className="font-mono text-[12px] text-muted-foreground font-medium tabular-nums leading-none">
-            <DrawerClock />
+            {open && <DrawerClock />}
           </span>
         </span>
       </div>
@@ -279,7 +291,7 @@ export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts
         )}
       >
         <div ref={contentRef} className="min-w-0 flex">
-          {active.length === 0 ? (
+          {!open ? null : active.length === 0 ? (
             <div className="flex min-w-0 flex-1 items-center px-4 py-3 font-mono text-[11px] text-muted-foreground">
               No active workflows
             </div>
@@ -308,6 +320,7 @@ export function TerminalDrawer({ connected, viewingHistory = false, queuedCounts
         </div>
       </div>
     </div>
+    </>
   );
 }
 

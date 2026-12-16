@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { ExternalToast } from "sonner";
-import { toast } from "./notify";
+import { toast, type ToastOptions } from "./notify";
 
 /**
  * Notification model — the single, consistent structure every inbox-worthy
@@ -41,7 +40,7 @@ import { toast } from "./notify";
 
 /**
  * Severity aligned to the toast facade's types (`@/lib/notify`). `message` is
- * the neutral tone (sonner's `toast.message`, no accent) used for non-event
+ * the neutral tone (`toast.message`, no accent) used for non-event
  * outcomes like "not found". `loading` is intentionally absent — progress
  * spinners are transient and belong on `toast.loading` directly, not the bell.
  */
@@ -211,7 +210,7 @@ function makeId(): string {
 function toastBySeverity(
   severity: NotificationSeverity,
   title: string,
-  opts: ExternalToast,
+  opts: ToastOptions,
 ): string | number {
   switch (severity) {
     case "success":
@@ -247,8 +246,8 @@ export interface NotifySpec {
   toast?: boolean;
   /** Record in the notification center. Default true. */
   inbox?: boolean;
-  /** Extra sonner options merged into the toast (icon, action, duration, id). */
-  toastOptions?: ExternalToast;
+  /** Toast overrides for duration, id and description. */
+  toastOptions?: ToastOptions;
 }
 
 /**
@@ -279,7 +278,7 @@ export function notify(spec: NotifySpec): string | number | undefined {
   }
 
   if (spec.toast === false) return spec.toastOptions?.id;
-  const opts: ExternalToast = { description: spec.description, ...spec.toastOptions };
+  const opts: ToastOptions = { description: spec.description, ...spec.toastOptions };
   return toastBySeverity(severity, spec.title, opts);
 }
 

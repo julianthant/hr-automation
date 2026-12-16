@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "@/lib/notify";
 import { notify, NOTIFY_KINDS } from "@/lib/notifications";
-import { Camera, AlertTriangle } from "lucide-react";
-import { createElement } from "react";
 import type { CaptureSessionEvent } from "@/components/capture/capture-types";
 import { sseHub } from "@/lib/sse-hub";
 
@@ -125,12 +123,10 @@ export function useCaptureToasts(opts: CaptureToastsOptions = {}): void {
               if (blurFlagged) {
                 toast.warning("Blurry photo detected", {
                   description: `Photo ${photoIndex + 1} in ${label} may need a retake`,
-                  icon: createElement(AlertTriangle, { "aria-hidden": true, className: "h-4 w-4" }),
                 });
               } else {
                 toast.info("Photo added", {
                   description: `${label} · photo ${photoIndex + 1}`,
-                  icon: createElement(Camera, { "aria-hidden": true, className: "h-4 w-4" }),
                 });
               }
               return;

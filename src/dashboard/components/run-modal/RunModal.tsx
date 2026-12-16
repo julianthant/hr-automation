@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Camera, FileText, Loader2, UploadCloud, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, FileText, Loader2, UploadCloud, X } from "lucide-react";
 import { toast } from "@/lib/notify";
 import {
   Dialog,
@@ -11,12 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { DuplicateBanner } from "@/components/oath-upload";
-import { CapturePanel, type CapturePanelHandle } from "@/components/capture/modal/index.js";
-import { useCaptureRegistration } from "@/components/hooks/useCaptureRegistration";
 import type { PriorRunSummary } from "@/components/shared/types";
 import {
   getRunModalConfig,
-  isRunModalCaptureCapable,
   resolveTargetWorkflow,
   type RunModalSubmitResponse,
 } from "@/lib/run-modal-registry";
@@ -73,15 +70,6 @@ async function mergePdfFiles(files: File[]): Promise<File> {
  * to render, success-toast shape) is declared in
  * `src/dashboard/lib/run-modal-registry.ts`. Adding a new file-upload
  * workflow needs only an entry there — this component does not change.
- *
- * Capture-photos is offered as an alternate upload METHOD inside the same run
- * flow: a workflow that declares `capture: true` in the registry AND has a
- * live capture registration (`GET /api/capture/registry`) shows an "Upload
- * file | Capture photos" switch. Picking Capture swaps the file UI for the
- * `CapturePanel` rendered INLINE in this same modal (no separate dialog) — the
- * same `/api/capture/*` flow produces the same OCR prep row as a file upload.
- * The standalone capture modal + its toolbar camera button were retired
- * 2026-06-29; the Run modal is the single entry point for both methods.
  */
 interface RunModalProps {
   open: boolean;
@@ -94,37 +82,6 @@ interface RunModalProps {
 
 export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModalProps) {
   const config = getRunModalConfig(workflow);
-  // Capture-photos upload method. Declarative opt-in via the registry
-  // (`config.capture`), gated additionally on a live capture registration so the
-  // option only shows when the backend actually registered a capture handler.
-  // Suppressed in reupload mode (reupload is file-specific). When the operator
-  // picks Capture, the CapturePanel renders inline in place of the file UI.
-  const captureRegistration = useCaptureRegistration(workflow);
-  const captureCapable =
-    !reuploadFor && isRunModalCaptureCapable(workflow) && captureRegistration !== null;
-  // Which upload method is selected. "capture" renders the CapturePanel inline
-  // (state machine reused, not forked) in place of the file UI; the footer and
-  // upload sections hide. Resets to "upload" on close. The panel handle lets
-  // this modal route its close affordances (X / Esc / overlay) through the
-  // panel's discard-aware leave (so an open session with photos confirms first).
-  const [mode, setMode] = useState<"upload" | "capture">("upload");
-  const captureMode = captureCapable && mode === "capture";
-  const captureRef = useRef<CapturePanelHandle>(null);
-  const [captureLightboxOpen, setCaptureLightboxOpen] = useState(false);
-  const closeModal = useCallback(() => onOpenChange(false), [onOpenChange]);
-  // Close affordances (X / Esc / overlay) while capturing route through the
-  // panel's discard-aware leave so an open session with photos confirms before
-  // it's dropped. Falls straight to close if the panel isn't mounted.
-  const requestCaptureClose = useCallback(() => {
-    const leaving = captureRef.current?.leaveCapture();
-    if (!leaving) {
-      onOpenChange(false);
-      return;
-    }
-    void leaving.then((left) => {
-      if (left) onOpenChange(false);
-    });
-  }, [onOpenChange]);
   // The workflow's registry entry can lock the form type so the modal hides
   // the picker and force-injects the value on submit (emergency-contact →
   // emergency-contact, oath-signature → oath).
@@ -376,11 +333,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
     setDryRun(false);
     setOathUploadMode("full");
     setWorkerChoice(AUTO_WORKERS);
-    // Reopen defaults to the file-upload method. The CapturePanel unmounts when
-    // mode flips back to "upload"; its own unmount cleanup best-effort discards
-    // any still-open session, so resetting here can't orphan a capture.
-    setMode("upload");
-    setCaptureLightboxOpen(false);
     // Reset the form-type pick so the standalone-OCR modal re-defaults on the
     // next open (the default-select effect is gated on `!formType`); a locked
     // form-type re-injects via the `open && effectiveLockedFormType` effect.
@@ -390,12 +342,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
     // of treating that completion as already handled.
     seenSharePointCompletionTs.current = null;
   }, [open, effectiveLockedFormType]);
-
-  // Never strand the modal in capture mode for a workflow that can't capture
-  // (e.g. the live registration resolved null after a workflow switch).
-  useEffect(() => {
-    if (!captureCapable && mode === "capture") setMode("upload");
-  }, [captureCapable, mode]);
 
   if (!config) {
     return null;
@@ -629,45 +575,15 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
           onOpenChange(true);
           return;
         }
-        if (captureMode) {
-          requestCaptureClose();
-          return;
-        }
-        onOpenChange(false);
+        if (!submitting) onOpenChange(false);
       }}
     >
       <DialogContent
         hideClose
         className={cn(
           "overflow-hidden p-0 gap-0",
-          captureMode ? "sm:max-w-[760px]" : "sm:max-w-[640px]",
+          "sm:max-w-[640px] rounded-[20px] max-h-[92vh] overflow-y-auto",
         )}
-        onEscapeKeyDown={(e) => {
-          // Esc closes an open photo lightbox first (it's a custom overlay whose
-          // preventDefault doesn't stop Radix from also closing this dialog).
-          if (captureMode && captureLightboxOpen) e.preventDefault();
-        }}
-        onPointerDownOutside={(e) => {
-          // The photo lightbox is portaled to <body> (to escape this dialog's
-          // centering transform), so a click on it reads as "outside" this
-          // dialog — Radix would otherwise dismiss the whole Run modal. Keep it
-          // open while the lightbox is up; the lightbox handles its own dismiss.
-          if (captureMode && captureLightboxOpen) e.preventDefault();
-        }}
-        onInteractOutside={(e) => {
-          if (captureMode && captureLightboxOpen) e.preventDefault();
-        }}
-        style={
-          {
-            "--background": "var(--capture-bg-page)",
-            "--card": "var(--capture-bg-modal)",
-            "--muted": "var(--capture-bg-raised)",
-            "--border": "var(--capture-border-subtle)",
-            "--foreground": "var(--capture-fg-primary)",
-            "--muted-foreground": "var(--capture-fg-muted)",
-            "--ring": "var(--capture-focus-ring)",
-          } as React.CSSProperties
-        }
       >
         <DialogHeader className="relative grid gap-3 px-[38px] pt-[36px] pb-0 space-y-0 border-b-0">
           <div className="flex flex-col" style={{ maxWidth: 360 }}>
@@ -682,10 +598,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
             type="button"
             aria-label="Close"
             onClick={() => {
-              if (captureMode) {
-                requestCaptureClose();
-                return;
-              }
               if (!submitting) onOpenChange(false);
             }}
             disabled={submitting}
@@ -703,44 +615,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
         </DialogHeader>
 
         <div className="px-[38px] pt-[24px] pb-0 space-y-6">
-          {captureCapable && (
-            <section>
-              <div className="text-[9.5px] uppercase tracking-[0.10em] font-medium mb-2 text-muted-foreground">
-                Upload method
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <ModeButton
-                  active={mode === "upload"}
-                  disabled={submitting}
-                  label="Upload file"
-                  hint="Pick a PDF from this computer"
-                  onClick={() => {
-                    // Leaving capture mid-session drops it (with a photo-loss
-                    // confirm); staying put if the operator cancels.
-                    if (mode !== "capture") return;
-                    const leaving = captureRef.current?.leaveCapture();
-                    if (!leaving) {
-                      setMode("upload");
-                      return;
-                    }
-                    void leaving.then((left) => {
-                      if (left) setMode("upload");
-                    });
-                  }}
-                />
-                <ModeButton
-                  active={mode === "capture"}
-                  disabled={submitting}
-                  label="Capture photos"
-                  hint="Scan a QR on your phone, take photos, bundle to a PDF"
-                  icon={<Camera aria-hidden className="h-3.5 w-3.5" />}
-                  onClick={() => setMode("capture")}
-                />
-              </div>
-            </section>
-          )}
-          {!captureMode && (
-            <>
           {showOathUploadMode && (
             <section>
               <div className="text-[9.5px] uppercase tracking-[0.10em] font-medium mb-2 text-muted-foreground">
@@ -992,22 +866,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
               <span className="text-[13px] text-foreground">{error}</span>
             </div>
           )}
-            </>
-          )}
         </div>
 
-        {captureMode && (
-          <CapturePanel
-            ref={captureRef}
-            active={open}
-            workflow={workflow}
-            workflowLabel={captureRegistration?.label}
-            onClosed={closeModal}
-            onLightboxOpenChange={setCaptureLightboxOpen}
-          />
-        )}
-
-        {!captureMode && (
         <DialogFooter className="flex flex-row items-center gap-2.5 border-t border-border/60 px-[38px] py-[18px] mt-[24px] [&_button]:box-border">
           {effectiveShowWorkers && (
             <WorkerStepper
@@ -1096,7 +956,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor }: RunModal
             Cancel
           </button>
         </DialogFooter>
-        )}
       </DialogContent>
     </Dialog>
   );

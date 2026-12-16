@@ -63,7 +63,7 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
         tag === "INPUT" ||
         tag === "TEXTAREA" ||
         target?.isContentEditable === true;
-      if (editable) return;
+      if (editable || document.querySelector('[role="dialog"][data-state="open"]')) return;
       e.preventDefault();
       setOpen((v) => !v);
     };

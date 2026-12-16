@@ -11,25 +11,26 @@ import { AUTO_WORKERS, FULL_PRESET_ID, workerChoiceToParam, type WorkerChoice } 
 
 interface InputRunPanelProps {
   workflow: string;
+  onSubmitted?: () => void;
+  onBusy?: (busy:boolean) => void;
 }
 
 /**
- * InputRunPanel — workflow input-run text box + play button (mounted in
- * `QueuePanel`'s footer).
+ * InputRunPanel — typed workflow inputs in the Start run dialog.
  *
  * Visible only for workflows registered in
  * `src/dashboard/lib/input-run-registry.ts`. Workflows without an input-run
  * config render null.
  *
  * On submit: parses the text into typed inputs via the registry, POSTs
- * `/api/enqueue`, shows a sonner toast with the result. If no daemon is
+ * `/api/enqueue`, shows a toast with the result. If no daemon is
  * alive for the target workflow, the backend spawns one — the operator
  * will see a Duo prompt in the freshly-launched browser.
  *
  * Bulk retry/stop/delete buttons sit beside the queue sort control in the
  * panel header (`queueBulkActionsSlot` in `App`).
  */
-export function InputRunPanel({ workflow }: InputRunPanelProps) {
+export function InputRunPanel({ workflow, onSubmitted, onBusy }: InputRunPanelProps) {
   const config = getInputRunConfig(workflow);
   const workflowDef = useWorkflow(workflow);
   const presets = workflowDef?.presets ?? [];
@@ -75,6 +76,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
       return;
     }
     setSubmitting(true);
+    onBusy?.(true);
     try {
       const parentRunId =
         operationQueueParentRunId;
@@ -114,6 +116,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
           duration: 6000,
         });
         setValue("");
+        onSubmitted?.();
       } else {
         toast.error("Couldn't add to queue", {
           description: body.error ?? `HTTP ${res.status}`,
@@ -126,6 +129,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
       });
     } finally {
       setSubmitting(false);
+      onBusy?.(false);
     }
   }
 
@@ -139,7 +143,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-col gap-1.5 flex-1 min-w-0"
+      className="flex flex-col gap-4 flex-1 min-w-0"
     >
       {config.modes && config.modes.length > 0 && config.modesPlacement !== "run-settings" && (
         <div className="flex items-center gap-2 min-w-0">
@@ -181,10 +185,10 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
           )}
         </div>
       )}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex flex-col gap-4 min-w-0">
         <div
           className={cn(
-            "flex items-center gap-2 bg-secondary border border-border rounded-lg h-8 px-3 flex-1 min-w-0 transition-colors",
+            "flex items-center gap-2 bg-secondary border border-border rounded-lg h-10 px-3 min-w-0 transition-colors",
             submitting ? "opacity-60" : "focus-within:border-primary",
           )}
         >
@@ -198,13 +202,14 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
             className="flex-1 bg-transparent border-none outline-none text-foreground text-[13px] font-sans placeholder:text-muted-foreground min-w-0 disabled:cursor-not-allowed"
           />
         </div>
+        <div className="flex items-center justify-end gap-2">
         <button
           type="submit"
           disabled={runDisabled}
           aria-label={`Run ${workflow}`}
           title={`Enqueue ${workflow} items`}
           className={cn(
-            "shrink-0 h-8 w-8 flex items-center justify-center rounded-lg transition-colors outline-none",
+            "relay-submit order-last gap-2 px-4 text-sm font-medium shrink-0 h-8 flex items-center justify-center rounded-lg transition-colors outline-none",
             "bg-primary text-primary-foreground border border-primary",
             "hover:bg-primary/90 hover:border-primary/90",
             "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card",
@@ -216,6 +221,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
           ) : (
             <Play aria-hidden className="w-3.5 h-3.5" />
           )}
+          {config.runEmptyAction && !value.trim() ? "Upload PDF" : submitting ? "Starting…" : "Start run"}
         </button>
         <RunSettingsMenu
           workerChoice={workerChoice}
@@ -241,6 +247,7 @@ export function InputRunPanel({ workflow }: InputRunPanelProps) {
           }}
           workflowLabel={workflowDef?.label ?? workflow}
         />
+        </div>
       </div>
       {config.runEmptyAction && (
         <RunModal

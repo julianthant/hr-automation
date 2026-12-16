@@ -1,143 +1,96 @@
-/**
- * Shared labeled-field primitives for the Settings page. Co-located in
- * `components/settings/` — not promoted to `shared/` because they are
- * tightly coupled to the Settings page's layout contract.
- */
-import type { JSX } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-// ── Text / number inputs ──────────────────────────────────────────────────────
+export function SectionHead({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <header className="ds-page-heading">
+      <h2 className="ds-page-heading-title">{title}</h2>
+      {subtitle && <p className="ds-page-heading-description">{subtitle}</p>}
+    </header>
+  );
+}
 
-interface InputFieldProps {
+export function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  return (
+    <section className="ds-body-section">
+      <h3 className="ds-body-section-heading">{title}</h3>
+      {subtitle && <p className="ds-body-section-description">{subtitle}</p>}
+      <div className="ds-form-group">{children}</div>
+    </section>
+  );
+}
+
+interface FieldProps {
   id: string;
   label: string;
+  hint?: string;
+  changed?: boolean;
+}
+
+function FieldCopy({ id, label, hint, changed }: FieldProps) {
+  return (
+    <div className="ds-field-copy">
+      <label htmlFor={id} className="ds-field-label">
+        {label}
+        {changed && (
+          <span className="ml-1.5 inline-block size-1.5 rounded-full bg-warning align-middle">
+            <span className="sr-only"> (unsaved)</span>
+          </span>
+        )}
+      </label>
+      {hint && <p id={`${id}-hint`} className="ds-field-description">{hint}</p>}
+    </div>
+  );
+}
+
+interface InputFieldProps extends FieldProps {
   value: string | number;
   onChange: (value: string) => void;
-  type?: "text" | "number";
   placeholder?: string;
-  hint?: string;
   mono?: boolean;
   min?: number;
   step?: number;
-  /** Shows an amber dot beside the label when this field differs from its saved value. */
-  changed?: boolean;
-  className?: string;
 }
 
-export function InputField({
-  id,
-  label,
-  value,
-  onChange,
-  type = "text",
-  placeholder,
-  hint,
-  mono,
-  min,
-  step,
-  changed,
-  className,
-}: InputFieldProps): JSX.Element {
+export function InputField({ value, onChange, placeholder, mono, min, step, ...copy }: InputFieldProps) {
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
-        {label}
-        {changed && (
-          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" title="Changed" />
-        )}
-      </label>
+    <div className="ds-body-row">
+      <FieldCopy {...copy} />
       <input
-        id={id}
-        type={type}
+        id={copy.id}
+        aria-describedby={copy.hint ? `${copy.id}-hint` : undefined}
+        type={typeof value === "number" ? "number" : "text"}
         value={value}
         min={min}
         step={step}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={cn(
-          "h-9 w-full rounded-md border border-border bg-secondary px-3 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring",
-          mono && "font-mono",
-        )}
+        className={cn("settings-input", mono && "font-mono")}
       />
-      {hint && <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>}
     </div>
   );
 }
 
-// ── Toggle (role=switch) ─────────────────────────────────────────────────────
-
-interface ToggleFieldProps {
-  id: string;
-  label: string;
-  description?: string;
+interface ToggleFieldProps extends FieldProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** Shows an amber dot beside the label when this field differs from its saved value. */
-  changed?: boolean;
 }
 
-export function ToggleField({
-  id,
-  label,
-  description,
-  checked,
-  onChange,
-  changed,
-}: ToggleFieldProps): JSX.Element {
+export function ToggleField({ checked, onChange, ...copy }: ToggleFieldProps) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex flex-col gap-0.5">
-        <label
-          htmlFor={id}
-          className="flex cursor-pointer select-none items-center gap-1.5 text-[13px] font-medium text-foreground"
-        >
-          {label}
-          {changed && (
-            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" title="Changed" />
-          )}
-        </label>
-        {description && (
-          <p className="max-w-[44ch] text-xs leading-relaxed text-muted-foreground">{description}</p>
-        )}
-      </div>
+    <div className="ds-switch-row">
+      <FieldCopy {...copy} />
       <button
-        id={id}
+        id={copy.id}
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
+        aria-describedby={copy.hint ? `${copy.id}-hint` : undefined}
         onClick={() => onChange(!checked)}
-        className={cn(
-          "relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          checked ? "border-success/50 bg-success/40" : "border-border bg-accent",
-        )}
+        className="ds-switch-control"
       >
-        <span
-          aria-hidden
-          className={cn(
-            "absolute top-[2px] h-[14px] w-[14px] rounded-full transition-[left]",
-            checked ? "left-[18px] bg-success" : "left-[2px] bg-foreground",
-          )}
-        />
+        <span aria-hidden className="ds-switch-thumb" />
       </button>
-    </div>
-  );
-}
-
-// ── Section heading with optional hairline ────────────────────────────────────
-
-interface SectionHeadingProps {
-  title: string;
-  className?: string;
-}
-
-export function SectionHeading({ title, className }: SectionHeadingProps): JSX.Element {
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <h3 className="shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </h3>
-      <div className="h-px flex-1 bg-border" />
     </div>
   );
 }

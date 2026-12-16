@@ -311,10 +311,6 @@ function EntryItemImpl({
       <div className="px-3.5 py-2.5">
         <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <StatusIcon
-              aria-hidden
-              className={cn("w-3.5 h-3.5 shrink-0", cfg.iconClass, cfg.iconColor)}
-            />
             <span className="font-semibold text-[14px] text-foreground truncate">
               {name || entry.id}
             </span>
@@ -349,17 +345,18 @@ function EntryItemImpl({
             )}
             <span
               className={cn(
-                "text-[10px] font-medium px-2 py-0.5 rounded-md font-sans tracking-wide",
+                "inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md font-sans",
                 cfg.badge,
               )}
             >
+              <StatusIcon aria-hidden className={cn("size-3 shrink-0", cfg.iconClass, cfg.iconColor)} />
               {statusLabel ?? cfg.label}
             </span>
           </div>
         </div>
 
         {showLiveRow && (
-          <div className="mt-1.5 ml-5 text-[11px] font-mono min-w-0">
+          <div className="mt-1.5 text-xs min-w-0">
             {isFailed && entry.error ? (
               <span className="flex items-center gap-1.5 text-destructive truncate min-w-0">
                 <X className="w-3 h-3 shrink-0" aria-hidden />

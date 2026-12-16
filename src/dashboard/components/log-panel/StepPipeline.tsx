@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { Check, Circle, LoaderCircle, Minus, X } from "lucide-react";
 import { formatStepName, formatStepDuration, type TrackerEntry } from "@/components/shared/types";
 import {
   OCR_CANONICAL_STEP_ORDER as _OCR_CANONICAL_STEP_ORDER,
@@ -133,41 +133,6 @@ function pipelineStepLabel(
   return displayLabels.get(step) ?? formatStepName(step);
 }
 
-/** Build a hover title string summarizing per-system auth status + timing. */
-function buildAuthGroupTitle(children: StepView[]): string {
-  return children
-    .map((child) => {
-      const systemId = child.name.startsWith("auth:") ? child.name.slice(5) : child.name;
-      const statusGlyph =
-        child.status === "completed"
-          ? "✓"
-          : child.status === "failed"
-            ? "✗"
-            : child.status === "running"
-              ? "…"
-              : "–";
-      const timing =
-        child.durationMs !== undefined ? formatStepDuration(child.durationMs) : "–";
-      return `${statusGlyph} ${systemId}  ${timing}`;
-    })
-    .join("\n");
-}
-
-// ── Auth super-chip rail style helper ─────────────────────────────────────────
-
-function authRailStyle(status: StepStatus): React.CSSProperties {
-  switch (status) {
-    case "completed":
-      return { backgroundColor: "rgba(74, 222, 128, 0.8)" };
-    case "failed":
-      return {};  // uses className
-    case "running":
-      return {};  // uses className
-    default:
-      return {};
-  }
-}
-
 /**
  * Aggregate child durations for an auth super-chip timer.
  *
@@ -187,141 +152,10 @@ export function computeAuthGroupDuration(
 
 // ── AuthSuperChip ─────────────────────────────────────────────────────────────
 
-interface AuthSuperChipProps {
-  children: StepView[];
-}
-
-function AuthSuperChip({ children }: AuthSuperChipProps) {
-  const groupStatus = authGroupStatus(children);
-
-  const aggregate = computeAuthGroupDuration(children);
-  const totalDurationMs = aggregate?.totalMs;
-  const partial = aggregate?.partial ?? false;
-  const durationLabel = totalDurationMs !== undefined
-    ? `${formatStepDuration(totalDurationMs)}${partial ? "+" : ""}`
-    : "";
-
-  const isComplete = groupStatus === "completed";
-  const isActive = groupStatus === "running";
-  const isFailedStep = groupStatus === "failed";
-  const isCancelledStep = groupStatus === "cancelled";
-  const isPending = groupStatus === "pending";
-
-  const hoverTitle = buildAuthGroupTitle(children);
-
-  return (
-    <TooltipProvider delayDuration={100} skipDelayDuration={300}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={hoverTitle}
-          className="flex-1 min-w-[86px] flex flex-col justify-center items-start gap-1.5 cursor-default focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
-          style={{ background: "none", border: "none", padding: 0, textAlign: "left" }}
-        >
-          {/* Label */}
-          <span
-            className={cn(
-              "text-[11.5px] tracking-tight leading-none truncate w-full transition-colors",
-              isComplete && "text-[#4ade80] font-medium",
-              isActive && "text-primary font-semibold",
-              isFailedStep && "text-destructive font-semibold",
-              isCancelledStep && "text-warning font-semibold",
-              isPending && "text-muted-foreground/50 font-medium",
-            )}
-          >
-            Authenticating ({children.length})
-          </span>
-
-          {/* Rail */}
-          <div className="relative w-full h-[3px] rounded-full">
-
-            {isPending ? (
-              <div
-                aria-hidden
-                className="absolute inset-0 rounded-full opacity-70 overflow-hidden"
-                style={{
-                  backgroundImage:
-                    "repeating-linear-gradient(to right, hsl(var(--border)) 0 4px, transparent 4px 8px)",
-                }}
-              />
-            ) : (
-              <div
-                className={cn(
-                  "absolute inset-0 rounded-full overflow-hidden transition-colors",
-                  isComplete && "bg-[#4ade80]/80",
-                  isActive && "bg-primary/25",
-                  isFailedStep && "bg-destructive/80",
-                  isCancelledStep && "bg-warning/80",
-                )}
-                style={authRailStyle(groupStatus)}
-              />
-            )}
-            {isActive && (
-              <div
-                aria-hidden
-                className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-primary motion-safe:animate-pulse"
-              />
-            )}
-          </div>
-
-          {/* Duration / state label */}
-          <span
-            className={cn(
-              "text-[10px] font-mono tabular-nums leading-none h-[10px] transition-colors",
-              isComplete && (durationLabel ? "text-[#4ade80]/70" : "text-[#4ade80]/40"),
-              isFailedStep && (durationLabel ? "text-destructive/70" : "text-destructive/40"),
-              isCancelledStep && (durationLabel ? "text-warning/70" : "text-warning/40"),
-              isActive && "text-primary/70",
-              isPending && "text-muted-foreground/35",
-            )}
-            aria-hidden={!durationLabel && !isPending}
-          >
-            {durationLabel || (isPending ? "—" : isActive ? "…" : "—")}
-          </span>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        align="center"
-        sideOffset={8}
-        className="w-auto p-2"
-      >
-        <div className="flex flex-col gap-1.5 text-xs">
-          {children.map((child) => {
-            const systemId = child.name.startsWith("auth:") ? child.name.slice(5) : child.name;
-            const statusGlyph =
-              child.status === "completed"
-                ? "✓"
-                : child.status === "failed"
-                  ? "✗"
-                  : child.status === "running"
-                    ? "…"
-                    : "–";
-            const glyphColor =
-              child.status === "completed"
-                ? "text-[#4ade80]"
-                : child.status === "failed"
-                  ? "text-destructive"
-                  : child.status === "running"
-                    ? "text-primary"
-                    : "text-muted-foreground";
-            return (
-              <div key={child.name} className="flex items-center gap-3 min-w-[180px]">
-                <span className={cn("w-3 text-center", glyphColor)}>{statusGlyph}</span>
-                <span className="font-mono text-[11px]">{systemId}</span>
-                <span className="ml-auto font-mono text-[10px] text-muted-foreground tabular-nums">
-                  {child.durationMs !== undefined ? formatStepDuration(child.durationMs) : "—"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
+const STEP_LABELS = {
+  completed: "Completed", failed: "Failed", running: "Running", pending: "Pending", cancelled: "Cancelled",
+} as const;
+const STEP_ICONS = { completed: Check, failed: X, running: LoaderCircle, pending: Circle, cancelled: Minus };
 
 /**
  * Pure derivation of per-step view state from the run's reported step/status.
@@ -491,30 +325,7 @@ export function computeOcrPipelineView(
   return { steps: visible, currentStep: after[0], status };
 }
 
-/**
- * Segmented progress rail — one flex-1 column per step, equal horizontal
- * space. Each column stacks (left-aligned, vertically centered in the
- * 69.5 px band):
- *
- *   step label       state-colored
- *   ─────────        3 px solid rail (complete/active/failed) OR a dashed
- *                    pattern (pending / not yet run)
- *   duration         mono, state-colored, shows "—" for steps that never ran
- *
- * State resolution:
- *   • If status is "failed" but no currentStep is reported (workflow died
- *     before emitting a `running` event), we treat step 0 as the failed
- *     step so the failure marker is always visible.
- *   • A cancelled run is `status="failed" step="cancelled"` — the sentinel
- *     loses the reached step, so we recover it from `stepDurations` and mark
- *     that step `cancelled` (amber) instead of snapping the highlight back to
- *     step 0. See `computeStepViews`.
- *   • Pending steps use a dashed rail so "not yet run" reads visually
- *     distinct from "ran quickly" (solid green).
- *   • Consecutive steps matching `auth:*` are collapsed into a single
- *     "Authenticating (N)" super-chip. Hover reveals per-system detail
- *     (Radix popover), no click / expansion state.
- */
+/** Relay timeline with the original per-workflow step and duration calculations. */
 export function StepPipeline({ steps, currentStep, status, stepDurations, entry, stepDisplay }: StepPipelineProps) {
   if (steps.length === 0) return null;
 
@@ -533,114 +344,51 @@ export function StepPipeline({ steps, currentStep, status, stepDurations, entry,
   );
 
   return (
-    <div className="border-b border-border">
-      {/* Main pipeline rail */}
-      <div
-        className="flex items-stretch px-6 gap-3 overflow-x-auto"
-        style={{ height: "69.5px" }}
-      >
-        {nodes.map((node) => {
-          if (isAuthGroup(node)) {
-            const groupKey = node.children[0]?.name ?? "auth-group";
-            return <AuthSuperChip key={groupKey} children={node.children} />;
-          }
-
-          // Normal chip — unchanged from original
-          const { name: step, status: stepStatus, durationMs } = node;
-          const isComplete = stepStatus === "completed";
-          const isActive = stepStatus === "running";
-          const isFailedStep = stepStatus === "failed";
-          const isCancelledStep = stepStatus === "cancelled";
-          const isPending = stepStatus === "pending";
-
-          const durationLabel =
-            typeof durationMs === "number" ? formatStepDuration(durationMs) : "";
-
-          const stepLabel = pipelineStepLabel(step, entry, displayLabels);
-
+    <nav className="relay-timeline" aria-label="Run timeline">
+      <TooltipProvider delayDuration={100} skipDelayDuration={300}>
+        {nodes.map((node, index) => {
+          const children = isAuthGroup(node) ? node.children : [];
+          const status = isAuthGroup(node) ? authGroupStatus(children) : node.status;
+          const name = isAuthGroup(node) ? children[0].name : node.name;
+          const label = isAuthGroup(node) ? "Authenticating" : pipelineStepLabel(node.name, entry, displayLabels);
+          const aggregate = isAuthGroup(node) ? computeAuthGroupDuration(children) : undefined;
+          const ms = isAuthGroup(node) ? aggregate?.totalMs : node.durationMs;
+          const duration = ms === undefined ? "" : formatStepDuration(ms) + (aggregate?.partial ? "+" : "");
+          const stateLabel = STEP_LABELS[status];
+          const timing = status === "completed" ? duration : status === "pending" ? "" : stateLabel;
           return (
-            <div
-              key={step}
-              className="flex-1 min-w-[86px] flex flex-col justify-center items-start gap-1.5"
-              data-state={
-                isActive
-                    ? "active"
-                    : isFailedStep
-                      ? "failed"
-                      : isCancelledStep
-                        ? "cancelled"
-                        : isComplete
-                          ? "complete"
-                          : "pending"
-              }
-            >
-              <span
-                className={cn(
-                  "text-[11.5px] tracking-tight leading-none truncate w-full transition-colors",
-                  isComplete && "text-[#4ade80] font-medium",
-                  isActive && "text-primary font-semibold",
-                  isFailedStep && "text-destructive font-semibold",
-                  isCancelledStep && "text-warning font-semibold",
-                  isPending && "text-muted-foreground/50 font-medium",
-                )}
-                title={stepLabel}
-              >
-                {stepLabel}
-              </span>
-
-              <div
-                data-testid={`step-dot-${step}`}
-                className="relative w-full h-[3px] rounded-full"
-              >
-                {isPending ? (
-                  // Dashed rail — "not yet run". Made with a repeating linear
-                  // gradient so the dashes read clearly at 3 px without
-                  // needing a border (which would also violate the
-                  // no-border-top convention).
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 rounded-full opacity-70 overflow-hidden"
-                    style={{
-                      backgroundImage:
-                        "repeating-linear-gradient(to right, hsl(var(--border)) 0 4px, transparent 4px 8px)",
-                    }}
-                  />
-                ) : (
-                  <div
-                    className={cn(
-                      "absolute inset-0 rounded-full overflow-hidden transition-colors",
-                      isComplete && "bg-[#4ade80]/80",
-                      isActive && "bg-primary/25",
-                      isFailedStep && "bg-destructive/80",
-                      isCancelledStep && "bg-warning/80",
-                    )}
-                  />
-                )}
-                {isActive && (
-                  <div
-                    aria-hidden
-                    className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-primary motion-safe:animate-pulse"
-                  />
-                )}
-              </div>
-
-              <span
-                className={cn(
-                  "text-[10px] font-mono tabular-nums leading-none h-[10px] transition-colors",
-                  isComplete && (durationLabel ? "text-[#4ade80]/70" : "text-[#4ade80]/40"),
-                  isFailedStep && (durationLabel ? "text-destructive/70" : "text-destructive/40"),
-                  isCancelledStep && (durationLabel ? "text-warning/70" : "text-warning/40"),
-                  isActive && "text-primary/70",
-                  isPending && "text-muted-foreground/35",
-                )}
-                aria-hidden={!durationLabel && !isPending}
-              >
-                {durationLabel || (isPending ? "—" : isActive ? "…" : "—")}
-              </span>
-            </div>
+            <Tooltip key={name}>
+              <TooltipTrigger asChild>
+                <button type="button" className="relay-stage" data-status={status}
+                  aria-label={[label, stateLabel, duration].filter(Boolean).join(" · ")}>
+                  <span className="relay-stage-label"><span className="truncate">{label}</span></span>
+                  <span aria-hidden className="relay-stage-bar" data-testid={"step-dot-" + name} />
+                  {timing && <span className="relay-stage-time">{timing}</span>}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align={index >= nodes.length - 2 ? "end" : "start"}
+                sideOffset={6} avoidCollisions={false} className="relay-stage-tooltip">
+                <div className="log-step-card">
+                  <p className="log-step-card-head">
+                    <span className="log-step-card-title">{label}</span>
+                    <span className="log-step-card-meta">{[stateLabel, duration].filter(Boolean).join(" · ")}</span>
+                  </p>
+                  {children.length > 0 && <ol className="log-step-card-rows">
+                    {children.map(child => {
+                      const Icon = STEP_ICONS[child.status];
+                      return <li key={child.name}>
+                        <Icon aria-hidden className="size-3.5" data-status={child.status} />
+                        <span className="flex-1">{child.name.replace(/^auth:/, "")}</span>
+                        {child.durationMs !== undefined && <span className="text-ui-muted">{formatStepDuration(child.durationMs)}</span>}
+                      </li>;
+                    })}
+                  </ol>}
+                </div>
+              </TooltipContent>
+            </Tooltip>
           );
         })}
-      </div>
-    </div>
+      </TooltipProvider>
+    </nav>
   );
 }

@@ -7,6 +7,11 @@
    default edges) tracks the theme instead of React Flow's stock palette. */
 @import "@xyflow/react/dist/style.css";
 
+@import "./relay/dashboard-theme.css";
+@import "./relay/tokens.css";
+@import "./relay/shell.css";
+@import "./relay/workspace.css";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -405,171 +410,9 @@
   --xy-minimap-mask-background-color-default: color-mix(in srgb, var(--background) 70%, transparent);
 }
 
-/* ========================================================================
-   Sonner toast theming — token-driven, per-type left accent bar.
-   ========================================================================
-   The <Toaster> in App.tsx owns layout/behaviour (position, offset, icons,
-   closeButton, durations via lib/notify.ts). This block owns the *look*:
-   card surface, 3px left accent, title/description hierarchy, and an inline
-   dismiss control on the right (not a floating corner chip — those rendered
-   as blank circles when Sonner's absolute positioning fought our overrides). */
-[data-sonner-toaster] {
-  --width: 360px;
-  --normal-bg: var(--card);
-  --normal-text: var(--foreground);
-  --normal-border: var(--border);
-  --border-radius: calc(var(--radius) + 2px);
-  --gray1: var(--foreground);
-  --gray2: var(--muted);
-  --gray4: var(--border);
-  --gray5: var(--border);
-  --gray12: var(--foreground);
-  font-family: var(--font-sans);
-}
-
-[data-sonner-toast][data-styled="true"] {
-  padding: 11px 12px 11px 13px;
-  align-items: flex-start;
-  gap: 10px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-left-width: 3px;
-  box-shadow: var(--shadow-md);
-}
-
-[data-sonner-toast] [data-title] {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--foreground);
-  padding-right: 4px;
-}
-
-[data-sonner-toast] [data-description] {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted-foreground);
-  margin-top: 2px;
-}
-
-[data-sonner-toast] [data-icon] {
-  margin-top: 1px;
-  align-self: flex-start;
-  height: 18px;
-  width: 18px;
-}
-
-[data-sonner-toast] [data-icon] svg {
-  width: 18px;
-  height: 18px;
-}
-
-[data-sonner-toast] [data-content] {
-  flex: 1;
-  min-width: 0;
-  padding-right: 2px;
-}
-
-/* Per-type accent: left bar + icon + subtle surface tint. */
-[data-sonner-toast][data-type="success"] {
-  border-left-color: var(--success);
-  background: color-mix(in srgb, var(--success) 7%, var(--card));
-}
-[data-sonner-toast][data-type="success"] [data-icon] {
-  color: var(--success);
-}
-[data-sonner-toast][data-type="info"] {
-  border-left-color: var(--info);
-  background: color-mix(in srgb, var(--info) 7%, var(--card));
-}
-[data-sonner-toast][data-type="info"] [data-icon] {
-  color: var(--info);
-}
-[data-sonner-toast][data-type="warning"] {
-  border-left-color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 8%, var(--card));
-}
-[data-sonner-toast][data-type="warning"] [data-icon] {
-  color: var(--warning);
-}
-[data-sonner-toast][data-type="error"] {
-  border-left-color: var(--destructive);
-  background: color-mix(in srgb, var(--destructive) 8%, var(--card));
-}
-[data-sonner-toast][data-type="error"] [data-icon] {
-  color: var(--destructive);
-}
-[data-sonner-toast][data-type="loading"] {
-  border-left-color: var(--muted-foreground);
-}
-[data-sonner-toast][data-type="loading"] [data-icon] {
-  color: var(--muted-foreground);
-}
-
-/* Dismiss — inline on the right, always visible; explicit SVG stroke so the
-   X never disappears when currentColor inheritance breaks. */
-[data-sonner-toast][data-styled="true"] [data-close-button] {
-  position: relative;
-  left: unset !important;
-  right: unset !important;
-  top: unset !important;
-  transform: none !important;
-  order: 99;
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin-left: auto;
-  margin-top: -1px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--foreground);
-  opacity: 0.7;
-  cursor: pointer;
-  transition:
-    opacity 120ms ease,
-    color 120ms ease,
-    background 120ms ease,
-    border-color 120ms ease;
-}
-
-[data-sonner-toast][data-styled="true"] [data-close-button]:hover {
-  opacity: 1;
-  color: var(--foreground);
-  background: var(--accent);
-  border-color: var(--border);
-}
-
-[data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
-  opacity: 1;
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ring);
-}
-
-[data-sonner-toast][data-styled="true"] [data-close-button] svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  stroke-width: 2;
-  opacity: 1;
-}
-
-/* Inline action / cancel buttons (e.g. Retry / Undo) inherit the theme. */
-[data-sonner-toast] [data-button] {
-  border-radius: var(--radius-md);
-  font-size: 12px;
-  height: 26px;
-}
-[data-sonner-toast] [data-action] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-[data-sonner-toast] [data-cancel] {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+/* HR Relay's toast stack is above the dashboard overlays. */
+.ds-layer-toast-viewport { z-index: var(--ds-layer-toast-viewport); }
+.ds-layer-toast-card { z-index: calc(var(--ds-layer-toast-card) - var(--toast-index)); }
+@media (prefers-reduced-motion: reduce) {
+  .ds-layer-toast-card, .ds-layer-toast-card [data-slot=toast-content] { transition: none; }
 }

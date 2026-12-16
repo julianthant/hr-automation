@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Bell, RotateCw, CheckCircle2, Info, AlertTriangle, XOctagon, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { Bell, CheckCheck, ListFilter, Mail, MailOpen, Trash2, X, RotateCw, CheckCircle2, Info, AlertTriangle, XOctagon, type LucideIcon } from "lucide-react";
 import { toast } from "@/lib/notify";
 import {
   NOTIFY_KINDS,
   mergeNotificationLists,
-  countUnread,
   useNotificationFeed,
   type AppNotification,
   type NotificationEntityRef,
@@ -16,7 +15,7 @@ import {
   filterNotifications,
 } from "./notification-filters";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import "../../relay/notifications.css";
 import { cn } from "@/lib/utils";
 import { useWorkflows, autoLabel } from "@/lib/workflows-context";
 import { useWorkflowActionDispatcher } from "@/components/hooks/useWorkflowActionDispatcher";
@@ -34,7 +33,6 @@ export interface NotificationBellProps {
 const LAST_SEEN_KEY = "notification-bell-last-seen";
 const FAILURES_ACK_KEY = "notification-bell-failures-ack";
 
-const shortId = (id: string): string => id.slice(0, 8);
 
 /** Per-severity card icon + tone — token classes only (no palette/hex). */
 const SEVERITY_CARD: Record<NotificationSeverity, { Icon: LucideIcon; icon: string; dot: string }> = {
@@ -84,7 +82,7 @@ function writeNumber(key: string, value: number): void {
  * Hover-revealed Re-run for a single failed notification — re-enqueues via the
  * shared dispatcher (`POST /api/retry` with the persisted input), the same
  * transport the queue-row `RetryButton` uses. Disables + spins during the
- * roundtrip and reports through sonner. Stops propagation so it never triggers
+ * roundtrip and reports through the toast manager. Stops propagation so it never triggers
  * the card's open-the-row click.
  */
 function RerunButton({
@@ -132,6 +130,7 @@ function RerunButton({
       type="button"
       onClick={onClick}
       disabled={pending}
+      title="Re-run"
       aria-label={`Re-run failed run ${id}`}
       className={cn(
         "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium cursor-pointer",
@@ -141,7 +140,6 @@ function RerunButton({
       )}
     >
       <RotateCw className={cn("h-3 w-3", pending && "motion-safe:animate-spin")} aria-hidden />
-      Re-run
     </button>
   );
 }
@@ -167,263 +165,149 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
   const [failureAck, setFailureAck] = useState<number>(() => readNumber(FAILURES_ACK_KEY));
   const [filter, setFilter] = useState<string>(ALL_FILTER);
 
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [overrides, setOverrides] = useState(new Map<string, boolean>());
+  const [dismissed, setDismissed] = useState(new Set<string>());
+  const [loaded, setLoaded] = useState<{ date: string; total: number }>();
   const live = useNotificationFeed();
   const registered = useWorkflows();
-  const labelFor = (wf: string): string => registered.find((r) => r.name === wf)?.label ?? autoLabel(wf);
-
-  const failureTotal = Object.values(failureCounts).reduce((s, n) => s + n, 0);
-
-  // Unread = unseen failures (count-tracked, cross-workflow) + unseen non-failure
-  // notifications (timestamp-tracked). Failures are excluded from the timestamp
-  // count so a live `run.failed` is not also counted by the failure tally.
-  const unreadOther = useMemo(
-    () => countUnread(live.filter((n) => n.kind !== NOTIFY_KINDS.runFailed), lastSeenAt),
-    [live, lastSeenAt],
-  );
-  const unreadFailures = Math.max(0, failureTotal - failureAck);
-  const unread = unreadOther + unreadFailures;
-
-  const feed = useMemo(() => mergeNotificationLists(live, backfill), [live, backfill]);
-  const total = feed.length;
-
-  // Adaptive filter chips (All / Errors / per-category), built from the feed.
+  const labelFor = (wf: string) => registered.find(r => r.name === wf)?.label ?? autoLabel(wf);
+  const failureTotal = Object.values(failureCounts).reduce((sum, n) => sum + n, 0);
+  const hasHistory = loaded?.date === date;
+  const merged = useMemo(() => mergeNotificationLists(live, hasHistory ? backfill : []),
+    [live, hasHistory, backfill]);
+  const feed = useMemo(() => merged.filter(n => !dismissed.has(n.id)), [merged, dismissed]);
+  const isUnread = (n: AppNotification) => overrides.get(n.id) ?? n.ts > lastSeenAt;
+  const knownUnread = feed.filter(isUnread);
+  // Counts can arrive before the corresponding live notification. Include
+  // unseen failures without counting read or dismissed history a second time.
+  const accounted = hasHistory
+    ? Math.max(loaded.total, merged.filter(n => n.kind === NOTIFY_KINDS.runFailed && n.entityRef?.date === date).length)
+    : failureAck + knownUnread.filter(n => n.kind === NOTIFY_KINDS.runFailed).length;
+  const unread = knownUnread.length + Math.max(0, failureTotal - accounted);
   const filterChips = useMemo(() => buildNotificationFilters(feed), [feed]);
-  // Self-heal: if the active chip vanishes (its notifications cleared), reset to All.
-  useEffect(() => {
-    if (filter !== ALL_FILTER && !filterChips.some((c) => c.id === filter)) {
-      setFilter(ALL_FILTER);
-    }
-  }, [filterChips, filter]);
-  const visible = useMemo(() => filterNotifications(feed, filter), [feed, filter]);
+  const category = filterChips.some(chip => chip.id === filter) ? filter : ALL_FILTER;
+  const visible = filterNotifications(unreadOnly ? knownUnread : feed, category);
+  const priority = (n: AppNotification) => isUnread(n) && (n.severity === "error" || n.severity === "warning" || n.kind === NOTIFY_KINDS.ocrAwaitingReview);
+  const groups = [
+    { label: "Needs you", items: visible.filter(priority) },
+    { label: "Recent", items: visible.filter(n => !priority(n)) },
+  ];
 
-  // Snapshot the read watermarks at open time (frozen, like the failure total).
-  const failureTotalRef = useRef(failureTotal);
-  failureTotalRef.current = failureTotal;
-
-  useEffect(() => {
-    if (!open) return;
-    // Mark everything currently visible as read.
+  function markAllRead() {
     const now = Date.now();
     setLastSeenAt(now);
     writeNumber(LAST_SEEN_KEY, now);
-    setFailureAck(failureTotalRef.current);
-    writeNumber(FAILURES_ACK_KEY, failureTotalRef.current);
+    setFailureAck(failureTotal);
+    writeNumber(FAILURES_ACK_KEY, failureTotal);
+    setOverrides(new Map());
+  }
 
-    let cancelled = false;
+  function mark(n: AppNotification, unread: boolean) {
+    setOverrides(previous => new Map(previous).set(n.id, unread));
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/failures?date=${encodeURIComponent(date)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((body: FailureRow[]) => {
-        if (cancelled) return;
+    setBackfillError(false);
+    fetch("/api/failures?date=" + encodeURIComponent(date), {signal: controller.signal})
+      .then(r => r.ok ? r.json() as Promise<FailureRow[]> : Promise.reject(new Error("History unavailable")))
+      .then(body => {
+        if (controller.signal.aborted) return;
         setBackfill(body.map(failureRowToNotification));
-        setBackfillError(false);
+        setLoaded({ date, total: failureTotal });
       })
-      .catch(() => {
-        if (!cancelled) {
-          setBackfill([]);
-          setBackfillError(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, date]);
+      .catch(() => { if (!controller.signal.aborted) setBackfillError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [open, date, failureTotal]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {unread > 0 ? `${unread} unread notification${unread === 1 ? "" : "s"}` : ""}
-      </span>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={
-            unread === 0
-              ? "Notifications — nothing new"
-              : `Notifications — ${unread} new`
-          }
-          className={cn(
-            "h-8 w-8 rounded-md border border-border bg-secondary",
-            "flex items-center justify-center relative cursor-pointer",
-            "text-muted-foreground hover:bg-accent hover:text-foreground",
-            "outline-none focus-visible:ring-2 focus-visible:ring-primary",
-            "transition-colors",
-          )}
-        >
-          <Bell className="h-3.5 w-3.5" aria-hidden />
-          {unread > 0 && (
-            <span
-              aria-hidden
-              className={cn(
-                "absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1",
-                "rounded-full ring-2 ring-card",
-                "font-mono text-[10px] font-bold leading-[18px] text-center",
-                unreadFailures > 0
-                  ? "bg-destructive text-destructive-foreground"
-                  : "bg-primary text-primary-foreground",
-              )}
-            >
-              {unread > 99 ? "99+" : unread}
-            </span>
-          )}
+        <button type="button" className="notice-bell" title="Notifications"
+          aria-label={"Notifications, " + unread + " unread"}>
+          <Bell aria-hidden />
+          {unread > 0 && <span aria-hidden className="notice-bell-status">
+            <span className="notice-bell-dot" /><span className="notice-bell-count">{unread > 99 ? "99+" : unread}</span>
+          </span>}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="p-0 w-[420px]">
-        {/* Header — title + count, then an adaptive filter-chip row. */}
-        <div className="px-4 py-3 border-b border-border/70">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-foreground tracking-tight">Notifications</span>
-            <span className="flex items-center gap-1.5">
-              {backfillError && (
-                <AlertTriangle
-                  aria-label="Couldn't load notification history — showing the live feed only"
-                  className="h-3 w-3 text-warning"
-                />
-              )}
-              {total > 0 && (
-                <span className="text-[11px] text-muted-foreground">{total} recent</span>
-              )}
-            </span>
+      <PopoverContent aria-label="Notifications" align="start" sideOffset={8} collisionPadding={10}
+        className="notice-popover" onOpenAutoFocus={event => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}>
+        <header className="notice-popover-head">
+          <h2 className="notice-popover-title">Notifications</h2>
+          <div role="group" aria-label="Show notifications" className="notice-choice">
+            <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
+            <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread</button>
           </div>
-          {filterChips.length > 1 && (
-            <div
-              className="mt-2.5 flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label="Filter notifications"
-            >
-              {filterChips.map((chip) => {
-                const active = chip.id === filter;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFilter(chip.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium cursor-pointer",
-                      "outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
-                      active
-                        ? chip.tone === "error"
-                          ? "border-destructive bg-destructive text-destructive-foreground"
-                          : "border-primary bg-primary text-primary-foreground"
-                        : chip.tone === "error"
-                          ? "border-destructive/40 text-destructive hover:bg-destructive/10"
-                          : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <span>{chip.label}</span>
-                    <span
-                      className={cn(
-                        "font-mono tabular-nums text-[10px]",
-                        active ? "opacity-90" : "opacity-70",
-                      )}
-                    >
-                      {chip.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {total === 0 ? (
-          <div className="px-4 py-6 text-center">
-            <div
-              className={cn(
-                "text-[13px] font-medium",
-                backfillError ? "text-warning" : "text-foreground",
-              )}
-            >
-              {loading ? "Loading…" : backfillError ? "Couldn't load notification history" : "No notifications"}
-            </div>
-            <div className="text-[12px] text-muted-foreground mt-1">
-              {loading
-                ? "Fetching recent activity."
-                : backfillError
-                  ? "The live feed is current, but past failures may be missing — try reopening."
-                  : "You're all caught up."}
-            </div>
-          </div>
-        ) : (
-          <ScrollArea className="max-h-[440px]">
-            <ul className="p-2 space-y-1.5">
-              {visible.map((n) => {
-                const sev = SEVERITY_CARD[n.severity];
-                const SevIcon = sev.Icon;
+          <span className="notice-popover-actions">
+            {filterChips.length > 1 && <label className="notice-filter" title="Filter notifications">
+              <ListFilter aria-hidden />
+              <select aria-label="Filter notifications" value={category} onChange={e => setFilter(e.target.value)}>
+                {filterChips.map(chip => <option key={chip.id} value={chip.id}>{chip.label} ({chip.count})</option>)}
+              </select>
+            </label>}
+            <button type="button" title="Mark all read" aria-label="Mark all read"
+              disabled={!unread || loading || backfillError} onClick={markAllRead}><CheckCheck aria-hidden /></button>
+            <button type="button" title="Clear visible notifications for this session" aria-label="Clear visible notifications"
+              disabled={!visible.length || loading} onClick={() => setDismissed(previous => new Set([...previous, ...visible.map(n => n.id)]))}>
+              <Trash2 aria-hidden />
+            </button>
+          </span>
+        </header>
+        {category !== ALL_FILTER && <button type="button" className="notice-reset" onClick={() => setFilter(ALL_FILTER)}>
+          {filterChips.find(chip => chip.id === category)?.label}<X aria-label="Clear filter" />
+        </button>}
+        <div className="notice-popover-scroll">
+          {backfillError && <p role="alert" className="notice-message">Couldn’t load notification history. Reopen to retry.</p>}
+          {!visible.length && !backfillError && <div className="notice-empty" role="status">
+            <Bell aria-hidden />
+            <strong>{loading ? "Loading notifications…" : unreadOnly ? "No unread notifications" : category !== ALL_FILTER ? "No matches" : "No notifications"}</strong>
+            {!loading && !unreadOnly && category === ALL_FILTER && <p>Failed runs and requests for review appear here.</p>}
+          </div>}
+          {groups.map(group => group.items.length > 0 && <section key={group.label} className="notice-group">
+            <h3 className="notice-group-label">{group.label}</h3>
+            <ul className="notice-list">
+              {group.items.map(n => {
+                const {Icon, icon} = SEVERITY_CARD[n.severity];
                 const ref = n.entityRef;
-                return (
-                  <li
-                    key={n.id}
-                    className={cn(
-                      "group rounded-lg border border-border/60 bg-card/40 shadow-sm transition-colors",
-                      "hover:border-border hover:bg-accent/30",
-                    )}
-                  >
-                    <div className="p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <SevIcon className={cn("h-3 w-3 shrink-0", sev.icon)} aria-hidden />
-                          {n.source && (
-                            <span className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-medium shrink-0">
-                              {labelFor(n.source)}
-                            </span>
-                          )}
-                        </span>
-                        <span className="font-mono text-[10px] text-muted-foreground shrink-0">
-                          {shortTime(n.ts)}
-                        </span>
-                      </div>
-                      {/* Title is the focal line — and the open target when deep-linkable. */}
-                      {ref ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onOpen(ref);
-                            setOpen(false);
-                          }}
-                          className={cn(
-                            "mt-1.5 block w-full text-left text-[13px] leading-relaxed text-foreground line-clamp-2",
-                            "cursor-pointer outline-none focus-visible:underline",
-                          )}
-                        >
-                          {n.title}
-                        </button>
-                      ) : (
-                        <div className="mt-1.5 text-[13px] leading-relaxed text-foreground line-clamp-2">
-                          {n.title}
-                        </div>
-                      )}
-                      {n.description && (
-                        <div className="mt-1 text-[12px] leading-relaxed text-muted-foreground line-clamp-2">
-                          {n.description}
-                        </div>
-                      )}
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] text-muted-foreground/60" title={ref?.id}>
-                          {n.traceId ?? (ref ? shortId(ref.id) : "")}
-                        </span>
-                        {n.rerunnable && ref && (
-                          <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                            <RerunButton
-                              workflow={ref.workflow}
-                              id={ref.id}
-                              runId={ref.runId ?? ""}
-                              date={ref.date ?? date}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
+                const unread = isUnread(n);
+                const action = unread ? "Mark as read" : "Mark as unread";
+                return <li key={n.id} className="notice-row" data-unread={unread || undefined}>
+                  <button type="button" className="notice-main" disabled={!ref} onClick={() => {
+                    if (!ref) return;
+                    mark(n, false);
+                    setOpen(false);
+                    onOpen(ref);
+                  }}>
+                    <span className="notice-head">
+                      <Icon aria-hidden className={icon} />
+                      <span className="notice-title">{n.title}</span>
+                      {unread && <span aria-label="Unread" className="notice-unread" />}
+                      <span className="notice-age" title={new Date(n.ts).toLocaleString()}>{shortTime(n.ts)}</span>
+                    </span>
+                    {n.description && <span className="notice-detail">{n.description}</span>}
+                    <span className="notice-meta">{[n.source && labelFor(n.source), n.traceId ?? ref?.id].filter(Boolean).join(" · ")}</span>
+                  </button>
+                  <span className="notice-action">
+                    {n.rerunnable && ref && <RerunButton workflow={ref.workflow} id={ref.id} runId={ref.runId ?? ""} date={ref.date ?? date} />}
+                    <button type="button" title={action} aria-label={action} onClick={() => mark(n, !unread)}>
+                      {unread ? <MailOpen aria-hidden /> : <Mail aria-hidden />}
+                    </button>
+                    <button type="button" title="Dismiss for this session" aria-label="Dismiss notification"
+                      onClick={() => setDismissed(previous => new Set(previous).add(n.id))}><X aria-hidden /></button>
+                  </span>
+                </li>;
               })}
             </ul>
-          </ScrollArea>
-        )}
+          </section>)}
+        </div>
       </PopoverContent>
     </Popover>
   );
