@@ -1,2 +1,3 @@
 #!/bin/sh
-exec node scripts/check-staged-private-data.mjs
+node scripts/check-staged-private-data.mjs || exit $?
+exec node --import tsx scripts/architecture/check.ts --staged

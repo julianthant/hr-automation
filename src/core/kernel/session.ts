@@ -1,3 +1,5 @@
+import { CAPTURE, computeSliceOffsets, formatCaptureFilename, shouldAutoStitchOffsets } from './capture-geometry.js'
+export { CAPTURE, computeSliceOffsets, formatCaptureFilename, shouldAutoStitchOffsets } from './capture-geometry.js'
 import type { Page, Browser, BrowserContext } from 'playwright'
 import { promises as fs } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -84,113 +86,6 @@ const HEALTH_MONITOR_MAX_REOPEN = numEnv('HRAUTO_HEALTH_MONITOR_MAX_REOPEN', 3)
 const SESSION_CLOSE_TIMEOUT_MS = numEnv('HRAUTO_SESSION_CLOSE_TIMEOUT_MS', 15_000)
 /** Abort replacement must never wait on a wedged page.close RPC indefinitely. */
 const POISONED_PAGE_CLOSE_TIMEOUT_MS = 500
-
-export function formatCaptureFilename(args: {
-  workflow: string
-  itemId: string
-  kind: 'form' | 'error' | 'manual' | 'step'
-  label: string
-  system: string
-  ts: number
-  /**
-   * Zero-based page-slice index for a TALL capture split into readable pages.
-   * When present, a 1-based zero-padded `-cNN` suffix is appended so the N slices
-   * of one page don't collide on the shared `ts`+`system` and sort top-to-bottom
-   * lexically. Omitted for a page captured as a single image (short pages).
-   */
-  chunk?: number
-}): string {
-  const chunkSuffix =
-    args.chunk !== undefined ? `-c${String(args.chunk + 1).padStart(2, '0')}` : ''
-  return `${args.workflow}-${args.itemId}-${args.kind}-${args.label}-${args.system}-${args.ts}${chunkSuffix}.png`
-}
-
-/**
- * Centralized audit-capture geometry — one source of truth for "what every
- * screenshot looks like." The unified capture pins width to a fixed readable
- * column (so a form captures the same width regardless of the tiled daemon
- * window) and splits a TALL page into page-height slices the operator steps
- * through, instead of one tiny unreadable long image.
- */
-// Operator-tunable via Settings → "Audit capture" (env vars populated only for
-// explicitly-set fields; unset = the literal defaults below, so the capture is
-// byte-identical on an unconfigured install).
-export const CAPTURE = {
-  /**
-   * Fixed MINIMUM layout-viewport WIDTH for every capture. A narrow/normal form
-   * renders at this readable column width even on a quarter-tiled daemon window
-   * (`setViewportSize` sets the LAYOUT viewport independently of the OS window).
-   * Wide content (PeopleSoft grids) widens BEYOND this; it is a floor, not a cap.
-   */
-  width: numEnv('HRAUTO_CAPTURE_WIDTH', 1280),
-  /** Hard cap on widening for pathologically wide content (runaway guard). */
-  maxWidth: numEnv('HRAUTO_CAPTURE_MAX_WIDTH', 6000),
-  /**
-   * Height of each page slice when a tall capture is split. ~one comfortable
-   * screenful so a slice reads near 1:1 in the dashboard lightbox instead of a
-   * shrunk-to-fit ribbon.
-   */
-  sliceHeight: numEnv('HRAUTO_CAPTURE_SLICE_HEIGHT', 1200),
-  /**
-   * Vertical OVERLAP (px) between consecutive slices, so content sitting on a
-   * slice boundary stays fully readable in at least one slice. Must be < sliceHeight.
-   */
-  sliceOverlap: numEnv('HRAUTO_CAPTURE_SLICE_OVERLAP', 120),
-  /** Hard cap on slices per page — runaway guard for pathologically tall docs. */
-  maxSlices: numEnv('HRAUTO_CAPTURE_MAX_SLICES', 30),
-} as const
-
-/**
- * Pure: the top Y offset of each page slice for a page `fullHeight` px tall,
- * given a slice height + overlap seam. Returns `[0]` (one slice = the whole
- * page) when the page fits one slice; otherwise top→bottom offsets, each clamped
- * to `fullHeight - sliceHeight` so the last slice is a full-height band anchored
- * to the bottom (no tiny trailing sliver, no duplicate). Capped at `maxSlices`.
- * Exported for unit tests (the slicing logic is browser-free).
- */
-export function computeSliceOffsets(
-  fullHeight: number,
-  sliceHeight: number,
-  overlap: number,
-  maxSlices: number,
-): number[] {
-  if (!Number.isFinite(fullHeight) || fullHeight <= 0) return [0]
-  if (fullHeight <= sliceHeight) return [0]
-  const maxY = fullHeight - sliceHeight
-  const step = Math.max(1, sliceHeight - overlap)
-  const ys: number[] = []
-  for (let y = 0; ys.length < maxSlices; y += step) {
-    const clamped = Math.min(y, maxY)
-    if (ys.length && ys[ys.length - 1] === clamped) break
-    ys.push(clamped)
-    if (clamped >= maxY) break
-  }
-  return ys
-}
-
-/**
- * Pure: when a page is only slightly taller than one scroll band, the last
- * offset is clamped to `maxY` so the final pair of bands overlap far more than
- * the designed `overlap` — producing near-duplicate `-cNN` slices. Return true
- * when that clamp is detected so the capture can auto-stitch into one image.
- *
- * Rule: >=2 offsets AND the last gap is less than `bandHeight - overlap` (the
- * designed step). Tall pages whose interior offsets already stepped at the
- * designed gap keep slicing — only the bottom-clamped short-page case returns
- * true.
- */
-export function shouldAutoStitchOffsets(
-  offsets: number[],
-  bandHeight: number,
-  overlap: number,
-): boolean {
-  if (offsets.length < 2) return false
-  const designStep = Math.max(1, bandHeight - overlap)
-  const lastGap = offsets[offsets.length - 1] - offsets[offsets.length - 2]
-  if (lastGap >= designStep) return false
-  if (offsets.length > 2 && offsets[1] - offsets[0] >= designStep) return false
-  return true
-}
 
 interface SystemSlot {
   page: Page

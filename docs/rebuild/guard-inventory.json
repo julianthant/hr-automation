@@ -32,6 +32,14 @@
   },
   "guards": [
     {
+      "name": "source-policy",
+      "file": "tests/unit/architecture/source-policy.test.ts",
+      "status": "active",
+      "owner": "docs/engineering/codebase-conventions.md",
+      "invariant": "Limit file and function growth, reject new comments and application effects, and keep server dependencies out of browser code.",
+      "replacementRequired": true
+    },
+    {
       "name": "archetype-coverage",
       "file": "tests/unit/architecture/archetype-coverage.test.ts",
       "status": "active",

@@ -43,6 +43,7 @@ export default defineConfig({
     // every project and erase the split. `tests/live/**` stays excluded here —
     // it runs only via `npm run test:live` (vitest.live.config.ts).
     pool: "forks",
+    allowOnly: false,
     isolate: true,
     projects: [
       {

@@ -1,6 +1,6 @@
 # HR Dashboard
 
-Real-time split-panel dashboard for monitoring HR workflow progress.
+Real-time split-panel dashboard for monitoring HR workflow progress. See the [frontend map](../../docs/engineering/frontend-map.md) for layout, component ownership and shared design decisions.
 
 ## Running
 

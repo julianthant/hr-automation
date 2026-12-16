@@ -1,8 +1,31 @@
 # HR Automation Codebase Conventions
 
 This document is the source of truth for naming, ownership, and review rules.
-Root and module `CLAUDE.md` files should point here and repeat only the
-module-specific parts. For what counts as maintained docs versus ephemeral agent output, see `docs/README.md`.
+Root and local `AGENTS.md` guides link here and cover only their scope. For what counts as maintained docs versus ephemeral agent output, see `docs/README.md`.
+
+## Change limits
+
+Run `npm run check:architecture` for local edits or `npm run check:architecture -- --staged` for the exact Git index. An optional commit argument compares the working tree to that revision. The pre-commit hook checks staged files against HEAD. The [source-policy test](../../tests/unit/architecture/source-policy.test.ts) checks the full change since the adoption commit, including untracked source files. Fetch full history for that test.
+
+| Code | Target lines | Maximum lines |
+| --- | ---: | ---: |
+| React view | 200 | 350 |
+| Hook | 100 | 200 |
+| Route | 150 | 250 |
+| Service | 250 | 400 |
+| Workflow | 300 | 500 |
+| Utility | 150 | 250 |
+| Test file | 300 | 600 |
+| Other module | 250 | 500 |
+| Function | 30 | 60 |
+
+Targets guide review. The maximum blocks a new violation. A file or named function already over its limit can shrink or stay level. Physical line spans include blank lines inside a body. Test suite containers are exempt from the function budget. Generated paths, system selector catalogs and the demo dataset are exempt from file length. Keep executable helpers short even in those files. See [budget matching](../../scripts/architecture/limits.ts).
+
+- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. A compiler directive or marker used by tooling must have a working replacement before removal.
+- Do not add application-owned `useEffect` calls, imports, aliases or exports. This applies to local UI wrappers and demos too. Installed component library internals remain library-owned. Use derived values, actions, keys and stable subscriptions to external stores. Preserve subscription cleanup and cancellation when migrating old calls. A different effect hook is not a shortcut.
+- The dashboard must keep Node built-ins, Playwright, SQLite and the native keyring on the server. Use type-only imports for shared types. Keep runtime dependencies browser-safe.
+- Do not commit focused tests. Vitest rejects `.only` even during local runs.
+- Keep reusable visual decisions in the [frontend map](frontend-map.md). Update the map when a new component family changes ownership, interaction or layout.
 
 ## Module Ownership
 
@@ -103,7 +126,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 ## Playwright And Selectors
 
 - System selectors live in `src/systems/<system>/selectors.ts` and generated `SELECTORS.md`.
-- Do not inline `page.locator(...)` in system/workflow files except where the existing inline-selector guard allows it with a documented comment.
+- Do not inline `page.locator(...)` in system/workflow files in new code. Existing exceptions are tracked by the inline-selector guard.
 - Use `safeClick` and `safeFill` for selector registry calls where fallback behavior matters.
 - UCPath PeopleSoft iframe work should use shared UCPath navigation helpers.
 
@@ -119,7 +142,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 
 - Throw typed/domain errors where callers branch on behavior; otherwise throw normal `Error` with actionable messages.
 - Use `classifyError`/`errorMessage` at boundaries that render errors to logs or tracker rows.
-- Do not swallow errors unless the action is explicitly best-effort; best-effort catches must log or comment why failure is non-fatal.
+- Do not swallow errors unless the action is explicitly best-effort; log best-effort failures and document the decision in the owning guide.
 - Check cancellation at step boundaries, inside long waits, and before irreversible submit/save actions once the shared cancellation API exists.
 
 ## Tests

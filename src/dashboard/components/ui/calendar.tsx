@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Calendar as HeroCalendar } from "@heroui/react";
 import { parseDate, type CalendarDate } from "@internationalized/date";
 
 interface CalendarProps {
-  selected: string; // YYYY-MM-DD
+  selected: string;
   onSelect: (date: string) => void;
 }
 
@@ -18,14 +17,6 @@ export function Calendar({ selected, onSelect }: CalendarProps) {
     }
   })();
 
-  const [focusedValue, setFocusedValue] = useState<CalendarDate | undefined>(value);
-
-  // Sync focused month to selected date whenever the selection changes (e.g. popover reopens on a different date)
-  useEffect(() => {
-    setFocusedValue(value);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
-
   const handleChange = (date: CalendarDate | null) => {
     if (date) onSelect(date.toString());
   };
@@ -34,8 +25,8 @@ export function Calendar({ selected, onSelect }: CalendarProps) {
     <HeroCalendar
       value={value}
       onChange={handleChange}
-      focusedValue={focusedValue}
-      onFocusChange={setFocusedValue}
+      key={selected}
+      defaultFocusedValue={value}
       aria-label="Select date"
     >
       <HeroCalendar.Header>

@@ -1,26 +1,15 @@
-# Documentation layout
+# Documentation
+
+- [Agent instructions](../AGENTS.md)
+- [Frontend component and design map](engineering/frontend-map.md)
+- [Architecture and code limits](engineering/codebase-conventions.md)
+- [Repository migration plan and skills review](engineering/repository-plan.md)
 
 Use this file to decide **what counts as maintained codebase documentation** versus **session artifacts or frozen snapshots**. For code/doc review and drift checks, weigh only the **canonical** tier against `src/` unless a change deliberately targets another tier.
 
-## CLAUDE.md vs docs/engineering/ — what goes where
+## Where guidance belongs
 
-**`CLAUDE.md` files** (root + every `src/**` module) are part of the Claude Code system prompt and are loaded for every session in that directory. Keep them concise:
-
-- ✅ **Commands** to run, quick reference
-- ✅ **Critical gotchas** — things that will bite you if you don't know them
-- ✅ **Design invariants** — rules that must not be broken
-- ✅ **Lessons Learned** — mistakes made; one line per lesson
-- ✅ **Brief orientation** — what the module owns, 3–5 sentences
-- ✅ **Pointers** to docs/engineering/ for full reference
-- ❌ Full endpoint tables, complete API docs, file-by-file descriptions → docs/engineering/
-- ❌ Component trees beyond top-level structure → docs/engineering/
-- ❌ Exhaustive data-type definitions → docs/engineering/
-- ❌ Long how-it-works narrative → docs/engineering/ or architecture-deep-dive.md
-
-**Target size**: root CLAUDE.md ≤ 15k chars; module CLAUDE.md files ≤ 8k chars.  
-**Why**: at ~40k combined chars the Claude Code prompt performance warning fires. When working in `src/dashboard/`, three CLAUDE.md files load (global 14k + root 19k + module): the module budget is ~7k before the threshold.
-
-**`docs/engineering/`** is the right home for full reference material that you consult when building or debugging — not on every session start. **`docs/workflow/`** is the canonical workflow behavior and delegation map.
+Use the root [AGENTS.md](../AGENTS.md) for commands, common checks and boundaries. Add a narrower guide where a directory has its own operating rules. Engineering details, design decisions and troubleshooting belong in maintained documentation. The [migration plan](engineering/repository-plan.md) describes the transition from older guides.
 
 ## Git and `.gitignore`
 
@@ -58,10 +47,9 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 | `docs/workflow/README.md` | Workflow delegation index: row units, global actions, cancellation rules, workflow inventory |
 | `docs/workflow/*.md` | Per-workflow behavior, delegation, row shape, and cancel/retry scope notes |
 | `docs/rebuild/00-charter.md`–`docs/rebuild/13-frontend-backend-integration.md` | Frozen rebuild design baseline; maintained rebuild docs live in the hr-relay repo |
-| `CLAUDE.md` (repo root) | Commands, kernel primer, high-level map (≤15k) |
-| `src/**/CLAUDE.md` | Module/workflow/system gotchas, invariants, lessons (≤8k each) |
-| `LESSONS.md` (repo root) | Cross-cutting operational lessons |
-| `src/systems/<system>/LESSONS.md` | Per-system selector/UX lessons |
+| `AGENTS.md` | Repo setup, commands, architecture and testing |
+| `src/dashboard/AGENTS.md` | Dashboard scope and design map |
+| `CLAUDE.md` | Pointer to the root guide |
 | `src/systems/<system>/SELECTORS.md` | Auto-generated selector catalog (regenerated from `selectors.ts`) |
 
 ## Session handoffs (exclude from default documentation review)
