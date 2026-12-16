@@ -25,6 +25,29 @@ const app = createDashboardHonoApp({
   dir, repoRoot:dir, port, stateDb:openStateDb(dir), projectionReady:true,
   staticDir:resolve("dist/dashboard"), accessPolicy:createDashboardAccessPolicy({port,bindHost:host}),
 });
+if (integrated) {
+  const { writeFileSync, mkdirSync } = await import("node:fs");
+  const { randomUUID } = await import("node:crypto");
+  const { rowFilePath, rowsDir } = await import("../src/tracker/paths.ts");
+  const { rebuildProjectionForAllDates } = await import("../src/tracker/state/rebuild.ts");
+  const { dateLocal } = await import("../src/tracker/jsonl.ts");
+  const { buildTraceId } = await import("../src/domain/queue-trace-id.ts");
+  const { buildOperatorSubject, operatorSubjectData } = await import("../src/domain/operator-subject.ts");
+  mkdirSync(rowsDir(dir), {recursive:true});
+  const day = dateLocal();
+  const rows = Array.from({length:250}, (_,i) => {
+    const id = String(5001+i);
+    const runId = randomUUID();
+    const at = new Date(day + "T12:00:00");
+    at.setSeconds(i);
+    const subject = buildOperatorSubject({kind:"document",value:id,prefix:"Separation"});
+    return JSON.stringify({workflow:"separations",timestamp:at.toISOString(),id,runId,status:"done",input:{docId:id},
+      data:{archetype:"single",queueRowKind:"person",__id:id,__traceId:buildTraceId({code:"se",runId,at}),
+        ...operatorSubjectData(subject),docId:id,employeeName:"Sample " + id}});
+  });
+  writeFileSync(rowFilePath("separations", day, dir), rows.join("\n") + "\n");
+  rebuildProjectionForAllDates(openStateDb(dir), {dir});
+}
 const listen = getRequestListener(app.fetch);
 server.on("request", (req,res) => {
   req.headers[REMOTE_ADDRESS_HEADER] = req.socket.remoteAddress;
@@ -53,6 +76,17 @@ try {
     await page.locator(".dashboard-shell[data-connected=true]").waitFor();
   };
   await open();
+  if (integrated) {
+    const rows = page.locator("[data-queue-entry-id]");
+    await rows.first().waitFor();
+    const first = await rows.first().getAttribute("data-queue-entry-id");
+    assert.ok(await rows.count() < 60, "Expected a windowed queue");
+    await page.locator(".relay-queue-body").evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await page.waitForFunction(id => !document.querySelector('[data-queue-entry-id="' + id + '"]'), first);
+    await rows.last().click();
+    await page.locator(".relay-detail").waitFor();
+    if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/queue-window.png"});
+  }
   await click("Search history");
   await page.getByRole("combobox",{name:"Search HR Automation"}).fill("settings");
   await page.keyboard.press("Enter");
@@ -69,6 +103,7 @@ try {
     await click("Account");
     assert.equal(await page.locator("#account-duo").getAttribute("href"),"https://duo.ucsd.edu/");
     await page.getByText("Open the updated Windows app to manage this account.").waitFor();
+    if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/account-test.png"});
     await page.keyboard.press("Escape");
     await page.evaluate(async () => {
       const r = await fetch("/api/notifications", {method:"POST",headers:{"content-type":"application/json"},
