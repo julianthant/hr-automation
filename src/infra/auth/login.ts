@@ -3,6 +3,7 @@ import { errorMessage } from "../../utils/errors.js";
 import { log } from "../../utils/log.js";
 import { continuePastTrainingReminder, pollDuoApproval } from "./duo-poll.js";
 import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
+import { currentAccount } from "../../utils/account.js";
 import { validateEnv } from "../../utils/env.js";
 import { UKG_URL, ONBASE_URL } from "../../config.js";
 import { fillSsoCredentials, clickSsoSubmit, isSsoFormReady, waitForSsoForm } from "./sso-fields.js";
@@ -126,8 +127,22 @@ export async function ucpathNavigateAndFill(page: Page): Promise<SsoPrepareResul
   if (!selected) return false;
   log.step(`SSO login page loaded | URL: ${page.url()}`);
 
+  const account = currentAccount();
+  if (account && !account.autofill) {
+    log.step("UCPath autofill is off. Complete sign-in in the browser.");
+    await page.waitForURL(url => isAuthenticatedUcpathAppUrl(url.href), { timeout: 300_000 });
+    return "already_logged_in";
+  }
   try {
-    await fillSsoCredentials(page);
+    if (account?.password) {
+      const destination = new URL(page.url());
+      if (destination.protocol !== "https:" || !destination.hostname.endsWith(".ucsd.edu")) {
+        throw new Error("Unexpected UCPath sign-in host");
+      }
+      await fillSsoCredentials(page, { userId: account.username, password: account.password });
+    } else {
+      await fillSsoCredentials(page);
+    }
   } catch {
     log.error("Could not find UCPath SSO login fields after navigation");
     return false;

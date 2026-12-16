@@ -1,9 +1,11 @@
+import { currentAccount } from "./utils/account.js";
 import { validateEnv } from "./utils/env.js";
 import { log } from "./utils/log.js";
 
 export function requireEnv(): void {
   try {
-    validateEnv();
+    const account = currentAccount();
+    if (!account?.password && account?.autofill !== false) validateEnv();
   } catch (err) {
     log.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
