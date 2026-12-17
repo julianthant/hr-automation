@@ -2,6 +2,48 @@
 
 The Windows Forms host opens the local dashboard in WebView2. A normal launch uses 127.0.0.1:3838. Closing hides the app. Double-click the tray icon to restore it. Finish active work before choosing **Quit HR Automation**. Quit stops the server only if this app started it.
 
+## Offline installer
+
+This is an unsigned local evaluation build. Obtain `HR Automation Setup.exe` and its SHA-256 through a trusted channel. Check the hash with `Get-FileHash` and follow your organization's software rules. Stop if Windows or organizational policy blocks the installer. Do not disable protections.
+
+1. Use your normal account on x64 Windows with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime already installed. Have support provision missing prerequisites separately. Setup checks Framework and WebView2 registration. The host checks WebView2 availability at launch. Keep port 3838 free for the dashboard.
+2. Allow at least 610 MiB free for a new installation plus user data and the installer. Use separate writable Windows Local AppData and Downloads folders on fixed local drives without links. Finish work and quit HR Automation from the tray. Close its workers, browser and migration tool. Keep them closed during setup.
+3. Double-click **HR Automation Setup.exe** and confirm. No admin rights, checkout, Node installation, internet connection or setup script are needed. Open **HR Automation** in Downloads using the name in the completion message. An earlier shortcut keeps its name and setup chooses a numbered name if necessary. Setup creates no Desktop shortcut.
+4. Follow [First launch and work files](#first-launch-and-work-files). For an optional legacy import, read [migration](migration.md) **before launching**. Setup leaves the profile alone. It never migrates, starts a job or downloads updates.
+
+### Maintain an installation
+
+Keep the trusted offline installer. Finish work and quit before each operation. Use the same Windows account throughout.
+
+| Action | What to do |
+| --- | --- |
+| Update or repair | Run the desired installer and choose **Yes**. Setup checks files and reuses an intact build or prepares a fresh copy. A missing launcher, registration or shortcut can be restored. Changed shortcuts stay in place. A conflicting launcher, ownership record or registration requires support. |
+| Roll back | Run setup and choose **No**, or run `& "$env:LOCALAPPDATA\Programs\HR Automation\HR Automation.exe" --rollback`. Setup selects the most recent intact different build and checks its browser. Repeat to switch back. Profile, tracker and workspace changes are never undone. Only switch between builds compatible with the existing data. |
+| Uninstall | Use **Settings → Apps → Installed apps → HR Automation → Uninstall**, or run `& '.\HR Automation Setup.exe' --uninstall` from the installer directory. Confirm removal. Only files matching installation receipts are eligible. The current shortcut and per-user registration are removed only if still owned. |
+| Reinstall | Run the complete installer again. The program folder retains a small `install.state` ownership record. Changed and additional files remain. The app resumes using the same account's profile, tracker, browser sessions and workspace. Setup never opens the credential vault. |
+| Interrupted operation | Quit any running components and rerun the same installer. A first install stays inactive until complete. An unfinished update keeps the previous selection. Finish an interrupted uninstall before reinstalling. A locked or redirected path, damaged receipt or unrecognized folder requires review. Preserve all files and seek support. Never promote an incomplete folder or delete a tree to clear an error. |
+
+### Build and verify locally
+
+Use [local staging](#local-staging) first. From the repository root run
+
+```powershell
+npm.cmd run build:installer
+npm.cmd run verify:installer
+```
+
+The builder prints the installer digest and creates `dist\Installer\HR Automation Setup.exe` in a new directory. Both commands take an optional staged application directory and browser root in that order. The builder accepts a third argument for an unused output directory with an existing parent. The builder checks the release list, runtime hashes, Node version and binary, Playwright revision and pinned browser. The .NET Framework compiler embeds the catalog, compressed files, launcher and checksums. No deployment values or user folders are build inputs.
+
+Verification compiles a separate console fixture with simulated known folders, prerequisite failures and file-backed registration. Its launcher uses the staged host's isolated verification mode. The Windows shortcut uses the real shell API against the temporary directory only. Run in an interactive session with port 3988 free and several GiB of temporary space. The probe leaves its synthetic home and installers for inspection. It exercises two builds, a corrupted package, links, activity, interruptions, browser reuse, repair, rollback, uninstall and reinstall. Keep running `verify:desktop` separately for the full staging probes.
+
+### Storage and recovery boundaries
+
+Windows resolves Local AppData and Downloads. Under `%LOCALAPPDATA%\Programs\HR Automation`, the small launcher reads the selection in `install.state`. Each `set-…` contains one or more immutable `app-…` builds with the [staged layout](#files-and-storage) and a sibling `HR Automation Browsers\chromium-…`. For manual migration use the active app folder. The first release row in the state file gives the set ID, app ID and catalog hash. Leave this metadata unchanged.
+
+Setup serializes changes, checks running components, verifies SHA-256 before switching and publishes the selection by file replacement. Old builds and browser revisions remain available until uninstall. Allow another 157 MiB per build and 416 MiB for a new or damaged browser. Never put work files under Programs. Setup uses new names for staging and only removes matching files and empty directories. Early failures can leave unreferenced staging files. Removal from Installed apps runs a small temporary copy of the launcher so it can delete the installed one. Preserve uncertain leftovers for review. Avoid concurrent edits to setup paths. Checksums detect damage and do not authenticate the publisher or defend against malicious changes by the same account.
+
+**Before distribution**, review Chromium provenance, licenses, third-party notices and servicing, sign the installer and executables, and test approved prerequisite delivery. On an offline clean x64 PC and a second standard account, verify real known folders, Downloads collisions, Installed apps registration and removal, missing and broken WebView2, launch and tray restore, occupied port, permissions, disk exhaustion, recovery after interruption, browser revision changes, upgrade and rollback with compatible synthetic data. Recheck profile recovery and workflow-specific prerequisites separately. Local verification makes no changes to actual registration and does not establish readiness for HR work.
+
 ## Local staging
 
 Use x64 Windows, the .NET Framework 4.8 compiler, x64 Node from `.nvmrc` with its adjacent LICENSE, and the root lockfile. Run `npm.cmd ci` with optional dependencies enabled on a fresh checkout. On the build machine use `npx.cmd playwright install chromium` if the matching full browser and headless shell are missing. The desktop build fetches the checksum-pinned WebView2 SDK from NuGet and uses the shell to render the icon. Browser preparation and verification use local inputs. From the root run
@@ -98,7 +140,7 @@ npm.cmd run build:dashboard
 node windows/install.mjs
 ```
 
-The installer downloads a pinned WebView2 SDK package from NuGet, checks its SHA-256 digest, builds the server and worker and compiles the host in the current user's local app data directory under `HR-Automation\development`. It adds a shortcut in Downloads. Quit any existing instance from its tray menu before updating. Never distribute the generated dashboard, browser profile or operator configuration.
+The checkout development script downloads a pinned WebView2 SDK package from NuGet, checks its SHA-256 digest, builds the server and worker and compiles the host in the current user's local app data directory under `HR-Automation\development`. It writes `HR Automation.lnk` in Downloads. Avoid running it over an installed shortcut. Quit any existing instance from its tray menu before updating. Never distribute the generated dashboard, browser profile or operator configuration.
 
 Open **HR Automation** from Downloads.
 

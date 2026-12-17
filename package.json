@@ -15,6 +15,8 @@
     "stage:desktop": "node --import tsx windows/stage.mjs",
     "stage:browser": "node --import tsx windows/stage-browser.mjs",
     "verify:desktop": "node --import tsx windows/verify-stage.mjs",
+    "build:installer": "node --import tsx windows/build-installer.mjs",
+    "verify:installer": "node --import tsx windows/verify-installer.mjs",
     "build:desktop": "npm run build:dashboard && npm run build --workspace=@hr-automation/desktop",
     "test-login": "tsx --env-file=.env src/cli.ts test-login",
     "onboarding:stop": "tsx --env-file=.env src/cli.ts daemon-stop onboarding",
