@@ -11,8 +11,8 @@ Updates the employee position pool for work-study awards in UCPath PayPath Actio
 This workflow uses **UCPath** and **New Kronos**.
 
 - Before mapping or remapping any selector, run `npm run selector:search "<intent>"` (e.g. `"paypath position pool"`, `"comp rate"`, `"action plan"`).
-- Per-system lessons (read before re-mapping): [`src/systems/ucpath/LESSONS.md`](../../systems/ucpath/LESSONS.md)
-- Per-system catalog (auto-generated): [`src/systems/ucpath/SELECTORS.md`](../../systems/ucpath/SELECTORS.md)
+- Per-system lessons (read before re-mapping): [`packages/systems/src/ucpath/LESSONS.md`](../../systems/ucpath/LESSONS.md)
+- Per-system catalog (auto-generated): [`packages/systems/src/ucpath/SELECTORS.md`](../../systems/ucpath/SELECTORS.md)
 
 ## Gotchas
 

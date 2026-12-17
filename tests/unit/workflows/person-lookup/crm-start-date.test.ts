@@ -13,7 +13,7 @@ import {
   resolveCrmSearchNameParts,
   splitResolvedName,
 } from "../../../../src/workflows/person-lookup/workflow.js";
-import type { EidResult } from "../../../../src/systems/ucpath/person-org-summary.js";
+import type { EidResult } from "@hr-automation/systems/ucpath/person-org-summary";
 
 function crmRecord(patch: Partial<CrmRecord> = {}): CrmRecord {
   return {

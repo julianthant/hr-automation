@@ -4,7 +4,7 @@ import {
   parseCrmHistoryTimestamp,
   findOathSignedTransition,
   WITNESS_OATH_NEW_HIRE_SIGNED,
-} from "../../../../src/systems/crm/history.js";
+} from "@hr-automation/systems/crm/history";
 
 /**
  * Pure-logic tests for the ACT CRM onboarding-history reader. The live scrape

@@ -1,7 +1,7 @@
 import type { Page, FrameLocator } from "playwright";
-import { ActionPlan } from "../../systems/ucpath/action-plan.js";
-import { assertDisplayedIdentity } from "../../systems/common/identity.js";
-import { oathSignature, smartHR } from "../../systems/ucpath/selectors.js";
+import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
+import { assertDisplayedIdentity } from "@hr-automation/systems/common/identity";
+import { oathSignature, smartHR } from "@hr-automation/systems/ucpath/selectors";
 import { log } from "@hr-automation/tracker/log";
 import { UCPATH_PERSON_PROFILES_URL } from "./config.js";
 import type { OathSignerInput } from "@hr-automation/contracts/inputs/oath-signature";

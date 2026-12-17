@@ -14,7 +14,7 @@ import {
   extractCrmOnboardingRecord,
   type CrmOnboardingRecord,
   type CrmOnboardingSearchRow,
-} from "../../systems/crm/index.js";
+} from "@hr-automation/systems/crm";
 import { log } from "@hr-automation/tracker/log";
 
 export type CrmRecord = CrmOnboardingRecord;

@@ -35,8 +35,8 @@ const mocks = vi.hoisted(() => {
 
 vi.resetModules();
 
-vi.mock("../../../../src/systems/kuali/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../src/systems/kuali/index.js")>()),
+vi.mock("@hr-automation/systems/kuali", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hr-automation/systems/kuali")>()),
   fillTransactionResults: mocks.fillTransactionResults,
   fillTimekeeperComments: mocks.fillTimekeeperComments,
   verifyTxnNumberFilled: mocks.verifyTxnNumberFilled,
@@ -44,10 +44,10 @@ vi.mock("../../../../src/systems/kuali/index.js", async (importOriginal) => ({
   saveAndVerifySeparation: mocks.clickSave,
 }));
 
-vi.mock("../../../../src/systems/kuali/selectors.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../src/systems/kuali/selectors.js")>()),
+vi.mock("@hr-automation/systems/kuali/selectors", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hr-automation/systems/kuali/selectors")>()),
   finalTransactions: {
-    ...(await importOriginal<typeof import("../../../../src/systems/kuali/selectors.js")>()).finalTransactions,
+    ...(await importOriginal<typeof import("@hr-automation/systems/kuali/selectors")>()).finalTransactions,
     terminationEffDate: () => ({ fill: mocks.terminationEffDateFill }),
   },
 }));

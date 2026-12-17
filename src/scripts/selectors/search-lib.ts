@@ -4,6 +4,8 @@
 // callers load text content and pass it in as `IndexedItem[]`. Keeping the
 // scorer pure makes it trivial to unit-test against fixtures.
 
+export const SYSTEMS_DIR = "packages/systems/src";
+
 export type ItemKind = "selector" | "lesson";
 
 export interface IndexedItem {
@@ -103,7 +105,7 @@ export function parseSelectorsMarkdown(system: string, md: string): IndexedItem[
       ? tagsMatch[1].split(",").map((t) => t.trim()).filter(Boolean)
       : [];
     const refMatch = body.match(/\*\*Source:\*\*\s*\[`([^`]+)`\]/);
-    const ref = refMatch ? refMatch[1] : `src/systems/${system}/selectors.ts`;
+    const ref = refMatch ? refMatch[1] : `${SYSTEMS_DIR}/${system}/selectors.ts`;
     out.push({ kind: "selector", system, title, body, tags, ref });
   }
   return out;
@@ -140,7 +142,7 @@ export function parseLessonsMarkdown(system: string, md: string): IndexedItem[] 
       title,
       body,
       tags,
-      ref: `src/systems/${system}/LESSONS.md`,
+      ref: `${SYSTEMS_DIR}/${system}/LESSONS.md`,
     });
   }
   return out;

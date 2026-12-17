@@ -79,7 +79,7 @@ function lineOf(src: string, index: number): number {
 }
 
 const ALLOWLIST = [
-  "src/systems/ucpath/job-summary.ts"
+  "packages/systems/src/ucpath/job-summary.ts"
 ];
 
 describe("architecture: no named functions inside page-evaluated callbacks", () => {

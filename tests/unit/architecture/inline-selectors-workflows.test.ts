@@ -63,8 +63,8 @@ function countInlineSelectors(content: string): number {
 const FIX_GUIDANCE =
   "Root CLAUDE.md codebase conventions: 'No page.locator(...) inline in " +
   "system files' — the same rule now applies to src/workflows/**. Fix: move " +
-  "the selector into the owning system's src/<system>/selectors.ts (JSDoc + " +
-  "`// verified <date>`, per src/systems/CLAUDE.md), run `npm run " +
+  "the selector into the owning system's packages/systems/src/<system>/selectors.ts (JSDoc + " +
+  "`// verified <date>`, per packages/systems/src/CLAUDE.md), run `npm run " +
   "selectors:catalog`, and call it as `<system>Selectors.group.name(root)` " +
   "from the workflow. If it's a genuinely one-off, non-promotable locator " +
   "(e.g. matching a value the run itself generated), add/adjust its " +

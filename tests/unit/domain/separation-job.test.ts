@@ -1,7 +1,7 @@
 import { privateValue } from "../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { commentsMatchTermination, matchesSeparationJob, parseKualiSeparationTask, parseSeparationJobCode, parseTerminationJobHeader, selectWorkforceJobForKuali } from "../../../src/domain/separation-job.js";
+import { commentsMatchTermination, matchesSeparationJob, parseKualiSeparationTask, parseSeparationJobCode, parseTerminationJobHeader, selectWorkforceJobForKuali } from "@hr-automation/domain/separation-job";
 
 describe("separation job identity", () => {
   it("distinguishes summer and academic-year forms from their comments", () => {

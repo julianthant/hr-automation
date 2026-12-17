@@ -11,7 +11,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "menu", "main-menu", "nine-squares", "launcher", "nav"],
     "note": "Role is 'navigation' (a nav landmark), not 'button'; click it to reveal the Main Menu panel.",
-    "sourceRef": "src/systems/onbase/selectors.ts:30"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:30"
   },
   {
     "id": "onbase.nav.importDocumentMenuItem#click",
@@ -24,7 +24,7 @@
     "accessibleName": "Import Document",
     "verified": "2026-06-22",
     "tags": ["onbase", "menu", "import", "import-document", "menuitem", "nav"],
-    "sourceRef": "src/systems/onbase/selectors.ts:37"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:37"
   },
   {
     "id": "onbase.nav.documentRetrievalMenuItem#click",
@@ -37,7 +37,7 @@
     "accessibleName": "Document Retrieval",
     "verified": "2026-06-22",
     "tags": ["onbase", "menu", "document-retrieval", "search", "menuitem", "nav"],
-    "sourceRef": "src/systems/onbase/selectors.ts:45"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:45"
   },
   {
     "id": "onbase.importForm.frame#scrape",
@@ -49,7 +49,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "iframe", "frame", "navpanel"],
     "note": "Returns a FrameLocator, not a Locator; used to scope all importForm field selectors. Not a user-visible element — emit as scrape to represent 'enter/read the iframe context'.",
-    "sourceRef": "src/systems/onbase/selectors.ts:57"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:57"
   },
   {
     "id": "onbase.importForm.fileInput#upload",
@@ -61,7 +61,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "file", "upload", "choose-file"],
     "note": "Must be called inside the NavPanelIFrame frame context (importForm.frame). Use .setInputFiles(path), not .click().",
-    "sourceRef": "src/systems/onbase/selectors.ts:65"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:65"
   },
   {
     "id": "onbase.importForm.documentTypeGroupsSelect#select",
@@ -75,7 +75,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "document-type-groups", "select", "dropdown"],
     "note": "Drive with .selectOption({ label }). Filters the Document Types dropdown.",
-    "sourceRef": "src/systems/onbase/selectors.ts:73"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:73"
   },
   {
     "id": "onbase.importForm.documentTypeGroupsSelect#scrape",
@@ -88,7 +88,7 @@
     "accessibleName": "Document Type Groups",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "document-type-groups", "select", "dropdown"],
-    "sourceRef": "src/systems/onbase/selectors.ts:73"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:73"
   },
   {
     "id": "onbase.importForm.documentTypesSelect#select",
@@ -102,7 +102,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "document-types", "select", "dropdown", "emergency-contact"],
     "note": "Must be set before typing UCPath ID + Tab so the Employee Lookup keyset fires with the correct document type context.",
-    "sourceRef": "src/systems/onbase/selectors.ts:81"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:81"
   },
   {
     "id": "onbase.importForm.documentTypesSelect#scrape",
@@ -115,7 +115,7 @@
     "accessibleName": "Document Types",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "document-types", "select", "dropdown", "emergency-contact"],
-    "sourceRef": "src/systems/onbase/selectors.ts:81"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:81"
   },
   {
     "id": "onbase.importForm.fileTypeSelect#select",
@@ -129,7 +129,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "file-type", "select", "dropdown", "pdf"],
     "note": "Always select 'PDF (.pdf)' explicitly — default is Image File Format which is incorrect for HR docs.",
-    "sourceRef": "src/systems/onbase/selectors.ts:89"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:89"
   },
   {
     "id": "onbase.importForm.fileTypeSelect#scrape",
@@ -142,7 +142,7 @@
     "accessibleName": "File Type",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "file-type", "select", "dropdown", "pdf"],
-    "sourceRef": "src/systems/onbase/selectors.ts:89"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:89"
   },
   {
     "id": "onbase.importForm.keysetLookupSelect#select",
@@ -156,7 +156,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyset", "employee-lookup", "select", "dropdown"],
     "note": "Must be set before clicking keysetApplyButton; 'Employee Lookup' autofills all keywords except Document Name when UCPath ID + Tab is fired.",
-    "sourceRef": "src/systems/onbase/selectors.ts:97"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:97"
   },
   {
     "id": "onbase.importForm.keysetLookupSelect#scrape",
@@ -169,7 +169,7 @@
     "accessibleName": "Keyset Lookup",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyset", "employee-lookup", "select", "dropdown"],
-    "sourceRef": "src/systems/onbase/selectors.ts:97"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:97"
   },
   {
     "id": "onbase.importForm.keysetApplyButton#click",
@@ -183,7 +183,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyset", "apply", "button"],
     "note": "Accessible name matches the adjacent select ('Keyset Lookup') — both share the label. Click after selecting the keyset to arm it.",
-    "sourceRef": "src/systems/onbase/selectors.ts:105"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:105"
   },
   {
     "id": "onbase.importForm.keywordInput#fill",
@@ -196,7 +196,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyword", "textbox", "generic"],
     "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly (exact: true). Use concrete selectors (ucpathIdInput, documentNameInput) for the primary key and Document Name; use this for all other text keywords autofilled by the keyset.",
-    "sourceRef": "src/systems/onbase/selectors.ts:113"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:113"
   },
   {
     "id": "onbase.importForm.keywordInput#scrape",
@@ -209,7 +209,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyword", "textbox", "generic"],
     "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly (exact: true).",
-    "sourceRef": "src/systems/onbase/selectors.ts:113"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:113"
   },
   {
     "id": "onbase.importForm.keywordCombobox#select",
@@ -222,7 +222,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyword", "combobox", "dataset", "department", "vice-chancellor"],
     "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly. These fields are comboboxes (dataset-backed), not plain textboxes — use selectOption or appropriate Playwright combobox fill, not .fill().",
-    "sourceRef": "src/systems/onbase/selectors.ts:122"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:122"
   },
   {
     "id": "onbase.importForm.keywordCombobox#scrape",
@@ -235,7 +235,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "keyword", "combobox", "dataset", "department", "vice-chancellor"],
     "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly.",
-    "sourceRef": "src/systems/onbase/selectors.ts:122"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:122"
   },
   {
     "id": "onbase.importForm.ucpathIdInput#fill",
@@ -249,7 +249,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "ucpath-id", "keyword", "primary", "autofill"],
     "note": "After filling, press Tab to trigger the Employee Lookup keyset — autofills all keywords except Document Name. If the keyset does not populate (unknown UCPath ID), fill required keywords manually from OCR/person-lookup data.",
-    "sourceRef": "src/systems/onbase/selectors.ts:130"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:130"
   },
   {
     "id": "onbase.importForm.ucpathIdInput#scrape",
@@ -262,7 +262,7 @@
     "accessibleName": "UCPath ID",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "ucpath-id", "keyword", "primary", "autofill"],
-    "sourceRef": "src/systems/onbase/selectors.ts:130"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:130"
   },
   {
     "id": "onbase.importForm.documentNameInput#fill",
@@ -276,7 +276,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "document-name", "keyword", "constant"],
     "note": "Must be set manually with the per-doc-type constant (e.g. 'EMERGENCY CONTACT INFORMATION' for X_HR_Emergency Contact). Required ('red') field — Import button stays disabled until populated.",
-    "sourceRef": "src/systems/onbase/selectors.ts:138"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:138"
   },
   {
     "id": "onbase.importForm.documentNameInput#scrape",
@@ -289,7 +289,7 @@
     "accessibleName": "Document Name",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "document-name", "keyword", "constant"],
-    "sourceRef": "src/systems/onbase/selectors.ts:138"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:138"
   },
   {
     "id": "onbase.importForm.importButton#click",
@@ -303,7 +303,7 @@
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "submit", "button"],
     "note": "Gate on isImportEnabled() before clicking — commits a real document to OnBase. Never click in a dry run.",
-    "sourceRef": "src/systems/onbase/selectors.ts:146"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:146"
   },
   {
     "id": "onbase.importForm.clearKeywordsButton#click",
@@ -316,7 +316,7 @@
     "accessibleName": "Clear Keywords",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "clear", "keywords", "button"],
-    "sourceRef": "src/systems/onbase/selectors.ts:154"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:154"
   },
   {
     "id": "onbase.importForm.clearAllButton#click",
@@ -329,6 +329,6 @@
     "accessibleName": "Clear All",
     "verified": "2026-06-22",
     "tags": ["onbase", "import", "clear", "all", "button", "reset"],
-    "sourceRef": "src/systems/onbase/selectors.ts:161"
+    "sourceRef": "packages/systems/src/onbase/selectors.ts:161"
   }
 ]

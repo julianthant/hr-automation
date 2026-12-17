@@ -45,7 +45,7 @@ hands-off WebAuthn path (below) covers every one of them identically.
 | `loginToOnBase` | OnBase (Hyland) | Yes (180s) | No | 15s nav |
 | `loginToI9` | I-9 Complete (UCOP portal) | Yes (180s) | No | 15s nav |
 
-**`loginToI9` lives in `src/systems/i9/login.ts`, not this module** — it adds the
+**`loginToI9` lives in `packages/systems/src/i9/login.ts`, not this module** — it adds the
 UCOP-portal-specific landing + SAML WAYF campus-picker hops before joining the
 shared SSO path (`fillSsoCredentials` / `clickSsoSubmit` / `pollDuoApproval`).
 Since **2026-07-01** it authenticates through the UCOP portal

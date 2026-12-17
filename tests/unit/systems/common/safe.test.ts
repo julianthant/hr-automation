@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator } from "playwright";
-import { clickIfPresent, safeClick, safeFill } from "../../../../src/systems/common/safe.js";
+import { clickIfPresent, safeClick, safeFill } from "@hr-automation/systems/common/safe";
 import { withLogContext } from "@hr-automation/tracker/log";
 import { logsDir } from "@hr-automation/tracker/jsonl";
 

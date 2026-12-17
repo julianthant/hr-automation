@@ -20,13 +20,13 @@ const fixture = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../../src/systems/ucpath/navigate.js", () => ({
+vi.mock("@hr-automation/systems/ucpath/navigate", () => ({
   dismissPeopleSoftDialog: fixture.dismiss,
   readPeopleSoftDialogText: async () => fixture.state.dialog,
   waitForPeopleSoftProcessing: async () => {},
 }));
 
-vi.mock("../../../../src/systems/ucpath/selectors.js", () => ({
+vi.mock("@hr-automation/systems/ucpath/selectors", () => ({
   getContentFrame: () => ({}),
   salaryCostTransfer: {
     processing: () => ({ first: () => ({ waitFor: async () => {} }) }),
@@ -60,10 +60,10 @@ function rejectSubmission(message: string): void {
   fixture.state.message = message;
 }
 
-let submitSalaryCostTransfer: typeof import("../../../../src/systems/ucpath/salary-cost-transfer.js")["submitSalaryCostTransfer"];
+let submitSalaryCostTransfer: typeof import("@hr-automation/systems/ucpath/salary-cost-transfer")["submitSalaryCostTransfer"];
 
 beforeEach(async () => {
-  ({ submitSalaryCostTransfer } = await import("../../../../src/systems/ucpath/salary-cost-transfer.js"));
+  ({ submitSalaryCostTransfer } = await import("@hr-automation/systems/ucpath/salary-cost-transfer"));
   vi.resetAllMocks();
   Object.assign(fixture.state, { status: "Initiated", id: draftId, dialog: "", message: "", onMessages: false });
   fixture.dismiss.mockImplementation(async () => {

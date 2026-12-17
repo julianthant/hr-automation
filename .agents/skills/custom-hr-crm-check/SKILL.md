@@ -43,8 +43,8 @@ Using the built-in CRM system helpers:
 ```ts
 import fs from "node:fs";
 import { launchBrowser } from "src/infra/browser/launch.js";
-import { DUO_LOGIN_FLOWS } from "src/infra/auth/duo-login-flows.js";
-import { searchCrmOnboardingResultRows } from "src/systems/crm/onboarding-records.js";
+import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
+import { searchCrmOnboardingResultRows } from "@hr-automation/systems/crm/onboarding-records";
 
 // 1. Launch browser (Duo Autopilot handles MFA hands-off)
 const session = await launchBrowser({ headless: true });

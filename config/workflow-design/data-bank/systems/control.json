@@ -54,7 +54,7 @@
       "system": "control",
       "label": "Deferred UCPath login (Duo MFA)",
       "summary": "loginToUCPath(page, ctx.workflowInstance, ctx.signal) — deferred from session-launch; first item triggers Duo, subsequent items reuse warm session. Throws on auth failure.",
-      "sourceRef": "src/infra/auth/login.ts"
+      "sourceRef": "packages/systems/src/auth/login.ts"
     },
     {
       "id": "control.awaitDuo#wait",
@@ -319,7 +319,7 @@
       "system": "control",
       "label": "Detect historical (paper) I-9 redirect",
       "summary": "page.url().includes('/form-I9-historical/') → return status:historical (paper import; no electronic Section 2 audit row exists)",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "control.i9-post-save-branch#control",
@@ -357,7 +357,7 @@
       "system": "control",
       "label": "Press Tab to fire Employee Lookup keyset autofill",
       "summary": "page.keyboard.press('Tab') after filling UCPath ID — triggers OnBase to autofill all keyword fields from the Employee Lookup keyset",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "control.keysetAutofillBranch#control",
@@ -487,7 +487,7 @@
       "system": "control",
       "label": "Pick first eligible signer lookup row from results",
       "summary": "pickI9SignerSearchResult: finds first result where nextAction is non-empty and does NOT match /^complete\\s+section\\s+[12]$/i. No eligible row → return status:unsigned.",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "control.pre-render-pdf#control",
@@ -688,7 +688,7 @@
       "system": "control",
       "label": "Branch: zero results — check access-restricted vs genuine not-found",
       "summary": "If resultRows.count() === 0: inspect search.accessRestrictedAlert. count > 0 → return status:unable-to-access; else → return status:not-found",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "control.zeroSignerGuard#assert",

@@ -1,9 +1,9 @@
 import type { Page, FrameLocator } from "playwright";
-import { ActionPlan } from "../../systems/ucpath/action-plan.js";
-import { waitForSaveEnabled } from "../../systems/ucpath/index.js";
-import { getContentFrame } from "../../systems/ucpath/navigate.js";
-import { navigateToPayPathActions, parsePayPathJob, parsePayPathReceipt, submitPayPath } from "../../systems/ucpath/paypath.js";
-import { payPathActions, smartHR } from "../../systems/ucpath/selectors.js";
+import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
+import { waitForSaveEnabled } from "@hr-automation/systems/ucpath";
+import { getContentFrame } from "@hr-automation/systems/ucpath/navigate";
+import { navigateToPayPathActions, parsePayPathJob, parsePayPathReceipt, submitPayPath } from "@hr-automation/systems/ucpath/paypath";
+import { payPathActions, smartHR } from "@hr-automation/systems/ucpath/selectors";
 import { log } from "@hr-automation/tracker/log";
 import { TIMEOUTS } from "@hr-automation/services/config";
 import type { WorkStudyInput } from "@hr-automation/contracts/inputs/work-study";

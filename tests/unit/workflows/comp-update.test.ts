@@ -3,18 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { loginToNewKronos } from "../../../src/infra/auth/login.js";
-import { readLastTimecardWorkDate } from "../../../src/systems/new-kronos/navigate.js";
-import { readWorkforceJobHistory, type WorkforceJobHistoryRow } from "../../../src/systems/ucpath/job-summary.js";
-import { openPayPathJob, preparePayPathRateChange, submitPayPath } from "../../../src/systems/ucpath/paypath.js";
-import { readPersonOrgAssignments } from "../../../src/systems/ucpath/person-org-summary.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
+import { readLastTimecardWorkDate } from "@hr-automation/systems/new-kronos/navigate";
+import { readWorkforceJobHistory, type WorkforceJobHistoryRow } from "@hr-automation/systems/ucpath/job-summary";
+import { openPayPathJob, preparePayPathRateChange, submitPayPath } from "@hr-automation/systems/ucpath/paypath";
+import { readPersonOrgAssignments } from "@hr-automation/systems/ucpath/person-org-summary";
 import { evaluateCompUpdateHistory } from "../../../src/workflows/comp-update/eligibility.js";
 
-vi.mock("../../../src/infra/auth/login.js", { spy: true });
-vi.mock("../../../src/systems/new-kronos/navigate.js", { spy: true });
-vi.mock("../../../src/systems/ucpath/job-summary.js", { spy: true });
-vi.mock("../../../src/systems/ucpath/paypath.js", { spy: true });
-vi.mock("../../../src/systems/ucpath/person-org-summary.js", { spy: true });
+vi.mock("@hr-automation/systems/auth/login", { spy: true });
+vi.mock("@hr-automation/systems/new-kronos/navigate", { spy: true });
+vi.mock("@hr-automation/systems/ucpath/job-summary", { spy: true });
+vi.mock("@hr-automation/systems/ucpath/paypath", { spy: true });
+vi.mock("@hr-automation/systems/ucpath/person-org-summary", { spy: true });
 
 vi.resetModules();
 

@@ -23,7 +23,7 @@ import {
   ssnLast4,
   formatPersonMatchCandidate,
   type PersonMatchCandidate,
-} from "../../../../src/systems/ucpath/transaction.js";
+} from "@hr-automation/systems/ucpath/transaction";
 
 describe("requirePeopleSoftControlRefresh", () => {
   test("waits for the original control to detach even when no spinner is observed", async () => {

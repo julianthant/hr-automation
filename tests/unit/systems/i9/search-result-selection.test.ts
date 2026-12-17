@@ -5,8 +5,8 @@ import {
   isIncompleteI9SectionAction,
   isSelectableI9SignerLookupAction,
   pickI9SignerSearchResult,
-} from "../../../../src/systems/i9/search.js";
-import type { I9SearchResult } from "../../../../src/systems/i9/types.js";
+} from "@hr-automation/systems/i9/search";
+import type { I9SearchResult } from "@hr-automation/systems/i9/types";
 
 function result(patch: Partial<I9SearchResult>): I9SearchResult {
   return {

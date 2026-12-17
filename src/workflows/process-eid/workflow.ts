@@ -7,12 +7,12 @@ import {
   buildOperatorSubject,
   operatorSubjectData,
 } from "@hr-automation/domain/operator-subject";
-import { loginToUCPath } from "../../infra/auth/login.js";
+import { loginToUCPath } from "@hr-automation/systems/auth/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   findTransactionEidByTransactionId,
   type TransactionEidLookupResult,
-} from "../../systems/ucpath/ss-smart-hr.js";
+} from "@hr-automation/systems/ucpath/ss-smart-hr";
 import {
   processEidNameMismatchMessage,
   verifyUcpathTransactionName,

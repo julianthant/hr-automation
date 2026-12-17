@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { TransactionError } from "../../../../src/systems/ucpath/types.js";
+import { TransactionError } from "@hr-automation/systems/ucpath/types";
 
 describe("TransactionError", () => {
   it("has name 'TransactionError'", () => {

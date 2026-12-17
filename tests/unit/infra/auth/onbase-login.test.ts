@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   waitForSsoForm: vi.fn(),
 }));
 
-vi.mock("../../../../src/systems/onbase/selectors.js", () => ({
+vi.mock("@hr-automation/systems/onbase/selectors", () => ({
   onbaseSelectors: {
     nav: {
       mainMenuButton: mocks.mainMenuButton,
@@ -35,7 +35,7 @@ vi.mock("@hr-automation/browser/auth/duo-queue", () => ({
   requestDuoApproval: mocks.requestDuoApproval,
 }));
 
-import { onbaseSelectors } from "../../../../src/systems/onbase/selectors.js";
+import { onbaseSelectors } from "@hr-automation/systems/onbase/selectors";
 
 interface FakeOnbasePage extends Page {
   forbiddenTitle: boolean;
@@ -181,7 +181,7 @@ describe("loginToOnBase", () => {
       click,
     })) as unknown as Page["getByRole"];
     page.waitForURL = vi.fn(async () => undefined);
-    const { loginToOnBase } = await import("../../../../src/infra/auth/login.js");
+    const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
 
     await expect(loginToOnBase(page)).resolves.toBe(true);
     expect(click).toHaveBeenCalledTimes(1);
@@ -197,7 +197,7 @@ describe("loginToOnBase", () => {
       isVisible: async () => false,
       click: async () => { throw new Error("reminder click failed"); },
     })) as unknown as Page["getByRole"];
-    const { loginToOnBase } = await import("../../../../src/infra/auth/login.js");
+    const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
 
     await expect(loginToOnBase(page)).rejects.toThrow("reminder click failed");
     expect(mocks.fillSsoCredentials).not.toHaveBeenCalled();
@@ -205,7 +205,7 @@ describe("loginToOnBase", () => {
 
   it("reloads a post-Duo NavPanel 403 before accepting OnBase auth", async () => {
     vi.resetModules();
-    vi.doMock("../../../../src/systems/onbase/selectors.js", () => ({
+    vi.doMock("@hr-automation/systems/onbase/selectors", () => ({
       onbaseSelectors: {
         nav: {
           mainMenuButton: mocks.mainMenuButton,
@@ -229,7 +229,7 @@ describe("loginToOnBase", () => {
       p.forbiddenTitle = true;
       return options.successCheck(p);
     });
-    const { loginToOnBase } = await import("../../../../src/infra/auth/login.js");
+    const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
 
     await expect(loginToOnBase(page)).resolves.toBe(true);
     expect(page.reload).toHaveBeenCalledTimes(1);
@@ -238,7 +238,7 @@ describe("loginToOnBase", () => {
 
   it("reloads a post-Duo NavPanel ViewState-MAC error before accepting OnBase auth", async () => {
     vi.resetModules();
-    vi.doMock("../../../../src/systems/onbase/selectors.js", () => ({
+    vi.doMock("@hr-automation/systems/onbase/selectors", () => ({
       onbaseSelectors: {
         nav: {
           mainMenuButton: mocks.mainMenuButton,
@@ -262,7 +262,7 @@ describe("loginToOnBase", () => {
       p.viewstateBody = true;
       return options.successCheck(p);
     });
-    const { loginToOnBase } = await import("../../../../src/infra/auth/login.js");
+    const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
 
     await expect(loginToOnBase(page)).resolves.toBe(true);
     expect(page.reload).toHaveBeenCalledTimes(1);
@@ -271,7 +271,7 @@ describe("loginToOnBase", () => {
 
   it("clears a pre-SSO session contention via Logout.aspx and rides the IdP session in (no SSO)", async () => {
     vi.resetModules();
-    vi.doMock("../../../../src/systems/onbase/selectors.js", () => ({
+    vi.doMock("@hr-automation/systems/onbase/selectors", () => ({
       onbaseSelectors: {
         nav: {
           mainMenuButton: mocks.mainMenuButton,
@@ -295,7 +295,7 @@ describe("loginToOnBase", () => {
     // shows the abort-only contention dialog instead of the SSO form.
     page.contentionFrame = true;
     mocks.isSsoFormReady.mockResolvedValue(false);
-    const { loginToOnBase } = await import("../../../../src/infra/auth/login.js");
+    const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
 
     await expect(loginToOnBase(page)).resolves.toBe(true);
     expect(page.gotoUrls.some((u) => u.includes("Logout.aspx"))).toBe(true);
@@ -307,7 +307,7 @@ describe("loginToOnBase", () => {
 
   it("recovers a post-Duo session contention via the Logout.aspx hop in the success check", async () => {
     vi.resetModules();
-    vi.doMock("../../../../src/systems/onbase/selectors.js", () => ({
+    vi.doMock("@hr-automation/systems/onbase/selectors", () => ({
       onbaseSelectors: {
         nav: {
           mainMenuButton: mocks.mainMenuButton,
@@ -332,7 +332,7 @@ describe("loginToOnBase", () => {
       p.contentionFrame = true;
       return options.successCheck(p);
     });
-    const { loginToOnBase } = await import("../../../../src/infra/auth/login.js");
+    const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
 
     await expect(loginToOnBase(page)).resolves.toBe(true);
     expect(page.gotoUrls.some((u) => u.includes("Logout.aspx"))).toBe(true);

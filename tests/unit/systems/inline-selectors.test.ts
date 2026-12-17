@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
  */
 
 const SYSTEMS_DIR = path.resolve(
-  fileURLToPath(new URL("../../../src/systems", import.meta.url)),
+  fileURLToPath(new URL("../../../packages/systems/src", import.meta.url)),
 );
 
 const ALLOWED_FILENAMES = new Set(["selectors.ts", "types.ts", "index.ts"]);
@@ -68,9 +68,21 @@ async function findTsFiles(dir: string): Promise<string[]> {
   return out;
 }
 
+const LOGIN_PROBES = [
+  "await page.getByRole(\"link\", { name: \"University of California, San Diego\" }).click({ timeout: 10_000 });",
+  "page.getByRole(\"button\", { name: /log in to ucpath/i }).or(",
+  "page.getByRole(\"link\", { name: /log in to ucpath/i }),",
+  "const adDropdown = page.locator(\"select\");",
+  "if (await page.locator(\"text=Manage My Department\").count() > 0) {",
+  "await page.locator(\"#ssousername\").fill(userId, { timeout: 10_000 });",
+  "await page.locator(\"#ssopassword\").fill(password, { timeout: 5_000 });",
+  "(await p.locator(\"text=Manage My Department\").count()) > 0,",
+];
+
 describe("inline-selectors guard", () => {
-  it("src/systems/<system>/ files (other than selectors.ts / types.ts / index.ts) contain no inline Playwright selector constructors", async () => {
+  it("packages/systems/src/<system>/ files (other than selectors.ts / types.ts / index.ts) contain no inline Playwright selector constructors", async () => {
     const files = await findTsFiles(SYSTEMS_DIR);
+    const loginProbes: string[] = [];
     const offenders: Array<{
       file: string;
       line: number;
@@ -80,16 +92,12 @@ describe("inline-selectors guard", () => {
 
     for (const file of files) {
       const content = await fs.readFile(file, "utf-8");
-      // Per-file opt-out
       if (content.includes("// allow-inline-selectors")) continue;
 
       const lines = content.split("\n");
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        // Per-line opt-out (rare cases like dynamic regex matchers or JS-eval
-        // paths that can't reasonably factor to the registry)
         if (line.includes("// allow-inline-selector")) continue;
-        // Skip comment-only lines (JSDoc often mentions locator APIs)
         const trimmed = line.trim();
         if (trimmed.startsWith("//")) continue;
         if (trimmed.startsWith("*")) continue;
@@ -97,6 +105,10 @@ describe("inline-selectors guard", () => {
 
         for (const pat of INLINE_PATTERNS) {
           if (pat.re.test(line)) {
+            if (file === path.join(SYSTEMS_DIR, "auth", "login.ts")) {
+              loginProbes.push(trimmed);
+              break;
+            }
             offenders.push({
               file: path.relative(process.cwd(), file),
               line: i + 1,
@@ -108,6 +120,8 @@ describe("inline-selectors guard", () => {
         }
       }
     }
+
+    assert.deepEqual(loginProbes, LOGIN_PROBES);
 
     if (offenders.length > 0) {
       const msg = offenders

@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import type { FrameLocator, Locator, Page } from "playwright";
 
-import { hrTasks, jobSummary, termination } from "../../../../src/systems/ucpath/selectors.js";
+import { hrTasks, jobSummary, termination } from "@hr-automation/systems/ucpath/selectors";
 
 /** Captures the raw CSS a selector hands to `frame.locator(...)`. */
 function captureFrameSelector(build: (f: FrameLocator) => Locator): string {

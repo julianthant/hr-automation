@@ -21,7 +21,7 @@
         "kuali"
       ],
       "note": "Anchored regex ^\\s*<docId>\\s*$ prevents substring collisions (search '414' returns 4140-4149); clicks .first()",
-      "sourceRef": "src/systems/kuali/selectors.ts:33"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:33"
     },
     {
       "id": "kuali.actionList.docLinks#scrape",
@@ -42,7 +42,7 @@
         "kuali"
       ],
       "note": "NEEDS LIVE VERIFICATION — derived from docLink pattern; not yet confirmed against a live Action List. Read-only; never opens or mutates a document.",
-      "sourceRef": "src/systems/kuali/selectors.ts:54"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:54"
     },
     {
       "id": "kuali.actionList.menuItem#click",
@@ -60,7 +60,7 @@
         "menu",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:19"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:19"
     },
     {
       "id": "kuali.actionList.searchGoButton#click",
@@ -80,7 +80,7 @@
         "submit",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:79"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:79"
     },
     {
       "id": "kuali.actionList.searchInput#fill",
@@ -101,7 +101,7 @@
         "kuali"
       ],
       "note": "Scoped to .kp-input-group:has(.kp-input-button-right) to avoid the global nav search box",
-      "sourceRef": "src/systems/kuali/selectors.ts:67"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:67"
     },
     {
       "id": "kuali.actionList.searchInput#scrape",
@@ -122,7 +122,7 @@
         "kuali"
       ],
       "note": "Same scoping as fill variant — `.kp-input-group:has(.kp-input-button-right)`.",
-      "sourceRef": "src/systems/kuali/selectors.ts:67"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:67"
     },
     {
       "id": "kuali.finalTransactions.department#scrape",
@@ -139,7 +139,7 @@
         "final",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:163"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:163"
     },
     {
       "id": "kuali.finalTransactions.department#select",
@@ -157,7 +157,7 @@
         "kuali"
       ],
       "note": "selectOption({ index }) not { label } — live UCSD options have irregular internal whitespace that breaks exact label match (ISS-B05). pickDepartmentOptionIndex() does 2-tier case-insensitive match",
-      "sourceRef": "src/systems/kuali/selectors.ts:163",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:163",
       "inputVar": "{departmentDescription}"
     },
     {
@@ -176,7 +176,7 @@
         "final",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:177",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:177",
       "inputVar": "{jobDescription}"
     },
     {
@@ -195,7 +195,7 @@
         "final",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:176"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:176"
     },
     {
       "id": "kuali.finalTransactions.payrollTitleCode#fill",
@@ -214,7 +214,7 @@
         "final",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:170",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:170",
       "inputVar": "{jobCode}"
     },
     {
@@ -234,7 +234,7 @@
         "final",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:170"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:170"
     },
     {
       "id": "kuali.finalTransactions.terminationEffDate#fill",
@@ -254,7 +254,7 @@
         "kuali"
       ],
       "note": "Direct .fill() with 5s timeout; NOT fillWithVerify (no retry needed for this field)",
-      "sourceRef": "src/systems/kuali/selectors.ts:156",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:156",
       "inputVar": "{termEffDate}"
     },
     {
@@ -274,7 +274,7 @@
         "final",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:156"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:156"
     },
     {
       "id": "kuali.kualiSpaceUrl#navigate",
@@ -282,7 +282,7 @@
       "system": "kuali",
       "label": "Navigate to Kuali Build Space",
       "url": "https://ucsd.kualibuild.com/build/space/5e47518b90adda9474c14adb",
-      "sourceRef": "src/systems/kuali/navigate.ts"
+      "sourceRef": "packages/systems/src/kuali/navigate.ts"
     },
     {
       "id": "kuali.save.navbarSaveButton#click",
@@ -302,7 +302,7 @@
         "kuali"
       ],
       "note": "IRREVERSIBLE WRITE. 3-deep .or() chain: action-bar → nav → generic role button. Scrolls to top first. Waits for networkidle (critical for batch mode)",
-      "sourceRef": "src/systems/kuali/selectors.ts:222"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:222"
     },
     {
       "id": "kuali.separationForm.eid#fill",
@@ -321,7 +321,7 @@
         "separation",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:96"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:96"
     },
     {
       "id": "kuali.separationForm.eid#scrape",
@@ -341,7 +341,7 @@
         "kuali"
       ],
       "note": "May have leading whitespace — .trim() applied; schema allows 5+ digits (lenient) so short EIDs reach identity-check gate",
-      "sourceRef": "src/systems/kuali/selectors.ts:96",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:96",
       "outputVar": "{eid}"
     },
     {
@@ -362,7 +362,7 @@
         "separation",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:90",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:90",
       "inputVar": "{correctedName}",
       "note": "Only on 'similar' tier. Writes to UNSUBMITTED Kuali draft even in dry-run (like timekeeper fill). correctNameSpelling preserves Last,First format and swaps only the misspelled token"
     },
@@ -385,7 +385,7 @@
         "kuali"
       ],
       "note": "Raw value is ALL-CAPS (e.g. 'NAKAGAWA,MATTHEW K'); normalized to 'Last, First M' via displayPersonName() before stamping ctx.data",
-      "sourceRef": "src/systems/kuali/selectors.ts:90",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:90",
       "outputVar": "{employeeName}"
     },
     {
@@ -406,7 +406,7 @@
         "kuali"
       ],
       "note": "Only when ldwChanged (Kronos last punch ≠ Kuali LDW). Live runs only (dry-run terminal exits before this). fillWithVerify: fill → readback → retry with pressSequentially if dropped",
-      "sourceRef": "src/systems/kuali/selectors.ts:102",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:102",
       "inputVar": "{lastDayWorked}"
     },
     {
@@ -426,7 +426,7 @@
         "separation",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:102",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:102",
       "outputVar": "{lastDayWorked}"
     },
     {
@@ -445,7 +445,7 @@
         "kuali"
       ],
       "note": "Optional field — 3s timeout, silent failure if absent.",
-      "sourceRef": "src/systems/kuali/selectors.ts:120"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:120"
     },
     {
       "id": "kuali.separationForm.location#scrape",
@@ -463,7 +463,7 @@
         "kuali"
       ],
       "note": "Optional — 3s timeout, silent failure on missing field",
-      "sourceRef": "src/systems/kuali/selectors.ts:120",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:120",
       "outputVar": "{location}"
     },
     {
@@ -482,7 +482,7 @@
         "kuali"
       ],
       "note": "Only when separationDateChanged (derived sep date ≠ Kuali sep date). Live only. Audit comment added in kuali-finalization",
-      "sourceRef": "src/systems/kuali/selectors.ts:108",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:108",
       "inputVar": "{separationDate}"
     },
     {
@@ -500,7 +500,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:108",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:108",
       "outputVar": "{separationDate}"
     },
     {
@@ -520,7 +520,7 @@
         "kuali"
       ],
       "note": "Read via .evaluate() to get visible text (not internal value). Used by isVoluntaryTermination() and mapReasonCode()",
-      "sourceRef": "src/systems/kuali/selectors.ts:114",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:114",
       "outputVar": "{rawTerminationType}"
     },
     {
@@ -539,7 +539,7 @@
         "separation",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:114"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:114"
     },
     {
       "id": "kuali.ssoNav#navigate",
@@ -565,7 +565,7 @@
         "timekeeper",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:131",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:131",
       "note": "Runs in parallel with New Kronos timecard fetch via ctx.parallel"
     },
     {
@@ -584,7 +584,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:145",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:145",
       "inputVar": "{dateChangeComments + comments}",
       "note": "fillTimekeeperComments: reads existing field value + prepends it (append-aware). dateChangeComments = LDW audit line + sep-date audit line (if changed). comments = edit-resume override + dup-termination note (if approved reuse)"
     },
@@ -604,7 +604,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:145"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:145"
     },
     {
       "id": "kuali.timekeeperTasks.timekeeperName#fill",
@@ -621,7 +621,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:138",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:138",
       "inputVar": "{timekeeperName}",
       "note": "getTimekeeperName() from config (TIMEKEEPER_NAME env var). Also runs on kronos-skip path (non-HDH / prefill / preset) in a try/catch best-effort block"
     },
@@ -640,7 +640,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:138"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:138"
     },
     {
       "id": "kuali.transactionResults.doesNotNeedFinalPayRadio#click",
@@ -660,7 +660,7 @@
         "kuali"
       ],
       "note": "Hardcoded — assumes all UCSD separations are student employees",
-      "sourceRef": "src/systems/kuali/selectors.ts:202",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:202",
       "literalValue": "Does not need Final Pay (student employee)"
     },
     {
@@ -680,7 +680,7 @@
         "transaction",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:188"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:188"
     },
     {
       "id": "kuali.transactionResults.transactionNumber#assert",
@@ -690,7 +690,7 @@
       "selectorFqn": "kualiSelectors.transactionResults.transactionNumber",
       "role": "textbox",
       "inputVar": "{transactionNumber}",
-      "sourceRef": "src/systems/kuali/navigate.ts",
+      "sourceRef": "packages/systems/src/kuali/navigate.ts",
       "tags": [
         "transaction",
         "number",
@@ -714,7 +714,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:195",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:195",
       "inputVar": "{transactionNumber}",
       "note": "fillWithVerify: fill → readback → retry with pressSequentially. Skipped if empty (left blank for manual entry)"
     },
@@ -733,7 +733,7 @@
         "textbox",
         "kuali"
       ],
-      "sourceRef": "src/systems/kuali/selectors.ts:195"
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:195"
     }
   ]
 }

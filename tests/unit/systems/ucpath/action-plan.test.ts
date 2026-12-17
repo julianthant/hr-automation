@@ -1,7 +1,7 @@
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
-import { ActionPlan } from "../../../../src/systems/ucpath/action-plan.js";
-import { TransactionError } from "../../../../src/systems/ucpath/types.js";
+import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
+import { TransactionError } from "@hr-automation/systems/ucpath/types";
 
 describe("ActionPlan", () => {
   describe("preview()", () => {

@@ -4,7 +4,7 @@ import type { OnbaseInput } from "../../../workflows/onbase/schema.js";
 import {
   ONBASE_EC_DOCUMENT_TYPE,
   ONBASE_EC_DOCUMENT_NAME,
-} from "../../../systems/onbase/index.js";
+} from "@hr-automation/systems/onbase";
 import {
   emergencyContactOcrFormSpec,
   type PermissiveRecord,

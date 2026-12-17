@@ -96,14 +96,14 @@ vi.mock("../../../../src/workflows/separations/steps/kuali-finalize.js", () => (
 // Preserve every real new-kronos export (NEW_KRONOS_URL is read by the
 // workflow's systems config) and only no-op the best-effort timecard scroll
 // the handler calls on the fake page.
-vi.mock("../../../../src/systems/new-kronos/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../src/systems/new-kronos/index.js")>()),
+vi.mock("@hr-automation/systems/new-kronos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hr-automation/systems/new-kronos")>()),
   scrollNewKronosTimecardToDate: vi.fn(async () => {}),
 }));
 // Stub only the Job Summary re-fetch the handler runs after an EID correction;
 // keep every other ucpath export real (the workflow's systems config + types).
-vi.mock("../../../../src/systems/ucpath/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../src/systems/ucpath/index.js")>()),
+vi.mock("@hr-automation/systems/ucpath", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hr-automation/systems/ucpath")>()),
   getJobSummaryIdentity: mocks.getJobSummaryIdentity,
   readSeparationHireDate: mocks.readSeparationHireDate,
   readJobMatchingKualiTitle: mocks.readJobMatchingKualiTitle,
@@ -111,8 +111,8 @@ vi.mock("../../../../src/systems/ucpath/index.js", async (importOriginal) => ({
 // Stub only the Kuali name write the identity-check "similar" branch makes on a
 // live run; keep every other kuali export real (isVoluntaryTermination, the
 // systems config wiring, etc.).
-vi.mock("../../../../src/systems/kuali/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../src/systems/kuali/index.js")>()),
+vi.mock("@hr-automation/systems/kuali", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hr-automation/systems/kuali")>()),
   updateEmployeeName: mocks.updateEmployeeName,
   updateLastDayWorked: mocks.updateLastDayWorked,
   updateSeparationDate: mocks.updateSeparationDate,

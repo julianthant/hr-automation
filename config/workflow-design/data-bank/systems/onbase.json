@@ -20,7 +20,7 @@
         "button",
         "reset"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:161"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:161"
     },
     {
       "id": "onbase.importForm.clearKeywordsButton#click",
@@ -39,7 +39,7 @@
         "keywords",
         "button"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:154"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:154"
     },
     {
       "id": "onbase.importForm.documentNameInput#fill",
@@ -59,7 +59,7 @@
         "constant"
       ],
       "note": "Must be set manually with the per-doc-type constant (e.g. 'EMERGENCY CONTACT INFORMATION' for X_HR_Emergency Contact). Required ('red') field — Import button stays disabled until populated.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.documentNameInput#scrape",
@@ -78,7 +78,7 @@
         "keyword",
         "constant"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:138"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:138"
     },
     {
       "id": "onbase.importForm.documentTypeGroupsSelect#scrape",
@@ -97,7 +97,7 @@
         "select",
         "dropdown"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:73"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:73"
     },
     {
       "id": "onbase.importForm.documentTypeGroupsSelect#select",
@@ -117,7 +117,7 @@
         "dropdown"
       ],
       "note": "Drive with .selectOption({ label }). Filters the Document Types dropdown.",
-      "sourceRef": "src/systems/onbase/selectors.ts:73"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:73"
     },
     {
       "id": "onbase.importForm.documentTypesSelect#scrape",
@@ -137,7 +137,7 @@
         "dropdown",
         "emergency-contact"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:81"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:81"
     },
     {
       "id": "onbase.importForm.documentTypesSelect#select",
@@ -158,7 +158,7 @@
         "emergency-contact"
       ],
       "note": "Must be set before typing UCPath ID + Tab so the Employee Lookup keyset fires with the correct document type context.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.fileInput#upload",
@@ -176,7 +176,7 @@
         "choose-file"
       ],
       "note": "File name is {ucpathId}-p{sourcePage}.pdf; uses setInputFiles with in-memory Buffer — no temp file",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.fileTypeSelect#scrape",
@@ -196,7 +196,7 @@
         "dropdown",
         "pdf"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:89"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:89"
     },
     {
       "id": "onbase.importForm.fileTypeSelect#select",
@@ -217,7 +217,7 @@
         "pdf"
       ],
       "note": "Always select 'PDF (.pdf)' explicitly — default is Image File Format which is incorrect for HR docs.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.frame#scrape",
@@ -235,7 +235,7 @@
         "navpanel"
       ],
       "note": "Returns a FrameLocator, not a Locator; used to scope all importForm field selectors. Not a user-visible element — emit as scrape to represent 'enter/read the iframe context'.",
-      "sourceRef": "src/systems/onbase/selectors.ts:57"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:57"
     },
     {
       "id": "onbase.importForm.importButton#assert",
@@ -244,7 +244,7 @@
       "label": "Assert Import button is enabled before clicking",
       "selectorFqn": "onbaseSelectors.importForm.importButton",
       "summary": "isImportEnabled() calls .isEnabled() on the Import button; throws if false — refuses to import when the form is not ready",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.importButton#click",
@@ -263,7 +263,7 @@
         "button"
       ],
       "note": "Gate on isImportEnabled() before clicking — commits a real document to OnBase. Never click in a dry run.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keysetApplyButton#click",
@@ -283,7 +283,7 @@
         "button"
       ],
       "note": "Accessible name matches the adjacent select ('Keyset Lookup') — both share the label. Click after selecting the keyset to arm it.",
-      "sourceRef": "src/systems/onbase/selectors.ts:105"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:105"
     },
     {
       "id": "onbase.importForm.keysetLookupSelect#scrape",
@@ -303,7 +303,7 @@
         "select",
         "dropdown"
       ],
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "ensureKeyset reads inputValue; skips the selectOption call if already set to Employee Lookup"
     },
     {
@@ -325,7 +325,7 @@
         "dropdown"
       ],
       "note": "Must be set before clicking keysetApplyButton; 'Employee Lookup' autofills all keywords except Document Name when UCPath ID + Tab is fired.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordCombobox#fill.departmentCode",
@@ -333,7 +333,7 @@
       "system": "onbase",
       "label": "Fallback fill: Department Code (dataset combobox)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -342,7 +342,7 @@
       "system": "onbase",
       "label": "Fallback fill: Department Name (dataset combobox)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -351,7 +351,7 @@
       "system": "onbase",
       "label": "Fallback fill: Vice Chancellor (dataset combobox)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -360,7 +360,7 @@
       "system": "onbase",
       "label": "Fallback fill: Vice Chancellor Code (dataset combobox)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -382,7 +382,7 @@
         "vice-chancellor"
       ],
       "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly.",
-      "sourceRef": "src/systems/onbase/selectors.ts:122"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:122"
     },
     {
       "id": "onbase.importForm.keywordCombobox#scrape.departmentCode",
@@ -390,7 +390,7 @@
       "system": "onbase",
       "label": "Read Department Code combobox value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordCombobox#scrape.departmentName",
@@ -398,7 +398,7 @@
       "system": "onbase",
       "label": "Read Department Name combobox value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordCombobox#scrape.viceChancellor",
@@ -406,7 +406,7 @@
       "system": "onbase",
       "label": "Read Vice Chancellor combobox value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordCombobox#scrape.viceChancellorCode",
@@ -414,7 +414,7 @@
       "system": "onbase",
       "label": "Read Vice Chancellor Code combobox value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordCombobox",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordCombobox#select",
@@ -435,7 +435,7 @@
         "vice-chancellor"
       ],
       "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly. These fields are comboboxes (dataset-backed), not plain textboxes — use selectOption or appropriate Playwright combobox fill, not .fill().",
-      "sourceRef": "src/systems/onbase/selectors.ts:122"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:122"
     },
     {
       "id": "onbase.importForm.keywordInput#fill",
@@ -454,7 +454,7 @@
         "generic"
       ],
       "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly (exact: true). Use concrete selectors (ucpathIdInput, documentNameInput) for the primary key and Document Name; use this for all other text keywords autofilled by the keyset.",
-      "sourceRef": "src/systems/onbase/selectors.ts:113"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:113"
     },
     {
       "id": "onbase.importForm.keywordInput#fill.firstName",
@@ -462,7 +462,7 @@
       "system": "onbase",
       "label": "Fallback fill: First Name",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -471,7 +471,7 @@
       "system": "onbase",
       "label": "Fallback fill: Last Name",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -480,7 +480,7 @@
       "system": "onbase",
       "label": "Fallback fill: Middle Name",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -489,7 +489,7 @@
       "system": "onbase",
       "label": "Fallback fill: Suffix",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Executed only if keysetAutofilled=false and value is non-empty"
     },
     {
@@ -509,7 +509,7 @@
         "generic"
       ],
       "note": "Parameterized: second arg `label` matches the OnBase keyword label exactly (exact: true).",
-      "sourceRef": "src/systems/onbase/selectors.ts:113"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:113"
     },
     {
       "id": "onbase.importForm.keywordInput#scrape.documentName",
@@ -517,7 +517,7 @@
       "system": "onbase",
       "label": "Read Document Name keyword value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordInput#scrape.firstName",
@@ -525,7 +525,7 @@
       "system": "onbase",
       "label": "Read First Name keyword value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordInput#scrape.lastName",
@@ -533,7 +533,7 @@
       "system": "onbase",
       "label": "Read Last Name keyword value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.keywordInput#scrape.lastNamePoll",
@@ -541,7 +541,7 @@
       "system": "onbase",
       "label": "Poll Last Name field until non-empty (keyset autofill confirmation)",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "Polls inputValue every 500ms up to 12s (label 'Last Name'); returns true if populated (keyset fired), false if timeout (triggers fallback fill branch)"
     },
     {
@@ -550,7 +550,7 @@
       "system": "onbase",
       "label": "Read UCPath ID keyword value (required keyword verification)",
       "selectorFqn": "onbaseSelectors.importForm.keywordInput",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.ucpathIdInput#fill",
@@ -571,7 +571,7 @@
         "autofill"
       ],
       "note": "After filling, press Tab to trigger the Employee Lookup keyset — autofills all keywords except Document Name. If the keyset does not populate (unknown UCPath ID), fill required keywords manually from OCR/person-lookup data.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.importForm.ucpathIdInput#scrape",
@@ -591,7 +591,7 @@
         "primary",
         "autofill"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:130"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:130"
     },
     {
       "id": "onbase.importForm.ucpathIdInput#wait",
@@ -599,7 +599,7 @@
       "system": "onbase",
       "label": "Wait for Import Document form ready (UCPath ID field visible)",
       "selectorFqn": "onbaseSelectors.importForm.ucpathIdInput",
-      "sourceRef": "src/systems/onbase/navigate.ts",
+      "sourceRef": "packages/systems/src/onbase/navigate.ts",
       "note": "waitFor state:visible, timeout:15000ms — confirms the NavPanelIFrame iframe rendered"
     },
     {
@@ -620,7 +620,7 @@
         "menuitem",
         "nav"
       ],
-      "sourceRef": "src/systems/onbase/selectors.ts:45"
+      "sourceRef": "packages/systems/src/onbase/selectors.ts:45"
     },
     {
       "id": "onbase.nav.importDocumentMenuItem#click",
@@ -640,7 +640,7 @@
         "menuitem",
         "nav"
       ],
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.nav.mainMenuButton#click",
@@ -661,7 +661,7 @@
         "nav"
       ],
       "note": "Role is 'navigation' (a nav landmark), not 'button'; click it to reveal the Main Menu panel.",
-      "sourceRef": "src/systems/onbase/navigate.ts"
+      "sourceRef": "packages/systems/src/onbase/navigate.ts"
     },
     {
       "id": "onbase.page#wait",

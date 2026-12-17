@@ -1,9 +1,9 @@
-import type { SeparationJob } from "../../../domain/separation-job.js";
+import type { SeparationJob } from "@hr-automation/domain/separation-job";
 import { log } from "@hr-automation/tracker/log";
 import {
   findTerminationTransactionStatus,
   deletePendingTransaction,
-} from "../../../systems/ucpath/index.js";
+} from "@hr-automation/systems/ucpath";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import type { DataPoint } from "@hr-automation/domain/data-point";
 

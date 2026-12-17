@@ -18,7 +18,7 @@ npm run selector:search "<your intent>"
 - **Hit found** → USE IT. Do not remap. Record the FQN (e.g. `ucpath.jobData.compRateCodeInput`) and proceed.
 - **No hit** → continue to Step 2.
 
-Also check the relevant `src/systems/<system>/LESSONS.md` for prior failures on this intent.
+Also check the relevant `packages/systems/src/<system>/LESSONS.md` for prior failures on this intent.
 
 ## Step 2 — Map the live page
 
@@ -44,7 +44,7 @@ Identify the best primary locator. Then build fallback chain (`.or()`, up to 6-d
 
 ## Step 3 — Add to selectors.ts
 
-Open `src/systems/<system>/selectors.ts` and add:
+Open `packages/systems/src/<system>/selectors.ts` and add:
 
 ```ts
 /**
@@ -68,11 +68,11 @@ Rules:
 npm run selectors:catalog
 ```
 
-This updates `src/systems/<system>/SELECTORS.md`. **Always run this after any change to `selectors.ts`**. The unit test `tests/unit/scripts/selectors/catalog.test.ts` will fail PRs that skip it.
+This updates `packages/systems/src/<system>/SELECTORS.md`. **Always run this after any change to `selectors.ts`**. The unit test `tests/unit/scripts/selectors/catalog.test.ts` will fail PRs that skip it.
 
 ## Step 5 — Append a LESSONS.md entry (if you hit a non-obvious failure)
 
-If you discovered a non-obvious failure (wrong selector, timing issue, modal mask, iframe nesting), append to `src/systems/<system>/LESSONS.md`:
+If you discovered a non-obvious failure (wrong selector, timing issue, modal mask, iframe nesting), append to `packages/systems/src/<system>/LESSONS.md`:
 
 ```md
 ## <Short title — what went wrong>
@@ -100,12 +100,12 @@ Confirm:
 
 | System | selectors.ts | LESSONS.md |
 |---|---|---|
-| UCPath | `src/systems/ucpath/selectors.ts` | `src/systems/ucpath/LESSONS.md` |
-| CRM | `src/systems/crm/selectors.ts` | `src/systems/crm/LESSONS.md` |
-| I9 | `src/systems/i9/selectors.ts` | `src/systems/i9/LESSONS.md` |
-| Kuali | `src/systems/kuali/selectors.ts` | `src/systems/kuali/LESSONS.md` |
-| Old Kronos | `src/systems/old-kronos/selectors.ts` | `src/systems/old-kronos/LESSONS.md` |
-| New Kronos | `src/systems/new-kronos/selectors.ts` | `src/systems/new-kronos/LESSONS.md` |
-| ServiceNow | `src/systems/servicenow/selectors.ts` | `src/systems/servicenow/LESSONS.md` |
-| OnBase | `src/systems/onbase/selectors.ts` | `src/systems/onbase/LESSONS.md` |
-| SharePoint | `src/systems/sharepoint/selectors.ts` | `src/systems/sharepoint/LESSONS.md` |
+| UCPath | `packages/systems/src/ucpath/selectors.ts` | `packages/systems/src/ucpath/LESSONS.md` |
+| CRM | `packages/systems/src/crm/selectors.ts` | `packages/systems/src/crm/LESSONS.md` |
+| I9 | `packages/systems/src/i9/selectors.ts` | `packages/systems/src/i9/LESSONS.md` |
+| Kuali | `packages/systems/src/kuali/selectors.ts` | `packages/systems/src/kuali/LESSONS.md` |
+| Old Kronos | `packages/systems/src/old-kronos/selectors.ts` | `packages/systems/src/old-kronos/LESSONS.md` |
+| New Kronos | `packages/systems/src/new-kronos/selectors.ts` | `packages/systems/src/new-kronos/LESSONS.md` |
+| ServiceNow | `packages/systems/src/servicenow/selectors.ts` | `packages/systems/src/servicenow/LESSONS.md` |
+| OnBase | `packages/systems/src/onbase/selectors.ts` | `packages/systems/src/onbase/LESSONS.md` |
+| SharePoint | `packages/systems/src/sharepoint/selectors.ts` | `packages/systems/src/sharepoint/LESSONS.md` |

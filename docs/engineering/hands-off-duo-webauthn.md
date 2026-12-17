@@ -8,19 +8,19 @@ Enable with `HR_AUTOMATION_DUO_WEBAUTHN=1`. **Chromium-only**, entirely opt-in,
 and it **always falls back to manual phone Duo** on any failure — flag-off
 behavior is byte-for-byte unchanged.
 
-> Source: `src/infra/auth/duo-webauthn.ts` (runtime), `src/infra/auth/duo-poll.ts`
-> (integration), `src/infra/auth/sso-fields.ts` (arming), `src/scripts/ops/duo-webauthn-enroll.ts`
+> Source: `packages/browser/src/auth/duo-webauthn.ts` (runtime), `packages/browser/src/auth/duo-poll.ts`
+> (integration), `packages/browser/src/auth/sso-fields.ts` (arming), `src/scripts/ops/duo-webauthn-enroll.ts`
 > (enrollment). Module-level gotchas + dated lessons live in `src/infra/auth/CLAUDE.md`.
 
 ---
 
 ## 1. The Duo surface — what this covers
 
-Seven UCSD Shibboleth SSO logins are gated by Duo MFA. They all land on the same
+The [flow registry](../../packages/systems/src/auth/duo-login-flows.ts) lists eight UCSD Shibboleth SSO logins gated by Duo MFA. They all land on the same
 `a5.ucsd.edu` → `*.duosecurity.com` Duo Universal Prompt (v4 frameless), so one
 shared WebAuthn path covers all of them:
 
-| Login fn (`src/infra/auth/login.ts`) | System | App-offered factor | Verified hands-off |
+| Login fn (`packages/systems/src/auth/login.ts`) | System | App-offered factor | Verified hands-off |
 |---|---|---|---|
 | `loginToUCPath` | UCPath PeopleSoft | Touch ID (platform) | ✅ |
 | `loginToACTCrm` | ACT CRM (Salesforce) | **Security key only** | ✅ |
@@ -30,11 +30,9 @@ shared WebAuthn path covers all of them:
 | `loginToServiceNow` | ServiceNow HR (`support.ucsd.edu`) | Touch ID / security key | ✅ |
 | `loginToOnBase` | OnBase (Hyland) via UCSD Shibboleth SSO | Touch ID / security key | ✅ |
 
-**Not in scope:** `loginToI9` (`src/systems/i9/login.ts`) authenticates to i9
-Complete (third-party Mitratech) with **plain email/password — no Shibboleth, no
-Duo**. The WebAuthn path never touches it.
+The eighth binding, [I-9 Complete](../../packages/systems/src/i9/login.ts), enters through the UCOP portal and campus picker before joining the shared SSO path.
 
-All six route through the same steps: `fillSsoCredentials` → `clickSsoSubmit`
+All eight use the same steps `fillSsoCredentials` → `clickSsoSubmit`
 → `pollDuoApproval` / `requestDuoApproval`.
 
 ---
@@ -87,7 +85,7 @@ pollDuoApproval(page, opts)
 discoverable passkey request the instant its prompt renders; if no authenticator
 exists yet, Chrome shows a native "insert your security key" dialog that can't be
 dismissed from the page and blocks the DOM click path. `clickSsoSubmit` is the
-universal step right before the Duo prompt for **all seven** flows, so it is the
+universal step right before the Duo prompt for **all eight** flows, so it is the
 arming point. `beginDuoWebAuthn` also late-arms (idempotent) as a safety net.
 
 **The credential file is single-writer.** Hands-off mode acquires
@@ -170,10 +168,10 @@ re-run the previously-flaky flow (UCPath) a few times solo.
 | UCPath `prompt → all_methods → /frame/v4/error`, then manual fallback | `selectDuoFactor` clicked "Other options" **during** the platform auto-fire, aborting it; the security-key fallback is then rejected by UCPath | **Never click during Phase 1.** Wait for the auto-fire (signCount probe / trust screen). |
 | "asserting via WebAuthn (auto)" then "did not complete within grace window" while the page is still on `a5.ucsd.edu` | A premature "not on `duosecurity.com` ⇒ success" check fired **pre-prompt**, while the SSO→Duo redirect was still in flight | Gate "auto" on `hasSigned` (the authenticator actually signed), **never** on the URL not being the Duo host. |
 | Ceremony "signs but never completes" — prompt hangs on "Use Touch ID" | **signCount desync.** This should be uncommon now because arming takes a cross-process lock and reserves counters before CDP can sign. It can still happen after manual file edits, old stale credentials, or experiments outside the shared runtime | Bump every `signCount` in `.auth/duo-webauthn.json` well above anything Duo could have observed (e.g. to 100000), then re-test **without force-killing**. |
-| ServiceNow fails before reaching Duo: "SSO form not ready" on `support.ucsd.edu/auth_redirect.do` | The `support.ucsd.edu/esc → auth_redirect.do → a5.ucsd.edu` SAML chain is client-side; a one-shot `domcontentloaded` check resolves on the interstitial before the form renders | `waitForSsoForm` polls for the submit button (`src/infra/auth/sso-fields.ts`). |
+| ServiceNow fails before reaching Duo: "SSO form not ready" on `support.ucsd.edu/auth_redirect.do` | The `support.ucsd.edu/esc → auth_redirect.do → a5.ucsd.edu` SAML chain is client-side; a one-shot `domcontentloaded` check resolves on the interstitial before the form renders | `waitForSsoForm` polls for the submit button (`packages/browser/src/auth/sso-fields.ts`). |
 | Duo greys "Security key — Not supported in this browser" (CRM) | Playwright Chromium lacks `isExternalCTAP2SecurityKeySupported` | `ctap2SupportShim` forces it true (auto-injected when a usb cred is loaded). |
 | Chrome native "insert your security key" dialog blocks the page (CRM) | Authenticator armed **after** the prompt; CRM auto-fires on load | Arm at `clickSsoSubmit` (before the prompt). Phase 2 also presses Escape to recover. |
-| A flow approves on the phone unexpectedly even with the flag on | The flow didn't reach the shared arming path | All seven flows must go through `clickSsoSubmit`. (UKG previously clicked the submit button directly — fixed.) |
+| A flow approves on the phone unexpectedly even with the flag on | The flow didn't reach the shared arming path | All eight flows must go through `clickSsoSubmit`. (UKG previously clicked the submit button directly — fixed.) |
 | Reloading the Duo prompt makes it "sign but never complete" | Reload desyncs Duo's challenge | **Never reload** the prompt; use the in-session click path. |
 
 ### signCount resync one-liner

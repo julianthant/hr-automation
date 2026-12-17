@@ -2,7 +2,7 @@ import { defineWorkflow } from "../../core/index.js";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { loginToNewKronos } from "../../infra/auth/login.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
@@ -16,7 +16,7 @@ import { KronosPayRuleInputSchema, type KronosPayRuleInput } from "@hr-automatio
 import {
   searchEmployee,
   selectEmployeeResult,
-} from "../../systems/new-kronos/index.js";
+} from "@hr-automation/systems/new-kronos";
 import {
   clickGoToPeople,
   verifyPeopleEmployee,
@@ -24,7 +24,7 @@ import {
   expandTimekeeperSection,
   addPayRule,
   savePersonRecord,
-} from "../../systems/new-kronos/navigate.js";
+} from "@hr-automation/systems/new-kronos/navigate";
 
 const kronosPayRuleSteps = ["csv-lookup", "determine-action", "kronos-auth", "update-pay-rule"] as const;
 

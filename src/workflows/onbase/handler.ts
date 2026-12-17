@@ -3,8 +3,8 @@ import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { log } from "@hr-automation/tracker/log";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile } from "@hr-automation/tracker/files/files";
-import { loginToOnBase } from "../../infra/auth/login.js";
-import { assertDisplayedIdentity } from "../../systems/common/index.js";
+import { loginToOnBase } from "@hr-automation/systems/auth/login";
+import { assertDisplayedIdentity } from "@hr-automation/systems/common";
 import { extractPdfPage } from "@hr-automation/services/ocr/pdf-pages";
 import {
   openImportDocument,
@@ -22,7 +22,7 @@ import {
   OnbasePageStateError,
   ONBASE_PDF_FILE_TYPE,
   ONBASE_EMPLOYEE_LOOKUP_KEYSET,
-} from "../../systems/onbase/index.js";
+} from "@hr-automation/systems/onbase";
 import { OnbaseInputSchema, type OnbaseInput } from "./schema.js";
 
 export const onbaseSteps = [

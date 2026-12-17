@@ -64,11 +64,11 @@ function fakePage(opts: {
  */
 async function loadOpenImportDocument() {
   vi.resetModules();
-  vi.doMock("../../../../src/systems/common/index.js", () => ({
+  vi.doMock("@hr-automation/systems/common", () => ({
     safeClick: mocks.safeClick,
     safeFill: mocks.safeFill,
   }));
-  vi.doMock("../../../../src/systems/onbase/selectors.js", () => ({
+  vi.doMock("@hr-automation/systems/onbase/selectors", () => ({
     onbaseSelectors: {
       nav: {
         mainMenuButton: mocks.mainMenuButton,
@@ -84,7 +84,7 @@ async function loadOpenImportDocument() {
       },
     },
   }));
-  const { openImportDocument } = await import("../../../../src/systems/onbase/navigate.js");
+  const { openImportDocument } = await import("@hr-automation/systems/onbase/navigate");
   return openImportDocument;
 }
 

@@ -5,7 +5,7 @@ Mapped via playwright-cli on 2026-04-01.
 > **Note:** Old Kronos (UKG Workforce Central) was removed from the separations
 > workflow on 2026-06-18. Separations now uses Kuali, New Kronos (WFD), and UCPath
 > only. Old Kronos selectors for the `old-kronos-reports` workflow live in
-> `src/systems/old-kronos/selectors.ts`.
+> `packages/systems/src/old-kronos/selectors.ts`.
 
 ## New Kronos (WFD - Workforce Dayforce)
 

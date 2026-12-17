@@ -13,7 +13,7 @@ Run `npm run test:changed` for unit tests affected by uncommitted edits. Use `np
 - Mocks use `vi.fn(...)` and `vi.spyOn(obj, "name").mockImplementation(...)`. Call counts read via `fn.mock.calls.length`; restore with `fn.mockRestore()`.
 - Dynamic-import cache busting (re-evaluating a module after mutating `process.env` or `clear()`'ing a registry) uses `vi.resetModules()`, **not** `?case=...` query-string suffixes — vitest's Vite-backed transformer can't see a `.ts` file once a query is appended. After `vi.resetModules()`, re-import any module whose singleton state you compare against so you get the post-reset instance.
 - Imports use the `.js` extension (ESM requirement): `import { x } from "../../../src/utils/foo.js"`.
-- Filename mirrors the source file: `src/systems/ucpath/types.ts` → `tests/unit/systems/ucpath/types.test.ts`. Do not invent descriptive test names (`transaction-types.test.ts` was wrong — the source is `types.ts`).
+- Filename mirrors the source file: `packages/systems/src/ucpath/types.ts` → `tests/unit/systems/ucpath/types.test.ts`. Do not invent descriptive test names (`transaction-types.test.ts` was wrong — the source is `types.ts`).
 - Each `describe` block covers one exported function or type.
 - Prefer characterization tests for pure logic: cover documented behavior, edge cases, and any JS quirk that's been pinned (e.g. `Date.setMonth` overflow — see `workflows/separations/schema.test.ts`).
 - Screenshot tests must use temp directories or per-file cleanup only. Never remove `PATHS.screenshotDir` recursively; it can contain operator audit screenshots that should survive dev-server restarts and test runs.
@@ -65,7 +65,7 @@ Rules (these mirror the hard realities of live testing):
 - **No dashboard pollution.** Workflow e2e (later) drives `runOneItem` with the tracker pointed at a `mkdtemp` dir — rows never touch `.tracker/`, so nothing shows in the dashboard. Auth smoke emits no rows at all.
 - **Non-mutating.** Auth smoke lands read-only. Workflow e2e runs in **dry-run** (no Save/Submit) — see `docs/engineering/hands-off-duo-webauthn.md` and the workflow `dryRun` flags.
 - **Hands-off setup** lives in `tests/live/_setup.ts` (loads real `.env`, sets `HR_AUTOMATION_DUO_WEBAUTHN=1`). NO log-audit setup — live auth logs to stderr legitimately. Headless by default; `HR_TEST_HEADED=1` to watch.
-- **Flow list is shared.** The seven SSO flows come from `src/infra/auth/duo-login-flows.ts` (one source of truth with the `test-login` CLI) — add a flow there and it's covered everywhere.
+- **Flow list is shared.** The seven SSO flows come from `packages/systems/src/auth/duo-login-flows.ts` (one source of truth with the `test-login` CLI) — add a flow there and it's covered everywhere.
 
 ## Regression clusters
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { DUO_LOGIN_FLOWS } from "../../src/infra/auth/duo-login-flows.js";
+import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
 
 /**
  * LIVE auth smoke (Rung 1). For each of the six UCSD Shibboleth/Duo SSO flows:

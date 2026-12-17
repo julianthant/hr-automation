@@ -1,8 +1,8 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { folderSubjectFromLegalLived } from "../../../../src/systems/crm/document-folder-subject.js";
-import { buildCrmDocumentFolderName } from "../../../../src/systems/crm/idocs-download.js";
+import { folderSubjectFromLegalLived } from "@hr-automation/systems/crm/document-folder-subject";
+import { buildCrmDocumentFolderName } from "@hr-automation/systems/crm/idocs-download";
 
 describe("folderSubjectFromLegalLived", () => {
   test("uses legal first/last and omits lived when the first names match", () => {

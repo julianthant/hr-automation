@@ -19,7 +19,7 @@ row only Duos what it actually reaches).
 1. Search ACT CRM by EID (fallback: by `name`). The `?q=` search is **fuzzy** —
    a wrong EID returns a plausible-but-wrong person — so the gate **opens the
    matched record and confirms its `UCPath Employee ID` equals the target EID**
-   before trusting it (`src/systems/crm/CLAUDE.md` fuzzy-search gotcha).
+   before trusting it (`packages/systems/src/crm/CLAUDE.md` fuzzy-search gotcha).
 2. Read the onboarding history (`readOnboardingOathHistory`) for the
    `"Witness Ceremony Oath New Hire Signed"` transition — its date (`M/D/YYYY`)
    is the **authoritative signature date** entered into UCPath, and its time
@@ -105,7 +105,7 @@ input run is a one-member batch too; `enqueue-dispatch.ts` forces a batch
 
 ## Selector Intelligence
 
-Run `npm run selector:search "<intent>"` before mapping UCPath selectors. Search `src/systems/ucpath/LESSONS.md` first; the selector catalog has an `oathSignature` group.
+Run `npm run selector:search "<intent>"` before mapping UCPath selectors. Search `packages/systems/src/ucpath/LESSONS.md` first; the selector catalog has an `oathSignature` group.
 
 ## Lessons Learned
 

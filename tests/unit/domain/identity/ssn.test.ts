@@ -49,7 +49,7 @@ test("ssnForUcpathEntry drops a rejected SSN and never substitutes another value
 // Lives here because the no-SSN sentence and the SSN-rejection rule are one
 // behaviour: a rejected SSN must produce the "no SSN yet" comment.
 test("buildCommentsText: base line, and the no-SSN sentence appended", async () => {
-  const { buildCommentsText } = await import("../../../../src/systems/ucpath/transaction.js");
+  const { buildCommentsText } = await import("@hr-automation/systems/ucpath/transaction");
 
   assert.equal(
     buildCommentsText("09/11/2026", "1169086", true),

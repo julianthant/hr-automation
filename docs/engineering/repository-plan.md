@@ -12,7 +12,7 @@ This table tracks work on the development branches. It does not describe what a 
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
-| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions and operational services. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Move system adapters, the workflow catalog, application control and dashboard features. Review distribution, sign and verify on clean machines. |
+| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions, operational services and system adapters. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Move the workflow catalog, application control and dashboard features. Review distribution, sign and verify on clean machines. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
 | 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
 
@@ -38,7 +38,7 @@ Follow [AGENTS.md](https://agents.md/). Keep setup, commands, conventions, priva
 | `AGENTS.md` | Setup, common commands, operating boundaries, Git etiquette, required checks and links to the docs |
 | [Workflow runtime](workspaces.md#workflow-runtime) | Session ownership, worker shutdown, queue claims and cancellation |
 | `src/dashboard/AGENTS.md` | Frontend map, app state, browser boundary, accessibility and isolated preview |
-| `src/systems/AGENTS.md` | Selector registry, verification evidence, site adapters and login boundaries |
+| `packages/systems/AGENTS.md` | Selector registry, verification evidence, site adapters and login boundaries |
 | `packages/tracker/AGENTS.md` | Tracker roots, persistence, recovery and sensitive data |
 | `src/workflows/AGENTS.md` | Workflow registration, input validation, dry runs and write boundaries |
 | `tests/AGENTS.md` | Fixtures, isolation, serial tests, timing and opt-in live checks |
@@ -120,7 +120,8 @@ Inputs is optional. Keep the file picker and allow in-place selection. Do not co
 - [x] Share [typed workflow inputs](workspaces.md#typed-workflow-inputs) between the dashboard, planner and workers through contracts and domain.
 - [x] Task 10D moved the [workflow runtime](workspaces.md#workflow-runtime), scheduling, daemon lifecycle and generic queue control into the Node workspace. The worker owns startup. Tracker owns projection reads.
 - [x] Task 10E moved [browser sessions and operational services](workspaces.md#browser-sessions-and-operational-services) into Node workspaces, shared OCR and matching rules through contracts and domain and removed both server command imports from root source.
-- [ ] Extract system login flows with their drivers, then the workflow catalog, OCR form registry and definitions. Replace the worker catalog import and remove its single exception. Keep profile initialization ahead of settings and workflow imports.
+- [x] Task 10F moved the [nine system adapters](workspaces.md#system-adapters), shared drivers and login bindings into a Node workspace. Selector discovery and catalogs follow the registries. Domain owns the shared separation rules.
+- [ ] Task 10G moves the workflow catalog, OCR form registry and definitions. Replace the worker catalog import and remove its single exception. Keep profile initialization ahead of settings and workflow imports.
 - [ ] Move workflow-specific retry, OCR continuations, approval, upload and dashboard services listed under [remaining runtime dependencies](workspaces.md#remaining-runtime-dependencies). Remove the server composition import as their dependencies move.
 - [ ] Finish the [dashboard migration](workspaces.md#remaining-browser-dependencies), CLI and tooling ownership, remove root bridges and verify the [Task 10 exit checks](workspaces.md#task-10-today-and-at-exit). Prebuilt distribution is deferred to Step 18.
 - [x] Remove private value injection and use synthetic browser and editor examples. Verify an isolated production build without the values table and cover forbidden imports in [build tests](../../tests/unit/dashboard/browser-build.test.ts).

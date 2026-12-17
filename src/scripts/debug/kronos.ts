@@ -18,7 +18,7 @@
  */
 import type { Page } from "playwright";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToUKG, loginToNewKronos } from "../../infra/auth/login.js";
+import { loginToUKG, loginToNewKronos } from "@hr-automation/systems/auth/login";
 import { PATHS } from "@hr-automation/services/config";
 import {
   getGeniesIframe,
@@ -27,14 +27,14 @@ import {
   dismissModal,
   clickGoToTimecard,
   checkTimecardDates as checkOldKronosTimecard,
-} from "../../systems/old-kronos/index.js";
+} from "@hr-automation/systems/old-kronos";
 import {
   searchEmployee as searchNewKronos,
   selectEmployeeResult,
   clickGoToTimecard as newClickGoToTimecard,
   checkTimecardDates as checkNewKronosTimecard,
   NEW_KRONOS_URL,
-} from "../../systems/new-kronos/index.js";
+} from "@hr-automation/systems/new-kronos";
 import { log } from "@hr-automation/tracker/log";
 
 type Subcommand = "map" | "test" | "explore";

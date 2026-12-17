@@ -9,10 +9,21 @@ const registry = workspaceRegistry(files);
 
 describe("workspace dependencies", () => {
   it("checks each migrated app and package without permitting cycles", () => {
-    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/browser", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
+    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/browser", "packages/systems", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
       assert.ok(registry.has(path), path);
     }
     assert.deepEqual(workspaceErrors(files), []);
+  });
+
+  it("keeps system adapters above browser sessions and operational services", () => {
+    for (const owner of ["browser", "services", "tracker", "platform"]) {
+      const file = "packages/" + owner + "/src/index.ts";
+      assert.match(violation(file, "@hr-automation/systems/ucpath", registry) ?? "", /system adapters/);
+    }
+    const driver = "packages/systems/src/auth/login.ts";
+    assert.equal(violation(driver, "@hr-automation/browser/auth/duo-poll", registry), undefined);
+    assert.match(violation(driver, "../../../../src/workflows/onbase/handler.js", registry) ?? "", /escapes/);
+    assert.match(violation(driver, "@hr-automation/runtime/kernel/workflow", registry) ?? "", /workflow execution/);
   });
 
   it("keeps dashboard and runtime imports separate including types and reachable domain helpers", () => {
@@ -64,7 +75,7 @@ describe("workspace dependencies", () => {
     for (const path of ["../packages/browser/src/session.js", "@hr-automation/services/ocr/usage-cells"]) {
       assert.equal(dashboardErrors(new Map([["src/main.ts", 'import "' + path + '"']]), registry).length, 1);
     }
-    for (const path of ["@hr-automation/browser/session", "@hr-automation/services/config"]) {
+    for (const path of ["@hr-automation/browser/session", "@hr-automation/services/config", "@hr-automation/systems/auth/login"]) {
       assert.equal(dashboardErrors(new Map([["src/dashboard/entry.ts", 'import type {} from "' + path + '"']]), registry).length, 1);
       assert.match(violation(runtime, path, registry) ?? "", /concrete adapters/);
     }

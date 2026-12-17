@@ -2,7 +2,7 @@ import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { resolveSeparationEid } from "../../../../src/workflows/separations/workflow.js";
-import type { KualiSeparationData } from "../../../../src/systems/kuali/index.js";
+import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 import { personLookupWorkflow } from "../../../../src/workflows/person-lookup/index.js";
 
 /**

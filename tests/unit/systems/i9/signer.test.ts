@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { extractSignedSection2Signer } from "../../../../src/systems/i9/signer.js";
+import { extractSignedSection2Signer } from "@hr-automation/systems/i9/signer";
 
 describe("extractSignedSection2Signer", () => {
   it("reads the signer from the Created By audit-trail cell", () => {

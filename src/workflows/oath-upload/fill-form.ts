@@ -1,7 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { basename } from "node:path";
-import { safeClick, safeFill } from "../../systems/common/index.js";
-import { hrInquiry } from "../../systems/servicenow/selectors.js";
+import { safeClick, safeFill } from "@hr-automation/systems/common";
+import { hrInquiry } from "@hr-automation/systems/servicenow/selectors";
 import { log } from "@hr-automation/tracker/log";
 
 export interface HrInquiryFormValues {

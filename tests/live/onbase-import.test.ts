@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToOnBase } from "../../src/infra/auth/login.js";
+import { loginToOnBase } from "@hr-automation/systems/auth/login";
 import {
   openImportDocument,
   onbaseSelectors,
   classifyOnbasePage,
-} from "../../src/systems/onbase/index.js";
+} from "@hr-automation/systems/onbase";
 
 /**
  * LIVE onbase — proves the hardened auth + Import-Document navigation reaches

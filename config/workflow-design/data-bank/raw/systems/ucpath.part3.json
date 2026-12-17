@@ -11,7 +11,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "id", "employee", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe (getContentFrame). exact:true to avoid matching other Empl ID variants.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1032"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1032"
   },
   {
     "id": "ucpath.payPathActions.emplIdInput#scrape",
@@ -25,7 +25,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "id", "employee", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe (getContentFrame). exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1032"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1032"
   },
   {
     "id": "ucpath.payPathActions.emplRecordInput#fill",
@@ -39,7 +39,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "record", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe (getContentFrame).",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1040"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1040"
   },
   {
     "id": "ucpath.payPathActions.emplRecordInput#scrape",
@@ -53,7 +53,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "record", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe (getContentFrame).",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1040"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1040"
   },
   {
     "id": "ucpath.payPathActions.nameInput#fill",
@@ -67,7 +67,7 @@
     "verified": "2026-04-24",
     "tags": ["name", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true required — 'Last Name' and other cells also contain 'Name'.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1048"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1048"
   },
   {
     "id": "ucpath.payPathActions.nameInput#scrape",
@@ -81,7 +81,7 @@
     "verified": "2026-04-24",
     "tags": ["name", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true required.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1048"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1048"
   },
   {
     "id": "ucpath.payPathActions.businessUnitInput#fill",
@@ -95,7 +95,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true avoids matching 'Look up Business Unit' button text.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1056"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1056"
   },
   {
     "id": "ucpath.payPathActions.businessUnitInput#scrape",
@@ -109,7 +109,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1056"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1056"
   },
   {
     "id": "ucpath.payPathActions.businessUnitLookupButton#click",
@@ -123,7 +123,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "lookup", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1063"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1063"
   },
   {
     "id": "ucpath.payPathActions.positionNumberInput#fill",
@@ -137,7 +137,7 @@
     "verified": "2026-04-24",
     "tags": ["position", "number", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1070"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1070"
   },
   {
     "id": "ucpath.payPathActions.positionNumberInput#scrape",
@@ -151,7 +151,7 @@
     "verified": "2026-04-24",
     "tags": ["position", "number", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1070"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1070"
   },
   {
     "id": "ucpath.payPathActions.positionNumberLookupButton#click",
@@ -165,7 +165,7 @@
     "verified": "2026-04-24",
     "tags": ["position", "number", "lookup", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1077"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1077"
   },
   {
     "id": "ucpath.payPathActions.departmentInput#fill",
@@ -179,7 +179,7 @@
     "verified": "2026-04-24",
     "tags": ["department", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1084"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1084"
   },
   {
     "id": "ucpath.payPathActions.departmentInput#scrape",
@@ -193,7 +193,7 @@
     "verified": "2026-04-24",
     "tags": ["department", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1084"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1084"
   },
   {
     "id": "ucpath.payPathActions.departmentLookupButton#click",
@@ -207,7 +207,7 @@
     "verified": "2026-04-24",
     "tags": ["department", "lookup", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1091"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1091"
   },
   {
     "id": "ucpath.payPathActions.jobCodeInput#fill",
@@ -221,7 +221,7 @@
     "verified": "2026-04-24",
     "tags": ["job-code", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1098"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1098"
   },
   {
     "id": "ucpath.payPathActions.jobCodeInput#scrape",
@@ -235,7 +235,7 @@
     "verified": "2026-04-24",
     "tags": ["job-code", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1098"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1098"
   },
   {
     "id": "ucpath.payPathActions.jobCodeLookupButton#click",
@@ -249,7 +249,7 @@
     "verified": "2026-04-24",
     "tags": ["job-code", "lookup", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1105"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1105"
   },
   {
     "id": "ucpath.payPathActions.employeeClassificationInput#fill",
@@ -263,7 +263,7 @@
     "verified": "2026-04-24",
     "tags": ["employee", "classification", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1112"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1112"
   },
   {
     "id": "ucpath.payPathActions.employeeClassificationInput#scrape",
@@ -277,7 +277,7 @@
     "verified": "2026-04-24",
     "tags": ["employee", "classification", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1112"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1112"
   },
   {
     "id": "ucpath.payPathActions.employeeClassificationLookupButton#click",
@@ -291,7 +291,7 @@
     "verified": "2026-04-24",
     "tags": ["employee", "classification", "lookup", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1119"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1119"
   },
   {
     "id": "ucpath.payPathActions.employeeStatusSelect#select",
@@ -305,7 +305,7 @@
     "verified": "2026-04-24",
     "tags": ["employee", "status", "combobox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. Options: Active, Leave With Pay, Leave of Absence, Short Work Break.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1127"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1127"
   },
   {
     "id": "ucpath.payPathActions.employeeStatusSelect#scrape",
@@ -319,7 +319,7 @@
     "verified": "2026-04-24",
     "tags": ["employee", "status", "combobox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1127"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1127"
   },
   {
     "id": "ucpath.payPathActions.caseSensitiveCheckbox#click",
@@ -333,7 +333,7 @@
     "verified": "2026-04-24",
     "tags": ["case", "sensitive", "checkbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1134"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1134"
   },
   {
     "id": "ucpath.payPathActions.searchButton#click",
@@ -346,7 +346,7 @@
     "verified": "2026-04-24",
     "tags": ["search", "submit", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. ID-based: #PTS_CFG_CL_WRK_PTS_SRCH_BTN — shared with other Find-an-Existing-Value forms.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1142"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1142"
   },
   {
     "id": "ucpath.payPathActions.clearButton#click",
@@ -360,7 +360,7 @@
     "verified": "2026-04-24",
     "tags": ["clear", "button", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1149"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1149"
   },
   {
     "id": "ucpath.payPathActions.saveAndSubmitButton#click",
@@ -373,7 +373,7 @@
     "verified": "2026-04-24",
     "tags": ["save", "submit", "button", "paypath-actions", "edit"],
     "note": "Inside #main_target_win0 iframe. ID: #UC_E102_PP_WRK_SUBMIT_BTN — unique to PayPath Actions; distinct from Smart HR's saveAndSubmitButton.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1159"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1159"
   },
   {
     "id": "ucpath.payPathActions.alertOkButton#click",
@@ -387,7 +387,7 @@
     "verified": "2026-03-17",
     "tags": ["alert", "dialog", "ok", "button", "paypath-actions"],
     "note": "Takes page: Page (not a FrameLocator) — PeopleSoft alert dialogs render outside the iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1170"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1170"
   },
   {
     "id": "ucpath.payPathActions.employeeNameDisplay#scrape",
@@ -399,7 +399,7 @@
     "verified": "2026-03-17",
     "tags": ["employee", "name", "display", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe. .or() fallback chain: primary id='UC_E102_PP_WRK_NAME_DISPLAY', fallback id*='NAME_DISPLAY' first(). Both chains must be tried if the primary is absent.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1178"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1178"
   },
   {
     "id": "ucpath.payPathActions.effectiveDateInput#fill",
@@ -413,7 +413,7 @@
     "verified": "2026-03-17",
     "tags": ["effective-date", "textbox", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1186"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1186"
   },
   {
     "id": "ucpath.payPathActions.effectiveDateInput#scrape",
@@ -427,7 +427,7 @@
     "verified": "2026-03-17",
     "tags": ["effective-date", "textbox", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1186"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1186"
   },
   {
     "id": "ucpath.payPathActions.positionChangeReasonInput#fill",
@@ -441,7 +441,7 @@
     "verified": "2026-03-17",
     "tags": ["position", "change-reason", "textbox", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1193"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1193"
   },
   {
     "id": "ucpath.payPathActions.positionChangeReasonInput#scrape",
@@ -455,7 +455,7 @@
     "verified": "2026-03-17",
     "tags": ["position", "change-reason", "textbox", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1193"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1193"
   },
   {
     "id": "ucpath.payPathActions.positionPoolInput#fill",
@@ -469,7 +469,7 @@
     "verified": "2026-03-17",
     "tags": ["position", "pool", "textbox", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1200"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1200"
   },
   {
     "id": "ucpath.payPathActions.positionPoolInput#scrape",
@@ -483,7 +483,7 @@
     "verified": "2026-03-17",
     "tags": ["position", "pool", "textbox", "position-data", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1200"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1200"
   },
   {
     "id": "ucpath.payPathActions.jobDataTab#click",
@@ -497,7 +497,7 @@
     "verified": "2026-03-17",
     "tags": ["job-data", "tab", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1207"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1207"
   },
   {
     "id": "ucpath.payPathActions.jobDataCommentsInput#fill",
@@ -511,7 +511,7 @@
     "verified": "2026-03-17",
     "tags": ["job-data", "comments", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1214"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1214"
   },
   {
     "id": "ucpath.payPathActions.jobDataCommentsInput#scrape",
@@ -525,7 +525,7 @@
     "verified": "2026-03-17",
     "tags": ["job-data", "comments", "textbox", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1214"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1214"
   },
   {
     "id": "ucpath.payPathActions.additionalPayDataTab#click",
@@ -539,7 +539,7 @@
     "verified": "2026-03-17",
     "tags": ["additional-pay", "tab", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1221"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1221"
   },
   {
     "id": "ucpath.payPathActions.initiatorsCommentsInput#fill",
@@ -553,7 +553,7 @@
     "verified": "2026-03-17",
     "tags": ["initiators-comments", "textbox", "additional-pay", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1228"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1228"
   },
   {
     "id": "ucpath.payPathActions.initiatorsCommentsInput#scrape",
@@ -567,7 +567,7 @@
     "verified": "2026-03-17",
     "tags": ["initiators-comments", "textbox", "additional-pay", "paypath-actions"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1228"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1228"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.txnNumberTextbox#fill",
@@ -581,7 +581,7 @@
     "verified": "2026-04-24",
     "tags": ["transaction", "id", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. Page: /c/UC_EXTENSIONS.UC_SS_TBH.GBL — self-service variant, distinct from standard Smart HR Transactions.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1245"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1245"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.txnNumberTextbox#scrape",
@@ -595,7 +595,7 @@
     "verified": "2026-04-24",
     "tags": ["transaction", "id", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1245"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1245"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.nameInput#fill",
@@ -609,7 +609,7 @@
     "verified": "2026-04-24",
     "tags": ["name", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1252"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1252"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.nameInput#scrape",
@@ -623,7 +623,7 @@
     "verified": "2026-04-24",
     "tags": ["name", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1252"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1252"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.emplIdInput#fill",
@@ -637,7 +637,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "id", "employee", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1259"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1259"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.emplIdInput#scrape",
@@ -651,7 +651,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "id", "employee", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1259"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1259"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.actionInput#fill",
@@ -665,7 +665,7 @@
     "verified": "2026-04-24",
     "tags": ["action", "code", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true — 'Action' appears elsewhere in PS forms.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1266"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1266"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.actionInput#scrape",
@@ -679,7 +679,7 @@
     "verified": "2026-04-24",
     "tags": ["action", "code", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1266"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1266"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.actionLookupButton#click",
@@ -693,7 +693,7 @@
     "verified": "2026-04-24",
     "tags": ["action", "lookup", "button", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1273"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1273"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.approvalStatusSelect#select",
@@ -707,7 +707,7 @@
     "verified": "2026-04-24",
     "tags": ["approval", "status", "combobox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. Options: Approved, Denied, Error, Manually Processed, Pending, Pushed Back.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1281"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1281"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.approvalStatusSelect#scrape",
@@ -721,7 +721,7 @@
     "verified": "2026-04-24",
     "tags": ["approval", "status", "combobox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1281"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1281"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.businessUnitInput#fill",
@@ -735,7 +735,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1288"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1288"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.businessUnitInput#scrape",
@@ -749,7 +749,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "textbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1288"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1288"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.businessUnitLookupButton#click",
@@ -763,7 +763,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "lookup", "button", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1295"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1295"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.caseSensitiveCheckbox#click",
@@ -777,7 +777,7 @@
     "verified": "2026-04-24",
     "tags": ["case", "sensitive", "checkbox", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1302"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1302"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.searchButton#click",
@@ -790,7 +790,7 @@
     "verified": "2026-04-24",
     "tags": ["search", "submit", "button", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. ID-based: #PTS_CFG_CL_WRK_PTS_SRCH_BTN — shared ID pattern across Find-an-Existing-Value forms.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1309"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1309"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.clearButton#click",
@@ -804,7 +804,7 @@
     "verified": "2026-04-24",
     "tags": ["clear", "button", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1316"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1316"
   },
   {
     "id": "ucpath.ssSmartHRTransactions.transactionResultRow#click",
@@ -816,7 +816,7 @@
     "verified": "2026-06-24",
     "tags": ["transaction", "drill-in", "row", "result", "detail", "effdt", "ss-smart-hr"],
     "note": "Inside #main_target_win0 iframe. .or() fallback: primary is tr[id^='trPTS_CFG_CL_STD_RSL'] filtered by txn ID text (.first()); fallback is getByRole link named after the txn ID. The Transaction ID column is DISPLAY-ONLY (PSEDITBOX_DISPONLY span), NOT a hyperlink — the row TR carries the onclick.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1331"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1331"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.hrReviewStatusSelect#select",
@@ -830,7 +830,7 @@
     "verified": "2026-04-24",
     "tags": ["hr-review", "status", "combobox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Page: /c/ADMINISTER_WORKFORCE_(GBL).HR_TBH_STATUS.GBL. Options: All, Cancelled, My Transactions, Pending, Processed.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1357"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1357"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.hrReviewStatusSelect#scrape",
@@ -844,7 +844,7 @@
     "verified": "2026-04-24",
     "tags": ["hr-review", "status", "combobox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1357"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1357"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.businessUnitInput#fill",
@@ -858,7 +858,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1364"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1364"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.businessUnitInput#scrape",
@@ -872,7 +872,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1364"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1364"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.businessUnitLookupButton#click",
@@ -886,7 +886,7 @@
     "verified": "2026-04-24",
     "tags": ["business-unit", "lookup", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1371"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1371"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.transactionTypeSelect#select",
@@ -900,7 +900,7 @@
     "verified": "2026-04-24",
     "tags": ["transaction-type", "combobox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Options include: All, Change Job Data, Hire/Rehire, RecruitingHire/Rehire/Transfer, etc.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1382"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1382"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.transactionTypeSelect#scrape",
@@ -914,7 +914,7 @@
     "verified": "2026-04-24",
     "tags": ["transaction-type", "combobox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1382"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1382"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.emplIdInput#fill",
@@ -928,7 +928,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "id", "employee", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1389"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1389"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.emplIdInput#scrape",
@@ -942,7 +942,7 @@
     "verified": "2026-04-24",
     "tags": ["empl", "id", "employee", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1389"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1389"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.transactionStatusSelect#select",
@@ -956,7 +956,7 @@
     "verified": "2026-04-24",
     "tags": ["transaction-status", "combobox", "status", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Options: Action Required, All, Cancel, Completed, Denied, Error, Hired/Added, Requested.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1397"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1397"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.transactionStatusSelect#scrape",
@@ -970,7 +970,7 @@
     "verified": "2026-04-24",
     "tags": ["transaction-status", "combobox", "status", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1397"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1397"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.firstNameInput#fill",
@@ -984,7 +984,7 @@
     "verified": "2026-04-24",
     "tags": ["first-name", "name", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1404"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1404"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.firstNameInput#scrape",
@@ -998,7 +998,7 @@
     "verified": "2026-04-24",
     "tags": ["first-name", "name", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1404"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1404"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.startDateFromInput#fill",
@@ -1012,7 +1012,7 @@
     "verified": "2026-04-24",
     "tags": ["start-date", "from", "date", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Defaults to ~10 days before today — overwrite when searching longer ranges.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1412"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1412"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.startDateFromInput#scrape",
@@ -1026,7 +1026,7 @@
     "verified": "2026-04-24",
     "tags": ["start-date", "from", "date", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1412"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1412"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.startDateFromCalendarButton#click",
@@ -1040,7 +1040,7 @@
     "verified": "2026-04-24",
     "tags": ["start-date", "from", "calendar", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1419"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1419"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.toDateInput#fill",
@@ -1054,7 +1054,7 @@
     "verified": "2026-04-24",
     "tags": ["to-date", "end-date", "date", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true. Defaults to ~10 days after today.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1427"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1427"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.toDateInput#scrape",
@@ -1068,7 +1068,7 @@
     "verified": "2026-04-24",
     "tags": ["to-date", "end-date", "date", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1427"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1427"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.toDateCalendarButton#click",
@@ -1082,7 +1082,7 @@
     "verified": "2026-04-24",
     "tags": ["to-date", "end-date", "calendar", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1434"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1434"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.lastNameInput#fill",
@@ -1096,7 +1096,7 @@
     "verified": "2026-04-24",
     "tags": ["last-name", "name", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1441"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1441"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.lastNameInput#scrape",
@@ -1110,7 +1110,7 @@
     "verified": "2026-04-24",
     "tags": ["last-name", "name", "textbox", "transaction-status"],
     "note": "Inside #main_target_win0 iframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1441"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1441"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.downloadButton#click",
@@ -1124,7 +1124,7 @@
     "verified": "2026-04-24",
     "tags": ["download", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Button is disabled until a Refresh run populates the results grid — must Refresh first.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1449"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1449"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.refreshButton#click",
@@ -1138,7 +1138,7 @@
     "verified": "2026-04-24",
     "tags": ["refresh", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true. Must be clicked before Download is enabled.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1457"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1457"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.clearButton#click",
@@ -1152,7 +1152,7 @@
     "verified": "2026-04-24",
     "tags": ["clear", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1464"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1464"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.downloadToExcelButton#click",
@@ -1166,7 +1166,7 @@
     "verified": "2026-04-24",
     "tags": ["download", "excel", "export", "button", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Toolbar button — distinct from the plain 'Download' button.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1472"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1472"
   },
   {
     "id": "ucpath.smartHRTransactionStatus.returnToSmartHRLink#click",
@@ -1180,7 +1180,7 @@
     "verified": "2026-04-24",
     "tags": ["return", "smart-hr", "link", "transaction-status"],
     "note": "Inside #main_target_win0 iframe. Submits a JS action — not a simple href navigation.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1481"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1481"
   },
   {
     "id": "ucpath.emergencyContact.emplIdInput#fill",
@@ -1194,7 +1194,7 @@
     "verified": "2026-04-14",
     "tags": ["empl", "id", "employee", "textbox", "emergency-contact"],
     "note": "Standalone deep-link URL — takes page: Page, NOT a FrameLocator (no iframe). .first() disambiguates if multiple Empl ID fields are present.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1492"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1492"
   },
   {
     "id": "ucpath.emergencyContact.emplIdInput#scrape",
@@ -1208,7 +1208,7 @@
     "verified": "2026-04-14",
     "tags": ["empl", "id", "employee", "textbox", "emergency-contact"],
     "note": "Standalone deep-link URL — takes page: Page, NOT a FrameLocator.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1492"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1492"
   },
   {
     "id": "ucpath.emergencyContact.searchButton#click",
@@ -1222,7 +1222,7 @@
     "verified": "2026-04-14",
     "tags": ["search", "button", "emergency-contact"],
     "note": "Standalone deep-link URL — takes page: Page, NOT a FrameLocator. exact:true + .first().",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1499"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1499"
   },
   {
     "id": "ucpath.emergencyContact.noMatchMessage#scrape",
@@ -1234,7 +1234,7 @@
     "verified": "2026-04-14",
     "tags": ["no-match", "message", "emergency-contact", "search"],
     "note": "Standalone deep-link URL — takes page: Page. Read-only status indicator; presence means the EID has no existing emergency contact record.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1506"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1506"
   },
   {
     "id": "ucpath.emergencyContact.drillInLink#click",
@@ -1247,7 +1247,7 @@
     "verified": "2026-04-14",
     "tags": ["drill-in", "link", "results", "emergency-contact"],
     "note": "Standalone deep-link URL — takes page: Page. Matches /drill in/i (case-insensitive regex).",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1513"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1513"
   },
   {
     "id": "ucpath.emergencyContact.contactNameInputs#fill",
@@ -1261,7 +1261,7 @@
     "verified": "2026-04-14",
     "tags": ["contact", "name", "textbox", "emergency-contact", "duplicate"],
     "note": "Standalone deep-link URL — takes page: Page. Returns ALL matching textboxes (plural locator) for duplicate-checking across all contact rows.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1521"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1521"
   },
   {
     "id": "ucpath.emergencyContact.contactNameInputs#scrape",
@@ -1275,7 +1275,7 @@
     "verified": "2026-04-14",
     "tags": ["contact", "name", "textbox", "emergency-contact", "duplicate"],
     "note": "Standalone deep-link URL — takes page: Page. Plural locator — use allTextContents() or nth() to iterate rows.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1521"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1521"
   },
   {
     "id": "ucpath.emergencyContact.primaryContactCheckboxes#click",
@@ -1289,7 +1289,7 @@
     "verified": "2026-04-28",
     "tags": ["primary", "contact", "checkbox", "emergency-contact", "demote"],
     "note": "Standalone deep-link URL — takes page: Page. Plural locator, parallel to contactNameInputs; use nth() to target a specific row. Used to demote a fuzzy-matched historical primary contact.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1532"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1532"
   },
   {
     "id": "ucpath.emergencyContact.saveButton#click",
@@ -1303,7 +1303,7 @@
     "verified": "2026-04-14",
     "tags": ["save", "button", "emergency-contact"],
     "note": "Standalone deep-link URL — takes page: Page. exact:true + .first().",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1539"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1539"
   },
   {
     "id": "ucpath.oathSignature.getPersonProfileFrame#scrape",
@@ -1315,7 +1315,7 @@
     "verified": "2026-04-22",
     "tags": ["iframe", "frame", "person-profile", "oath"],
     "note": "Returns a FrameLocator (not a Locator). Uses #ptifrmtgtframe (name='TargetContent') — distinct from Smart HR / PayPath which use #main_target_win0. All other oathSignature selectors receive this frame as their argument.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1560"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1560"
   },
   {
     "id": "ucpath.oathSignature.emplIdInput#fill",
@@ -1329,7 +1329,7 @@
     "verified": "2026-04-22",
     "tags": ["empl", "id", "employee", "textbox", "person-profile", "search"],
     "note": "Inside #ptifrmtgtframe (not #main_target_win0). Component: /c/SETUP_PROFILE_MANAGEMENT.JPM_PERSON_PROFILE.GBL.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1567"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1567"
   },
   {
     "id": "ucpath.oathSignature.emplIdInput#scrape",
@@ -1343,7 +1343,7 @@
     "verified": "2026-04-22",
     "tags": ["empl", "id", "employee", "textbox", "person-profile", "search"],
     "note": "Inside #ptifrmtgtframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1567"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1567"
   },
   {
     "id": "ucpath.oathSignature.searchButton#click",
@@ -1357,7 +1357,7 @@
     "verified": "2026-04-22",
     "tags": ["search", "button", "person-profile"],
     "note": "Inside #ptifrmtgtframe. exact:true disambiguates from 'Save Search'.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1574"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1574"
   },
   {
     "id": "ucpath.oathSignature.clearSearchButton#click",
@@ -1371,7 +1371,7 @@
     "verified": "2026-04-22",
     "tags": ["clear", "button", "person-profile", "search"],
     "note": "Inside #ptifrmtgtframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1581"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1581"
   },
   {
     "id": "ucpath.oathSignature.addNewOathLink#click",
@@ -1385,7 +1385,7 @@
     "verified": "2026-04-22",
     "tags": ["add", "new", "oath", "signature", "link", "person-profile"],
     "note": "Inside #ptifrmtgtframe. .or() fallback: primary is PS action ID (DERIVED_JPM_JP_JPM_JP_ADD_CAT_ITM$41$$0); fallback is getByRole link name. Two links share the same accessible name — .first() picks the icon/primary anchor.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1592"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1592"
   },
   {
     "id": "ucpath.oathSignature.noOathSentinel#scrape",
@@ -1397,7 +1397,7 @@
     "verified": "2026-04-22",
     "tags": ["no", "existing", "oath", "sentinel", "text", "person-profile"],
     "note": "Inside #ptifrmtgtframe. Presence = no existing oath (add is safe); absence = an oath already exists (idempotency skip). Partial match (exact:false).",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1604"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1604"
   },
   {
     "id": "ucpath.oathSignature.oathDateInput#fill",
@@ -1411,7 +1411,7 @@
     "verified": "2026-04-22",
     "tags": ["oath", "signature", "date", "textbox", "person-profile"],
     "note": "Inside #ptifrmtgtframe. Defaults to today's date on open.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1612"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1612"
   },
   {
     "id": "ucpath.oathSignature.oathDateInput#scrape",
@@ -1425,7 +1425,7 @@
     "verified": "2026-04-22",
     "tags": ["oath", "signature", "date", "textbox", "person-profile"],
     "note": "Inside #ptifrmtgtframe.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1612"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1612"
   },
   {
     "id": "ucpath.oathSignature.oathOkButton#click",
@@ -1439,7 +1439,7 @@
     "verified": "2026-04-22",
     "tags": ["ok", "button", "oath", "sub-form", "person-profile"],
     "note": "Inside #ptifrmtgtframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1620"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1620"
   },
   {
     "id": "ucpath.oathSignature.oathCancelButton#click",
@@ -1453,7 +1453,7 @@
     "verified": "2026-04-22",
     "tags": ["cancel", "button", "oath", "sub-form", "person-profile"],
     "note": "Inside #ptifrmtgtframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1627"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1627"
   },
   {
     "id": "ucpath.oathSignature.saveButton#click",
@@ -1467,7 +1467,7 @@
     "verified": "2026-04-22",
     "tags": ["save", "button", "person-profile"],
     "note": "Inside #ptifrmtgtframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1635"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1635"
   },
   {
     "id": "ucpath.oathSignature.returnToSearchButton#click",
@@ -1481,7 +1481,7 @@
     "verified": "2026-04-22",
     "tags": ["return", "search", "button", "person-profile"],
     "note": "Inside #ptifrmtgtframe. exact:true.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1643"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1643"
   },
   {
     "id": "ucpath.oathSignature.employeeNameDisplay#scrape",
@@ -1493,6 +1493,6 @@
     "verified": "2026-04-22",
     "tags": ["employee", "name", "display", "person-profile"],
     "note": "Inside #ptifrmtgtframe. Compound ID selector with comma: [id*='UC_JPM_PRS_I_PERSON_NAME'], [id*='PSXLATITEM_XLATLONGNAME'] — .first() picks the first match.",
-    "sourceRef": "src/systems/ucpath/selectors.ts:1651"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:1651"
   }
 ]

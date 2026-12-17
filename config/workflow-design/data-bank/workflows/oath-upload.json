@@ -205,7 +205,7 @@
       "step": "open-hr-form",
       "label": "Navigate to HR General Inquiry form and verify",
       "system": "servicenow",
-      "sourceRef": "src/systems/servicenow/navigate.ts",
+      "sourceRef": "packages/systems/src/servicenow/navigate.ts",
       "operations": [
         {
           "id": "servicenow.hrInquiryForm#navigate",

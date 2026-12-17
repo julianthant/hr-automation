@@ -1,5 +1,5 @@
 import { formatMmDdYyyy } from "../../domain/dates.js";
-import type { WorkforceJobHistoryRow } from "../../systems/ucpath/job-summary.js";
+import type { WorkforceJobHistoryRow } from "@hr-automation/systems/ucpath/job-summary";
 import { STDT_3_JOB_CODE, STDT_4_JOB_CODE } from "./config.js";
 
 function parseDate(value: string): Date {

@@ -9,14 +9,14 @@
  *   HR_AUTOMATION_DUO_WEBAUTHN=1 tsx --env-file=.env scripts/verify-kronos-save-state.ts [eid]
  */
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToNewKronos } from "../src/infra/auth/login.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {
   NEW_KRONOS_URL,
   searchEmployee,
   selectEmployeeResult,
   clickGoToPeople,
-} from "../src/systems/new-kronos/navigate.js";
-import { people, peopleFrame } from "../src/systems/new-kronos/selectors.js";
+} from "@hr-automation/systems/new-kronos/navigate";
+import { people, peopleFrame } from "@hr-automation/systems/new-kronos/selectors";
 
 const eid = process.argv[2] ?? "10403587";
 

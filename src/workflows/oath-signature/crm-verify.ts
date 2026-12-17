@@ -7,7 +7,7 @@ import {
   navigateToSection,
   readOnboardingOathHistory,
   ExtractionError,
-} from "../../systems/crm/index.js";
+} from "@hr-automation/systems/crm";
 
 /**
  * CRM onboarding verification for the oath-signature workflow.

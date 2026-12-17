@@ -51,7 +51,7 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 | `AGENTS.md` | Repo setup, commands, architecture and testing |
 | `src/dashboard/AGENTS.md` | Dashboard scope and design map |
 | `CLAUDE.md` | Pointer to the root guide |
-| `src/systems/<system>/SELECTORS.md` | Auto-generated selector catalog (regenerated from `selectors.ts`) |
+| `packages/systems/src/<system>/SELECTORS.md` | Auto-generated selector catalog (regenerated from `selectors.ts`) |
 
 ## Session handoffs (exclude from default documentation review)
 

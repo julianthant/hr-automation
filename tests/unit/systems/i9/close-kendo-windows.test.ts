@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { closeAllKendoWindows } from "../../../../src/systems/i9/navigate.js";
+import { closeAllKendoWindows } from "@hr-automation/systems/i9/navigate";
 
 describe("closeAllKendoWindows", () => {
   it("calls page.evaluate then page.keyboard.press('Escape') then waits", async () => {

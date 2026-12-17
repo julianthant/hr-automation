@@ -7,7 +7,7 @@ description: Scaffold a new kernel-based workflow in hr-automation. Use whenever
 
 Create a new kernel-based workflow that matches the **current** hr-automation architecture. The kernel evolved a lot — there is no `tiling`, no `authChain`, no Commander subcommand, and no `npm run <workflow>` start script anymore. Workflows start **only** from the dashboard (typed input run or file-upload run). If you find yourself writing those legacy shapes, stop and re-read this skill.
 
-Read the nearest AGENTS.md before you start: `src/workflows/AGENTS.md` (workflow rules + shared homes), `src/core/AGENTS.md` (kernel contracts), and the AGENTS.md of any `src/systems/<system>` you'll drive.
+Read the nearest AGENTS.md before you start: `src/workflows/AGENTS.md` (workflow rules + shared homes), `src/core/AGENTS.md` (kernel contracts), and the AGENTS.md of any `packages/systems/src/<system>` you'll drive.
 
 ## Step 1 — Decide the shape (ask only what you can't infer)
 
@@ -46,7 +46,7 @@ import { defineWorkflow, runWorkflow } from "../../core/index.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
 import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
-import { loginToUCPath } from "../../infra/auth/login.js";
+import { loginToUCPath } from "@hr-automation/systems/auth/login";
 import { <Name>InputSchema, type <Name>Input } from "./schema.js";
 
 const <NAME>_RUNTIME_POLICY: WorkflowRuntimePolicy = {
@@ -86,7 +86,7 @@ export const <camelName>Workflow = defineWorkflow({
   handler: async (ctx, input) => {
     const page = await ctx.page("ucpath");
     await ctx.step("<business-step-1>", async () => {
-      // Playwright work via src/systems/<system> drivers + selectors registry.
+      // Playwright work via packages/systems/src/<system> drivers + selectors registry.
       // ctx.updateData({ emplId: input.emplId, name: "..." }); // populate detailFields
     });
   },
@@ -153,5 +153,5 @@ Pre-flight checklist — confirm each before declaring done:
 
 - No default exports anywhere in `src/`.
 - No inline `page.locator(...)` in system files — go through the selectors registry (`custom-hr-selector-map` skill / `npm run selector:search`).
-- Shared helpers used by 2+ workflows belong in `src/domain`, `src/core`, `src/services`, or `src/systems` — not in `src/workflows/<name>/`.
+- Shared helpers used by 2+ workflows belong in `src/domain`, `src/core`, `src/services`, or `packages/systems/src` — not in `src/workflows/<name>/`.
 - Structured `log.*` only; no `console.*`, toasts, or Telegram from workflow code.

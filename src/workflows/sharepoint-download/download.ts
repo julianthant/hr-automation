@@ -47,8 +47,8 @@ import {
   getExcelFrame,
   excelOnline,
   fileMenu,
-} from "../../systems/sharepoint/selectors.js";
-import { safeClick, safeFill } from "../../systems/common/index.js";
+} from "@hr-automation/systems/sharepoint/selectors";
+import { safeClick, safeFill } from "@hr-automation/systems/common";
 import JSZip from "jszip";
 import { readFile as readFileAsync, writeFile as writeFileAsync } from "node:fs/promises";
 

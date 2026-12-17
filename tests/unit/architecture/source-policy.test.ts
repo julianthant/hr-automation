@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gitVisibleFiles } from "./helpers/guard-files.js";
 import { describe, it } from "vitest";
-import { checkChanges } from "../../../scripts/architecture/changes.js";
+import { checkChanges, systemMoves } from "../../../scripts/architecture/changes.js";
 import { inspect } from "../../../scripts/architecture/inspect.js";
 import { fileBudget, regressions } from "../../../scripts/architecture/limits.js";
 
@@ -15,6 +15,17 @@ describe("source policy", () => {
     const errors = checkChanges("263fcbcd6b8eeed29608851b6a8405e76c6ec90a");
     assert.deepEqual(errors, [], errors.join("\n"));
   }, 60_000);
+
+  it("carries source budgets only across approved moves with a removed original", () => {
+    const original = "src/systems/i9/search.ts";
+    const moved = "packages/systems/src/i9/search.ts";
+    assert.equal(systemMoves([moved], []).size, 0);
+    assert.equal(systemMoves(["packages/systems/src/i9/new.ts"], [original]).size, 0);
+    assert.equal(systemMoves([moved], [original]).get(moved), original);
+    const existing = inspect(original, "// baseline\n" + sized(501));
+    const current = inspect(moved, "// baseline\n// extra\n" + sized(502));
+    assert.equal(regressions(existing, current).length, 2);
+  });
 
   it("keeps the frontend map in sync with every dashboard TSX file", () => {
     const map = readFileSync("docs/engineering/frontend-map.md", "utf8");
@@ -61,7 +72,7 @@ describe("source policy", () => {
     assert.equal(fileBudget("src/services/reports.ts"), "service");
     assert.equal(fileBudget("src/utils/url.ts"), "utility");
     assert.equal(fileBudget("tests/unit/core/session.test.ts"), "test");
-    assert.equal(fileBudget("src/systems/crm/selectors.ts"), undefined);
+    assert.equal(fileBudget("packages/systems/src/crm/selectors.ts"), undefined);
     assert.equal(fileBudget("src/generated/schema.ts"), undefined);
     const body = (count: number) => findings("function load(){\n" + sized(count) + "\n}");
     assert.equal(body(58).length, 0);
@@ -78,7 +89,7 @@ describe("source policy", () => {
     for (const code of [
       'import fs from "fs";', 'import "node:path";', 'export * from "playwright";',
       'import "@hr-automation/tracker/jsonl";', 'import "@hr-automation/platform/sqlite";',
-      'import "@hr-automation/browser/session";', 'import "@hr-automation/services/config";',
+      'import "@hr-automation/systems/ucpath";', 'import "@hr-automation/browser/session";', 'import "@hr-automation/services/config";',
       'require("better-sqlite3");', 'import("@napi-rs/keyring");',
       'import "../../private-data.js";', 'import "../../private/values.json?raw";',
     ]) assert.equal(findings(code).length, 1, code);

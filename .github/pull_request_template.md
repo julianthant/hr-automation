@@ -20,7 +20,7 @@
 - [ ] Workflow CLAUDE.md created with Files / Data Flow / Gotchas / Lessons sections
 - [ ] Added to "Step Tracking Per Workflow" table in root `CLAUDE.md`
 - [ ] Dry-run prints planned action without launching browser
-- [ ] Per-system selectors (if new) co-located in `src/systems/<system>/selectors.ts` with verified-date comments
+- [ ] Per-system selectors (if new) co-located in `packages/systems/src/<system>/selectors.ts` with verified-date comments
 
 ## Verification
 

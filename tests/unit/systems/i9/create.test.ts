@@ -6,8 +6,8 @@ import {
   selectWorksite,
   classifyI9CreateSignals,
   isI9PostCreateRoute,
-} from "../../../../src/systems/i9/create.js";
-import { REMOTE_I9_CREATE_SUCCESS_RE } from "../../../../src/systems/i9/selectors.js";
+} from "@hr-automation/systems/i9/create";
+import { REMOTE_I9_CREATE_SUCCESS_RE } from "@hr-automation/systems/i9/selectors";
 
 describe("REMOTE_I9_CREATE_SUCCESS_RE", () => {
   it("accepts only the two exact live production success alerts", () => {

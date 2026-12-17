@@ -1,4 +1,5 @@
 // tests/unit/scripts/selectors/search-lib.test.ts
+import { loadIndex } from "../../../../src/scripts/selectors/search.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
@@ -23,7 +24,7 @@ test("scoreItem weights title > tags > body", () => {
     title: "compRateCodeInput",
     body: "Returns the textbox labeled comp rate code in PayPath job-data grid.",
     tags: ["comp", "rate", "paypath"],
-    ref: "src/systems/ucpath/selectors.ts:120",
+    ref: "packages/systems/src/ucpath/selectors.ts:120",
   };
   // "comp rate" = ["comp", "rate"]
   // title "compratecodeinput" includes "comp" and "rate" each as substring → 2*2 = 4
@@ -113,12 +114,12 @@ test("rank returns empty for empty query", () => {
 });
 
 test("parseSelectorsMarkdown extracts H2 sections with tags + source", () => {
-  const md = `# ucpath catalog\n\nIntro text.\n\n## \`compRateCodeInput()\` — verified 2026-04-15\n\nComp rate textbox.\n\n**Tags:** comp, rate, paypath\n**Source:** [\`src/systems/ucpath/selectors.ts:120\`](./selectors.ts#L120)\n\n## \`personalDataTab()\` — verified 2026-04-15\n\nPersonal data tab.\n\n**Tags:** tab\n`;
+  const md = `# ucpath catalog\n\nIntro text.\n\n## \`compRateCodeInput()\` — verified 2026-04-15\n\nComp rate textbox.\n\n**Tags:** comp, rate, paypath\n**Source:** [\`packages/systems/src/ucpath/selectors.ts:120\`](./selectors.ts#L120)\n\n## \`personalDataTab()\` — verified 2026-04-15\n\nPersonal data tab.\n\n**Tags:** tab\n`;
   const items = parseSelectorsMarkdown("ucpath", md);
   assert.equal(items.length, 2);
   assert.equal(items[0].title, "compRateCodeInput");
   assert.deepEqual(items[0].tags, ["comp", "rate", "paypath"]);
-  assert.equal(items[0].ref, "src/systems/ucpath/selectors.ts:120");
+  assert.equal(items[0].ref, "packages/systems/src/ucpath/selectors.ts:120");
   assert.equal(items[1].title, "personalDataTab");
   assert.deepEqual(items[1].tags, ["tab"]);
 });
@@ -129,7 +130,7 @@ test("parseLessonsMarkdown extracts H2 sections with tags", () => {
   assert.equal(items.length, 1);
   assert.equal(items[0].title, "Comp rate dropdown is actually a textbox");
   assert.deepEqual(items[0].tags, ["comp", "rate", "dropdown", "peoplesoft"]);
-  assert.equal(items[0].ref, "src/systems/ucpath/LESSONS.md");
+  assert.equal(items[0].ref, "packages/systems/src/ucpath/LESSONS.md");
 });
 
 test("parseLessonsMarkdown does NOT split on body `## Sub-heading` lines (only date-prefixed H2s)", () => {
@@ -179,4 +180,19 @@ test("parseLessonsMarkdown splits multiple date-prefixed lessons", () => {
   assert.equal(items[1].title, "Second lesson title");
   assert.deepEqual(items[0].tags, ["alpha"]);
   assert.deepEqual(items[1].tags, ["beta"]);
+});
+
+test("search discovers registries and lessons with usable workspace references for all nine systems", () => {
+  const items = loadIndex();
+  for (const system of ["crm", "i9", "kuali", "new-kronos", "old-kronos", "onbase", "servicenow", "sharepoint", "ucpath"]) {
+    const root = "packages/systems/src/" + system;
+    const entries = items.filter(item => item.system === system);
+    assert.ok(entries.some(item => item.kind === "lesson" && item.ref === root + "/LESSONS.md"), system);
+    const selectors = entries.filter(item => item.kind === "selector");
+    assert.ok(selectors.length > 0, system);
+    for (const item of selectors) {
+      assert.ok(item.ref.startsWith(root + "/selectors.ts:"), item.ref);
+      assert.match(item.ref, /:\d+$/);
+    }
+  }
 });

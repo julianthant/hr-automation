@@ -25,7 +25,7 @@ export {
   parsePersonOrgNameInput as parseNameInput,
   type EidResult,
   type EidSearchResult,
-} from "../../systems/ucpath/person-org-summary.js";
+} from "@hr-automation/systems/ucpath/person-org-summary";
 export { isAcceptedHdhDepartment as isAcceptedDept } from "@hr-automation/domain/hdh/departments";
 
 // CRM cross-verification helpers.

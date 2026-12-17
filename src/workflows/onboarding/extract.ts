@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { log } from "@hr-automation/tracker/log";
-import { extractField } from "../../systems/crm/extract.js";
-import { ExtractionError } from "../../systems/crm/types.js";
+import { extractField } from "@hr-automation/systems/crm/extract";
+import { ExtractionError } from "@hr-automation/systems/crm/types";
 import { parseDepartmentNumber } from "../../tracker/index.js";
 
 /**

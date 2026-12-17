@@ -11,7 +11,7 @@
  */
 import type { Page } from "playwright";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToNewKronos } from "../src/infra/auth/login.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {
   NEW_KRONOS_URL,
   searchEmployee,
@@ -19,7 +19,7 @@ import {
   clickGoToPeople,
   verifyPeopleEmployee,
   resetNewKronosToHome,
-} from "../src/systems/new-kronos/navigate.js";
+} from "@hr-automation/systems/new-kronos/navigate";
 
 const eids = process.argv.slice(2);
 if (eids.length < 2) {

@@ -1,6 +1,6 @@
 # I9 Lookup Workflow
 
-Resolves **who signed Section 2 of an employee's I-9 form** — the "authorized representative" or oath signer. This is a **delegated-only** subworkflow wrapping `lookupSection2Signer` from `src/systems/i9/signer.ts`.
+Resolves **who signed Section 2 of an employee's I-9 form** — the "authorized representative" or oath signer. This is a **delegated-only** subworkflow wrapping `lookupSection2Signer` from `packages/systems/src/i9/signer.ts`.
 
 ## What it does
 
@@ -16,7 +16,7 @@ Resolves **who signed Section 2 of an employee's I-9 form** — the "authorized 
 **Out (via `ctx.updateData`):** `{ signerName, i9Status, profileId? }`
 
 - `signerName` — the name of the authorized representative who signed Section 2, or `""` when the I-9 was not signed electronically.
-- `i9Status` — one of `"signed"`, `"unsigned"`, `"historical"` (paper import), `"not-found"`, `"unable-to-access"` (record exists but outside the operator's access scope — see the access-restricted lesson in `src/systems/i9/LESSONS.md`), or `"error"`.
+- `i9Status` — one of `"signed"`, `"unsigned"`, `"historical"` (paper import), `"not-found"`, `"unable-to-access"` (record exists but outside the operator's access scope — see the access-restricted lesson in `packages/systems/src/i9/LESSONS.md`), or `"error"`.
 - `profileId` — the I-9 employee profile ID (only when the search reached the summary page).
 
 ## Kernel config
@@ -51,14 +51,14 @@ Resolves **who signed Section 2 of an employee's I-9 form** — the "authorized 
 
 ## Underlying primitive
 
-`lookupSection2Signer` in `src/systems/i9/signer.ts`:
+`lookupSection2Signer` in `packages/systems/src/i9/signer.ts`:
 - Calls `searchI9Employee` to find the record. A zero-result search showing the access-restricted alert → `status: "unable-to-access"` (record exists but out of scope); a true zero-result → `status: "not-found"`.
 - Picks the first result whose Next Action isn't "Complete Section 1/2".
-- Navigates DETERMINISTICALLY to `/form-I9/summary/{profileId}/{i9Id}` built from the hit's IDs (the old click-through was fragile — see `src/systems/i9/LESSONS.md`, 2026-06-06).
+- Navigates DETERMINISTICALLY to `/form-I9/summary/{profileId}/{i9Id}` built from the hit's IDs (the old click-through was fragile — see `packages/systems/src/i9/LESSONS.md`, 2026-06-06).
 - Paper imports redirect to `/form-I9-historical/…` → `status: "historical"`.
 - Waits on the audit-trail header row, then reads the "Signed Section 2" row (columns: Section, Date, Event, Created By — signer is the **last cell**).
 
-See `src/systems/i9/CLAUDE.md` and `src/systems/i9/LESSONS.md` for selector history and gotchas.
+See `packages/systems/src/i9/CLAUDE.md` and `packages/systems/src/i9/LESSONS.md` for selector history and gotchas.
 
 ## Lessons Learned
 

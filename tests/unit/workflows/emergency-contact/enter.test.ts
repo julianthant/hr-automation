@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
 import { readEmergencyContactPersonIdRow } from "../../../../src/workflows/emergency-contact/enter.js";
-import { assertDisplayedIdentity } from "../../../../src/systems/common/index.js";
+import { assertDisplayedIdentity } from "@hr-automation/systems/common";
 
 interface FakeOpts {
   /** Text of the EID value element; `null` = element absent. */

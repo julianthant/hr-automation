@@ -1,6 +1,6 @@
 /** Live smoke: run addPayRule through lookup fill (no Save). */
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToNewKronos } from "../src/infra/auth/login.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {
   NEW_KRONOS_URL,
   searchEmployee,
@@ -8,7 +8,7 @@ import {
   clickGoToPeople,
   expandTimekeeperSection,
   addPayRule,
-} from "../src/systems/new-kronos/navigate.js";
+} from "@hr-automation/systems/new-kronos/navigate";
 
 const eid = process.argv[2] ?? "10403587";
 

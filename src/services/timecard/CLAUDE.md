@@ -47,7 +47,7 @@ The DOM evaluation (parsing timecard rows and its first/last visible dates)
 stays in each driver — it is system-specific. The shared code owns year-safe
 range resolution and the current/previous orchestration loop.
 The raw-parse→date resolution for the separations read path is the pure
-`resolveSeparationTimecardDates` in `src/systems/new-kronos/navigate.ts`
+`resolveSeparationTimecardDates` in `packages/systems/src/new-kronos/navigate.ts`
 (unit-testable without a page).
 
 The driver shape uses two separate hooks (`afterGoTo` and `afterSwitch`)
@@ -60,8 +60,8 @@ additional wait — that would double the delay to 6s.
 
 ## Callers
 
-- `src/systems/old-kronos/navigate.ts` — `getTimecardLastDate` + `checkTimecardDates`
-- `src/systems/new-kronos/navigate.ts` — `getTimecardLastDate` + `checkTimecardDates`
+- `packages/systems/src/old-kronos/navigate.ts` — `getTimecardLastDate` + `checkTimecardDates`
+- `packages/systems/src/new-kronos/navigate.ts` — `getTimecardLastDate` + `checkTimecardDates`
   + `getSeparationTimecardData(page, range)` (the PRODUCTION separations read
   path; its range comes from the same `kronosStart`/`kronosEnd` strings passed
   to `setDateRange`, parsed via `mmddyyyyToDate`)

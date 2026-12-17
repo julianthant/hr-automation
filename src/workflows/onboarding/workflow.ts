@@ -14,7 +14,7 @@ import {
   buildIdentityApprovalPauseData,
   identityApprovalStatusExtensions,
 } from "../../domain/identity-approval.js";
-import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
+import { loginToUCPath, loginToACTCrm } from "@hr-automation/systems/auth/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   searchByEmail,
@@ -22,14 +22,14 @@ import {
   navigateToSection,
   ExtractionError,
   folderSubjectFromLegalLived,
-} from "../../systems/crm/index.js";
-import { TransactionError } from "../../systems/ucpath/types.js";
-import { searchPerson } from "../../systems/ucpath/navigate.js";
+} from "@hr-automation/systems/crm";
+import { TransactionError } from "@hr-automation/systems/ucpath/types";
+import { searchPerson } from "@hr-automation/systems/ucpath/navigate";
 import {
   findExistingHireTransaction,
   readSubmittedHireReceipt,
-} from "../../systems/ucpath/index.js";
-import { interpretPostSubmitTxnReadback } from "../../systems/ucpath/transaction.js";
+} from "@hr-automation/systems/ucpath";
+import { interpretPostSubmitTxnReadback } from "@hr-automation/systems/ucpath/transaction";
 import {
   loginToI9,
   createI9Employee,
@@ -37,7 +37,7 @@ import {
   fillI9EmployeeProfileWithoutSaving,
   abandonI9ProfileForm,
   resetI9Page,
-} from "../../systems/i9/index.js";
+} from "@hr-automation/systems/i9";
 import { extractRawFields, extractRecordPageFields } from "./extract.js";
 import { validateEmployeeData } from "./schema.js";
 import type { EmployeeData } from "./schema.js";
@@ -53,7 +53,7 @@ import {
   readCrmIdocsViewerInfo,
   resolveDefaultCrmDocIndices,
   type CrmIdocsViewerInfo,
-} from "../../systems/crm/idocs-download.js";
+} from "@hr-automation/systems/crm/idocs-download";
 import { OnboardingInputSchema } from "@hr-automation/contracts/inputs/onboarding";
 import { maskSsn, ssnForUcpathEntry } from "../../domain/identity/ssn.js";
 

@@ -21,14 +21,14 @@ Default scope is **everything**. The user may narrow it ("just UCPath", "just th
 
 Three kinds of files. Discover them fresh each run (don't trust a hardcoded list — systems and modules come and go):
 
-1. **Per-system lesson files** — `src/systems/*/LESSONS.md`. Strict 4-subsection format, **test-enforced** (see Format below).
+1. **Per-system lesson files** — `packages/systems/src/*/LESSONS.md`. Strict 4-subsection format, **test-enforced** (see Format below).
 2. **Root lesson file** — `LESSONS.md` at the repo root. Section/bullet prose, not test-enforced.
 3. **Module lesson sections** — the `## Lessons Learned` section inside `**/AGENTS.md` (dashboard, tracker, core, scripts, each workflow, etc.). Dated-bullet format, not test-enforced.
 
 Find them with:
 
 ```bash
-ls src/systems/*/LESSONS.md LESSONS.md
+ls packages/systems/src/*/LESSONS.md LESSONS.md
 rg -l '^## Lessons Learned' --glob '**/AGENTS.md'
 ```
 
@@ -43,7 +43,7 @@ A lesson is only useful if the thing it talks about still exists. Pull every con
 
 | Reference in the lesson | How to verify it still exists |
 |---|---|
-| Selector FQN (e.g. `ucpath.smartHR.tab.personalData`) | Grep the namespace/function in `src/systems/<sys>/selectors.ts` |
+| Selector FQN (e.g. `ucpath.smartHR.tab.personalData`) | Grep the namespace/function in `packages/systems/src/<sys>/selectors.ts` |
 | File path (`src/...`, `tests/...`) | Glob / `ls` the path |
 | npm script (`npm run <name>`) | Check `scripts` in `package.json` |
 | Backticked symbol (function/class/const) | Grep `src/` for the definition |
@@ -80,7 +80,7 @@ Act autonomously, but only on **high-confidence** findings. The bar is "another 
 
 ## Preserve the enforced format
 
-Per-system `src/systems/*/LESSONS.md` entries MUST keep, in order: an `## YYYY-MM-DD — title` header, then `**Tried:**`, `**Failed because:**`, `**Fix:**`, `**Tags:**`. `tests/unit/scripts/lessons-format.test.ts` rejects entries missing any of these. When you merge two per-system lessons, the survivor must still be a complete, well-ordered entry. Root `LESSONS.md` and module `AGENTS.md` sections aren't test-enforced but follow the same shape — keep their existing prose/bullet style.
+Per-system `packages/systems/src/*/LESSONS.md` entries MUST keep, in order: an `## YYYY-MM-DD — title` header, then `**Tried:**`, `**Failed because:**`, `**Fix:**`, `**Tags:**`. `tests/unit/scripts/lessons-format.test.ts` rejects entries missing any of these. When you merge two per-system lessons, the survivor must still be a complete, well-ordered entry. Root `LESSONS.md` and module `AGENTS.md` sections aren't test-enforced but follow the same shape — keep their existing prose/bullet style.
 
 Editing lesson files needs **no** catalog rebuild — `npm run selector:search` reads `LESSONS.md` live. (Only `selectors.ts` edits require `npm run selectors:catalog`.)
 
@@ -102,7 +102,7 @@ End with a single report so nothing the sweep touched is invisible. Group by act
 Scanned: <N> files (<P> per-system, root, <M> module AGENTS.md sections), <K> lessons total.
 
 ### Removed (<count>)
-- `src/systems/<sys>/LESSONS.md` — "YYYY-MM-DD title" — [duplicate of "<other>"] / [dead-ref: `<thing>` gone since <evidence>]
+- `packages/systems/src/<sys>/LESSONS.md` — "YYYY-MM-DD title" — [duplicate of "<other>"] / [dead-ref: `<thing>` gone since <evidence>]
 
 ### Merged (<count>)
 - `<file>` — folded "YYYY-MM-DD a" into "YYYY-MM-DD b" (kept richer; cross-linked)

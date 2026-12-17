@@ -175,11 +175,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Malformed LLM lookup-suggestion JSON -> [] (no suggestions offered); the caller already handles an empty suggestion list as a normal outcome.",
   },
-  "src/systems/crm/onboarding-records.ts": {
+  "packages/systems/src/crm/onboarding-records.ts": {
     count: 1,
     reason: "Pure helper documented in its own doc comment: an unparseable URL fails the host-equality check (false), the correct behavior for an invalid URL.",
   },
-  "src/systems/onbase/page-state.ts": {
+  "packages/systems/src/onbase/page-state.ts": {
     count: 1,
     reason: "Doc comment: 'a frame detached mid-read degrades to not seen' — a session-contention probe across every frame, best-effort by design.",
   },

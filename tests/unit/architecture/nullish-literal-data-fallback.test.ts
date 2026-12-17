@@ -36,7 +36,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
+const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "packages/systems/src", "src/services"];
 
 // Data-shaped LHS identifiers, per the task heuristic: property access like
 // data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
@@ -175,15 +175,15 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`opts.separationDate ?? \"\"` appears only inside a log.debug message template.",
   },
-  "src/systems/new-kronos/navigate.ts": {
+  "packages/systems/src/new-kronos/navigate.ts": {
     count: 1,
     reason: "`row.textContent ?? \"\"` — a DOM read that can legitimately be null (empty cell); immediately regex-cleaned/trimmed, not trusted as a specific value.",
   },
-  "src/systems/ucpath/ss-smart-hr.ts": {
+  "packages/systems/src/ucpath/ss-smart-hr.ts": {
     count: 4,
     reason: "`opts.effectiveDate ?? \"<none>\"` / `opts.templateId ?? \"<none>\"` appear only inside a log message template — twice in findExistingHireTransaction and twice in readSubmittedHireReceipt's mirror of it.",
   },
-  "src/systems/ucpath/transaction.ts": {
+  "packages/systems/src/ucpath/transaction.ts": {
     count: 2,
     reason: "`row.textContent ?? \"\"` — same DOM-read-can-be-null case as new-kronos/navigate.ts.",
   },

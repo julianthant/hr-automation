@@ -28,8 +28,8 @@ const mocks = vi.hoisted(() => ({
 vi.resetModules();
 
 // Keep every other ucpath export real; stub only the two functions the step calls.
-vi.mock("../../../../src/systems/ucpath/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../src/systems/ucpath/index.js")>()),
+vi.mock("@hr-automation/systems/ucpath", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hr-automation/systems/ucpath")>()),
   findTerminationTransactionStatus: mocks.findTerminationTransactionStatus,
   deletePendingTransaction: mocks.deletePendingTransaction,
 }));

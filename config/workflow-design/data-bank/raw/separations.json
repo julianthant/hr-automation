@@ -32,7 +32,7 @@
             "system": "new-kronos",
             "label": "Navigate to New Kronos (WFD)",
             "summary": "Opens New Kronos Dayforce login page",
-            "sourceRef": "src/systems/new-kronos/index.ts"
+            "sourceRef": "packages/systems/src/new-kronos/index.ts"
           },
           {
             "id": "ucpath.ssoNav#navigate",
@@ -64,7 +64,7 @@
             "system": "kuali",
             "label": "Navigate to Kuali Build Space",
             "url": "https://ucsd.kualibuild.com/build/space/5e47518b90adda9474c14adb",
-            "sourceRef": "src/systems/kuali/navigate.ts"
+            "sourceRef": "packages/systems/src/kuali/navigate.ts"
           },
           {
             "id": "kuali.actionList.menuItem#click",
@@ -74,7 +74,7 @@
             "selectorFqn": "kualiSelectors.actionList.menuItem",
             "role": "menuitem",
             "accessibleName": "Action List",
-            "sourceRef": "src/systems/kuali/selectors.ts:19",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:19",
             "verified": "2026-03-16",
             "tags": ["action", "list", "menu", "kuali"]
           },
@@ -87,7 +87,7 @@
             "role": "textbox",
             "accessibleName": "Search",
             "inputVar": "{docId}",
-            "sourceRef": "src/systems/kuali/selectors.ts:67",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:67",
             "verified": "2026-06-17",
             "tags": ["action-list", "search", "input", "textbox", "filter", "kuali"],
             "note": "Scoped to .kp-input-group:has(.kp-input-button-right) to avoid the global nav search box"
@@ -100,7 +100,7 @@
             "selectorFqn": "kualiSelectors.actionList.searchGoButton",
             "role": "button",
             "accessibleName": "GO",
-            "sourceRef": "src/systems/kuali/selectors.ts:79",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:79",
             "verified": "2026-06-17",
             "tags": ["action-list", "search", "go", "button", "submit", "kuali"]
           },
@@ -112,7 +112,7 @@
             "selectorFqn": "kualiSelectors.actionList.docLink",
             "role": "link",
             "inputVar": "{docId}",
-            "sourceRef": "src/systems/kuali/selectors.ts:33",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:33",
             "verified": "2026-06-17",
             "tags": ["document", "doc", "link", "action-list", "exact", "kuali"],
             "note": "Anchored regex ^\\s*<docId>\\s*$ prevents substring collisions (search '414' returns 4140-4149); clicks .first()"
@@ -126,7 +126,7 @@
             "role": "textbox",
             "accessibleName": "Employee Last Name, First Name*",
             "outputVar": "{employeeName}",
-            "sourceRef": "src/systems/kuali/selectors.ts:90",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:90",
             "tags": ["employee", "name", "last", "first", "textbox", "separation", "kuali"],
             "note": "Raw value is ALL-CAPS (e.g. 'NAKAGAWA,MATTHEW K'); normalized to 'Last, First M' via displayPersonName() before stamping ctx.data"
           },
@@ -139,7 +139,7 @@
             "role": "textbox",
             "accessibleName": "EID*",
             "outputVar": "{eid}",
-            "sourceRef": "src/systems/kuali/selectors.ts:96",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:96",
             "tags": ["eid", "employee", "id", "textbox", "separation", "kuali"],
             "note": "May have leading whitespace — .trim() applied; schema allows 5+ digits (lenient) so short EIDs reach identity-check gate"
           },
@@ -152,7 +152,7 @@
             "role": "textbox",
             "accessibleName": "Last Day Worked*",
             "outputVar": "{lastDayWorked}",
-            "sourceRef": "src/systems/kuali/selectors.ts:102",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:102",
             "tags": ["last-day", "worked", "date", "textbox", "separation", "kuali"]
           },
           {
@@ -163,7 +163,7 @@
             "selectorFqn": "kualiSelectors.separationForm.separationDate",
             "role": "textbox",
             "outputVar": "{separationDate}",
-            "sourceRef": "src/systems/kuali/selectors.ts:108",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:108",
             "tags": ["separation", "date", "textbox", "kuali"]
           },
           {
@@ -175,7 +175,7 @@
             "role": "combobox",
             "accessibleName": "Type of Termination*",
             "outputVar": "{rawTerminationType}",
-            "sourceRef": "src/systems/kuali/selectors.ts:114",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:114",
             "tags": ["type", "termination", "combobox", "separation", "kuali"],
             "note": "Read via .evaluate() to get visible text (not internal value). Used by isVoluntaryTermination() and mapReasonCode()"
           },
@@ -188,7 +188,7 @@
             "role": "textbox",
             "accessibleName": "Location *",
             "outputVar": "{location}",
-            "sourceRef": "src/systems/kuali/selectors.ts:120",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:120",
             "tags": ["location", "textbox", "separation", "kuali"],
             "note": "Optional — 3s timeout, silent failure on missing field"
           }
@@ -207,7 +207,7 @@
             "system": "ucpath",
             "label": "Navigate to Workforce Job Summary",
             "summary": "Navigates to the UCPath Workforce Job Summary search page (WF_JOB_SUMMARY component); handles campus-discovery redirect and post-detail-page re-navigation",
-            "sourceRef": "src/systems/ucpath/job-summary.ts",
+            "sourceRef": "packages/systems/src/ucpath/job-summary.ts",
             "note": "navigateToWorkforceJobSummary() guards on URL + emplIdInput presence; re-navigates after campus-discovery redirect (ISS-B04) and after detail-tab state (ISS-B02)"
           },
           {
@@ -219,7 +219,7 @@
             "role": "textbox",
             "accessibleName": "Empl ID",
             "inputVar": "{eid}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:455",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:455",
             "verified": "2026-04-01",
             "tags": ["empl", "id", "employee", "textbox", "job-summary"]
           },
@@ -231,7 +231,7 @@
             "selectorFqn": "ucpathSelectors.jobSummary.searchButton",
             "role": "button",
             "accessibleName": "Search",
-            "sourceRef": "src/systems/ucpath/selectors.ts:461",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:461",
             "verified": "2026-04-01",
             "tags": ["search", "button", "job-summary"]
           },
@@ -243,7 +243,7 @@
             "selectorFqn": "ucpathSelectors.jobSummary.workLocationTab",
             "role": "tab",
             "accessibleName": "Work Location",
-            "sourceRef": "src/systems/ucpath/selectors.ts:473",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:473",
             "verified": "2026-04-01",
             "tags": ["work", "location", "tab", "link", "job-summary"],
             "note": "PeopleSoft renders as anchor LINK not role=tab; 3-deep fallback chain (tab→link→anchor). Effective-dated row picked by pickWorkLocationRow (latest at-or-before separationDate)"
@@ -255,7 +255,7 @@
             "label": "Scrape Employee Name from Job Summary Detail",
             "selectorFqn": "ucpathSelectors.jobSummary.personName",
             "outputVar": "{jobSummaryName}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:504",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:504",
             "verified": "2026-06-18",
             "tags": ["employee", "name", "display", "header", "detail", "job-summary"],
             "note": "Primary: #DERIVED_NAME_DISPLAY_NAME; fallback: span.PABOLD11TEXT. Name in First Last order (UCPath convention)"
@@ -267,7 +267,7 @@
             "label": "Scrape Work Location Tab Data",
             "summary": "Parses effective-dated Work Location rows: departmentDescription, deptId; picks row with latest Effective Date at-or-before separationDate",
             "outputVar": "{departmentDescription, deptId}",
-            "sourceRef": "src/systems/ucpath/job-summary.ts",
+            "sourceRef": "packages/systems/src/ucpath/job-summary.ts",
             "note": "pickEffectiveDatedRow governs row selection. Department is used immediately for HDH gate. No single named selector — grid row parse via page evaluate"
           },
           {
@@ -278,7 +278,7 @@
             "selectorFqn": "ucpathSelectors.jobSummary.jobInformationTab",
             "role": "tab",
             "accessibleName": "Job Information",
-            "sourceRef": "src/systems/ucpath/selectors.ts:487",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:487",
             "verified": "2026-04-01",
             "tags": ["job", "information", "tab", "link", "job-summary"],
             "note": "Same link-vs-tab caveat as workLocationTab. Grid loads LAZILY — pollForJobInfoScan polls 20×500ms for a non-empty job code before proceeding (prevents blank payroll fill, ISS from 2026-06-22)"
@@ -290,7 +290,7 @@
             "label": "Scrape Job Information Tab Data",
             "summary": "Parses effective-dated Job Information rows: jobCode (6-digit), jobDescription; same pickEffectiveDatedRow rule as Work Location",
             "outputVar": "{jobCode, jobDescription}",
-            "sourceRef": "src/systems/ucpath/job-summary.ts",
+            "sourceRef": "packages/systems/src/ucpath/job-summary.ts",
             "note": "Throws loud on found record with empty job code after polling exhausted. No single named selector — grid row parse"
           },
           {
@@ -310,7 +310,7 @@
             "role": "textbox",
             "accessibleName": "Employee Last Name, First Name*",
             "inputVar": "{correctedName}",
-            "sourceRef": "src/systems/kuali/selectors.ts:90",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:90",
             "tags": ["employee", "name", "last", "first", "textbox", "separation", "kuali"],
             "note": "Only on 'similar' tier. Writes to UNSUBMITTED Kuali draft even in dry-run (like timekeeper fill). correctNameSpelling preserves Last,First format and swaps only the misspelled token"
           },
@@ -339,7 +339,7 @@
             "selectorFqn": "ucpathSelectors.hrTasks.ssSmartHRTransactionsLink",
             "role": "link",
             "accessibleName": "SS Smart HR Transactions",
-            "sourceRef": "src/systems/ucpath/selectors.ts:839",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:839",
             "verified": "2026-04-24",
             "tags": ["sidebar", "smart-hr", "self-service", "transactions", "link", "hr-tasks"]
           },
@@ -352,7 +352,7 @@
             "role": "textbox",
             "accessibleName": "Empl ID",
             "inputVar": "{eid}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:1259",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:1259",
             "verified": "2026-04-24",
             "tags": ["empl", "id", "employee", "textbox", "ss-smart-hr"]
           },
@@ -362,7 +362,7 @@
             "system": "ucpath",
             "label": "Click SS Smart HR Search Submit",
             "selectorFqn": "ucpathSelectors.ssSmartHRTransactions.searchButton",
-            "sourceRef": "src/systems/ucpath/selectors.ts:1309",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:1309",
             "verified": "2026-04-24",
             "tags": ["search", "submit", "button", "ss-smart-hr"]
           },
@@ -373,7 +373,7 @@
             "label": "Scan SS Smart HR Results Grid for TER",
             "summary": "scanSsSmartHrResults collects cell-text matrix; parseSsSmartHrRows uses header-keyed pass then header-independent pattern pass; pickTerminationRow picks the TER row",
             "outputVar": "{terRow: {transactionId, approvalStatus}}",
-            "sourceRef": "src/systems/ucpath/ss-smart-hr.ts",
+            "sourceRef": "packages/systems/src/ucpath/ss-smart-hr.ts",
             "note": "Dual-pass parse (header-keyed + pattern) fixed live miss where APPROVED TER wasn't found by header-only scan (EID 10759273 'Ava Tolles'). STILL NEEDS LIVE VERIFY on SS Smart HR results grid"
           },
           {
@@ -382,7 +382,7 @@
             "system": "ucpath",
             "label": "Drill Into TER Row (for effdt read)",
             "selectorFqn": "ucpathSelectors.ssSmartHRTransactions.transactionResultRow",
-            "sourceRef": "src/systems/ucpath/selectors.ts:1331",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:1331",
             "verified": "2026-06-24",
             "tags": ["transaction", "drill-in", "row", "result", "detail", "effdt", "ss-smart-hr"],
             "note": "Transaction ID column is display-only span (not a link) — the clickable target is the ROW tr[id^=trPTS_CFG_CL_STD_RSL] filtered by txnId text. LIVE-VERIFIED 2026-06-24"
@@ -394,7 +394,7 @@
             "label": "Scrape TER Effective Date from Detail",
             "summary": "Reads 'Effdt: YYYY-MM-DD' text (strip) from Transaction Details page; falls back to 'Start Date' cell; compared to Kuali separation date for reuse window decision",
             "outputVar": "{terEffdt}",
-            "sourceRef": "src/systems/ucpath/ss-smart-hr.ts",
+            "sourceRef": "packages/systems/src/ucpath/ss-smart-hr.ts",
             "note": "isWithinSeparationWindow(terEffdt, separationDate, 14). Unreadable effdt → priorTerminationSkipped + log.warn (never reuses). Only runs when TER is found"
           },
           {
@@ -411,7 +411,7 @@
             "system": "ucpath",
             "label": "Tick Pending Termination Checkboxes (in-progress grid)",
             "summary": "frame.evaluate() clicks Select checkboxes for every row matching EID + 'Terminat' in the Smart HR Transactions in-progress grid; bypasses PeopleSoft overlay that intercepts Playwright clicks",
-            "sourceRef": "src/systems/ucpath/transaction.ts",
+            "sourceRef": "packages/systems/src/ucpath/transaction.ts",
             "note": "DATE-AGNOSTIC: sweeps all pending terminations for EID regardless of effdt. JS-eval click (not Playwright .click()). LIVE-VERIFIED 2026-06-24"
           },
           {
@@ -422,7 +422,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.deleteSelectedTransactionsButton",
             "role": "button",
             "accessibleName": "Delete Selected Transactions",
-            "sourceRef": "src/systems/ucpath/selectors.ts:146",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:146",
             "verified": "2026-06-22",
             "tags": ["delete", "selected", "transactions", "in-progress", "button", "smart-hr"],
             "note": "Deletes all checked rows in one click. LIVE-VERIFIED 2026-06-24"
@@ -433,7 +433,7 @@
             "system": "ucpath",
             "label": "Confirm ICOK Deletion Dialog",
             "summary": "document.getElementById('#ICOK') confirm-dialog — JS-eval click behind PeopleSoft overlay. 'Select Ok to confirm deletion…'",
-            "sourceRef": "src/systems/ucpath/transaction.ts",
+            "sourceRef": "packages/systems/src/ucpath/transaction.ts",
             "note": "PeopleSoft modal overlay intercepts Playwright clicks; must use frame.evaluate(). LIVE-VERIFIED 2026-06-24"
           }
         ]
@@ -454,7 +454,7 @@
             "role": "combobox",
             "accessibleName": "Department*",
             "inputVar": "{departmentDescription}",
-            "sourceRef": "src/systems/kuali/selectors.ts:163",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:163",
             "tags": ["department", "combobox", "final", "kuali"],
             "note": "selectOption({ index }) not { label } — live UCSD options have irregular internal whitespace that breaks exact label match (ISS-B05). pickDepartmentOptionIndex() does 2-tier case-insensitive match"
           },
@@ -467,7 +467,7 @@
             "role": "textbox",
             "accessibleName": "Payroll Title Code*",
             "inputVar": "{jobCode}",
-            "sourceRef": "src/systems/kuali/selectors.ts:170",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:170",
             "tags": ["payroll", "title", "code", "textbox", "final", "kuali"]
           },
           {
@@ -479,7 +479,7 @@
             "role": "textbox",
             "accessibleName": "Payroll Title*",
             "inputVar": "{jobDescription}",
-            "sourceRef": "src/systems/kuali/selectors.ts:177",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:177",
             "tags": ["payroll", "title", "textbox", "final", "kuali"]
           }
         ]
@@ -507,7 +507,7 @@
             "selectorFqn": "newKronosSelectors.navbar.employeeSearchButton",
             "role": "button",
             "accessibleName": "Employee Search",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:49",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:49",
             "verified": "2026-04-06",
             "tags": ["employee", "search", "button", "sidebar", "navbar", "new-kronos"]
           },
@@ -520,7 +520,7 @@
             "role": "textbox",
             "accessibleName": "Search by Employee Name or ID",
             "inputVar": "{eid}",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:69",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:69",
             "verified": "2026-06-18",
             "tags": ["search", "input", "textbox", "employee", "name", "id", "new-kronos"],
             "note": "SearchRoot = FrameLocator | Page (portal-frame iframe OR top-level page — resolveSearchRoot handles both)"
@@ -533,7 +533,7 @@
             "selectorFqn": "newKronosSelectors.search.searchSubmitButton",
             "role": "button",
             "accessibleName": "Search",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:77",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:77",
             "verified": "2026-06-18",
             "tags": ["search", "submit", "button", "new-kronos"]
           },
@@ -543,7 +543,7 @@
             "system": "new-kronos",
             "label": "Wait for Search Result (found detection)",
             "selectorFqn": "newKronosSelectors.search.firstResultCheckbox",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:96",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:96",
             "verified": "2026-06-18",
             "tags": ["first", "result", "checkbox", "select-item", "search", "new-kronos"],
             "note": "resolveSearchResult races firstResultCheckbox (attached) vs firstResultSlat (visible) vs noResultsText vs 15s timeout. Timeout → not-found + log.warn (never throws)"
@@ -564,7 +564,7 @@
             "selectorFqn": "newKronosSelectors.search.firstResultCheckbox",
             "role": "checkbox",
             "accessibleName": "Select Item",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:96",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:96",
             "verified": "2026-06-18",
             "tags": ["first", "result", "checkbox", "select-item", "search", "new-kronos"],
             "note": "selectEmployeeResult(). Enables the Go To button. Do NOT union with 'Select All' header checkbox"
@@ -575,7 +575,7 @@
             "system": "new-kronos",
             "label": "Click Go To Dropdown",
             "selectorFqn": "newKronosSelectors.goToMenu.goToButtonOnPage",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:148",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:148",
             "tags": ["go-to", "button", "page", "quick-find", "slideout", "dropdown", "navigation", "new-kronos"],
             "note": "Primary: #goToDropdownButton scoped to .quick-find-content — avoids timecard toolbar 'Go to' button that sits behind slideout mask (live error 2026-06-22)"
           },
@@ -587,7 +587,7 @@
             "selectorFqn": "newKronosSelectors.goToMenu.timecardItem",
             "role": "option",
             "accessibleName": "Timecard",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:183",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:183",
             "verified": "2026-06-18",
             "tags": ["timecard", "menu", "item", "option", "navigation", "new-kronos"],
             "note": "Anchored name /^\\s*timecards?\\s*$/i — bare /timecard/i substring matched 'Employee timecards' page-title after first doc (2026-06-24). clickGoToTimecard polls timecardItem.first().waitFor with 15s deadline + one dropdown re-open retry"
@@ -600,7 +600,7 @@
             "selectorFqn": "newKronosSelectors.search.closeButton",
             "role": "button",
             "accessibleName": "Employee Search Close",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:127",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:127",
             "verified": "2026-06-18",
             "tags": ["close", "sidebar", "button", "search", "new-kronos"],
             "note": "Called before verifyTimecardEmployee — closes slide-out so EID text on the open timecard is readable"
@@ -622,7 +622,7 @@
             "label": "Open Pay Period Selector",
             "selectorFqn": "newKronosSelectors.timecard.payPeriodTriggerButton",
             "role": "button",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:203",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:203",
             "verified": "2026-06-18",
             "tags": ["pay", "period", "trigger", "button", "timecard", "new-kronos"]
           },
@@ -634,7 +634,7 @@
             "selectorFqn": "newKronosSelectors.timecard.selectRangeButton",
             "role": "button",
             "accessibleName": "Select range",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:221",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:221",
             "verified": "2026-06-18",
             "tags": ["select", "range", "button", "custom", "date", "timecard", "new-kronos"]
           },
@@ -645,7 +645,7 @@
             "label": "Fill Kronos Date Range Start",
             "selectorFqn": "newKronosSelectors.timecard.startDateInput",
             "inputVar": "{kronosStart}",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:228",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:228",
             "verified": "2026-06-22",
             "tags": ["start", "date", "input", "range", "timecard", "native", "new-kronos"],
             "note": "Native <input type=date>; value MUST be ISO YYYY-MM-DD via fill() — MM/DD/YYYY is silently dropped (reverts to today). computeKronosDateRange(lastDayWorked, separationDate) ±1 month"
@@ -657,7 +657,7 @@
             "label": "Fill Kronos Date Range End",
             "selectorFqn": "newKronosSelectors.timecard.endDateInput",
             "inputVar": "{kronosEnd}",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:234",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:234",
             "verified": "2026-06-22",
             "tags": ["end", "date", "input", "range", "timecard", "native", "new-kronos"]
           },
@@ -669,7 +669,7 @@
             "selectorFqn": "newKronosSelectors.timecard.applyButton",
             "role": "button",
             "accessibleName": "Apply",
-            "sourceRef": "src/systems/new-kronos/selectors.ts:276",
+            "sourceRef": "packages/systems/src/new-kronos/selectors.ts:276",
             "verified": "2026-06-18",
             "tags": ["apply", "button", "range", "timecard", "new-kronos"]
           },
@@ -680,7 +680,7 @@
             "label": "Scrape Last Physical Punch Date",
             "summary": "getSeparationTimecardData() parses .ui-grid-viewport rows for In/Out punches; lastPunchDate = latest date with an In or Out entry",
             "outputVar": "{lastPunchDate}",
-            "sourceRef": "src/systems/new-kronos/navigate.ts",
+            "sourceRef": "packages/systems/src/new-kronos/navigate.ts",
             "note": "Virtual-scroll grid — only on-screen rows in DOM; screenshot uses centerSelector+viewport (not fullPage). null when no punch found"
           },
           {
@@ -690,7 +690,7 @@
             "label": "Scrape Sick Leave Dates",
             "summary": "getSeparationTimecardData() — Sick-Hourly rows from timecard grid; chronological MM/DD/YYYY list",
             "outputVar": "{sickDates}",
-            "sourceRef": "src/systems/new-kronos/navigate.ts",
+            "sourceRef": "packages/systems/src/new-kronos/navigate.ts",
             "note": "Extends separationDate AND drives leave clause in buildTerminationComments"
           },
           {
@@ -700,7 +700,7 @@
             "label": "Scrape Holiday Pay Dates",
             "summary": "getSeparationTimecardData() — Holiday-Hourly rows from timecard grid; chronological MM/DD/YYYY list",
             "outputVar": "{holidayDates}",
-            "sourceRef": "src/systems/new-kronos/navigate.ts",
+            "sourceRef": "packages/systems/src/new-kronos/navigate.ts",
             "note": "When both sick and holiday present: only the latest (the one that sets separationDate) appears in the comment clause"
           },
           {
@@ -711,7 +711,7 @@
             "selectorFqn": "kualiSelectors.timekeeperTasks.requestAcknowledgedCheckbox",
             "role": "checkbox",
             "accessibleName": "Request Acknowledged - In Progress",
-            "sourceRef": "src/systems/kuali/selectors.ts:131",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:131",
             "tags": ["request", "acknowledged", "checkbox", "timekeeper", "kuali"],
             "note": "Runs in parallel with New Kronos timecard fetch via ctx.parallel"
           },
@@ -724,7 +724,7 @@
             "role": "textbox",
             "accessibleName": "Timekeeper Name:*",
             "inputVar": "{timekeeperName}",
-            "sourceRef": "src/systems/kuali/selectors.ts:138",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:138",
             "tags": ["timekeeper", "name", "textbox", "kuali"],
             "note": "getTimekeeperName() from config (TIMEKEEPER_NAME env var). Also runs on kronos-skip path (non-HDH / prefill / preset) in a try/catch best-effort block"
           },
@@ -745,7 +745,7 @@
             "role": "textbox",
             "accessibleName": "Last Day Worked*",
             "inputVar": "{lastDayWorked}",
-            "sourceRef": "src/systems/kuali/selectors.ts:102",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:102",
             "tags": ["last-day", "worked", "date", "textbox", "separation", "kuali"],
             "note": "Only when ldwChanged (Kronos last punch ≠ Kuali LDW). Live runs only (dry-run terminal exits before this). fillWithVerify: fill → readback → retry with pressSequentially if dropped"
           },
@@ -757,7 +757,7 @@
             "selectorFqn": "kualiSelectors.separationForm.separationDate",
             "role": "textbox",
             "inputVar": "{separationDate}",
-            "sourceRef": "src/systems/kuali/selectors.ts:108",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:108",
             "tags": ["separation", "date", "textbox", "kuali"],
             "note": "Only when separationDateChanged (derived sep date ≠ Kuali sep date). Live only. Audit comment added in kuali-finalization"
           }
@@ -776,7 +776,7 @@
             "system": "ucpath",
             "label": "Navigate to Smart HR Transactions",
             "summary": "navigateToSmartHR() + clickSmartHRTransactions() — also called for findExistingTerminationTransaction pre-check",
-            "sourceRef": "src/systems/ucpath/transaction.ts"
+            "sourceRef": "packages/systems/src/ucpath/transaction.ts"
           },
           {
             "id": "ucpath.hrTasks.smartHRTemplatesLink#click",
@@ -784,7 +784,7 @@
             "system": "ucpath",
             "label": "Click Smart HR Templates (sidebar expand)",
             "selectorFqn": "ucpathSelectors.hrTasks.smartHRTemplatesLink",
-            "sourceRef": "src/systems/ucpath/selectors.ts:824",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:824",
             "verified": "2026-04-24",
             "tags": ["sidebar", "smart-hr", "templates", "category", "link", "hr-tasks"]
           },
@@ -796,7 +796,7 @@
             "selectorFqn": "ucpathSelectors.hrTasks.smartHRTransactionsLink",
             "role": "link",
             "accessibleName": "Smart HR Transactions",
-            "sourceRef": "src/systems/ucpath/selectors.ts:831",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:831",
             "verified": "2026-05-27",
             "tags": ["sidebar", "smart-hr", "transactions", "link", "hr-tasks"],
             "note": "exact: true — avoids matching 'SS Smart HR Transactions'"
@@ -809,7 +809,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.sidebarNavigationToggle",
             "role": "button",
             "accessibleName": "Navigation Area",
-            "sourceRef": "src/systems/ucpath/selectors.ts:52",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:52",
             "verified": "2026-03-16",
             "tags": ["sidebar", "collapse", "navigation", "button"]
           },
@@ -820,7 +820,7 @@
             "label": "Scan Smart HR Transactions List for Existing TER",
             "summary": "findExistingTerminationTransaction: scans the in-flight list by EID + effdt + 'Terminatn' action; returns txnNumber when found. Sets alreadyAtSmartHR flag to skip re-navigation",
             "outputVar": "{existingTxnNumber}",
-            "sourceRef": "src/systems/ucpath/transaction.ts",
+            "sourceRef": "packages/systems/src/ucpath/transaction.ts",
             "note": "Name-based matching was removed (caused dupes). EID+effdt key is deterministic. Returns txnNumber to short-circuit create"
           },
           {
@@ -840,7 +840,7 @@
             "role": "textbox",
             "accessibleName": "Select Template",
             "inputVar": "{template}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:59",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:59",
             "verified": "2026-03-16",
             "tags": ["template", "smart-hr", "transaction", "textbox"],
             "note": "UC_VOL_TERM or UC_INVOL_TERM, determined by isVoluntaryTermination(rawTerminationType)"
@@ -854,7 +854,7 @@
             "role": "textbox",
             "accessibleName": "Effective Date",
             "inputVar": "{termEffDate}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:66",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:66",
             "verified": "2026-03-16",
             "tags": ["effective", "date", "textbox", "smart-hr"],
             "note": "termEffDate = separationDate + 1 day (computeTerminationEffDate). MM/DD/YYYY format"
@@ -867,7 +867,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.createTransactionButton",
             "role": "button",
             "accessibleName": "Create Transaction",
-            "sourceRef": "src/systems/ucpath/selectors.ts:73",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:73",
             "verified": "2026-03-16",
             "tags": ["create", "transaction", "smart-hr", "button"]
           },
@@ -893,7 +893,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.reasonCodeSelect",
             "accessibleName": "Reason Code",
             "inputVar": "{ucpathReason}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:80",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:80",
             "verified": "2026-03-16",
             "tags": ["reason", "code", "dropdown", "transaction"],
             "note": "mapReasonCode(rawTerminationType) maps Kuali strings to UCPath codes. JS fallback: submitAction_win0()"
@@ -906,7 +906,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.continueButton",
             "role": "button",
             "accessibleName": "Continue",
-            "sourceRef": "src/systems/ucpath/selectors.ts:86",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:86",
             "verified": "2026-03-16",
             "tags": ["continue", "button", "reason", "transaction"]
           },
@@ -918,7 +918,7 @@
             "selectorFqn": "ucpathSelectors.comments.commentsTextarea",
             "accessibleName": "#HR_TBH_WRK_DESCRLONG_NOTES",
             "inputVar": "{finalComments}",
-            "sourceRef": "src/systems/ucpath/selectors.ts:284",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:284",
             "verified": "2026-03-16",
             "tags": ["comments", "textarea", "transaction"],
             "note": "finalComments = buildTerminationComments(termEffDate, lastDayWorked, docId, {sickDates, holidayDates}). On timeout: check if emplIdInput still visible → EmplIdNotRecognizedError"
@@ -931,7 +931,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.saveAndSubmitButton",
             "role": "button",
             "accessibleName": "Save and Submit",
-            "sourceRef": "src/systems/ucpath/selectors.ts:121",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:121",
             "verified": "2026-03-16",
             "tags": ["save", "submit", "transaction", "button"],
             "note": "IRREVERSIBLE WRITE. .first() — appears at bottom of every tab"
@@ -944,7 +944,7 @@
             "selectorFqn": "ucpathSelectors.smartHR.confirmationOkButton",
             "role": "button",
             "accessibleName": "OK",
-            "sourceRef": "src/systems/ucpath/selectors.ts:128",
+            "sourceRef": "packages/systems/src/ucpath/selectors.ts:128",
             "verified": "2026-04-01",
             "tags": ["ok", "confirmation", "dialog", "save", "button"]
           },
@@ -955,7 +955,7 @@
             "label": "Scrape Transaction Number from Readback",
             "summary": "After confirmation OK: re-navigates Smart HR, scrolls to lower readback area, parses 'Transaction ID: T...' or 'Transaction: T...' text",
             "outputVar": "{transactionNumber}",
-            "sourceRef": "src/systems/ucpath/transaction.ts",
+            "sourceRef": "packages/systems/src/ucpath/transaction.ts",
             "note": "scrollToTransactionReadbackArea() first. T# immediately persisted via ctx.updateData({transactionNumber}). Missing T# after successful submit → ucpath-transaction-submitted-missing-number screenshot + abort"
           }
         ]
@@ -976,7 +976,7 @@
             "role": "textbox",
             "accessibleName": "Termination Effective Date*",
             "inputVar": "{termEffDate}",
-            "sourceRef": "src/systems/kuali/selectors.ts:156",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:156",
             "tags": ["termination", "effective", "date", "textbox", "final", "kuali"],
             "note": "Direct .fill() with 5s timeout; NOT fillWithVerify (no retry needed for this field)"
           },
@@ -988,7 +988,7 @@
             "selectorFqn": "kualiSelectors.transactionResults.submittedTemplateCheckbox",
             "role": "checkbox",
             "accessibleName": "Submitted Termination Template",
-            "sourceRef": "src/systems/kuali/selectors.ts:188",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:188",
             "tags": ["submitted", "template", "termination", "checkbox", "transaction", "kuali"]
           },
           {
@@ -1000,7 +1000,7 @@
             "role": "textbox",
             "accessibleName": "Transaction Number:*",
             "inputVar": "{transactionNumber}",
-            "sourceRef": "src/systems/kuali/selectors.ts:195",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:195",
             "tags": ["transaction", "number", "textbox", "kuali"],
             "note": "fillWithVerify: fill → readback → retry with pressSequentially. Skipped if empty (left blank for manual entry)"
           },
@@ -1013,7 +1013,7 @@
             "role": "radio",
             "accessibleName": "Does not need Final Pay (student employee)",
             "literalValue": "Does not need Final Pay (student employee)",
-            "sourceRef": "src/systems/kuali/selectors.ts:202",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:202",
             "tags": ["final", "pay", "student", "radio", "transaction", "kuali"],
             "note": "Hardcoded — assumes all UCSD separations are student employees"
           },
@@ -1026,7 +1026,7 @@
             "role": "textbox",
             "accessibleName": "Timekeeper/Approver Comments:",
             "inputVar": "{dateChangeComments + comments}",
-            "sourceRef": "src/systems/kuali/selectors.ts:145",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:145",
             "tags": ["timekeeper", "approver", "comments", "textbox", "kuali"],
             "note": "fillTimekeeperComments: reads existing field value + prepends it (append-aware). dateChangeComments = LDW audit line + sep-date audit line (if changed). comments = edit-resume override + dup-termination note (if approved reuse)"
           },
@@ -1038,7 +1038,7 @@
             "selectorFqn": "kualiSelectors.transactionResults.transactionNumber",
             "role": "textbox",
             "inputVar": "{transactionNumber}",
-            "sourceRef": "src/systems/kuali/navigate.ts",
+            "sourceRef": "packages/systems/src/kuali/navigate.ts",
             "tags": ["transaction", "number", "textbox", "kuali"],
             "note": "verifyTxnNumberFilled: 300ms settle wait, readback, re-fill once if wrong, THROW if second mismatch. Kuali reactive bindings can reset the field after other fills"
           },
@@ -1050,7 +1050,7 @@
             "selectorFqn": "kualiSelectors.save.navbarSaveButton",
             "role": "button",
             "accessibleName": "Save",
-            "sourceRef": "src/systems/kuali/selectors.ts:222",
+            "sourceRef": "packages/systems/src/kuali/selectors.ts:222",
             "verified": "2026-04-10",
             "tags": ["save", "navbar", "button", "fallback", "kuali"],
             "note": "IRREVERSIBLE WRITE. 3-deep .or() chain: action-bar → nav → generic role button. Scrolls to top first. Waits for networkidle (critical for batch mode)"
@@ -1077,7 +1077,7 @@
       "selectorFqn": "kualiSelectors.actionList.menuItem",
       "role": "menuitem",
       "accessibleName": "Action List",
-      "sourceRef": "src/systems/kuali/selectors.ts:19",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:19",
       "verified": "2026-03-16",
       "tags": ["action", "list", "menu", "kuali"]
     },
@@ -1089,7 +1089,7 @@
       "selectorFqn": "kualiSelectors.actionList.searchInput",
       "role": "textbox",
       "accessibleName": "Search",
-      "sourceRef": "src/systems/kuali/selectors.ts:67",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:67",
       "verified": "2026-06-17",
       "tags": ["action-list", "search", "input", "textbox", "filter", "kuali"]
     },
@@ -1101,7 +1101,7 @@
       "selectorFqn": "kualiSelectors.actionList.searchGoButton",
       "role": "button",
       "accessibleName": "GO",
-      "sourceRef": "src/systems/kuali/selectors.ts:79",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:79",
       "verified": "2026-06-17",
       "tags": ["action-list", "search", "go", "button", "submit", "kuali"]
     },
@@ -1112,7 +1112,7 @@
       "label": "Click Document Link (exact match)",
       "selectorFqn": "kualiSelectors.actionList.docLink",
       "role": "link",
-      "sourceRef": "src/systems/kuali/selectors.ts:33",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:33",
       "verified": "2026-06-17",
       "tags": ["document", "doc", "link", "action-list", "exact", "kuali"]
     },
@@ -1125,7 +1125,7 @@
       "role": "textbox",
       "accessibleName": "Employee Last Name, First Name*",
       "outputVar": "{employeeName}",
-      "sourceRef": "src/systems/kuali/selectors.ts:90",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:90",
       "tags": ["employee", "name", "last", "first", "textbox", "separation", "kuali"]
     },
     {
@@ -1137,7 +1137,7 @@
       "role": "textbox",
       "accessibleName": "Employee Last Name, First Name*",
       "inputVar": "{correctedName}",
-      "sourceRef": "src/systems/kuali/selectors.ts:90",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:90",
       "tags": ["employee", "name", "last", "first", "textbox", "separation", "kuali"]
     },
     {
@@ -1149,7 +1149,7 @@
       "role": "textbox",
       "accessibleName": "EID*",
       "outputVar": "{eid}",
-      "sourceRef": "src/systems/kuali/selectors.ts:96",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:96",
       "tags": ["eid", "employee", "id", "textbox", "separation", "kuali"]
     },
     {
@@ -1161,7 +1161,7 @@
       "role": "textbox",
       "accessibleName": "Last Day Worked*",
       "outputVar": "{lastDayWorked}",
-      "sourceRef": "src/systems/kuali/selectors.ts:102",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:102",
       "tags": ["last-day", "worked", "date", "textbox", "separation", "kuali"]
     },
     {
@@ -1173,7 +1173,7 @@
       "role": "textbox",
       "accessibleName": "Last Day Worked*",
       "inputVar": "{lastDayWorked}",
-      "sourceRef": "src/systems/kuali/selectors.ts:102",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:102",
       "tags": ["last-day", "worked", "date", "textbox", "separation", "kuali"]
     },
     {
@@ -1184,7 +1184,7 @@
       "selectorFqn": "kualiSelectors.separationForm.separationDate",
       "role": "textbox",
       "outputVar": "{separationDate}",
-      "sourceRef": "src/systems/kuali/selectors.ts:108",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:108",
       "tags": ["separation", "date", "textbox", "kuali"]
     },
     {
@@ -1195,7 +1195,7 @@
       "selectorFqn": "kualiSelectors.separationForm.separationDate",
       "role": "textbox",
       "inputVar": "{separationDate}",
-      "sourceRef": "src/systems/kuali/selectors.ts:108",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:108",
       "tags": ["separation", "date", "textbox", "kuali"]
     },
     {
@@ -1207,7 +1207,7 @@
       "role": "combobox",
       "accessibleName": "Type of Termination*",
       "outputVar": "{rawTerminationType}",
-      "sourceRef": "src/systems/kuali/selectors.ts:114",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:114",
       "tags": ["type", "termination", "combobox", "separation", "kuali"]
     },
     {
@@ -1219,7 +1219,7 @@
       "role": "textbox",
       "accessibleName": "Location *",
       "outputVar": "{location}",
-      "sourceRef": "src/systems/kuali/selectors.ts:120",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:120",
       "tags": ["location", "textbox", "separation", "kuali"]
     },
     {
@@ -1230,7 +1230,7 @@
       "selectorFqn": "kualiSelectors.timekeeperTasks.requestAcknowledgedCheckbox",
       "role": "checkbox",
       "accessibleName": "Request Acknowledged - In Progress",
-      "sourceRef": "src/systems/kuali/selectors.ts:131",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:131",
       "tags": ["request", "acknowledged", "checkbox", "timekeeper", "kuali"]
     },
     {
@@ -1242,7 +1242,7 @@
       "role": "textbox",
       "accessibleName": "Timekeeper Name:*",
       "inputVar": "{timekeeperName}",
-      "sourceRef": "src/systems/kuali/selectors.ts:138",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:138",
       "tags": ["timekeeper", "name", "textbox", "kuali"]
     },
     {
@@ -1254,7 +1254,7 @@
       "role": "textbox",
       "accessibleName": "Timekeeper/Approver Comments:",
       "inputVar": "{dateChangeComments + comments}",
-      "sourceRef": "src/systems/kuali/selectors.ts:145",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:145",
       "tags": ["timekeeper", "approver", "comments", "textbox", "kuali"]
     },
     {
@@ -1266,7 +1266,7 @@
       "role": "textbox",
       "accessibleName": "Termination Effective Date*",
       "inputVar": "{termEffDate}",
-      "sourceRef": "src/systems/kuali/selectors.ts:156",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:156",
       "tags": ["termination", "effective", "date", "textbox", "final", "kuali"]
     },
     {
@@ -1278,7 +1278,7 @@
       "role": "combobox",
       "accessibleName": "Department*",
       "inputVar": "{departmentDescription}",
-      "sourceRef": "src/systems/kuali/selectors.ts:163",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:163",
       "tags": ["department", "combobox", "final", "kuali"]
     },
     {
@@ -1290,7 +1290,7 @@
       "role": "textbox",
       "accessibleName": "Payroll Title Code*",
       "inputVar": "{jobCode}",
-      "sourceRef": "src/systems/kuali/selectors.ts:170",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:170",
       "tags": ["payroll", "title", "code", "textbox", "final", "kuali"]
     },
     {
@@ -1302,7 +1302,7 @@
       "role": "textbox",
       "accessibleName": "Payroll Title*",
       "inputVar": "{jobDescription}",
-      "sourceRef": "src/systems/kuali/selectors.ts:177",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:177",
       "tags": ["payroll", "title", "textbox", "final", "kuali"]
     },
     {
@@ -1313,7 +1313,7 @@
       "selectorFqn": "kualiSelectors.transactionResults.submittedTemplateCheckbox",
       "role": "checkbox",
       "accessibleName": "Submitted Termination Template",
-      "sourceRef": "src/systems/kuali/selectors.ts:188",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:188",
       "tags": ["submitted", "template", "termination", "checkbox", "transaction", "kuali"]
     },
     {
@@ -1325,7 +1325,7 @@
       "role": "textbox",
       "accessibleName": "Transaction Number:*",
       "inputVar": "{transactionNumber}",
-      "sourceRef": "src/systems/kuali/selectors.ts:195",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:195",
       "tags": ["transaction", "number", "textbox", "kuali"]
     },
     {
@@ -1336,7 +1336,7 @@
       "selectorFqn": "kualiSelectors.transactionResults.transactionNumber",
       "role": "textbox",
       "inputVar": "{transactionNumber}",
-      "sourceRef": "src/systems/kuali/selectors.ts:195",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:195",
       "tags": ["transaction", "number", "textbox", "kuali"]
     },
     {
@@ -1348,7 +1348,7 @@
       "role": "radio",
       "accessibleName": "Does not need Final Pay (student employee)",
       "literalValue": "Does not need Final Pay (student employee)",
-      "sourceRef": "src/systems/kuali/selectors.ts:202",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:202",
       "tags": ["final", "pay", "student", "radio", "transaction", "kuali"]
     },
     {
@@ -1359,7 +1359,7 @@
       "selectorFqn": "kualiSelectors.save.navbarSaveButton",
       "role": "button",
       "accessibleName": "Save",
-      "sourceRef": "src/systems/kuali/selectors.ts:222",
+      "sourceRef": "packages/systems/src/kuali/selectors.ts:222",
       "verified": "2026-04-10",
       "tags": ["save", "navbar", "button", "fallback", "kuali"]
     },
@@ -1372,7 +1372,7 @@
       "role": "textbox",
       "accessibleName": "Empl ID",
       "inputVar": "{eid}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:455",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:455",
       "verified": "2026-04-01",
       "tags": ["empl", "id", "employee", "textbox", "job-summary"]
     },
@@ -1384,7 +1384,7 @@
       "selectorFqn": "ucpathSelectors.jobSummary.searchButton",
       "role": "button",
       "accessibleName": "Search",
-      "sourceRef": "src/systems/ucpath/selectors.ts:461",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:461",
       "verified": "2026-04-01",
       "tags": ["search", "button", "job-summary"]
     },
@@ -1396,7 +1396,7 @@
       "selectorFqn": "ucpathSelectors.jobSummary.workLocationTab",
       "role": "tab",
       "accessibleName": "Work Location",
-      "sourceRef": "src/systems/ucpath/selectors.ts:473",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:473",
       "verified": "2026-04-01",
       "tags": ["work", "location", "tab", "link", "job-summary"]
     },
@@ -1407,7 +1407,7 @@
       "label": "Scrape Employee Name from Job Summary",
       "selectorFqn": "ucpathSelectors.jobSummary.personName",
       "outputVar": "{jobSummaryName}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:504",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:504",
       "verified": "2026-06-18",
       "tags": ["employee", "name", "display", "header", "detail", "job-summary"]
     },
@@ -1418,7 +1418,7 @@
       "label": "Scrape Work Location Tab Data",
       "summary": "Effective-dated grid parse: departmentDescription, deptId; pickWorkLocationRow selects latest row at-or-before separationDate",
       "outputVar": "{departmentDescription, deptId}",
-      "sourceRef": "src/systems/ucpath/job-summary.ts"
+      "sourceRef": "packages/systems/src/ucpath/job-summary.ts"
     },
     {
       "id": "ucpath.jobSummary.jobInformationTab#click",
@@ -1428,7 +1428,7 @@
       "selectorFqn": "ucpathSelectors.jobSummary.jobInformationTab",
       "role": "tab",
       "accessibleName": "Job Information",
-      "sourceRef": "src/systems/ucpath/selectors.ts:487",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:487",
       "verified": "2026-04-01",
       "tags": ["job", "information", "tab", "link", "job-summary"]
     },
@@ -1439,7 +1439,7 @@
       "label": "Scrape Job Information Tab Data",
       "summary": "pollForJobInfoScan (20×500ms) for non-empty jobCode; pickEffectiveDatedRow for jobCode + jobDescription",
       "outputVar": "{jobCode, jobDescription}",
-      "sourceRef": "src/systems/ucpath/job-summary.ts"
+      "sourceRef": "packages/systems/src/ucpath/job-summary.ts"
     },
     {
       "id": "ucpath.hrTasks.workforceJobSummaryLink#click",
@@ -1449,7 +1449,7 @@
       "selectorFqn": "ucpathSelectors.hrTasks.workforceJobSummaryLink",
       "role": "link",
       "accessibleName": "Workforce Job Summary",
-      "sourceRef": "src/systems/ucpath/selectors.ts:747",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:747",
       "verified": "2026-04-24",
       "tags": ["sidebar", "job-data", "workforce", "job-summary", "link", "hr-tasks"]
     },
@@ -1459,7 +1459,7 @@
       "system": "ucpath",
       "label": "Click Smart HR Templates (sidebar expand)",
       "selectorFqn": "ucpathSelectors.hrTasks.smartHRTemplatesLink",
-      "sourceRef": "src/systems/ucpath/selectors.ts:824",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:824",
       "verified": "2026-04-24",
       "tags": ["sidebar", "smart-hr", "templates", "category", "link", "hr-tasks"]
     },
@@ -1471,7 +1471,7 @@
       "selectorFqn": "ucpathSelectors.hrTasks.smartHRTransactionsLink",
       "role": "link",
       "accessibleName": "Smart HR Transactions",
-      "sourceRef": "src/systems/ucpath/selectors.ts:831",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:831",
       "verified": "2026-05-27",
       "tags": ["sidebar", "smart-hr", "transactions", "link", "hr-tasks"]
     },
@@ -1483,7 +1483,7 @@
       "selectorFqn": "ucpathSelectors.hrTasks.ssSmartHRTransactionsLink",
       "role": "link",
       "accessibleName": "SS Smart HR Transactions",
-      "sourceRef": "src/systems/ucpath/selectors.ts:839",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:839",
       "verified": "2026-04-24",
       "tags": ["sidebar", "smart-hr", "self-service", "transactions", "link", "hr-tasks"]
     },
@@ -1496,7 +1496,7 @@
       "role": "textbox",
       "accessibleName": "Empl ID",
       "inputVar": "{eid}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:1259",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:1259",
       "verified": "2026-04-24",
       "tags": ["empl", "id", "employee", "textbox", "ss-smart-hr"],
       "note": "Reused on both SS Smart HR search page (transaction-check) and Enter Transaction Details page (ucpath-transaction)"
@@ -1507,7 +1507,7 @@
       "system": "ucpath",
       "label": "Click SS Smart HR Search Submit",
       "selectorFqn": "ucpathSelectors.ssSmartHRTransactions.searchButton",
-      "sourceRef": "src/systems/ucpath/selectors.ts:1309",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:1309",
       "verified": "2026-04-24",
       "tags": ["search", "submit", "button", "ss-smart-hr"]
     },
@@ -1518,7 +1518,7 @@
       "label": "Scan SS Smart HR Results Grid for TER Row",
       "summary": "Dual-pass parse (header-keyed + pattern); pickTerminationRow selects TER action row",
       "outputVar": "{terRow: {transactionId, approvalStatus}}",
-      "sourceRef": "src/systems/ucpath/ss-smart-hr.ts"
+      "sourceRef": "packages/systems/src/ucpath/ss-smart-hr.ts"
     },
     {
       "id": "ucpath.ssSmartHRTransactions.transactionResultRow#click",
@@ -1526,7 +1526,7 @@
       "system": "ucpath",
       "label": "Drill Into TER Result Row",
       "selectorFqn": "ucpathSelectors.ssSmartHRTransactions.transactionResultRow",
-      "sourceRef": "src/systems/ucpath/selectors.ts:1331",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:1331",
       "verified": "2026-06-24",
       "tags": ["transaction", "drill-in", "row", "result", "detail", "effdt", "ss-smart-hr"]
     },
@@ -1537,7 +1537,7 @@
       "label": "Scrape TER Effective Date",
       "summary": "Reads 'Effdt: YYYY-MM-DD' from Transaction Details page for approved-reuse window decision",
       "outputVar": "{terEffdt}",
-      "sourceRef": "src/systems/ucpath/ss-smart-hr.ts"
+      "sourceRef": "packages/systems/src/ucpath/ss-smart-hr.ts"
     },
     {
       "id": "ucpath.smartHR.sidebarNavigationToggle#click",
@@ -1547,7 +1547,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.sidebarNavigationToggle",
       "role": "button",
       "accessibleName": "Navigation Area",
-      "sourceRef": "src/systems/ucpath/selectors.ts:52",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:52",
       "verified": "2026-03-16",
       "tags": ["sidebar", "collapse", "navigation", "button"]
     },
@@ -1558,7 +1558,7 @@
       "label": "Scan Smart HR Transactions List for Existing TER",
       "summary": "findExistingTerminationTransaction: scans in-flight list by EID+effdt+'Terminatn'; returns T# if found",
       "outputVar": "{existingTxnNumber}",
-      "sourceRef": "src/systems/ucpath/transaction.ts"
+      "sourceRef": "packages/systems/src/ucpath/transaction.ts"
     },
     {
       "id": "ucpath.smartHR.templateInput#fill",
@@ -1569,7 +1569,7 @@
       "role": "textbox",
       "accessibleName": "Select Template",
       "inputVar": "{template}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:59",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:59",
       "verified": "2026-03-16",
       "tags": ["template", "smart-hr", "transaction", "textbox"]
     },
@@ -1582,7 +1582,7 @@
       "role": "textbox",
       "accessibleName": "Effective Date",
       "inputVar": "{termEffDate}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:66",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:66",
       "verified": "2026-03-16",
       "tags": ["effective", "date", "textbox", "smart-hr"]
     },
@@ -1594,7 +1594,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.createTransactionButton",
       "role": "button",
       "accessibleName": "Create Transaction",
-      "sourceRef": "src/systems/ucpath/selectors.ts:73",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:73",
       "verified": "2026-03-16",
       "tags": ["create", "transaction", "smart-hr", "button"]
     },
@@ -1606,7 +1606,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.reasonCodeSelect",
       "accessibleName": "Reason Code",
       "inputVar": "{ucpathReason}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:80",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:80",
       "verified": "2026-03-16",
       "tags": ["reason", "code", "dropdown", "transaction"]
     },
@@ -1618,7 +1618,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.continueButton",
       "role": "button",
       "accessibleName": "Continue",
-      "sourceRef": "src/systems/ucpath/selectors.ts:86",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:86",
       "verified": "2026-03-16",
       "tags": ["continue", "button", "reason", "transaction"]
     },
@@ -1629,7 +1629,7 @@
       "label": "Fill Transaction Comments",
       "selectorFqn": "ucpathSelectors.comments.commentsTextarea",
       "inputVar": "{finalComments}",
-      "sourceRef": "src/systems/ucpath/selectors.ts:284",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:284",
       "verified": "2026-03-16",
       "tags": ["comments", "textarea", "transaction"]
     },
@@ -1641,7 +1641,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.saveAndSubmitButton",
       "role": "button",
       "accessibleName": "Save and Submit",
-      "sourceRef": "src/systems/ucpath/selectors.ts:121",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:121",
       "verified": "2026-03-16",
       "tags": ["save", "submit", "transaction", "button"]
     },
@@ -1653,7 +1653,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.confirmationOkButton",
       "role": "button",
       "accessibleName": "OK",
-      "sourceRef": "src/systems/ucpath/selectors.ts:128",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:128",
       "verified": "2026-04-01",
       "tags": ["ok", "confirmation", "dialog", "save", "button"]
     },
@@ -1664,7 +1664,7 @@
       "label": "Scrape Transaction Number from Readback",
       "summary": "Post-submit: scroll to readback area, parse 'Transaction ID: T...' or 'Transaction: T...' text from reopened Smart HR row",
       "outputVar": "{transactionNumber}",
-      "sourceRef": "src/systems/ucpath/transaction.ts"
+      "sourceRef": "packages/systems/src/ucpath/transaction.ts"
     },
     {
       "id": "ucpath.smartHR.deleteSelectedTransactionsButton#click",
@@ -1674,7 +1674,7 @@
       "selectorFqn": "ucpathSelectors.smartHR.deleteSelectedTransactionsButton",
       "role": "button",
       "accessibleName": "Delete Selected Transactions",
-      "sourceRef": "src/systems/ucpath/selectors.ts:146",
+      "sourceRef": "packages/systems/src/ucpath/selectors.ts:146",
       "verified": "2026-06-22",
       "tags": ["delete", "selected", "transactions", "in-progress", "button", "smart-hr"]
     },
@@ -1684,7 +1684,7 @@
       "system": "ucpath",
       "label": "Tick Pending Termination Checkboxes (JS-eval)",
       "summary": "frame.evaluate() clicks Select checkboxes for all rows matching EID + 'Terminat'; bypasses PeopleSoft overlay",
-      "sourceRef": "src/systems/ucpath/transaction.ts",
+      "sourceRef": "packages/systems/src/ucpath/transaction.ts",
       "note": "JS-eval click, not Playwright .click(). LIVE-VERIFIED 2026-06-24"
     },
     {
@@ -1693,7 +1693,7 @@
       "system": "ucpath",
       "label": "Confirm ICOK Dialog (JS-eval)",
       "summary": "document.getElementById('#ICOK') via frame.evaluate() — PeopleSoft overlay intercepts Playwright clicks on this modal",
-      "sourceRef": "src/systems/ucpath/transaction.ts",
+      "sourceRef": "packages/systems/src/ucpath/transaction.ts",
       "note": "LIVE-VERIFIED 2026-06-24"
     },
     {
@@ -1704,7 +1704,7 @@
       "selectorFqn": "newKronosSelectors.navbar.employeeSearchButton",
       "role": "button",
       "accessibleName": "Employee Search",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:49",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:49",
       "verified": "2026-04-06",
       "tags": ["employee", "search", "button", "sidebar", "navbar", "new-kronos"]
     },
@@ -1717,7 +1717,7 @@
       "role": "textbox",
       "accessibleName": "Search by Employee Name or ID",
       "inputVar": "{eid}",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:69",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:69",
       "verified": "2026-06-18",
       "tags": ["search", "input", "textbox", "employee", "name", "id", "new-kronos"]
     },
@@ -1729,7 +1729,7 @@
       "selectorFqn": "newKronosSelectors.search.searchSubmitButton",
       "role": "button",
       "accessibleName": "Search",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:77",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:77",
       "verified": "2026-06-18",
       "tags": ["search", "submit", "button", "new-kronos"]
     },
@@ -1739,7 +1739,7 @@
       "system": "new-kronos",
       "label": "Wait for Search Result (found detection)",
       "selectorFqn": "newKronosSelectors.search.firstResultCheckbox",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:96",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:96",
       "verified": "2026-06-18",
       "tags": ["first", "result", "checkbox", "select-item", "search", "new-kronos"]
     },
@@ -1751,7 +1751,7 @@
       "selectorFqn": "newKronosSelectors.search.firstResultCheckbox",
       "role": "checkbox",
       "accessibleName": "Select Item",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:96",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:96",
       "verified": "2026-06-18",
       "tags": ["first", "result", "checkbox", "select-item", "search", "new-kronos"]
     },
@@ -1761,7 +1761,7 @@
       "system": "new-kronos",
       "label": "Click Go To Dropdown",
       "selectorFqn": "newKronosSelectors.goToMenu.goToButtonOnPage",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:148",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:148",
       "tags": ["go-to", "button", "page", "quick-find", "slideout", "dropdown", "navigation", "new-kronos"]
     },
     {
@@ -1772,7 +1772,7 @@
       "selectorFqn": "newKronosSelectors.goToMenu.timecardItem",
       "role": "option",
       "accessibleName": "Timecard",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:183",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:183",
       "verified": "2026-06-18",
       "tags": ["timecard", "menu", "item", "option", "navigation", "new-kronos"]
     },
@@ -1784,7 +1784,7 @@
       "selectorFqn": "newKronosSelectors.search.closeButton",
       "role": "button",
       "accessibleName": "Employee Search Close",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:127",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:127",
       "verified": "2026-06-18",
       "tags": ["close", "sidebar", "button", "search", "new-kronos"]
     },
@@ -1795,7 +1795,7 @@
       "label": "Assert Timecard Belongs to Searched EID",
       "summary": "verifyTimecardEmployee polls timecard text for the searched EID after Go To → Timecard",
       "inputVar": "{eid}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts"
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts"
     },
     {
       "id": "new-kronos.timecard.payPeriodTriggerButton#click",
@@ -1804,7 +1804,7 @@
       "label": "Open Pay Period Selector",
       "selectorFqn": "newKronosSelectors.timecard.payPeriodTriggerButton",
       "role": "button",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:203",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:203",
       "verified": "2026-06-18",
       "tags": ["pay", "period", "trigger", "button", "timecard", "new-kronos"]
     },
@@ -1816,7 +1816,7 @@
       "selectorFqn": "newKronosSelectors.timecard.selectRangeButton",
       "role": "button",
       "accessibleName": "Select range",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:221",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:221",
       "verified": "2026-06-18",
       "tags": ["select", "range", "button", "custom", "date", "timecard", "new-kronos"]
     },
@@ -1827,7 +1827,7 @@
       "label": "Fill Date Range Start",
       "selectorFqn": "newKronosSelectors.timecard.startDateInput",
       "inputVar": "{kronosStart}",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:228",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:228",
       "verified": "2026-06-22",
       "tags": ["start", "date", "input", "range", "timecard", "native", "new-kronos"]
     },
@@ -1838,7 +1838,7 @@
       "label": "Fill Date Range End",
       "selectorFqn": "newKronosSelectors.timecard.endDateInput",
       "inputVar": "{kronosEnd}",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:234",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:234",
       "verified": "2026-06-22",
       "tags": ["end", "date", "input", "range", "timecard", "native", "new-kronos"]
     },
@@ -1850,7 +1850,7 @@
       "selectorFqn": "newKronosSelectors.timecard.applyButton",
       "role": "button",
       "accessibleName": "Apply",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:276",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:276",
       "verified": "2026-06-18",
       "tags": ["apply", "button", "range", "timecard", "new-kronos"]
     },
@@ -1861,7 +1861,7 @@
       "label": "Scrape Last Physical Punch Date",
       "summary": "getSeparationTimecardData: latest date with In/Out punch from .ui-grid-viewport rows",
       "outputVar": "{lastPunchDate}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts"
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts"
     },
     {
       "id": "new-kronos.timecardGrid.sickDates#scrape",
@@ -1870,7 +1870,7 @@
       "label": "Scrape Sick Leave Dates",
       "summary": "getSeparationTimecardData: Sick-Hourly rows; chronological MM/DD/YYYY list",
       "outputVar": "{sickDates}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts"
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts"
     },
     {
       "id": "new-kronos.timecardGrid.holidayDates#scrape",
@@ -1879,7 +1879,7 @@
       "label": "Scrape Holiday Pay Dates",
       "summary": "getSeparationTimecardData: Holiday-Hourly rows; chronological MM/DD/YYYY list",
       "outputVar": "{holidayDates}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts"
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts"
     }
   ]
 }

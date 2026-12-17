@@ -10,7 +10,7 @@
     "accessibleName": "Subject",
     "verified": "2026-05-01",
     "tags": ["servicenow", "hr-inquiry-form"],
-    "sourceRef": "src/systems/servicenow/selectors.ts:18"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:18"
   },
   {
     "id": "servicenow.hrInquiry.subjectInput#scrape",
@@ -23,7 +23,7 @@
     "accessibleName": "Subject",
     "verified": "2026-05-01",
     "tags": ["servicenow", "hr-inquiry-form"],
-    "sourceRef": "src/systems/servicenow/selectors.ts:18"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:18"
   },
   {
     "id": "servicenow.hrInquiry.descriptionInput#fill",
@@ -36,7 +36,7 @@
     "accessibleName": "Description",
     "verified": "2026-05-01",
     "tags": ["servicenow", "hr-inquiry-form"],
-    "sourceRef": "src/systems/servicenow/selectors.ts:23"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:23"
   },
   {
     "id": "servicenow.hrInquiry.descriptionInput#scrape",
@@ -49,7 +49,7 @@
     "accessibleName": "Description",
     "verified": "2026-05-01",
     "tags": ["servicenow", "hr-inquiry-form"],
-    "sourceRef": "src/systems/servicenow/selectors.ts:23"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:23"
   },
   {
     "id": "servicenow.hrInquiry.specificallyInput#scrape",
@@ -63,7 +63,7 @@
     "verified": "2026-06-02",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "OFFSCREEN focusser — pointer events are intercepted by the visible Select2 anchor. Use specificallyChoice to open the drop, select2DropSearch to type, and select2ResultOption to pick. Scrape only via this locator.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:35"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:35"
   },
   {
     "id": "servicenow.hrInquiry.specificallyChoice#click",
@@ -76,7 +76,7 @@
     "verified": "2026-06-02",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Scoped to the Specifically: field's .select2-container ancestor to avoid colliding with the Category Select2. Must click this before using select2DropSearch / select2ResultOption.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:45"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:45"
   },
   {
     "id": "servicenow.hrInquiry.categoryInput#scrape",
@@ -90,7 +90,7 @@
     "verified": "2026-06-02",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Same offscreen focusser caveat as specificallyInput. selectOption is tried first on the native <select> before falling back to the Select2 path. Use categoryChoice to open the drop.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:59"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:59"
   },
   {
     "id": "servicenow.hrInquiry.categoryChoice#click",
@@ -103,7 +103,7 @@
     "verified": "2026-06-02",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Scoped to the Category: field's .select2-container ancestor. Must click this before using select2DropSearch / select2ResultOption for Category.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:64"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:64"
   },
   {
     "id": "servicenow.hrInquiry.select2DropSearch#fill",
@@ -116,7 +116,7 @@
     "verified": "2026-06-04",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Parameterized by fieldLabel (pass 'Specifically' or 'Category'). Scoped by accessible name rather than .select2-drop-active because this ServiceNow build does NOT clear that class when another drop opens, leaving both fields' search inputs in the DOM and causing strict-mode violations.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:87"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:87"
   },
   {
     "id": "servicenow.hrInquiry.select2DropSearch#scrape",
@@ -129,7 +129,7 @@
     "verified": "2026-06-04",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Parameterized by fieldLabel; same per-field scoping as the fill variant.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:87"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:87"
   },
   {
     "id": "servicenow.hrInquiry.select2ResultOption#click",
@@ -142,7 +142,7 @@
     "verified": "2026-06-04",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Parameterized by fieldLabel and label. Scoped to the field's own .select2-drop via the search input's accessible name, so lingering-active drops from sibling fields do not cause ambiguity. Role inferred from usage (Select2 result item); not a native ARIA role.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:97"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:97"
   },
   {
     "id": "servicenow.hrInquiry.fileInput#upload",
@@ -154,7 +154,7 @@
     "verified": "2026-05-01",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Clicking the visible 'Choose a file' button triggers an OS file picker; use setInputFiles on this hidden input instead for reliable headless automation.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:111"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:111"
   },
   {
     "id": "servicenow.hrInquiry.submitButton#click",
@@ -168,6 +168,6 @@
     "verified": "2026-05-01",
     "tags": ["servicenow", "hr-inquiry-form"],
     "note": "Redirects to a ticket detail page; parse the ticket number from the redirect URL (number=HRC0XXXXXX) or scrape the page heading as fallback.",
-    "sourceRef": "src/systems/servicenow/selectors.ts:116"
+    "sourceRef": "packages/systems/src/servicenow/selectors.ts:116"
   }
 ]

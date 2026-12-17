@@ -3,7 +3,7 @@ import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { requireEnv } from "@hr-automation/services/cli";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { DUO_LOGIN_FLOWS } from "./infra/auth/duo-login-flows.js";
+import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
 import { isDuoWebAuthnEnabled } from "@hr-automation/browser/auth/duo-webauthn";
 import "./workflows/ocr/index.js";
 import { exportToExcel } from "@hr-automation/services/workbooks/export-excel";
@@ -19,9 +19,6 @@ program
   .version("0.1.0");
 
 // ─── test-login ───
-
-// `DUO_LOGIN_FLOWS` (the seven UCSD Shibboleth/Duo SSO flows) lives in
-// `src/infra/auth/duo-login-flows.ts` — shared with the live auth test.
 
 const DEFAULT_DUO_FLOW_KEYS = ["ucpath", "crm"];
 

@@ -88,5 +88,5 @@ systems: [
 ]
 ```
 
-- Login imports come from `src/infra/auth/login.js` (`loginToUCPath`, `loginToACTCrm`, …) — **not** `src/auth`.
+- Login imports come from `@hr-automation/systems/auth/login` (`loginToUCPath`, `loginToACTCrm`, …) — **not** `src/auth`.
 - **Deferred-Duo pattern:** when a run may sit pending (e.g. an OCR fan-out child that shouldn't open Duo until approval), make the system `login` a **no-op** and perform the real `loginTo*` inside a handler step (`ucpath-auth`). `loginToUCPath` is idempotent, so a daemon Duos once and reuses the warm session. See `oath-signature/workflow.ts`.

@@ -4,7 +4,7 @@ import { defineWorkflow } from "../../core/index.js";
 import { todayMmDdYyyy } from "../../domain/dates.js";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
-import { loginToUCPath } from "../../infra/auth/login.js";
+import { loginToUCPath } from "@hr-automation/systems/auth/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   enterSalaryCostTransfer,
@@ -12,7 +12,7 @@ import {
   saveSalaryCostTransfer,
   searchSalaryCostTransfer,
   submitSalaryCostTransfer,
-} from "../../systems/ucpath/salary-cost-transfer.js";
+} from "@hr-automation/systems/ucpath/salary-cost-transfer";
 import { runtimeDir, runtimeFilePath } from "@hr-automation/tracker/paths";
 import { SalaryCostTransferInputSchema, salaryCostTransferItemId, toIsoDate } from "@hr-automation/contracts/inputs/salary-cost-transfer";
 

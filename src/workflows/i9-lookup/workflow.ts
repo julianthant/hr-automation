@@ -4,9 +4,9 @@ import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
-import { loginToI9 } from "../../systems/i9/login.js";
+import { loginToI9 } from "@hr-automation/systems/i9/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
-import { lookupSection2Signer } from "../../systems/i9/signer.js";
+import { lookupSection2Signer } from "@hr-automation/systems/i9/signer";
 import { I9LookupInputSchema, type I9LookupInput } from "./schema.js";
 
 /**

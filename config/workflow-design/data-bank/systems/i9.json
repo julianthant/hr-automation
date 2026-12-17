@@ -20,7 +20,7 @@
         "link",
         "dashboard"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:74"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:74"
     },
     {
       "id": "i9.dashboard.searchOptionsButton#click",
@@ -38,7 +38,7 @@
         "i9"
       ],
       "note": "ID-anchored (#divSearchOptions), not an accessible role — inferred click from name and usage context.",
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.dashboardUrl#wait",
@@ -46,7 +46,7 @@
       "system": "i9",
       "label": "Wait for dashboard URL after notification dismiss",
       "summary": "waitForURL: pathname === '/' or search includes 'mobile=false'",
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.i9Complete#navigate",
@@ -54,7 +54,7 @@
       "system": "i9",
       "label": "Navigate to I9 Complete login page",
       "url": "{I9_URL}",
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.login.confirmYesButton#click",
@@ -74,7 +74,7 @@
         "button",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/login.ts",
+      "sourceRef": "packages/systems/src/i9/login.ts",
       "note": "Only executed when training notification was present"
     },
     {
@@ -94,7 +94,7 @@
         "button",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/login.ts",
+      "sourceRef": "packages/systems/src/i9/login.ts",
       "note": "Graceful — entire notification branch is in a try/catch; no-op if popup absent"
     },
     {
@@ -113,7 +113,7 @@
         "button",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.login.loginError#assert",
@@ -122,7 +122,7 @@
       "label": "Assert login succeeded via classifyI9LoginResult",
       "selectorFqn": "login.loginError",
       "summary": "Throws with clear .env credential hint if loginError is visible, URL is /Account/Login, or redirect never arrived",
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.login.loginError#scrape",
@@ -142,7 +142,7 @@
         "i9"
       ],
       "note": "Anchored on regex /username or password.*(incorrect|invalid)/i; used to fail fast on bad credentials rather than waiting out the post-login navigation timeout.",
-      "sourceRef": "src/systems/i9/selectors.ts:63"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:63"
     },
     {
       "id": "i9.login.nextButton#click",
@@ -160,7 +160,7 @@
         "button",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.login.passwordInput#fill",
@@ -178,7 +178,7 @@
         "textbox",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.login.passwordInput#scrape",
@@ -196,7 +196,7 @@
         "textbox",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:30"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:30"
     },
     {
       "id": "i9.login.usernameInput#fill",
@@ -215,7 +215,7 @@
         "textbox",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/login.ts",
+      "sourceRef": "packages/systems/src/i9/login.ts",
       "note": "Derived from I9_USER_ID; appends @ucsd.edu if no @ present"
     },
     {
@@ -235,7 +235,7 @@
         "textbox",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:17"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:17"
     },
     {
       "id": "i9.loginRedirect#wait",
@@ -243,7 +243,7 @@
       "system": "i9",
       "label": "Race: wait for wwwe.i9complete.com redirect vs login error visible",
       "summary": "Promise.race([waitForURL(wwwe.i9complete.com, 15s), login.loginError.waitFor(visible, 15s)]) — whichever fires first",
-      "sourceRef": "src/systems/i9/login.ts"
+      "sourceRef": "packages/systems/src/i9/login.ts"
     },
     {
       "id": "i9.networkIdle#wait",
@@ -251,7 +251,7 @@
       "system": "i9",
       "label": "Wait for network idle after summary navigation",
       "summary": "page.waitForLoadState('networkidle', { timeout: 5000 }) — graceful catch no-op",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "i9.profile.dob#fill",
@@ -269,7 +269,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:116",
+      "sourceRef": "packages/systems/src/i9/selectors.ts:116",
       "note": "jQuery datepicker is force-hidden via JS after fill so it does not block worksite dropdown"
     },
     {
@@ -288,7 +288,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:116"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:116"
     },
     {
       "id": "i9.profile.duplicateDialog#scrape",
@@ -308,7 +308,7 @@
         "i9"
       ],
       "note": "Use to detect the duplicate-record dialog before deciding to select an existing record vs. creating new.",
-      "sourceRef": "src/systems/i9/selectors.ts:172"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:172"
     },
     {
       "id": "i9.profile.duplicateFirstRow#click",
@@ -328,7 +328,7 @@
         "i9"
       ],
       "note": "Uses .getByRole(\"grid\").last().getByRole(\"row\").first() — the last grid in the dialog is the results grid.",
-      "sourceRef": "src/systems/i9/selectors.ts:179"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:179"
     },
     {
       "id": "i9.profile.email#fill",
@@ -346,7 +346,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:122"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:122"
     },
     {
       "id": "i9.profile.email#scrape",
@@ -364,7 +364,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:122"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:122"
     },
     {
       "id": "i9.profile.errorSummary#assert",
@@ -392,7 +392,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:151"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:151"
     },
     {
       "id": "i9.profile.firstName#fill",
@@ -411,7 +411,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:92"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:92"
     },
     {
       "id": "i9.profile.firstName#scrape",
@@ -430,7 +430,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:92"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:92"
     },
     {
       "id": "i9.profile.lastName#fill",
@@ -449,7 +449,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:104"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:104"
     },
     {
       "id": "i9.profile.lastName#scrape",
@@ -468,7 +468,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:104"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:104"
     },
     {
       "id": "i9.profile.loaderOverlay#scrape",
@@ -486,7 +486,7 @@
         "i9"
       ],
       "note": "CSS-anchored (.mobile-responsive-loader); used as a wait-for-hidden anchor after Save & Continue, not for reading content.",
-      "sourceRef": "src/systems/i9/selectors.ts:165"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:165"
     },
     {
       "id": "i9.profile.middleName#fill",
@@ -504,7 +504,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:98",
+      "sourceRef": "packages/systems/src/i9/selectors.ts:98",
       "note": "Conditional — only executed when middleName is non-empty"
     },
     {
@@ -523,7 +523,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:98"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:98"
     },
     {
       "id": "i9.profile.okButtonFirst#click",
@@ -544,7 +544,7 @@
         "i9"
       ],
       "note": ".first() — targets the first OK button when multiple may be present.",
-      "sourceRef": "src/systems/i9/selectors.ts:158"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:158"
     },
     {
       "id": "i9.profile.saveContinueButton#click",
@@ -563,7 +563,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:144"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:144"
     },
     {
       "id": "i9.profile.ssn#fill",
@@ -582,7 +582,7 @@
         "i9"
       ],
       "note": "Create flow expects 9 digits no dashes; opposite of I9 search which uses dashes",
-      "sourceRef": "src/systems/i9/selectors.ts:110"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:110"
     },
     {
       "id": "i9.profile.ssn#scrape",
@@ -600,7 +600,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:110"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:110"
     },
     {
       "id": "i9.profile.viewEditSelectedButton#click",
@@ -622,7 +622,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:186"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:186"
     },
     {
       "id": "i9.profile.worksiteListbox#click",
@@ -647,7 +647,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:129"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:129"
     },
     {
       "id": "i9.profile.worksiteListbox#select",
@@ -665,7 +665,7 @@
         "profile",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:129"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:129"
     },
     {
       "id": "i9.profile.worksiteOption#click",
@@ -684,7 +684,7 @@
         "i9"
       ],
       "note": "Parameterized: takes a RegExp `pattern`. Options are formatted as `6-{deptNum} DESCRIPTION`; throws before save if no worksite matches the department number.",
-      "sourceRef": "src/systems/i9/selectors.ts:137"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:137"
     },
     {
       "id": "i9.remoteI9.createI9Button#click",
@@ -702,7 +702,7 @@
         "button",
         "remote"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:211"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:211"
     },
     {
       "id": "i9.remoteI9.createI9OkButton#click",
@@ -721,7 +721,7 @@
         "i9",
         "remote"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:218"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:218"
     },
     {
       "id": "i9.remoteI9.remoteSection1OnlyRadio#click",
@@ -739,7 +739,7 @@
         "radio",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:197"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:197"
     },
     {
       "id": "i9.remoteI9.startDateInput#fill",
@@ -758,7 +758,7 @@
         "remote",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:204"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:204"
     },
     {
       "id": "i9.remoteI9.startDateInput#scrape",
@@ -777,7 +777,7 @@
         "remote",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:204"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:204"
     },
     {
       "id": "i9.search.accessRestrictedAlert#assert",
@@ -786,7 +786,7 @@
       "label": "Detect access-restricted alert on zero results",
       "selectorFqn": "search.accessRestrictedAlert",
       "summary": "count() > 0 means record exists but operator's account lacks scope (unable-to-access); 0 means genuine not-found",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "i9.search.accessRestrictedAlert#scrape",
@@ -806,7 +806,7 @@
         "i9"
       ],
       "note": "Anchored on regex /has not been granted access/i; distinguishes \"unable to access\" from a genuine zero-result \"not found\"; lookupSection2Signer returns status: \"unable-to-access\" when this is visible.",
-      "sourceRef": "src/systems/i9/selectors.ts:304"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:304"
     },
     {
       "id": "i9.search.clearFiltersLink#click",
@@ -825,7 +825,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.search.dialog#scrape",
@@ -843,7 +843,7 @@
         "i9"
       ],
       "note": "Used as a container anchor for dialog-scoped child selectors.",
-      "sourceRef": "src/systems/i9/selectors.ts:231"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:231"
     },
     {
       "id": "i9.search.dialog#wait",
@@ -851,7 +851,7 @@
       "system": "i9",
       "label": "Wait for I9 search dialog to appear",
       "selectorFqn": "i9.search.dialog",
-      "sourceRef": "src/systems/i9/search.ts",
+      "sourceRef": "packages/systems/src/i9/search.ts",
       "summary": "searchI9Employee opens the search dialog on the I9 dashboard"
     },
     {
@@ -871,7 +871,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:280"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:280"
     },
     {
       "id": "i9.search.employeeIdInput#scrape",
@@ -890,7 +890,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:280"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:280"
     },
     {
       "id": "i9.search.firstNameInput#fill",
@@ -910,7 +910,7 @@
         "i9"
       ],
       "note": "Scoped inside the \"Search for Existing Employee\" dialog; accessible name matched by regex /First Name/.",
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.search.firstNameInput#scrape",
@@ -929,7 +929,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:253"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:253"
     },
     {
       "id": "i9.search.lastNameInput#fill",
@@ -949,7 +949,7 @@
         "i9"
       ],
       "note": "Scoped inside the \"Search for Existing Employee\" dialog.",
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.search.lastNameInput#scrape",
@@ -968,7 +968,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:244"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:244"
     },
     {
       "id": "i9.search.profileIdInput#fill",
@@ -987,7 +987,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:271"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:271"
     },
     {
       "id": "i9.search.profileIdInput#scrape",
@@ -1006,7 +1006,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:271"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:271"
     },
     {
       "id": "i9.search.resultRows#scrape",
@@ -1025,7 +1025,7 @@
         "i9"
       ],
       "note": "Uses .getByRole(\"grid\").last().getByRole(\"row\") inside the dialog — the last grid is the results grid; earlier grids contain headers.",
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.search.ssnInput#fill",
@@ -1045,7 +1045,7 @@
         "i9"
       ],
       "note": "SSN must include dashes (format: ssn:01a54629efb95228) for I9 search, unlike UCPath person search which uses 9 digits no dashes",
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.search.ssnInput#scrape",
@@ -1064,7 +1064,7 @@
         "search",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:262"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:262"
     },
     {
       "id": "i9.search.submitButton#click",
@@ -1082,7 +1082,7 @@
         "button",
         "i9"
       ],
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.searchResults#wait",
@@ -1090,7 +1090,7 @@
       "system": "i9",
       "label": "Wait 1s for results grid to populate",
       "summary": "page.waitForTimeout(1000) — results grid populates asynchronously",
-      "sourceRef": "src/systems/i9/search.ts"
+      "sourceRef": "packages/systems/src/i9/search.ts"
     },
     {
       "id": "i9.summary.auditTrailHeaderRow#scrape",
@@ -1110,7 +1110,7 @@
         "i9"
       ],
       "note": "Wait on this before counting signedSection2Row — the summary heading renders before the audit table populates, so an early count() reads 0 and mis-classifies a signed record as unsigned.",
-      "sourceRef": "src/systems/i9/selectors.ts:350"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:350"
     },
     {
       "id": "i9.summary.auditTrailHeaderRow#wait",
@@ -1119,7 +1119,7 @@
       "label": "Wait for audit-trail table header row",
       "selectorFqn": "summary.auditTrailHeaderRow",
       "summary": ".first().waitFor(visible, 10s) — heading renders before audit table; must wait on header before counting signedSection2Row to prevent race (early count 0 mis-classifies signed as unsigned)",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "i9.summary.heading#scrape",
@@ -1137,7 +1137,7 @@
         "i9",
         "record"
       ],
-      "sourceRef": "src/systems/i9/selectors.ts:339"
+      "sourceRef": "packages/systems/src/i9/selectors.ts:339"
     },
     {
       "id": "i9.summary.heading#wait",
@@ -1146,7 +1146,7 @@
       "label": "Wait for summary view heading",
       "selectorFqn": "summary.heading",
       "summary": "waitForSummaryView: summary.heading OR getByText('Electronic I-9 Audit Trail') OR getByText('Audit History') — .first().waitFor(visible, 10s)",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "i9.summary.signedSection2Row#scrape",
@@ -1165,7 +1165,7 @@
         "i9"
       ],
       "note": ".first() guards against amended records with multiple Section 2 signings. Signer name is the LAST cell (Created By) of this row. Absent on paper-imported (historical) records. Row cells verified live 2026-06-06: [\"2\", \"10/29/2021 7:53:31 PM\", \"Signed Section 2\", \"KENIA QUINONEZ\"].",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     },
     {
       "id": "i9.summaryPage#navigate",
@@ -1174,7 +1174,7 @@
       "label": "Navigate directly to I-9 summary page",
       "url": "/form-I9/summary/{profileId}/{i9Id}",
       "summary": "Deterministic URL built from search hit IDs; waitUntil:domcontentloaded then networkidle(5s). Paper imports redirect to /form-I9-historical/…",
-      "sourceRef": "src/systems/i9/signer.ts"
+      "sourceRef": "packages/systems/src/i9/signer.ts"
     }
   ]
 }

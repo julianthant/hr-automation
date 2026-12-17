@@ -15,7 +15,7 @@ import {
   resolveDefaultCrmDocIndices,
   defaultCrmDocumentName,
   CRM_DOC_DEFAULT_NAMES,
-} from "../../../../src/systems/crm/idocs-download.js";
+} from "@hr-automation/systems/crm/idocs-download";
 
 test("DEFAULT_CRM_DOC_INDICES downloads Doc 1 and Doc 3", () => {
   assert.deepEqual(DEFAULT_CRM_DOC_INDICES, [0, 2]);

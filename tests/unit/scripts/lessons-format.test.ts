@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const SYSTEMS_DIR = "src/systems";
+const SYSTEMS_DIR = "packages/systems/src";
 const REQUIRED_SUBSECTIONS = ["**Tried:**", "**Failed because:**", "**Fix:**", "**Tags:**"];
 
 test("every LESSONS.md entry has required subsections", () => {

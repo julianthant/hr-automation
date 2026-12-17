@@ -7,4 +7,4 @@ export {
   ONBASE_EMPLOYEE_LOOKUP_KEYSET,
   ONBASE_EC_DOCUMENT_NAME,
   ONBASE_REQUIRED_KEYWORDS,
-} from "../../systems/onbase/index.js";
+} from "@hr-automation/systems/onbase";

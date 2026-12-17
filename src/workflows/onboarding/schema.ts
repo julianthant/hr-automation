@@ -1,6 +1,6 @@
 import { PostalCodeSchema } from "@hr-automation/contracts/inputs/onboarding";
 import { z } from "zod/v4";
-import { ExtractionError } from "../../systems/crm/types.js";
+import { ExtractionError } from "@hr-automation/systems/crm/types";
 
 export const EmployeeDataSchema = z.object({
   positionNumber: z.string().min(1, "Position number is required"),

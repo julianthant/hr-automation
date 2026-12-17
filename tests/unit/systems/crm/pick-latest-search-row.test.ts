@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { pickLatestOnboardingSearchRowIndex } from "../../../../src/systems/crm/pick-latest-search-row.js";
+import { pickLatestOnboardingSearchRowIndex } from "@hr-automation/systems/crm/pick-latest-search-row";
 
 describe("pickLatestOnboardingSearchRowIndex", () => {
   test("skips the header-only Search Results row and picks the dated record", () => {

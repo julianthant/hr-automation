@@ -67,7 +67,7 @@ Rule objects live client-bundle-safe in domain/tracker (`domain/person-lookup-st
 
 ## Shared Ownership
 
-Workflow-local functions describe orchestration steps. Reusable behavior belongs in `src/domain/`, `src/core/`, `src/services/ocr/forms/`, or the relevant `src/systems/` module. If another workflow could use it, promote it.
+Workflow-local functions describe orchestration steps. Reusable behavior belongs in `src/domain/`, `src/core/`, `src/services/ocr/forms/`, or the relevant `packages/systems/src/` module. If another workflow could use it, promote it.
 
 Internal helper workflow modules may live under `src/workflows/<name>/` without being operator-startable. Pure in-process helpers stay out of `WORKFLOW_LOADERS`; delegated-only daemon workflows belong in `WORKFLOW_LOADERS` so parents can enqueue them, but stay out of dashboard run-surface lists. `src/workflows/person-lookup/` is the operator-facing workflow for both **Search** (Person Organizational Summary by name/EID) and **Match** (HR-Tasks Search/Match by legal name plus SSN/DOB) modes; it is registered in `WORKFLOW_LOADERS` and dashboard input runs, and also exports the `lookupPersonInUcpath` and `handlePersonMatch` primitives for internal callers. `src/workflows/i9-lookup/` is a delegated-only workflow registered in `WORKFLOW_LOADERS`, category `Search`, and absent from input/upload run surfaces. I-9 Check still calls the shared `searchPerson` primitive in-process at its historical `person-match` step; that step label is not a workflow id and must remain stable for tracker rows already on disk.
 

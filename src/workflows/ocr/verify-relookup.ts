@@ -35,7 +35,7 @@ import {
   buildVerifyChecks,
   type VerifyPreviewRecord,
 } from "../../services/ocr/forms/verify.js";
-import { parsePersonOrgNameInput } from "../../systems/ucpath/person-org-summary.js";
+import { parsePersonOrgNameInput } from "@hr-automation/systems/ucpath/person-org-summary";
 import { readQueueTitle } from "@hr-automation/domain/queue-title";
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { log } from "@hr-automation/tracker/log";

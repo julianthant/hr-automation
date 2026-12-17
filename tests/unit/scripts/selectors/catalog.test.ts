@@ -90,20 +90,11 @@ test("renderCatalog produces stable markdown", () => {
   assert.match(md, /^# xyz — Selector Catalog$/m);
   assert.match(md, /## `smartHR\.tab\.personalData\(\)` — verified 2026-03-16/);
   assert.match(md, /\*\*Tags:\*\* tab, personal/);
-  assert.match(md, /\*\*Source:\*\* \[`src\/systems\/xyz\/selectors\.ts:42`\]/);
+  assert.match(md, /\*\*Source:\*\* \[`packages\/systems\/src\/xyz\/selectors\.ts:42`\]/);
 });
 
-// ── Drift gate (spec D1) ────────────────────────────────────────────────
-//
-// Asserts every committed `src/systems/<sys>/SELECTORS.md` matches what
-// `extractSelectors` + `renderCatalog` would produce from the live
-// `selectors.ts`. If a contributor adds/changes/removes a selector without
-// running `npm run selectors:catalog`, this test fails so the stale catalog
-// can't reach main. The "regenerated YYYY-MM-DD" line is normalized in both
-// sides because it embeds the wall-clock date.
-
 test("committed SELECTORS.md matches regenerated catalog (drift gate)", () => {
-  const SYSTEMS_DIR = "src/systems";
+  const SYSTEMS_DIR = "packages/systems/src";
   const normalizeDate = (md: string): string =>
     md.replace(/regenerated \d{4}-\d{2}-\d{2}/g, "regenerated <date>");
 
@@ -117,10 +108,9 @@ test("committed SELECTORS.md matches regenerated catalog (drift gate)", () => {
 
   // Sanity: confirm the catalog covers the systems we expect. Guards against
   // a future selectors.ts being added but never wired into the catalog walk.
-  assert.ok(
-    systemsWithSelectors.length >= 6,
-    `expected at least 6 systems with selectors.ts, found ${systemsWithSelectors.length}`,
-  );
+  assert.deepEqual(systemsWithSelectors.sort(), [
+    "crm", "i9", "kuali", "new-kronos", "old-kronos", "onbase", "servicenow", "sharepoint", "ucpath",
+  ]);
 
   for (const sys of systemsWithSelectors) {
     const selectorsPath = join(SYSTEMS_DIR, sys, "selectors.ts");
@@ -140,6 +130,7 @@ test("committed SELECTORS.md matches regenerated catalog (drift gate)", () => {
       return;
     }
 
+    assert.doesNotMatch(actual, /src\/systems\//);
     assert.equal(
       actual,
       expected,

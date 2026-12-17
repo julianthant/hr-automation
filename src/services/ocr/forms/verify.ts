@@ -20,7 +20,7 @@ import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import { runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
 import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
-import { parsePersonOrgNameInput } from "../../../systems/ucpath/person-org-summary.js";
+import { parsePersonOrgNameInput } from "@hr-automation/systems/ucpath/person-org-summary";
 import {
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,

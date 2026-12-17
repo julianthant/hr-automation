@@ -16,7 +16,7 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { pickDepartmentOptionIndex } from "../../../../src/systems/kuali/navigate.js";
+import { pickDepartmentOptionIndex } from "@hr-automation/systems/kuali/navigate";
 
 describe("pickDepartmentOptionIndex", () => {
   const options = [

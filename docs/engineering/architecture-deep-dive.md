@@ -798,10 +798,10 @@ flowchart LR
 
 ## 9. Systems + Selector Intelligence
 
-Each folder under `src/systems/` is a Playwright driver for one external system. They all share a conventional layout.
+The [systems workspace](workspaces.md#system-adapters) contains nine external system drivers, shared helpers and login bindings. Each driver follows a conventional layout.
 
 ```
-src/systems/ucpath/
+packages/systems/src/ucpath/
 ├── selectors.ts           ← every page.locator(...) lives here
 ├── navigate.ts            ← helpers: getContentFrame, waitForPeopleSoftProcessing, etc.
 ├── ss-smart-hr.ts         ← Smart HR transaction driver
@@ -816,14 +816,14 @@ src/systems/ucpath/
 └── CLAUDE.md              ← per-system doc with the "map a new selector" loop
 ```
 
-(Login flow lives in `src/infra/auth/login.ts`.)
+(Login flow lives in `packages/systems/src/auth/login.ts`.)
 
 ### The selector registry contract
 
 Every Playwright selector lives in `selectors.ts` as a **function** returning `Locator`/`FrameLocator`:
 
 ```ts
-// src/systems/ucpath/selectors.ts
+// packages/systems/src/ucpath/selectors.ts
 export const smartHR = {
   /**
    * Save & Submit button on Smart HR transaction page.
@@ -842,7 +842,7 @@ export const smartHR = {
 
 **Three conventions enforced by unit tests:**
 
-1. **No inline selectors outside `selectors.ts`** — `tests/unit/systems/inline-selectors.test.ts` rejects `page.locator(...)` calls in any other `src/systems/**/*.ts` file. `row.locator("td").nth(1)` rooted in a registry selector is allowed via `// allow-inline-selector` EOL comment.
+1. **No inline selectors outside `selectors.ts`** — `tests/unit/systems/inline-selectors.test.ts` rejects `page.locator(...)` calls in any other `packages/systems/src/**/*.ts` file. `row.locator("td").nth(1)` rooted in a registry selector is allowed via `// allow-inline-selector` EOL comment.
 2. **Drift gate** — `tests/unit/scripts/selectors-catalog.test.ts` regenerates `SELECTORS.md` and fails if it doesn't match the committed version.
 3. **Lesson format gate** — every `LESSONS.md` entry has `**Tried:**`, `**Failed because:**`, `**Fix:**`, `**Tags:**`.
 
@@ -996,4 +996,4 @@ sequenceDiagram
 - [Tracker storage](workspaces.md#tracker-storage) and [dashboard HTTP services](workspaces.md#dashboard-http-boundary).
 - [`src/dashboard/CLAUDE.md`](../../src/dashboard/CLAUDE.md) — frontend conventions.
 - [`src/workflows/*/CLAUDE.md`](../../src/workflows/) — per-workflow shape + lessons.
-- [`src/systems/*/{LESSONS,SELECTORS}.md`](../../src/systems/) — per-system failure notes + catalog.
+- [`packages/systems/src/*/{LESSONS,SELECTORS}.md`](../../packages/systems/src/) — per-system failure notes + catalog.

@@ -22,7 +22,7 @@
         "new-kronos"
       ],
       "note": "Same slide-out scoping as goToButtonOnPage but takes a FrameLocator argument. NEEDS LIVE RE-VERIFY 2026-06-22.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:160"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:160"
     },
     {
       "id": "new-kronos.goToMenu.goToButtonOnPage#click",
@@ -44,7 +44,7 @@
         "new-kronos"
       ],
       "note": "Primary: #goToDropdownButton scoped to .quick-find-content — avoids timecard toolbar 'Go to' button that sits behind slideout mask (live error 2026-06-22)",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:148"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:148"
     },
     {
       "id": "new-kronos.goToMenu.timecardItem#click",
@@ -65,7 +65,7 @@
         "new-kronos"
       ],
       "note": "Anchored name /^\\s*timecards?\\s*$/i — bare /timecard/i substring matched 'Employee timecards' page-title after first doc (2026-06-24). clickGoToTimecard polls timecardItem.first().waitFor with 15s deadline + one dropdown re-open retry",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:183"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:183"
     },
     {
       "id": "new-kronos.loadingOverlay.overlay#scrape",
@@ -84,7 +84,7 @@
         "new-kronos"
       ],
       "note": "CSS multi-selector: .wfd-loading-overlay, [data-wfd-loading], .wfd-modal-overlay, .wfd-busy-indicator. Used as a wait/probe (waitFor hidden) before clicks; not directly interacted with. NEEDS LIVE RE-VERIFY 2026-06-17.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:37"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:37"
     },
     {
       "id": "new-kronos.navbar.employeeSearchButton#click",
@@ -104,7 +104,7 @@
         "navbar",
         "new-kronos"
       ],
-      "sourceRef": "src/systems/new-kronos/selectors.ts:49"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:49"
     },
     {
       "id": "new-kronos.search.closeButton#click",
@@ -124,7 +124,7 @@
         "new-kronos"
       ],
       "note": "Called before verifyTimecardEmployee — closes slide-out so EID text on the open timecard is readable",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:127"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:127"
     },
     {
       "id": "new-kronos.search.firstResultCheckbox#click",
@@ -145,7 +145,7 @@
         "new-kronos"
       ],
       "note": "selectEmployeeResult(). Enables the Go To button. Do NOT union with 'Select All' header checkbox",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:96"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:96"
     },
     {
       "id": "new-kronos.search.firstResultCheckbox#wait",
@@ -153,7 +153,7 @@
       "system": "new-kronos",
       "label": "Wait for Search Result (found detection)",
       "selectorFqn": "newKronosSelectors.search.firstResultCheckbox",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:96",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:96",
       "verified": "2026-06-18",
       "tags": [
         "first",
@@ -184,7 +184,7 @@
         "new-kronos"
       ],
       "note": ".or() fallback chain: getByRole('menuitemradio') or locator('[role=row]') .first(). Accepts SearchRoot.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:105"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:105"
     },
     {
       "id": "new-kronos.search.firstResultSlat#scrape",
@@ -205,7 +205,7 @@
         "new-kronos"
       ],
       "note": "Kept TIGHT (no [role=row] fallback) so a header/placeholder row cannot false-positive a not-found search into found. Used in Promise.any([...]) race with firstResultCheckbox for found-detection in resolveSearchResult. NEEDS LIVE RE-VERIFY 2026-06-22.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:119"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:119"
     },
     {
       "id": "new-kronos.search.noResultsText#scrape",
@@ -224,7 +224,7 @@
         "new-kronos"
       ],
       "note": "Used to detect empty search results via waitFor. Probed in a race against firstResultCheckbox/firstResultSlat in resolveSearchResult.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:83"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:83"
     },
     {
       "id": "new-kronos.search.searchInput#fill",
@@ -246,7 +246,7 @@
         "new-kronos"
       ],
       "note": "SearchRoot = FrameLocator | Page (portal-frame iframe OR top-level page — resolveSearchRoot handles both)",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:69",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:69",
       "inputVar": "{eid}"
     },
     {
@@ -269,7 +269,7 @@
         "new-kronos"
       ],
       "note": "Accepts SearchRoot (FrameLocator | Page). See fill variant for iframe/page duality note.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:69"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:69"
     },
     {
       "id": "new-kronos.search.searchSubmitButton#click",
@@ -288,7 +288,7 @@
         "new-kronos"
       ],
       "note": "getByRole with exact:true to avoid matching other Search-named buttons on the page.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:77"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:77"
     },
     {
       "id": "new-kronos.searchFrame#scrape",
@@ -308,7 +308,7 @@
         "new-kronos"
       ],
       "note": "Returns a FrameLocator (not a Locator); used as the SearchRoot context for all search selectors. iframe name suffix changes each session (name^=\"portal-frame-\"). Inferred scrape kind — this is a container/context provider, not a directly interactive element.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:18"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:18"
     },
     {
       "id": "new-kronos.ssoNav#navigate",
@@ -316,7 +316,7 @@
       "system": "new-kronos",
       "label": "Navigate to New Kronos (WFD)",
       "summary": "Opens New Kronos Dayforce login page",
-      "sourceRef": "src/systems/new-kronos/index.ts"
+      "sourceRef": "packages/systems/src/new-kronos/index.ts"
     },
     {
       "id": "new-kronos.timecard.applyButton#click",
@@ -335,7 +335,7 @@
         "timecard",
         "new-kronos"
       ],
-      "sourceRef": "src/systems/new-kronos/selectors.ts:276"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:276"
     },
     {
       "id": "new-kronos.timecard.calendarDayCell#click",
@@ -356,7 +356,7 @@
         "new-kronos"
       ],
       "note": "Takes a runtime name param (string | RegExp) matching the full-date aria-label (e.g. 'Monday, June 11, 2026'). .and(td.js-moment-picker-item:not(.out-of-month)) prevents matching adjacent-month trailing days.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:265"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:265"
     },
     {
       "id": "new-kronos.timecard.calendarMonthHeader#scrape",
@@ -375,7 +375,7 @@
         "new-kronos"
       ],
       "note": "CSS locator: th.js-moment-picker-parent-view .first(). Read its text to determine navigation direction for calendarPrevMonth / calendarNextMonth.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:242"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:242"
     },
     {
       "id": "new-kronos.timecard.calendarNextMonth#click",
@@ -396,7 +396,7 @@
         "timecard",
         "new-kronos"
       ],
-      "sourceRef": "src/systems/new-kronos/selectors.ts:256"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:256"
     },
     {
       "id": "new-kronos.timecard.calendarPrevMonth#click",
@@ -417,7 +417,7 @@
         "timecard",
         "new-kronos"
       ],
-      "sourceRef": "src/systems/new-kronos/selectors.ts:249"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:249"
     },
     {
       "id": "new-kronos.timecard.endDateInput#fill",
@@ -437,7 +437,7 @@
         "new-kronos"
       ],
       "note": "Targeted by id #endDateTimeInput. Same fill rules as startDateInput: ISO only, no masked typing.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:234",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:234",
       "inputVar": "{kronosEnd}"
     },
     {
@@ -458,7 +458,7 @@
         "new-kronos"
       ],
       "note": "Value is ISO YYYY-MM-DD. Targeted by id #endDateTimeInput.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:235"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:235"
     },
     {
       "id": "new-kronos.timecard.payPeriodTriggerButton#click",
@@ -479,7 +479,7 @@
         "new-kronos"
       ],
       "note": "Regex name matches current, previous, or date-range display. .first() in case multiple match.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:203"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:203"
     },
     {
       "id": "new-kronos.timecard.previousPayPeriodOption#click",
@@ -499,7 +499,7 @@
         "timecard",
         "new-kronos"
       ],
-      "sourceRef": "src/systems/new-kronos/selectors.ts:214"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:214"
     },
     {
       "id": "new-kronos.timecard.selectRangeButton#click",
@@ -520,7 +520,7 @@
         "timecard",
         "new-kronos"
       ],
-      "sourceRef": "src/systems/new-kronos/selectors.ts:221"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:221"
     },
     {
       "id": "new-kronos.timecard.startDateInput#fill",
@@ -540,7 +540,7 @@
         "new-kronos"
       ],
       "note": "Native <input type=date>; value MUST be ISO YYYY-MM-DD via fill() — MM/DD/YYYY is silently dropped (reverts to today). computeKronosDateRange(lastDayWorked, separationDate) ±1 month",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:228",
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:228",
       "inputVar": "{kronosStart}"
     },
     {
@@ -561,7 +561,7 @@
         "new-kronos"
       ],
       "note": "Value is ISO YYYY-MM-DD. Targeted by id #startDateTimeInput.",
-      "sourceRef": "src/systems/new-kronos/selectors.ts:229"
+      "sourceRef": "packages/systems/src/new-kronos/selectors.ts:229"
     },
     {
       "id": "new-kronos.timecardEmployee#assert",
@@ -580,7 +580,7 @@
       "label": "Scrape Holiday Pay Dates",
       "summary": "getSeparationTimecardData() — Holiday-Hourly rows from timecard grid; chronological MM/DD/YYYY list",
       "outputVar": "{holidayDates}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts",
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts",
       "note": "When both sick and holiday present: only the latest (the one that sets separationDate) appears in the comment clause"
     },
     {
@@ -590,7 +590,7 @@
       "label": "Scrape Last Physical Punch Date",
       "summary": "getSeparationTimecardData() parses .ui-grid-viewport rows for In/Out punches; lastPunchDate = latest date with an In or Out entry",
       "outputVar": "{lastPunchDate}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts",
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts",
       "note": "Virtual-scroll grid — only on-screen rows in DOM; screenshot uses centerSelector+viewport (not fullPage). null when no punch found"
     },
     {
@@ -600,7 +600,7 @@
       "label": "Scrape Sick Leave Dates",
       "summary": "getSeparationTimecardData() — Sick-Hourly rows from timecard grid; chronological MM/DD/YYYY list",
       "outputVar": "{sickDates}",
-      "sourceRef": "src/systems/new-kronos/navigate.ts",
+      "sourceRef": "packages/systems/src/new-kronos/navigate.ts",
       "note": "Extends separationDate AND drives leave clause in buildTerminationComments"
     }
   ]

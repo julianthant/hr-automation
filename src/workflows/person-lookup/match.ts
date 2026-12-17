@@ -1,5 +1,5 @@
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
-import { searchPerson } from "../../systems/ucpath/navigate.js";
+import { searchPerson } from "@hr-automation/systems/ucpath/navigate";
 import type { PersonLookupMatchInput } from "@hr-automation/contracts/inputs/person-lookup";
 
 type PersonLookupMatchCtx = Pick<

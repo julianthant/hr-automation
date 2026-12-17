@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { verifyTxnNumberFilled } from '../../../../src/systems/kuali/navigate.js'
+import { verifyTxnNumberFilled } from '@hr-automation/systems/kuali/navigate'
 
 /**
  * Build a stub Page + locator pair.

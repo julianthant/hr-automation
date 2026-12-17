@@ -15,8 +15,8 @@ from the component, not merely contact-less).
 This workflow touches one system: **ucpath** (HR Tasks → Personal Data Related → Emergency Contact).
 
 - Before mapping or remapping any selector, run `npm run selector:search "<intent>"` (e.g. `"emergency contact"`, `"hr tasks navigation"`, `"relationship dropdown"`).
-- Per-system lessons (read before re-mapping): [`src/systems/ucpath/LESSONS.md`](../../systems/ucpath/LESSONS.md)
-- Per-system catalog (auto-generated): [`src/systems/ucpath/SELECTORS.md`](../../systems/ucpath/SELECTORS.md)
+- Per-system lessons (read before re-mapping): [`packages/systems/src/ucpath/LESSONS.md`](../../systems/ucpath/LESSONS.md)
+- Per-system catalog (auto-generated): [`packages/systems/src/ucpath/SELECTORS.md`](../../systems/ucpath/SELECTORS.md)
 
 ## Item ID shape
 

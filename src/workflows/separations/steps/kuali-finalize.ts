@@ -5,10 +5,10 @@ import {
   fillTimekeeperComments,
   verifyTxnNumberFilled,
   saveAndVerifySeparation,
-} from "../../../systems/kuali/index.js";
-import { finalTransactions } from "../../../systems/kuali/selectors.js";
+} from "@hr-automation/systems/kuali";
+import { finalTransactions } from "@hr-automation/systems/kuali/selectors";
 import { buildDateChangeComments, buildSeparationDateChangeComment, getInitials, joinComments } from "../schema.js";
-import type { KualiSeparationData } from "../../../systems/kuali/index.js";
+import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 
 export interface KualiFinalizationArgs {

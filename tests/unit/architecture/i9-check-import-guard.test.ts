@@ -11,6 +11,7 @@
  * into a banned module (move the helper or extend the rationale here — never
  * just widen the ban list).
  */
+import ts from "typescript";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -19,10 +20,10 @@ import { join } from "node:path";
 const WORKFLOW_DIR = join(process.cwd(), "src/workflows/i9-check");
 
 const BANNED_IMPORT_PATTERNS: Array<{ pattern: RegExp; why: string }> = [
-  { pattern: /systems\/kuali\//, why: "Kuali writes (form fills, finalization save)" },
-  { pattern: /ucpath\/transaction/, why: "UCPath Smart HR transaction create/submit/delete" },
+  { pattern: /systems\/kuali(?:\/|$)/, why: "Kuali writes (form fills, finalization save)" },
+  { pattern: /ucpath(?:\/transaction|$)/, why: "UCPath Smart HR transaction create/submit/delete" },
   { pattern: /ucpath\/ss-smart-hr/, why: "SS Smart HR transaction search/reuse" },
-  { pattern: /systems\/(new-kronos|old-kronos)\//, why: "Kronos timecard access" },
+  { pattern: /systems\/(new-kronos|old-kronos)(?:\/|$)/, why: "Kronos timecard access" },
   { pattern: /separations\/steps\//, why: "termination step modules" },
 ];
 
@@ -32,13 +33,11 @@ describe("i9-check workflow import guard (search-only)", () => {
 
   for (const file of files) {
     const source = readFileSync(join(WORKFLOW_DIR, file), "utf8");
-    const importLines = source
-      .split("\n")
-      .filter((line) => /^\s*import\b|from\s+"/.test(line));
+    const imports = ts.preProcessFile(source, true, true).importedFiles.map(ref => ref.fileName);
 
     for (const { pattern, why } of BANNED_IMPORT_PATTERNS) {
       it(`${file} never imports ${pattern} (${why})`, () => {
-        const hits = importLines.filter((line) => pattern.test(line));
+        const hits = imports.filter(specifier => pattern.test(specifier));
         assert.deepEqual(
           hits,
           [],
@@ -50,7 +49,7 @@ describe("i9-check workflow import guard (search-only)", () => {
 
   it("the check step imports the read-only search primitives it is allowed to use", () => {
     const source = readFileSync(join(WORKFLOW_DIR, "check.ts"), "utf8");
-    assert.match(source, /systems\/ucpath\/navigate\.js/, "searchPerson import expected");
+    assert.match(source, /@hr-automation\/systems\/ucpath\/navigate"/, "searchPerson import expected");
     assert.match(source, /person-lookup\/lookup\.js/, "lookupPersonInUcpath import expected");
     assert.match(source, /select-by-hire-date\.js/, "hire-date corroboration helper expected");
   });

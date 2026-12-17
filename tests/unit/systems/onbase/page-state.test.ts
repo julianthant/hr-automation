@@ -11,7 +11,7 @@ import {
   onbaseStateNeedsReauth,
   OnbasePageStateError,
   type OnbasePageState,
-} from "../../../../src/systems/onbase/page-state.js";
+} from "@hr-automation/systems/onbase/page-state";
 
 const NAV_PANEL = "https://ucsd.hylandcloud.com/251ids/NavPanel.aspx";
 const LOGIN = "https://ucsd.hylandcloud.com/251ids/Login.aspx";

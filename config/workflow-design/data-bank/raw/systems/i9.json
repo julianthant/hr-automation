@@ -10,7 +10,7 @@
     "accessibleName": "Username or Email*",
     "verified": "2026-03-16",
     "tags": ["username", "email", "login", "textbox", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:17"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:17"
   },
   {
     "id": "i9.login.usernameInput#scrape",
@@ -23,7 +23,7 @@
     "accessibleName": "Username or Email*",
     "verified": "2026-03-16",
     "tags": ["username", "email", "login", "textbox", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:17"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:17"
   },
   {
     "id": "i9.login.nextButton#click",
@@ -36,7 +36,7 @@
     "accessibleName": "Next",
     "verified": "2026-03-16",
     "tags": ["next", "login", "button", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:24"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:24"
   },
   {
     "id": "i9.login.passwordInput#fill",
@@ -49,7 +49,7 @@
     "accessibleName": "Password*",
     "verified": "2026-03-16",
     "tags": ["password", "login", "textbox", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:30"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:30"
   },
   {
     "id": "i9.login.passwordInput#scrape",
@@ -62,7 +62,7 @@
     "accessibleName": "Password*",
     "verified": "2026-03-16",
     "tags": ["password", "login", "textbox", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:30"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:30"
   },
   {
     "id": "i9.login.loginButton#click",
@@ -75,7 +75,7 @@
     "accessibleName": "Log in",
     "verified": "2026-03-16",
     "tags": ["login", "submit", "button", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:38"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:38"
   },
   {
     "id": "i9.login.dismissNotificationButton#click",
@@ -88,7 +88,7 @@
     "accessibleName": "Dismiss the Notification",
     "verified": "2026-03-16",
     "tags": ["training", "notification", "dismiss", "button", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:45"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:45"
   },
   {
     "id": "i9.login.confirmYesButton#click",
@@ -101,7 +101,7 @@
     "accessibleName": "Yes",
     "verified": "2026-03-16",
     "tags": ["training", "notification", "confirm", "yes", "button", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:52"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:52"
   },
   {
     "id": "i9.login.loginError#scrape",
@@ -113,7 +113,7 @@
     "verified": "2026-06-24",
     "tags": ["login", "error", "validation", "incorrect", "invalid", "credentials", "i9"],
     "note": "Anchored on regex /username or password.*(incorrect|invalid)/i; used to fail fast on bad credentials rather than waiting out the post-login navigation timeout.",
-    "sourceRef": "src/systems/i9/selectors.ts:63"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:63"
   },
   {
     "id": "i9.dashboard.createNewI9Link#click",
@@ -126,7 +126,7 @@
     "accessibleName": "create new I9: new employee",
     "verified": "2026-03-16",
     "tags": ["create", "new", "i9", "employee", "link", "dashboard"],
-    "sourceRef": "src/systems/i9/selectors.ts:74"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:74"
   },
   {
     "id": "i9.dashboard.searchOptionsButton#click",
@@ -138,7 +138,7 @@
     "verified": "2026-03-16",
     "tags": ["search", "options", "button", "dashboard", "i9"],
     "note": "ID-anchored (#divSearchOptions), not an accessible role — inferred click from name and usage context.",
-    "sourceRef": "src/systems/i9/selectors.ts:81"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:81"
   },
   {
     "id": "i9.profile.firstName#fill",
@@ -150,7 +150,7 @@
     "role": "textbox",
     "accessibleName": "First Name (Given Name)*",
     "tags": ["first-name", "given-name", "name", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:92"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:92"
   },
   {
     "id": "i9.profile.firstName#scrape",
@@ -162,7 +162,7 @@
     "role": "textbox",
     "accessibleName": "First Name (Given Name)*",
     "tags": ["first-name", "given-name", "name", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:92"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:92"
   },
   {
     "id": "i9.profile.middleName#fill",
@@ -174,7 +174,7 @@
     "role": "textbox",
     "accessibleName": "Middle Name",
     "tags": ["middle-name", "name", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:98"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:98"
   },
   {
     "id": "i9.profile.middleName#scrape",
@@ -186,7 +186,7 @@
     "role": "textbox",
     "accessibleName": "Middle Name",
     "tags": ["middle-name", "name", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:98"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:98"
   },
   {
     "id": "i9.profile.lastName#fill",
@@ -198,7 +198,7 @@
     "role": "textbox",
     "accessibleName": "Last Name (Family Name)*",
     "tags": ["last-name", "family-name", "name", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:104"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:104"
   },
   {
     "id": "i9.profile.lastName#scrape",
@@ -210,7 +210,7 @@
     "role": "textbox",
     "accessibleName": "Last Name (Family Name)*",
     "tags": ["last-name", "family-name", "name", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:104"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:104"
   },
   {
     "id": "i9.profile.ssn#fill",
@@ -223,7 +223,7 @@
     "accessibleName": "U.S. Social Security Number",
     "tags": ["ssn", "social-security", "textbox", "profile", "i9"],
     "note": "9 digits, NO dashes (e.g. \"123456789\"). Search dialog uses a different selector (search.ssnInput) which expects dashes.",
-    "sourceRef": "src/systems/i9/selectors.ts:110"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:110"
   },
   {
     "id": "i9.profile.ssn#scrape",
@@ -235,7 +235,7 @@
     "role": "textbox",
     "accessibleName": "U.S. Social Security Number",
     "tags": ["ssn", "social-security", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:110"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:110"
   },
   {
     "id": "i9.profile.dob#fill",
@@ -247,7 +247,7 @@
     "role": "textbox",
     "accessibleName": "Date of Birth",
     "tags": ["dob", "date-of-birth", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:116"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:116"
   },
   {
     "id": "i9.profile.dob#scrape",
@@ -259,7 +259,7 @@
     "role": "textbox",
     "accessibleName": "Date of Birth",
     "tags": ["dob", "date-of-birth", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:116"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:116"
   },
   {
     "id": "i9.profile.email#fill",
@@ -271,7 +271,7 @@
     "role": "textbox",
     "accessibleName": "Employee's Email Address",
     "tags": ["email", "address", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:122"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:122"
   },
   {
     "id": "i9.profile.email#scrape",
@@ -283,7 +283,7 @@
     "role": "textbox",
     "accessibleName": "Employee's Email Address",
     "tags": ["email", "address", "textbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:122"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:122"
   },
   {
     "id": "i9.profile.worksiteListbox#select",
@@ -296,7 +296,7 @@
     "accessibleName": "Worksite *",
     "verified": "2026-03-16",
     "tags": ["worksite", "listbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:129"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:129"
   },
   {
     "id": "i9.profile.worksiteListbox#scrape",
@@ -309,7 +309,7 @@
     "accessibleName": "Worksite *",
     "verified": "2026-03-16",
     "tags": ["worksite", "listbox", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:129"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:129"
   },
   {
     "id": "i9.profile.worksiteOption#click",
@@ -322,7 +322,7 @@
     "verified": "2026-03-16",
     "tags": ["worksite", "option", "regex", "profile", "i9"],
     "note": "Parameterized: takes a RegExp `pattern`. Options are formatted as `6-{deptNum} DESCRIPTION`; throws before save if no worksite matches the department number.",
-    "sourceRef": "src/systems/i9/selectors.ts:137"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:137"
   },
   {
     "id": "i9.profile.saveContinueButton#click",
@@ -335,7 +335,7 @@
     "accessibleName": "Save & Continue",
     "verified": "2026-03-16",
     "tags": ["save", "continue", "button", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:144"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:144"
   },
   {
     "id": "i9.profile.errorSummary#scrape",
@@ -348,7 +348,7 @@
     "accessibleName": "Error Summary:",
     "verified": "2026-03-16",
     "tags": ["error", "summary", "heading", "validation", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:151"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:151"
   },
   {
     "id": "i9.profile.okButtonFirst#click",
@@ -362,7 +362,7 @@
     "verified": "2026-03-16",
     "tags": ["ok", "button", "confirmation", "dialog", "profile", "i9"],
     "note": ".first() — targets the first OK button when multiple may be present.",
-    "sourceRef": "src/systems/i9/selectors.ts:158"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:158"
   },
   {
     "id": "i9.profile.loaderOverlay#scrape",
@@ -374,7 +374,7 @@
     "verified": "2026-03-16",
     "tags": ["loader", "overlay", "mobile", "profile", "i9"],
     "note": "CSS-anchored (.mobile-responsive-loader); used as a wait-for-hidden anchor after Save & Continue, not for reading content.",
-    "sourceRef": "src/systems/i9/selectors.ts:165"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:165"
   },
   {
     "id": "i9.profile.duplicateDialog#scrape",
@@ -388,7 +388,7 @@
     "verified": "2026-04-16",
     "tags": ["duplicate", "employee", "dialog", "profile", "i9"],
     "note": "Use to detect the duplicate-record dialog before deciding to select an existing record vs. creating new.",
-    "sourceRef": "src/systems/i9/selectors.ts:172"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:172"
   },
   {
     "id": "i9.profile.duplicateFirstRow#click",
@@ -401,7 +401,7 @@
     "verified": "2026-04-16",
     "tags": ["duplicate", "row", "grid", "dialog", "profile", "i9"],
     "note": "Uses .getByRole(\"grid\").last().getByRole(\"row\").first() — the last grid in the dialog is the results grid.",
-    "sourceRef": "src/systems/i9/selectors.ts:179"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:179"
   },
   {
     "id": "i9.profile.viewEditSelectedButton#click",
@@ -414,7 +414,7 @@
     "accessibleName": "View/Edit Selected Record",
     "verified": "2026-04-16",
     "tags": ["view", "edit", "selected", "record", "button", "duplicate", "profile", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:186"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:186"
   },
   {
     "id": "i9.remoteI9.remoteSection1OnlyRadio#click",
@@ -427,7 +427,7 @@
     "accessibleName": "Remote - Section 1 Only",
     "verified": "2026-03-16",
     "tags": ["remote", "section", "radio", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:197"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:197"
   },
   {
     "id": "i9.remoteI9.startDateInput#fill",
@@ -440,7 +440,7 @@
     "accessibleName": "Start Date*",
     "verified": "2026-03-16",
     "tags": ["start", "date", "textbox", "remote", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:204"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:204"
   },
   {
     "id": "i9.remoteI9.startDateInput#scrape",
@@ -453,7 +453,7 @@
     "accessibleName": "Start Date*",
     "verified": "2026-03-16",
     "tags": ["start", "date", "textbox", "remote", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:204"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:204"
   },
   {
     "id": "i9.remoteI9.createI9Button#click",
@@ -466,7 +466,7 @@
     "accessibleName": "Create I-9",
     "verified": "2026-03-16",
     "tags": ["create", "i9", "button", "remote"],
-    "sourceRef": "src/systems/i9/selectors.ts:211"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:211"
   },
   {
     "id": "i9.remoteI9.createI9OkButton#click",
@@ -479,7 +479,7 @@
     "accessibleName": "OK",
     "verified": "2026-03-16",
     "tags": ["ok", "confirm", "button", "i9", "remote"],
-    "sourceRef": "src/systems/i9/selectors.ts:218"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:218"
   },
   {
     "id": "i9.search.dialog#scrape",
@@ -493,7 +493,7 @@
     "verified": "2026-03-16",
     "tags": ["search", "dialog", "i9"],
     "note": "Used as a container anchor for dialog-scoped child selectors.",
-    "sourceRef": "src/systems/i9/selectors.ts:231"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:231"
   },
   {
     "id": "i9.search.clearFiltersLink#click",
@@ -506,7 +506,7 @@
     "accessibleName": "Clear Search Filters & Results",
     "verified": "2026-03-16",
     "tags": ["clear", "filters", "link", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:237"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:237"
   },
   {
     "id": "i9.search.lastNameInput#fill",
@@ -520,7 +520,7 @@
     "verified": "2026-03-16",
     "tags": ["last-name", "name", "textbox", "search", "i9"],
     "note": "Scoped inside the \"Search for Existing Employee\" dialog.",
-    "sourceRef": "src/systems/i9/selectors.ts:244"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:244"
   },
   {
     "id": "i9.search.lastNameInput#scrape",
@@ -533,7 +533,7 @@
     "accessibleName": "Last Name",
     "verified": "2026-03-16",
     "tags": ["last-name", "name", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:244"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:244"
   },
   {
     "id": "i9.search.firstNameInput#fill",
@@ -547,7 +547,7 @@
     "verified": "2026-03-16",
     "tags": ["first-name", "name", "textbox", "search", "i9"],
     "note": "Scoped inside the \"Search for Existing Employee\" dialog; accessible name matched by regex /First Name/.",
-    "sourceRef": "src/systems/i9/selectors.ts:253"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:253"
   },
   {
     "id": "i9.search.firstNameInput#scrape",
@@ -560,7 +560,7 @@
     "accessibleName": "/First Name/",
     "verified": "2026-03-16",
     "tags": ["first-name", "name", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:253"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:253"
   },
   {
     "id": "i9.search.ssnInput#fill",
@@ -574,7 +574,7 @@
     "verified": "2026-03-16",
     "tags": ["ssn", "social-security", "textbox", "search", "i9"],
     "note": "Search uses dashes format (\"ssn:01a54629efb95228\"), unlike the profile form which uses 9 digits no dashes.",
-    "sourceRef": "src/systems/i9/selectors.ts:262"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:262"
   },
   {
     "id": "i9.search.ssnInput#scrape",
@@ -587,7 +587,7 @@
     "accessibleName": "Social Security Number",
     "verified": "2026-03-16",
     "tags": ["ssn", "social-security", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:262"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:262"
   },
   {
     "id": "i9.search.profileIdInput#fill",
@@ -600,7 +600,7 @@
     "accessibleName": "Profile ID",
     "verified": "2026-03-16",
     "tags": ["profile", "id", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:271"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:271"
   },
   {
     "id": "i9.search.profileIdInput#scrape",
@@ -613,7 +613,7 @@
     "accessibleName": "Profile ID",
     "verified": "2026-03-16",
     "tags": ["profile", "id", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:271"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:271"
   },
   {
     "id": "i9.search.employeeIdInput#fill",
@@ -626,7 +626,7 @@
     "accessibleName": "Employee ID",
     "verified": "2026-03-16",
     "tags": ["employee", "id", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:280"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:280"
   },
   {
     "id": "i9.search.employeeIdInput#scrape",
@@ -639,7 +639,7 @@
     "accessibleName": "Employee ID",
     "verified": "2026-03-16",
     "tags": ["employee", "id", "textbox", "search", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:280"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:280"
   },
   {
     "id": "i9.search.submitButton#click",
@@ -652,7 +652,7 @@
     "accessibleName": "Search",
     "verified": "2026-03-16",
     "tags": ["search", "submit", "button", "i9"],
-    "sourceRef": "src/systems/i9/selectors.ts:290"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:290"
   },
   {
     "id": "i9.search.accessRestrictedAlert#scrape",
@@ -664,7 +664,7 @@
     "verified": "2026-06-06",
     "tags": ["search", "results", "alert", "access", "restricted", "no-access", "i9"],
     "note": "Anchored on regex /has not been granted access/i; distinguishes \"unable to access\" from a genuine zero-result \"not found\"; lookupSection2Signer returns status: \"unable-to-access\" when this is visible.",
-    "sourceRef": "src/systems/i9/selectors.ts:304"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:304"
   },
   {
     "id": "i9.search.resultRows#scrape",
@@ -677,7 +677,7 @@
     "verified": "2026-03-16",
     "tags": ["results", "grid", "rows", "search", "i9"],
     "note": "Uses .getByRole(\"grid\").last().getByRole(\"row\") inside the dialog — the last grid is the results grid; earlier grids contain headers.",
-    "sourceRef": "src/systems/i9/selectors.ts:312"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:312"
   },
   {
     "id": "i9.summary.heading#scrape",
@@ -690,7 +690,7 @@
     "accessibleName": "I-9 Record Summary Information",
     "verified": "2026-04-22",
     "tags": ["summary", "heading", "i9", "record"],
-    "sourceRef": "src/systems/i9/selectors.ts:339"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:339"
   },
   {
     "id": "i9.summary.auditTrailHeaderRow#scrape",
@@ -704,7 +704,7 @@
     "verified": "2026-06-06",
     "tags": ["audit-trail", "header", "row", "summary", "i9"],
     "note": "Wait on this before counting signedSection2Row — the summary heading renders before the audit table populates, so an early count() reads 0 and mis-classifies a signed record as unsigned.",
-    "sourceRef": "src/systems/i9/selectors.ts:350"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:350"
   },
   {
     "id": "i9.summary.signedSection2Row#scrape",
@@ -717,6 +717,6 @@
     "accessibleName": "/Signed Section 2/",
     "tags": ["audit-trail", "signed", "section2", "row", "i9"],
     "note": ".first() guards against amended records with multiple Section 2 signings. Signer name is the LAST cell (Created By) of this row. Absent on paper-imported (historical) records. Row cells verified live 2026-06-06: [\"2\", \"10/29/2021 7:53:31 PM\", \"Signed Section 2\", \"KENIA QUINONEZ\"].",
-    "sourceRef": "src/systems/i9/selectors.ts:364"
+    "sourceRef": "packages/systems/src/i9/selectors.ts:364"
   }
 ]

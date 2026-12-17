@@ -6,7 +6,7 @@ import {
   OnboardingInputSchema,
   ONBOARDING_HIRE_MODES,
 } from "@hr-automation/contracts/inputs/onboarding";
-import { ExtractionError } from "../../../../src/systems/crm/types.js";
+import { ExtractionError } from "@hr-automation/systems/crm/types";
 
 const VALID_DATA: Record<string, string> = {
   positionNumber: "40695231",

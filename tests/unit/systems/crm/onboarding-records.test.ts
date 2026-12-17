@@ -5,7 +5,7 @@ import {
   hasIdentifyingCrmData,
   navigatedToCrmRecordHost,
   type CrmOnboardingRecord,
-} from "../../../../src/systems/crm/onboarding-records.js";
+} from "@hr-automation/systems/crm/onboarding-records";
 
 function blankRecord(patch: Partial<CrmOnboardingRecord> = {}): Pick<
   CrmOnboardingRecord,

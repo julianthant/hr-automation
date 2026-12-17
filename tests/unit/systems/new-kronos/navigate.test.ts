@@ -35,7 +35,7 @@ import {
   scanTimecardEmployeeHeader,
   payRuleCodeCommittedInCell,
   peopleHeaderShowsEid,
-} from "../../../../src/systems/new-kronos/navigate.js";
+} from "@hr-automation/systems/new-kronos/navigate";
 import { log } from "@hr-automation/tracker/log";
 
 describe("mmddyyyyToDate", () => {

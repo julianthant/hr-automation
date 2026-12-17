@@ -9,20 +9,20 @@ const state = vi.hoisted(() => ({
   wrongId: false, directJobForm: false, receiptEffectiveDate: "09/02/2026", continueClicks: 0,
   approvalStatus: "Pending", dialogText: "",
 }));
-vi.mock("../../../../src/systems/ucpath/navigate.js", async (original) => ({
-  ...await original<typeof import("../../../../src/systems/ucpath/navigate.js")>(),
+vi.mock("@hr-automation/systems/ucpath/navigate", async (original) => ({
+  ...await original<typeof import("@hr-automation/systems/ucpath/navigate")>(),
   navigateToSmartHR: async () => { state.search = ""; state.current = ""; },
   collapseSidebar: async () => {}, waitForPeopleSoftProcessing: async () => {},
   readPeopleSoftDialogText: async () => state.dialogText,
   dismissPeopleSoftDialog: async () => { state.dialogText = ""; return true; },
 }));
-vi.mock("../../../../src/systems/common/index.js", async (original) => ({
-  ...await original<typeof import("../../../../src/systems/common/index.js")>(),
+vi.mock("@hr-automation/systems/common", async (original) => ({
+  ...await original<typeof import("@hr-automation/systems/common")>(),
   safeClick: async (locator: { click: () => Promise<void> }) => locator.click(),
   safeFill: async (locator: { fill: (value: string) => Promise<void> }, value: string) => locator.fill(value),
 }));
-vi.mock("../../../../src/systems/ucpath/selectors.js", async (original) => {
-  const real = await original<typeof import("../../../../src/systems/ucpath/selectors.js")>();
+vi.mock("@hr-automation/systems/ucpath/selectors", async (original) => {
+  const real = await original<typeof import("@hr-automation/systems/ucpath/selectors")>();
   const idle = () => ({ click: async () => {}, waitFor: async () => {}, count: async () => 1 });
   const grid = () => [
     ["Transaction ID", "Action", "Approval Status"],
@@ -67,11 +67,11 @@ vi.mock("../../../../src/systems/ucpath/selectors.js", async (original) => {
   };
 });
 
-let findTerminationTransactionStatus: typeof import("../../../../src/systems/ucpath/ss-smart-hr.js")["findTerminationTransactionStatus"];
-let findExistingTerminationTransaction: typeof import("../../../../src/systems/ucpath/transaction.js")["findExistingTerminationTransaction"];
+let findTerminationTransactionStatus: typeof import("@hr-automation/systems/ucpath/ss-smart-hr")["findTerminationTransactionStatus"];
+let findExistingTerminationTransaction: typeof import("@hr-automation/systems/ucpath/transaction")["findExistingTerminationTransaction"];
 beforeAll(async () => {
-  ({ findTerminationTransactionStatus } = await import("../../../../src/systems/ucpath/ss-smart-hr.js"));
-  ({ findExistingTerminationTransaction } = await import("../../../../src/systems/ucpath/transaction.js"));
+  ({ findTerminationTransactionStatus } = await import("@hr-automation/systems/ucpath/ss-smart-hr"));
+  ({ findExistingTerminationTransaction } = await import("@hr-automation/systems/ucpath/transaction"));
 });
 const page = { waitForTimeout: async () => {}, waitForLoadState: async () => {} } as unknown as Page;
 const job = { emplRecord: "0", positionNumber: privateValue("id:4dce293f69e3e795"), jobCode: "004920" };

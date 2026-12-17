@@ -10,7 +10,7 @@ import {
   listActionListSeparations,
   clickDocument,
   extractSeparationData,
-} from "../../src/systems/kuali/index.js";
+} from "@hr-automation/systems/kuali";
 import { log } from "@hr-automation/tracker/log";
 import type { SystemConfig } from "@hr-automation/runtime/kernel/types";
 

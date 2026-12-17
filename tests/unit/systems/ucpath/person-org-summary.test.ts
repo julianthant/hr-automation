@@ -10,7 +10,7 @@ import {
   selectPreferredAssignmentDetails,
   selectPersonOrgAssignment,
   selectPersonName,
-} from "../../../../src/systems/ucpath/person-org-summary.js";
+} from "@hr-automation/systems/ucpath/person-org-summary";
 
 describe("HDH department policy", () => {
   it("accepts housing, dining, and hospitality departments", () => {

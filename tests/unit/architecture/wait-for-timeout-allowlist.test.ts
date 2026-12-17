@@ -34,7 +34,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_ROOTS = [join(ROOT, "src", "workflows"), join(ROOT, "src", "systems")];
+const SCAN_ROOTS = [join(ROOT, "src", "workflows"), join(ROOT, "packages", "systems", "src")];
 
 /** file (relative to repo root) -> { count, reason } */
 const ALLOWLIST: CountAllowlist = {
@@ -66,63 +66,67 @@ const ALLOWLIST: CountAllowlist = {
     count: 3,
     reason: "UCPath work-study grid/sidebar settle waits; PeopleSoft grids do not reliably raise a processing/spinner state for these.",
   },
-  "src/systems/crm/idocs-download.ts": {
+  "packages/systems/src/auth/login.ts": {
+    count: 6,
+    reason: "OnBase landing polls and existing post-navigation, SPA and SSO recovery delays during login.",
+  },
+  "packages/systems/src/crm/idocs-download.ts": {
     count: 1,
     reason: "CRM iDocs download page settle; no stable readiness selector identified yet.",
   },
-  "src/systems/i9/create.ts": {
+  "packages/systems/src/i9/create.ts": {
     count: 3,
     reason: "i9 dialog/banner settle waits around record-creation confirmation UI.",
   },
-  "src/systems/i9/navigate.ts": {
+  "packages/systems/src/i9/navigate.ts": {
     count: 1,
     reason: "i9 navigation settle wait.",
   },
-  "src/systems/i9/search.ts": {
+  "packages/systems/src/i9/search.ts": {
     count: 1,
     reason: "i9 search-results settle wait.",
   },
-  "src/systems/kuali/navigate.ts": {
+  "packages/systems/src/kuali/navigate.ts": {
     count: 4,
     reason: "Kuali form-render settle waits; no consistent processing indicator for these steps.",
   },
-  "src/systems/new-kronos/navigate.ts": {
+  "packages/systems/src/new-kronos/navigate.ts": {
     count: 29,
-    reason: "New Kronos (WFD) is an Angular app with no consistent readiness signal across its many dropdown/grid renders — extensively documented in src/systems/new-kronos/LESSONS.md and CLAUDE.md (2026-06-24 lesson: a removed fixed 2s sleep here already caused a real production miss). Net -1 on 2026-07-31 (30→29): `selectEmployeeResult` now POLLS for the result checkbox and verifies the selection registered (Go To enabled) instead of probing count() once and falling through to an unverified row click — that deleted two flat 1s post-click settle sleeps and added one 250ms poll interval, and `clickGoToTimecard`'s hand-rolled enabled-button loop was folded into the shared `resolveEnabledGoToButton` helper (one 500ms poll interval instead of two). Every remaining sleep here is either a bounded condition-wait's poll cadence or a documented settle with no DOM signal.",
+    reason: "New Kronos (WFD) is an Angular app with no consistent readiness signal across its many dropdown/grid renders — extensively documented in packages/systems/src/new-kronos/LESSONS.md and CLAUDE.md (2026-06-24 lesson: a removed fixed 2s sleep here already caused a real production miss). Net -1 on 2026-07-31 (30→29): `selectEmployeeResult` now POLLS for the result checkbox and verifies the selection registered (Go To enabled) instead of probing count() once and falling through to an unverified row click — that deleted two flat 1s post-click settle sleeps and added one 250ms poll interval, and `clickGoToTimecard`'s hand-rolled enabled-button loop was folded into the shared `resolveEnabledGoToButton` helper (one 500ms poll interval instead of two). Every remaining sleep here is either a bounded condition-wait's poll cadence or a documented settle with no DOM signal.",
   },
-  "src/systems/old-kronos/navigate.ts": {
+  "packages/systems/src/old-kronos/navigate.ts": {
     count: 29,
     reason: "Legacy JQX-grid UI including the documented 80ms JQX typing debounce (see root task context); the rest are settle waits for a UI with no reliable processing signal.",
   },
-  "src/systems/old-kronos/reports.ts": {
+  "packages/systems/src/old-kronos/reports.ts": {
     count: 11,
     reason: "Same legacy old-kronos JQX-grid UI, Reports flow — no reliable readiness signal.",
   },
-  "src/systems/onbase/navigate.ts": {
+  "packages/systems/src/onbase/navigate.ts": {
     count: 6,
     reason: "OnBase Unity Client form settle waits; no consistent processing indicator.",
   },
-  "src/systems/ucpath/job-summary.ts": {
+  "packages/systems/src/ucpath/job-summary.ts": {
     count: 2,
     reason: "PeopleSoft Job Summary tab/grid settle; see the 2026-06-22 CLAUDE.md lesson on this grid not reliably raising the processing spinner. Net -1 on 2026-08-20 (3→2): the Job Information / Work Location grid-scan polls now sleep via node:timers/promises (the frozen-grid rewrite), so only the tab-click settle waits remain.",
   },
-  "src/systems/ucpath/navigate.ts": {
+  "packages/systems/src/ucpath/navigate.ts": {
     count: 6,
     reason: "PeopleSoft navigation / modal-mask teardown settle waits.",
   },
-  "src/systems/ucpath/person-org-summary.ts": {
+  "packages/systems/src/ucpath/person-org-summary.ts": {
     count: 8,
     reason: "PeopleSoft Person Org Summary iframe settle waits across several sub-views.",
   },
-  "src/systems/ucpath/personal-data.ts": {
+  "packages/systems/src/ucpath/personal-data.ts": {
     count: 7,
     reason: "PeopleSoft Personal Data page settle waits across its dialogs/rows.",
   },
-  "src/systems/ucpath/ss-smart-hr.ts": {
+  "packages/systems/src/ucpath/ss-smart-hr.ts": {
     count: 4,
     reason: "Hire/termination search and TER drill still settle on the optional PeopleSoft spinner plus a short wait; Process EID and the SS Smart HR search-form entry now wait for the Name box, result row, detail id, or verified no-match banner.",
   },
-  "src/systems/ucpath/transaction.ts": {
+  "packages/systems/src/ucpath/transaction.ts": {
     count: 19,
     reason: "PeopleSoft transaction save/submit is the heaviest, most PeopleSoft-processing-dependent UI in the codebase; no consistent completion signal across its many save/readback steps. The 2026-08-18 additions are POLL cadences, not stand-ins for a readiness check: fillVerified re-reads the field it just wrote (its own condition), and the post-submit loop polls until the transaction id resolves — both terminate on the real signal and only sleep between attempts.",
   },
@@ -140,8 +144,8 @@ function countWaitForTimeout(content: string): number {
 
 const FIX_GUIDANCE =
   "Root CLAUDE.md 'Fail loud — no unverified silent fallbacks' + the fixed-" +
-  "sleep incidents in src/systems/new-kronos/CLAUDE.md (2026-06-24) and " +
-  "src/systems/ucpath/CLAUDE.md (2026-06-22): a fixed waitForTimeout that " +
+  "sleep incidents in packages/systems/src/new-kronos/CLAUDE.md (2026-06-24) and " +
+  "packages/systems/src/ucpath/CLAUDE.md (2026-06-22): a fixed waitForTimeout that " +
   "stands in for a real readiness check races the render it's waiting on. " +
   "Fix: replace with a condition-based wait (poll for the element/state you " +
   "actually need, e.g. via a helper like pollForJobInfoScan). If a fixed " +
@@ -150,7 +154,7 @@ const FIX_GUIDANCE =
   "reason } entry in the ALLOWLIST here.";
 
 describe("fail-loud guard: waitForTimeout allowlist in workflows/systems", () => {
-  it("every waitForTimeout( in src/workflows/ and src/systems/ is accounted for", () => {
+  it("every waitForTimeout( in src/workflows/ and packages/systems/src/ is accounted for", () => {
     const found = new Map<string, number>();
     for (const scanRoot of SCAN_ROOTS) {
       for (const file of walkFiles(scanRoot)) {

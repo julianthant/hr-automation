@@ -54,7 +54,7 @@ function runtimeDependency(node: ts.Node): string | undefined {
 
 function serverOnly(name: string): boolean {
   if (/(?:^|\/)(?:private-data(?:\.[jt]s)?(?:[?#]|$)|private\/|config\/settings\.json)/i.test(name)) return true;
-  return /^@hr-automation\/(tracker|platform|runtime|browser|services)(\/|$)/.test(name) || isBuiltin(name) || /^(?:node:|(?:@napi-rs\/keyring|playwright(?:-core)?|better-sqlite3)(?:\/|$))/.test(name);
+  return /^@hr-automation\/(tracker|platform|runtime|browser|services|systems)(\/|$)/.test(name) || isBuiltin(name) || /^(?:node:|(?:@napi-rs\/keyring|playwright(?:-core)?|better-sqlite3)(?:\/|$))/.test(name);
 }
 
 export function inspectSource(path: string, code: string): Finding[] {

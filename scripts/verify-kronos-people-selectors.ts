@@ -8,15 +8,15 @@
 import { writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToNewKronos } from "../src/infra/auth/login.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {
   NEW_KRONOS_URL,
   searchEmployee,
   selectEmployeeResult,
   clickGoToPeople,
   expandTimekeeperSection,
-} from "../src/systems/new-kronos/navigate.js";
-import { people, peopleFrame, goToMenu } from "../src/systems/new-kronos/selectors.js";
+} from "@hr-automation/systems/new-kronos/navigate";
+import { people, peopleFrame } from "@hr-automation/systems/new-kronos/selectors";
 
 const eid = process.argv[2] ?? "10403587";
 const outDir = join(process.cwd(), "generated/.selector-verify");

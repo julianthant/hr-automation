@@ -29,22 +29,43 @@ function snapshots(ref: string, files: string[]): Map<string, string> {
   return result;
 }
 
+export function systemDestination(path: string): string | undefined {
+  if (path.startsWith("src/systems/")) return "packages/systems/src/" + path.slice("src/systems/".length);
+  if (path === "src/domain/separation-job.ts") return "packages/domain/src/separation-job.ts";
+  if (path === "src/infra/auth/login.ts" || path === "src/infra/auth/duo-login-flows.ts") {
+    return path.replace("src/infra/", "packages/systems/src/");
+  }
+}
+
+export function systemMoves(files: string[], deleted: string[]): Map<string, string> {
+  const moves = new Map<string, string>();
+  for (const original of deleted) {
+    const destination = systemDestination(original);
+    if (destination && files.includes(destination)) moves.set(destination, original);
+  }
+  return moves;
+}
+
 export function checkChanges(base: string, staged = false): string[] {
   const files = paths(["diff", "--no-renames", "--name-only", "--diff-filter=ACMT", "-z",
     ...(staged ? ["--cached"] : []), base, "--"]);
   if (!staged) files.push(...paths(["ls-files", "--others", "--exclude-standard", "-z"]));
   if (!files.length) return [];
-  const before = snapshots(base, files);
+  const deleted = paths(["diff", "--no-renames", "--name-only", "--diff-filter=D", "-z",
+    ...(staged ? ["--cached"] : []), base, "--"]);
+  const moves = systemMoves(files, deleted);
+  const before = snapshots(base, [...files, ...moves.values()]);
   const index = staged ? snapshots("", files) : undefined;
   const errors: string[] = [];
   for (const file of files) {
-    const old = (before.get(file) ?? "").replaceAll("\r\n", "\n");
+    const previous = before.has(file) ? file : moves.get(file) ?? file;
+    const old = (before.get(previous) ?? "").replaceAll("\r\n", "\n");
     const current = index ? index.get(file) : readFileSync(file, "utf8");
     if (current === undefined) throw new Error("Missing staged file " + file);
     const code = current.replaceAll("\r\n", "\n");
     if (old === code) continue;
     try {
-      const added = regressions(old ? inspect(file, old) : [], inspect(file, code));
+      const added = regressions(old ? inspect(previous, old) : [], inspect(file, code));
       for (const item of added) errors.push(file + ":" + item.line + " " + item.message);
     } catch (error) {
       throw new Error("Cannot inspect " + file, { cause: error });

@@ -19,8 +19,8 @@ import {
   parseTransactionRoutingStrip,
   decideSsSmartHrSearchNavigation,
   isSsSmartHrReturnToSearchEligible,
-} from "../../../../src/systems/ucpath/ss-smart-hr.js";
-import type { SsSmartHrRow } from "../../../../src/systems/ucpath/ss-smart-hr.js";
+} from "@hr-automation/systems/ucpath/ss-smart-hr";
+import type { SsSmartHrRow } from "@hr-automation/systems/ucpath/ss-smart-hr";
 
 const row = (action: string, transactionId: string, approvalStatus: string): SsSmartHrRow => ({
   action,

@@ -6,7 +6,7 @@ import type { CrmDocDownloadInput } from "@hr-automation/contracts/inputs/crm-do
 import {
   folderSubjectFromLegalLived,
   type CrmDocumentFolderSubject,
-} from "../../systems/crm/document-folder-subject.js";
+} from "@hr-automation/systems/crm/document-folder-subject";
 
 export { folderSubjectFromLegalLived };
 export type CrmDocDownloadFolderSubject = CrmDocumentFolderSubject;

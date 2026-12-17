@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 
 import { deriveProcessEidResult } from "../../../../src/workflows/process-eid/workflow.js";
-import type { TransactionEidLookupResult } from "../../../../src/systems/ucpath/ss-smart-hr.js";
+import type { TransactionEidLookupResult } from "@hr-automation/systems/ucpath/ss-smart-hr";
 
 function lookupResult(
   overrides: Partial<TransactionEidLookupResult>,

@@ -9,7 +9,7 @@ import { log } from "@hr-automation/tracker/log";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
-import { loginToUKG } from "../../infra/auth/login.js";
+import { loginToUKG } from "@hr-automation/systems/auth/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   getGeniesIframe,
@@ -19,8 +19,8 @@ import {
   goBackToMain,
   setDateRange,
   oldKronosSelectors,
-} from "../../systems/old-kronos/index.js";
-import { handleReportsPage } from "../../systems/old-kronos/reports.js";
+} from "@hr-automation/systems/old-kronos";
+import { handleReportsPage } from "@hr-automation/systems/old-kronos/reports";
 import { validateAndClean, verifyPdfMatch } from "./validate.js";
 import {
   buildTrackerRow,

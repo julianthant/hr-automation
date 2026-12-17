@@ -15,7 +15,7 @@
           "system": "control",
           "label": "Deferred UCPath login (Duo MFA)",
           "summary": "loginToUCPath(page, ctx.workflowInstance, ctx.signal) — deferred from session-launch; first item triggers Duo, subsequent items reuse warm session. Throws on auth failure.",
-          "sourceRef": "src/infra/auth/login.ts"
+          "sourceRef": "packages/systems/src/auth/login.ts"
         },
         {
           "id": "ucpath.emergencyContactUrl#navigate",
@@ -24,14 +24,14 @@
           "label": "Open Emergency Contact deep-link URL",
           "url": "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/ADMINISTER_WORKFORCE_(GBL).EMERGENCY_CONTACT.GBL?NavColl=true&uc_deep_link=1",
           "summary": "uc_deep_link=1 opens the form outside the HR Tasks iframe; all subsequent field refs land at top-level page.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.networkIdle#wait",
           "kind": "wait",
           "system": "ucpath",
           "label": "Wait for networkidle after page load",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.modalMask#control",
@@ -39,7 +39,7 @@
           "system": "ucpath",
           "label": "Dismiss PeopleSoft modal mask (pre-emplId fill)",
           "summary": "dismissPeopleSoftModalMask — hides #pt_modalMask / .ptModalMask via JS eval before the fill.",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.emergencyContact.emplIdInput#fill",
@@ -48,7 +48,7 @@
           "label": "Fill Empl ID search field",
           "selectorFqn": "emergencyContact.emplIdInput",
           "inputVar": "{emplId}",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.modalMask-2#control",
@@ -56,7 +56,7 @@
           "system": "ucpath",
           "label": "Dismiss PeopleSoft modal mask (pre-search click)",
           "summary": "Second dismissPeopleSoftModalMask before clicking Search.",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.emergencyContact.searchButton#click",
@@ -64,14 +64,14 @@
           "system": "ucpath",
           "label": "Click Search button",
           "selectorFqn": "emergencyContact.searchButton",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.networkIdle-2#wait",
           "kind": "wait",
           "system": "ucpath",
           "label": "Wait 3s + networkidle after search",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.emergencyContact.noMatchMessage#assert",
@@ -80,7 +80,7 @@
           "label": "Assert no 'No matching values' message",
           "selectorFqn": "emergencyContact.noMatchMessage",
           "summary": "If 'No matching values were found.' is present, throws NoExistingContactError(emplId). Employee has zero contacts — Add-New path not yet implemented.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.emergencyContact.drillInLink#click",
@@ -89,7 +89,7 @@
           "label": "Click Drill-in link (multi-result grid, conditional)",
           "selectorFqn": "emergencyContact.drillInLink",
           "note": "Only present when search returns multiple rows. clickIfPresent — no-op if absent.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.networkIdle-3#wait",
@@ -97,7 +97,7 @@
           "system": "ucpath",
           "label": "Wait networkidle after drill-in (conditional)",
           "note": "Only fires if drillInLink was clicked.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.personIdText#scrape",
@@ -116,7 +116,7 @@
           "selectorFqn": "emergencyContact.contactNameInputs",
           "outputVar": "{existingContactNames}",
           "summary": "Reads inputValue() of every Contact Name textbox on the loaded editor. Used by pickBestContactMatch (Levenshtein ≤2).",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "control.duplicateGuard#control",
@@ -132,7 +132,7 @@
           "system": "ucpath",
           "label": "Dismiss modal mask (pre-demote, fuzzy + !dryRun path)",
           "note": "Only on fuzzy match + !dryRun.",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.emergencyContact.contactNameInputs-demote#scrape",
@@ -142,7 +142,7 @@
           "selectorFqn": "emergencyContact.contactNameInputs",
           "outputVar": "{demoteTargetIndex}",
           "note": "Only on fuzzy match + !dryRun. Iterates rows to find the one whose value matches existing.name.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.emergencyContact.primaryContactCheckboxes#click",
@@ -152,7 +152,7 @@
           "selectorFqn": "emergencyContact.primaryContactCheckboxes",
           "summary": "primaryContactCheckboxes.nth(targetIndex).uncheck(). Idempotent — no-op if already unchecked.",
           "note": "Only on fuzzy match + !dryRun.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.modalMask-4#control",
@@ -160,7 +160,7 @@
           "system": "ucpath",
           "label": "Dismiss modal mask (pre-demote-save, fuzzy + !dryRun path)",
           "note": "Only on fuzzy match + !dryRun.",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.emergencyContact.saveButton-demote#click",
@@ -169,7 +169,7 @@
           "label": "Save after demoting existing primary contact",
           "selectorFqn": "emergencyContact.saveButton",
           "note": "Only on fuzzy match + !dryRun. safeClick-wrapped.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.networkIdle-4#wait",
@@ -177,7 +177,7 @@
           "system": "ucpath",
           "label": "Wait 2s + networkidle after demote save",
           "note": "Only on fuzzy match + !dryRun.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         },
         {
           "id": "ucpath.emergencyContactUrl-renavigated#navigate",
@@ -187,7 +187,7 @@
           "url": "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/ADMINISTER_WORKFORCE_(GBL).EMERGENCY_CONTACT.GBL?NavColl=true&uc_deep_link=1",
           "summary": "Full navigateToEmergencyContact call (same sequence as ops 2-11) so fill-form starts from a clean editor showing the newly-demoted state.",
           "note": "Only on fuzzy match + !dryRun. The demote and re-navigate are both inside the shouldDemoteExistingContactForRun guard (returns false on dryRun). On dryRun a fuzzy match only logs and sets fuzzyDemote='would-run'.",
-          "sourceRef": "src/systems/ucpath/personal-data.ts"
+          "sourceRef": "packages/systems/src/ucpath/personal-data.ts"
         }
       ]
     },
@@ -203,7 +203,7 @@
           "kind": "control",
           "system": "ucpath",
           "label": "Dismiss modal mask before Add New Row click",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.addNewRow#click",
@@ -280,7 +280,7 @@
           "system": "ucpath",
           "label": "Dismiss modal mask before Edit Address click (manual-address path)",
           "note": "Manual-address path only.",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.editAddress#click",
@@ -337,7 +337,7 @@
           "system": "ucpath",
           "label": "Dismiss modal mask before OK click (manual-address path)",
           "note": "Manual-address path only.",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.addressModalOk#click",
@@ -388,7 +388,7 @@
           "kind": "control",
           "system": "ucpath",
           "label": "Dismiss PeopleSoft modal mask before Save click",
-          "sourceRef": "src/systems/common/modal.ts"
+          "sourceRef": "packages/systems/src/common/modal.ts"
         },
         {
           "id": "ucpath.emergencyContact.saveButton#click",

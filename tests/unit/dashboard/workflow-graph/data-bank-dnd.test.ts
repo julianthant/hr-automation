@@ -26,7 +26,7 @@ const OP: DataBankOperation = {
   role: "textbox",
   accessibleName: "EID*",
   inputVar: "{eid}",
-  sourceRef: "src/systems/kuali/selectors.ts:96",
+  sourceRef: "packages/systems/src/kuali/selectors.ts:96",
   verified: "2026-06-25",
   tags: ["@automation"],
   note: "8 digits",

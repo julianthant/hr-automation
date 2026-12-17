@@ -21,7 +21,7 @@ Run `npm run check:architecture` for local edits or `npm run check:architecture 
 
 Targets guide review. The maximum blocks a new violation. A file or named function already over its limit can shrink or stay level. Physical line spans include blank lines inside a body. Test suite containers are exempt from the function budget. Generated paths, system selector catalogs and the demo dataset are exempt from file length. Keep executable helpers short even in those files. See [budget matching](../../scripts/architecture/limits.ts).
 
-- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. A compiler directive or marker used by tooling must have a working replacement before removal.
+- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. The [change checker](../../scripts/architecture/changes.ts) carries these checks and size budgets across the system moves only when the original is deleted in the same comparison. A compiler directive or marker used by tooling must have a working replacement before removal.
 - Do not add application-owned `useEffect` calls, imports, aliases or exports. This applies to local UI wrappers and demos too. Installed component library internals remain library-owned. Use derived values, actions, keys and stable subscriptions to external stores. Preserve subscription cleanup and cancellation when migrating old calls. A different effect hook is not a shortcut.
 - The dashboard must keep Node built-ins, Playwright, SQLite and the native keyring on the server. Use type-only imports for shared types. Keep runtime dependencies browser-safe.
 - Do not commit focused tests. Vitest rejects `.only` even during local runs.
@@ -31,10 +31,10 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 
 - `packages/runtime/` owns the workflow kernel, run modes, queue and claim transitions, scheduling and generic worker control. Use [public runtime entries](workspaces.md#workflow-runtime). Keep concrete browser and workflow services behind the session and loader interfaces.
 - `apps/worker/` owns daemon startup. `src/core/` binds the catalog, setup and concrete session. `src/control/` binds operator actions, workflow-specific retry and approval services.
-- `src/systems/`: browser drivers for external systems. Playwright selectors and navigation helpers belong here, not in workflows.
+- `packages/systems/src/`: browser drivers for external systems. Playwright selectors and navigation helpers belong here, not in workflows.
 - `src/workflows/`: orchestration only. Workflow folders own workflow-local schemas, step composition, CLI adapter, and workflow-specific business decisions.
 - `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types, [typed launch inputs](workspaces.md#typed-workflow-inputs) and validation. Other workflow domain rules remain in `src/domain/`.
-- `packages/browser/` owns Playwright sessions, screenshots, page capture and common SSO and Duo helpers. Keep target-specific login with the system drivers. The remaining login bindings are in `src/infra/auth/`.
+- `packages/browser/` owns Playwright sessions, screenshots, page capture and common SSO and Duo helpers. Keep target-specific login with the system drivers. Use the [system login bindings](workspaces.md#system-adapters).
 - `packages/services/` owns [operational services](workspaces.md#browser-sessions-and-operational-services), including Capture, OCR, address lookup, roster loading, matching orchestration and workbooks. Keep pure scoring and verification in domain, shared OCR types and review schemas in contracts and OS credential access in platform.
 - Supply concrete OCR specs from `src/services/ocr/forms/`. Keep workflow continuation, retry and approval policy at the caller.
 - `packages/tracker/` owns tracker JSONL, sessions, SQLite, files, dashboard queries, preferences and maintenance. Import [named workspace exports](workspaces.md#tracker-storage).
@@ -76,8 +76,8 @@ Use consistent stems so imports hint at responsibility:
 | `index.ts` | workflow folder | public exports for composition |
 | `orchestrator.ts`, `prepare.ts`, `approve.ts` | workflow or `tracker/.../ocr/` | multi-step coordinators or HTTP-backed phases |
 | `routes/*.ts` | `apps/server/src/http/` | HTTP handlers and Hono route registration |
-| `selectors.ts` | `src/systems/<sys>/` | Playwright selector registry |
-| `navigate.ts`, `extract.ts`, `transaction.ts` | `src/systems/<sys>/` | grouped driver verbs (existing convention) |
+| `selectors.ts` | `packages/systems/src/<sys>/` | Playwright selector registry |
+| `navigate.ts`, `extract.ts`, `transaction.ts` | `packages/systems/src/<sys>/` | grouped driver verbs (existing convention) |
 | `types.ts` | anywhere | shared interfaces for that folder |
 | `build*Handler` factories | `apps/server/src/http/`, `src/workflows/*/handler.ts` | **return** route handlers or `() => Response` closures (see Functions below) |
 
@@ -127,7 +127,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 
 ## Playwright And Selectors
 
-- System selectors live in `src/systems/<system>/selectors.ts` and generated `SELECTORS.md`.
+- System selectors live in `packages/systems/src/<system>/selectors.ts` and generated `SELECTORS.md`.
 - Do not inline `page.locator(...)` in system/workflow files in new code. Existing exceptions are tracked by the inline-selector guard.
 - Use `safeClick` and `safeFill` for selector registry calls where fallback behavior matters.
 - UCPath PeopleSoft iframe work should use shared UCPath navigation helpers.
@@ -137,7 +137,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 - New workflows use `defineWorkflow`.
 - Every workflow declares `operatorSubject`, `detailFields`, `getName`, and `getId`.
 - Every workflow seeds pending-row display data through `initialData` or `operatorSubject`.
-- Shared fixes belong in `packages/runtime`, `packages/domain`, `src/domain`, `src/systems`, `packages/services`, or `packages/browser` before workflow-local helpers.
+- Shared fixes belong in `packages/runtime`, `packages/domain`, `src/domain`, `packages/systems/src`, `packages/services`, or `packages/browser` before workflow-local helpers.
 - Before adding a workflow-local helper, ask: "Would another workflow need this when it grows?" If yes, promote it now.
 
 ## Errors And Cancellation

@@ -5,7 +5,7 @@ import {
   clickDocument,
   extractSeparationData,
   isVoluntaryTermination,
-} from "../../../systems/kuali/index.js";
+} from "@hr-automation/systems/kuali";
 import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 

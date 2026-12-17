@@ -19,7 +19,7 @@ import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runti
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
+import { loginToUCPath, loginToACTCrm } from "@hr-automation/systems/auth/login";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { buildOperatorSubject, operatorSubjectData } from "@hr-automation/domain/operator-subject";
 import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
@@ -35,7 +35,7 @@ import { lookupPersonInUcpath } from "./lookup.js";
 import {
   parsePersonOrgNameInput as parseNameInput,
   type EidResult,
-} from "../../systems/ucpath/person-org-summary.js";
+} from "@hr-automation/systems/ucpath/person-org-summary";
 import {
   searchCrmByName,
   searchCrmByEidOrName,
@@ -51,7 +51,7 @@ import {
   displayPersonName,
 } from "@hr-automation/domain/identity/person-name";
 import { prepareNames } from "../../domain/identity/person-name-batch.js";
-import { searchPerson } from "../../systems/ucpath/navigate.js";
+import { searchPerson } from "@hr-automation/systems/ucpath/navigate";
 import { handlePersonMatch } from "./match.js";
 import {
   PersonLookupItemSchema,

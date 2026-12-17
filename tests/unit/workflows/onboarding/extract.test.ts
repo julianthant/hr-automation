@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { parseAppointmentNumber } from "../../../../src/workflows/onboarding/extract.js";
-import { ExtractionError } from "../../../../src/systems/crm/types.js";
+import { ExtractionError } from "@hr-automation/systems/crm/types";
 
 /**
  * `parseAppointmentNumber` is the pure logic behind the appointment field of

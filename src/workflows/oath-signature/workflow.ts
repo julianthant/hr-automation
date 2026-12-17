@@ -3,7 +3,7 @@ import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { buildCliAdapter } from "@hr-automation/runtime/cli-adapter";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
+import { loginToUCPath, loginToACTCrm } from "@hr-automation/systems/auth/login";
 import { todayMmDdYyyy } from "../../domain/dates.js";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { rootQueueTitleData } from "@hr-automation/domain/queue-title";

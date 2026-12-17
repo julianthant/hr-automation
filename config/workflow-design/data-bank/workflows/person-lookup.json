@@ -18,7 +18,7 @@
           "system": "ucpath",
           "label": "Login to UCPath (SSO + Duo MFA)",
           "summary": "requireLogin(loginToUCPath, 'UCPath authentication failed') — navigates to UCPath HR Tasks, fills SSO credentials, awaits Duo MFA approval",
-          "sourceRef": "src/infra/auth/login.ts"
+          "sourceRef": "packages/systems/src/auth/login.ts"
         },
         {
           "id": "crm.authenticate#control",
@@ -26,7 +26,7 @@
           "system": "crm",
           "label": "Login to ACT CRM (Salesforce SSO)",
           "summary": "requireLogin(loginToACTCrm, 'CRM authentication failed') — navigates to act-crm.my.site.com, fills SSO credentials, awaits MFA if required",
-          "sourceRef": "src/infra/auth/login.ts"
+          "sourceRef": "packages/systems/src/auth/login.ts"
         }
       ]
     },
@@ -51,7 +51,7 @@
           "system": "ucpath",
           "label": "Navigate to Person Org Summary landing URL",
           "url": "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/NUI_FRAMEWORK.PT_AGSTARTPAGE_NUI.GBL?CONTEXTIDPARAMS=TEMPLATE_ID%3aPTPPNAVCOL&scname=ADMN_UC_ADMIN_LOC_HIRE_NAVCOLL&PanelCollapsible=Y&PTPPB_GROUPLET_ID=UC_HIRE_TASKS_TILE_FL&CRefName=UC_HIRE_TASKS_TILE_FL&AJAXTRANSFER=Y",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "waitUntil:domcontentloaded, timeout:30s; then 5s settle + networkidle. Re-navigated fresh on each name-path search attempt after 'No matching values' popups break the form."
         },
         {
@@ -60,7 +60,7 @@
           "system": "ucpath",
           "label": "Click 'Person Organizational Summary' in HR Tasks sidebar",
           "selectorFqn": "hrTasks.personOrgSummaryLink",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts"
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts"
         },
         {
           "id": "ucpath.collapseSidebar#control",
@@ -68,7 +68,7 @@
           "system": "ucpath",
           "label": "Collapse HR Tasks sidebar",
           "summary": "collapseSidebar(page, { onlyIfExpanded:true, quiet:true }) — avoids sidebar overlay intercepting iframe button clicks",
-          "sourceRef": "src/systems/ucpath/navigate.ts"
+          "sourceRef": "packages/systems/src/ucpath/navigate.ts"
         },
         {
           "id": "ucpath.personOrgSummary.lastNameInput#fill",
@@ -77,7 +77,7 @@
           "label": "Fill Last Name field (name-path) or clear it (EID-path)",
           "selectorFqn": "personOrgSummary.lastNameInput",
           "inputVar": "{lastName}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "EID path: fills empty string to clear any retained value; name path: fills the extracted lastName from 'Last, First Middle' input"
         },
         {
@@ -87,7 +87,7 @@
           "label": "Fill Name (first + optional middle) field (name-path) or clear (EID-path)",
           "selectorFqn": "personOrgSummary.nameInput",
           "inputVar": "{firstName}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "EID path: fills empty string; name path: fills first + middle (attempt 1), first-only (attempt 2), middle-only (attempt 3)"
         },
         {
@@ -97,7 +97,7 @@
           "label": "Fill Empl ID field (EID-path only)",
           "selectorFqn": "personOrgSummary.emplIdInput",
           "inputVar": "{emplId}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "EID path only; cleared first then filled with the 8-digit emplId"
         },
         {
@@ -106,7 +106,7 @@
           "system": "ucpath",
           "label": "Click Search button",
           "selectorFqn": "personOrgSummary.searchButton",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts"
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts"
         },
         {
           "id": "ucpath.networkidle#wait",
@@ -114,7 +114,7 @@
           "system": "ucpath",
           "label": "Wait for search results to load",
           "summary": "page.waitForTimeout(3s) + waitForLoadState('networkidle', 15s) + waitForPeopleSoftProcessing(frame)",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts"
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts"
         },
         {
           "id": "ucpath.personOrgSummary.nothingYetText#assert",
@@ -122,7 +122,7 @@
           "system": "ucpath",
           "label": "Detect 'Nothing yet' empty-state indicator",
           "selectorFqn": "personOrgSummary.nothingYetText",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Name path only; count() > 0 → return empty results immediately"
         },
         {
@@ -131,7 +131,7 @@
           "system": "ucpath",
           "label": "Detect 'No matching values' message",
           "selectorFqn": "personOrgSummary.noMatchingValuesText",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Name path only; count() > 0 → return empty results; triggers fresh re-navigation on next attempt"
         },
         {
@@ -140,7 +140,7 @@
           "system": "ucpath",
           "label": "Detect single-result auto-redirect to detail page",
           "selectorFqn": "personOrgSummary.personIdValue",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Both paths; PeopleSoft skips the results grid and navigates directly to detail when exactly 1 result; count() > 0 → extractSingleResultDetail path"
         },
         {
@@ -149,7 +149,7 @@
           "system": "ucpath",
           "label": "Click 'View All' to expand paginated results grid (name-path)",
           "selectorFqn": "personOrgSummary.viewAllLink",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Name path only; optional — clickIfPresent with 10s timeout; loads all result rows before extracting the grid table"
         },
         {
@@ -159,7 +159,7 @@
           "label": "Scrape results grid → raw candidate rows",
           "selectorFqn": "personOrgSummary.resultsTable",
           "outputVar": "{candidateRows}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Name path only (multi-result case); grid id #tdgbrPTS_CFG_CL_STD_RSL$0; 9 cells per data row; first cell is Empl ID (5+ digits); keeps only rows where businessUnit === 'SDCMP' as sdcmpCandidates"
         },
         {
@@ -168,7 +168,7 @@
           "system": "ucpath",
           "label": "Click drill-in button for each SDCMP candidate row",
           "selectorFqn": "personOrgSummary.drillInButton",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Name path only; loops over sdcmpResults; selector id PTS_CFG_CL_RSLT_PTS_DRILLIN$40$$IMG${rowIndex}; navigates to the person's detail page"
         },
         {
@@ -177,7 +177,7 @@
           "system": "ucpath",
           "label": "Click 'View All' to expand Employment Instances on detail page",
           "selectorFqn": "personOrgSummary.viewAllLink",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Both paths (detail page); optional — clickIfPresent with 3s timeout; expands hidden Employment Instances so the preferred active/HDH assignment row is visible"
         },
         {
@@ -187,7 +187,7 @@
           "label": "Scrape Last Hire Date from ORG Instance section",
           "selectorFqn": "personOrgSummary.lastHireDate",
           "outputVar": "{ucpathStartDate}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Selector #PER_INST_EMP_VW_LAST_HIRE_DT$0; stored as backend-only ucpathStartDate — operator-facing Start Date is CRM-sourced (cross-verification step); used only for EID disambiguation date tolerance"
         },
         {
@@ -197,7 +197,7 @@
           "label": "Scrape Termination Date from ORG Instance section",
           "selectorFqn": "personOrgSummary.terminationDate",
           "outputVar": "{terminationDate}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Selector #PER_INST_EMP_VW_TERMINATION_DT$0; blanked for active assignments (active hrStatus → override termDate to empty)"
         },
         {
@@ -207,7 +207,7 @@
           "label": "Scrape Termination Reason from ORG Instance section",
           "selectorFqn": "personOrgSummary.terminationReason",
           "outputVar": "{terminationReason}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Selector #PER_INST_EMP_VW_DESCR$0 (PeopleSoft action-reason, e.g. 'Resign - Personal Reasons'); blanked when terminationDate is empty"
         },
         {
@@ -217,7 +217,7 @@
           "label": "Scrape person's full name from detail page",
           "selectorFqn": "personOrgSummary.personNameValue",
           "outputVar": "{searchName}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Registry selector tried first; falls back to generic leaf-text body scan filtered by PERSON_ORG_NAME_LABELS skip list; returns null if no valid name found"
         },
         {
@@ -227,7 +227,7 @@
           "label": "Scrape Employment Instances assignment rows from page body",
           "selectorFqn": "personOrgSummary.body",
           "outputVar": "{department}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "body.evaluate: scans all tables for rows with 12+ cells and a valid BU code in cell[3]; selectPreferredAssignmentDetails picks active-first, HDH-active-first, highest emplRecord; outputs department, deptId, hrStatus, jobCode, jobCodeDescription, effectiveDate, positionNumber, expectedJobEndDate, fte, emplClass"
         },
         {
@@ -236,7 +236,7 @@
           "system": "ucpath",
           "label": "Click 'Return to Search' between drill-ins (name-path loop)",
           "selectorFqn": "personOrgSummary.returnToSearchButton",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "Name path only; skipped after the last candidate; re-clicks viewAllLink if maxRowIndex >= 10 (paginated results)"
         },
         {
@@ -323,7 +323,7 @@
           "label": "Extract Employee First Name from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{crmFirstName}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Employee First Name') via strategy chain: record.thLabelFollowingTd → record.tdLabelFollowingTd → record.cellLabelFollowingTd → record.rowLabelLastCell → record.lightningFieldValue; 500ms timeout per strategy variant"
         },
         {
@@ -333,7 +333,7 @@
           "label": "Extract Employee Last Name from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{crmLastName}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Employee Last Name'); combined with firstName as 'lastName, firstName'"
         },
         {
@@ -343,7 +343,7 @@
           "label": "Extract PPS ID from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{ppsId}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('PPS ID')"
         },
         {
@@ -353,7 +353,7 @@
           "label": "Extract UCPath Employee ID from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{ucpathEmployeeId}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('UCPath Employee ID'); key field for EID-path record selection and for direct-match in matchCrmEid"
         },
         {
@@ -363,7 +363,7 @@
           "label": "Extract First Day of Service (Effective Date) from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{firstDayOfService}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('First Day of Service (Effective Date)') with fallback to 'First Day of Service'; becomes the operator-facing startDate via pickCrmStartDate(records, emplId)"
         },
         {
@@ -373,7 +373,7 @@
           "label": "Extract Appointment End Date from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{appointmentEndDate}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Appointment (Expected Job) End Date') with fallback to 'Appointment End Date'"
         },
         {
@@ -383,7 +383,7 @@
           "label": "Extract Date Signed (oath date) from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{dateSigned}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Date Signed'); used for oathDate in crm-dates step when includeCrmDates:true"
         },
         {
@@ -393,7 +393,7 @@
           "label": "Extract Department from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{crmDepartment}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Department'); used in CrmRecord shape; surfaced in crm-only path to set ctx.data.department"
         },
         {
@@ -403,7 +403,7 @@
           "label": "Extract Title Code/Payroll Title from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{titleCode}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Title Code/Payroll Title'); payrollTitleFromTitleCode strips leading code prefix ('4921 - STDT 2' → 'STDT 2') via pickCrmPayrollTitle"
         },
         {
@@ -413,7 +413,7 @@
           "label": "Extract UCSD Email Address from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{ucsdEmail}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('UCSD Email Address')"
         },
         {
@@ -423,7 +423,7 @@
           "label": "Extract Personal Email Address from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{personalEmail}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Personal Email Address')"
         },
         {
@@ -433,7 +433,7 @@
           "label": "Extract Hire Type from CRM record",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{hireType}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Hire Type')"
         },
         {
@@ -485,7 +485,7 @@
           "system": "ucpath",
           "label": "Navigate to Person Org Summary for crm-only EID re-query",
           "url": "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/NUI_FRAMEWORK.PT_AGSTARTPAGE_NUI.GBL?...",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "CRM-only path only; same searchByEid flow as EID-input path in searching step (fill emplIdInput → click search → extractSingleResultDetail)"
         },
         {
@@ -495,7 +495,7 @@
           "label": "Fill Empl ID for CRM-only re-query",
           "selectorFqn": "personOrgSummary.emplIdInput",
           "inputVar": "{emplId}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "CRM-only path only; emplId from ctx.data (set by CRM cross-verification)"
         },
         {
@@ -504,7 +504,7 @@
           "system": "ucpath",
           "label": "Click Search for CRM-only re-query",
           "selectorFqn": "personOrgSummary.searchButton",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "CRM-only path only"
         },
         {
@@ -514,7 +514,7 @@
           "label": "Scrape detail page results for CRM-only EID",
           "selectorFqn": "personOrgSummary.body",
           "outputVar": "{crmOnlyResults}",
-          "sourceRef": "src/systems/ucpath/person-org-summary.ts",
+          "sourceRef": "packages/systems/src/ucpath/person-org-summary.ts",
           "note": "CRM-only path only; same extraction logic as searching step; captureAndStampScreenshot → 'person-org-summary' / 'personOrgScreenshot' on resolution"
         },
         {
@@ -592,7 +592,7 @@
           "label": "Extract First Day of Service for date enrichment",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{employmentDate}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('First Day of Service (Effective Date)'); record selection prefers EID-matched record (ctx.data.emplId); falls back to first record; stamped as employmentDate"
         },
         {
@@ -602,7 +602,7 @@
           "label": "Extract Date Signed for date enrichment",
           "selectorFqn": "record.thLabelFollowingTd",
           "outputVar": "{oathDate}",
-          "sourceRef": "src/systems/crm/extract.ts",
+          "sourceRef": "packages/systems/src/crm/extract.ts",
           "note": "extractField('Date Signed'); the oath taken-and-subscribed date; stamped as oathDate"
         },
         {

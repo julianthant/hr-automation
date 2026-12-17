@@ -10,13 +10,12 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
+  SYSTEMS_DIR,
   parseSelectorsMarkdown,
   parseLessonsMarkdown,
   rank,
   type IndexedItem,
 } from "./search-lib.js";
-
-const SYSTEMS_DIR = "src/systems";
 
 function tryRead(path: string): string | null {
   try {
@@ -27,7 +26,7 @@ function tryRead(path: string): string | null {
   }
 }
 
-function loadIndex(): IndexedItem[] {
+export function loadIndex(): IndexedItem[] {
   const items: IndexedItem[] = [];
   for (const sys of readdirSync(SYSTEMS_DIR)) {
     const selPath = join(SYSTEMS_DIR, sys, "SELECTORS.md");
@@ -61,7 +60,7 @@ function main(): void {
   if (ranked.length === 0) {
     console.log(`No matches for "${query}".`);
     console.log(
-      `Tip: try broader/related terms, or run \`grep -ri '${query}' src/systems/*/CLAUDE.md\`.`,
+      `Tip: try broader/related terms, or run \`grep -ri '${query}' ${SYSTEMS_DIR}/*/CLAUDE.md\`.`,
     );
     return;
   }

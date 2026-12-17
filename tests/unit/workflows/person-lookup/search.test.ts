@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { parsePersonOrgNameInput as parseNameInput } from "../../../../src/systems/ucpath/person-org-summary.js";
+import { parsePersonOrgNameInput as parseNameInput } from "@hr-automation/systems/ucpath/person-org-summary";
 import { isAcceptedHdhDepartment as isAcceptedDept } from "@hr-automation/domain/hdh/departments";
 
 describe("isAcceptedDept", () => {

@@ -7,9 +7,9 @@ Downloads **ACT CRM iDocs PDFs** for an onboarding record, then **packages each 
 ## Output (zip, names, location)
 
 - **Location:** `PATHS.onboardingDocsDir` = `data/onboarding/` by default (Settings → Paths overridable; moved under repo `data/` 2026-07-16).
-- **Folder name:** `Last, First (LivedName) MiddleInitial. EID` (`buildCrmDocumentFolderName` in `src/systems/crm/idocs-download.ts`, subject from `folderSubjectFromLegalLived` in `src/systems/crm/document-folder-subject.ts`). The lived-first-name parenthetical is included **only when it differs from the legal first name**; the middle initial (with a period) is included only when a middle name exists. **"EID" is a literal trailing token**, not the numeric employee id.
+- **Folder name:** `Last, First (LivedName) MiddleInitial. EID` (`buildCrmDocumentFolderName` in `packages/systems/src/crm/idocs-download.ts`, subject from `folderSubjectFromLegalLived` in `packages/systems/src/crm/document-folder-subject.ts`). The lived-first-name parenthetical is included **only when it differs from the legal first name**; the middle initial (with a period) is included only when a middle name exists. **"EID" is a literal trailing token**, not the numeric employee id.
 - **Name source:** Legal Name vs Lived Name on the **onboarding roster** (Email / Legal Name / Lived Name columns), not CRM. Dashboard email/EID runs look the person up by email (`src/workflows/crm-doc-download/folder-names.ts`); explicit `firstName`/`lastName`/`livedName` on the input still win. CRM First Name is often the lived name, so naming from the UCPath Entry Sheet produced folders like `name:2918e32edf980486 EID` instead of `name:ce8a4c92791c9837 (Eli) EID`. A miss (no roster file, email not on the roster) **throws** rather than falling back to CRM. Download the Onboarding Roster from the dashboard SharePoint menu if none is present.
-- **Per-document filenames:** each saved PDF is `Doc<N>-<name>.pdf` where `<name>` is the CRM Content-Disposition filename, or — when the iDocs server sends none (the usual case) — a **position-based default** from `CRM_DOC_DEFAULT_NAMES` / `defaultCrmDocumentName` (`src/systems/crm/idocs-download.ts`): doc 1 (index 0) → `Signed Offer Letter`, doc 3 (index 2) → `EE Data Gathering Form`; other indices fall back to `document-N`. The `Doc<N>-` prefix is kept (the already-downloaded skip check matches `^Doc<N>-.+\.pdf$`).
+- **Per-document filenames:** each saved PDF is `Doc<N>-<name>.pdf` where `<name>` is the CRM Content-Disposition filename, or — when the iDocs server sends none (the usual case) — a **position-based default** from `CRM_DOC_DEFAULT_NAMES` / `defaultCrmDocumentName` (`packages/systems/src/crm/idocs-download.ts`): doc 1 (index 0) → `Signed Offer Letter`, doc 3 (index 2) → `EE Data Gathering Form`; other indices fall back to `document-N`. The `Doc<N>-` prefix is kept (the already-downloaded skip check matches `^Doc<N>-.+\.pdf$`).
 - **Zip granularity:** **one combined zip per run.** Every person of a multi-input run shares `parentRunId`, so all pool workers append into the same `Onboarding Docs <YYYY-MM-DD> <batch8>.zip` under a cross-process lock (`withFileLock` + `zipFolderInto`, `src/utils/zip.ts`); a standalone run gets its own `<folderName>.zip`. The raw unzipped folder is **deleted** once it is in the archive (`resolveArchivePath` decides the path; it's pure + unit-tested).
 
 ## Selector intelligence
@@ -17,8 +17,8 @@ Downloads **ACT CRM iDocs PDFs** for an onboarding record, then **packages each 
 This workflow touches **crm** only.
 
 - Before mapping or remapping any selector, run `npm run selector:search "<intent>"`.
-- Per-system lessons: [`src/systems/crm/LESSONS.md`](../../systems/crm/LESSONS.md)
-- Catalog: [`src/systems/crm/SELECTORS.md`](../../systems/crm/SELECTORS.md)
+- Per-system lessons: [`packages/systems/src/crm/LESSONS.md`](../../systems/crm/LESSONS.md)
+- Catalog: [`packages/systems/src/crm/SELECTORS.md`](../../systems/crm/SELECTORS.md)
 
 ## Step pipeline
 

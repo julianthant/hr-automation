@@ -51,9 +51,9 @@ This workflow touches: **servicenow**.
 
 Before mapping a new selector, run `npm run selector:search "<intent>"`.
 
-- [`src/systems/servicenow/LESSONS.md`](../../systems/servicenow/LESSONS.md)
-- [`src/systems/servicenow/SELECTORS.md`](../../systems/servicenow/SELECTORS.md)
-- [`src/systems/servicenow/common-intents.txt`](../../systems/servicenow/common-intents.txt)
+- [`packages/systems/src/servicenow/LESSONS.md`](../../systems/servicenow/LESSONS.md)
+- [`packages/systems/src/servicenow/SELECTORS.md`](../../systems/servicenow/SELECTORS.md)
+- [`packages/systems/src/servicenow/common-intents.txt`](../../systems/servicenow/common-intents.txt)
 
 ## Dupe-protection
 

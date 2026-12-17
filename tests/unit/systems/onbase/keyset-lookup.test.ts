@@ -48,11 +48,11 @@ function fakePage(): Page {
 
 async function loadLookup() {
   vi.resetModules();
-  vi.doMock("../../../../src/systems/common/index.js", () => ({
+  vi.doMock("@hr-automation/systems/common", () => ({
     safeClick: mocks.safeClick,
     safeFill: mocks.safeFill,
   }));
-  vi.doMock("../../../../src/systems/onbase/selectors.js", () => ({
+  vi.doMock("@hr-automation/systems/onbase/selectors", () => ({
     onbaseSelectors: {
       importForm: {
         frame: mocks.importFrame,
@@ -73,7 +73,7 @@ async function loadLookup() {
     },
   }));
   const { lookupEmployeeViaKeyset } = await import(
-    "../../../../src/systems/onbase/navigate.js"
+    "@hr-automation/systems/onbase/navigate"
   );
   return lookupEmployeeViaKeyset;
 }

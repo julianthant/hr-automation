@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { log } from "@hr-automation/tracker/log";
-import { fillFinalTransactions } from "../../../systems/kuali/index.js";
-import type { JobSummaryData } from "../../../systems/ucpath/index.js";
+import { fillFinalTransactions } from "@hr-automation/systems/kuali";
+import type { JobSummaryData } from "@hr-automation/systems/ucpath";
 
 /**
  * Body of the `ucpath-job-summary` step.

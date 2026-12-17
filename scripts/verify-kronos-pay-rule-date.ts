@@ -1,6 +1,6 @@
 /** Verify effective date is set after addPayRule (batch + single). */
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToNewKronos } from "../src/infra/auth/login.js";
+import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {
   NEW_KRONOS_URL,
   searchEmployee,
@@ -8,8 +8,8 @@ import {
   clickGoToPeople,
   expandTimekeeperSection,
   addPayRule,
-} from "../src/systems/new-kronos/navigate.js";
-import { people, peopleFrame } from "../src/systems/new-kronos/selectors.js";
+} from "@hr-automation/systems/new-kronos/navigate";
+import { people, peopleFrame } from "@hr-automation/systems/new-kronos/selectors";
 
 const eids = process.argv.slice(2);
 if (eids.length === 0) eids.push("10416352", "10839757");

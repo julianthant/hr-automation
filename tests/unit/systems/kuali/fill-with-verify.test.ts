@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { fillWithVerify } from '../../../../src/systems/kuali/navigate.js'
+import { fillWithVerify } from '@hr-automation/systems/kuali/navigate'
 
 function makeLocator(behavior: 'ok' | 'drop-once' | 'always-drop') {
   let state = ''

@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { parseOldKronosVisibleDateTexts } from "../../../../src/systems/old-kronos/navigate.js";
+import { parseOldKronosVisibleDateTexts } from "@hr-automation/systems/old-kronos/navigate";
 
 describe("parseOldKronosVisibleDateTexts", () => {
   it("accepts actual timecard date cells and returns their visible bounds", () => {

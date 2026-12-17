@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { waitForSaveEnabled } from "../../../../src/systems/ucpath/transaction.js";
+import { waitForSaveEnabled } from "@hr-automation/systems/ucpath/transaction";
 
 type FakeLocator = {
   isEnabled: () => Promise<boolean>;

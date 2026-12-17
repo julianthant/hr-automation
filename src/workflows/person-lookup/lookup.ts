@@ -10,7 +10,7 @@ import {
   searchByName,
   type EidSearchResult,
   type PersonOrgAssignmentTarget,
-} from "../../systems/ucpath/person-org-summary.js";
+} from "@hr-automation/systems/ucpath/person-org-summary";
 import { buildLastFirstSearchNames } from "@hr-automation/domain/identity/person-name";
 
 export interface PersonLookupRunResult {

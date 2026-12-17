@@ -2,12 +2,12 @@ import { beforeEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 
 const state = vi.hoisted(() => ({ task: 1, reopened: false, savedTxn: "T002230487", savedComments: "Verified STDT 3", saveCount: 0 }));
-vi.mock("../../../../src/systems/common/index.js", async importOriginal => ({
-  ...await importOriginal<typeof import("../../../../src/systems/common/index.js")>(),
+vi.mock("@hr-automation/systems/common", async importOriginal => ({
+  ...await importOriginal<typeof import("@hr-automation/systems/common")>(),
   safeClick: async (locator: { click(): Promise<void> }) => locator.click(),
 }));
-vi.mock("../../../../src/systems/kuali/selectors.js", async importOriginal => ({
-  ...await importOriginal<typeof import("../../../../src/systems/kuali/selectors.js")>(),
+vi.mock("@hr-automation/systems/kuali/selectors", async importOriginal => ({
+  ...await importOriginal<typeof import("@hr-automation/systems/kuali/selectors")>(),
   separationForm: { actionDialog: () => ({ innerText: async () => `PLEASE REVIEW AND COMPLETE CHECKLIST - Task ${state.task}` }) },
   transactionResults: { transactionNumber: () => ({ press: async () => {}, waitFor: async () => {}, inputValue: async () => state.reopened ? state.savedTxn : "T002230487" }) },
   finalTransactions: { terminationEffDate: () => ({ inputValue: async () => "09/02/2026" }) },
@@ -15,7 +15,7 @@ vi.mock("../../../../src/systems/kuali/selectors.js", async importOriginal => ({
   save: { navbarSaveButton: () => ({ first: () => ({ click: async () => { state.saveCount++; } }) }) },
 }));
 vi.resetModules();
-const { saveAndVerifySeparation } = await import("../../../../src/systems/kuali/navigate.js");
+const { saveAndVerifySeparation } = await import("@hr-automation/systems/kuali/navigate");
 const page = { url: () => "https://example.test/action/4605", evaluate: async () => {}, waitForTimeout: async () => {}, waitForLoadState: async () => {}, goto: async () => { state.reopened = true; } } as never;
 beforeEach(() => Object.assign(state, { task: 1, reopened: false, savedTxn: "T002230487", savedComments: "Verified STDT 3", saveCount: 0 }));
 describe("Kuali durable Task 1 save", () => {

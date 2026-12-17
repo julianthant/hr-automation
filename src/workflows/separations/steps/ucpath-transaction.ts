@@ -1,5 +1,5 @@
-import type { SeparationJob } from "../../../domain/separation-job.js";
-import { selectTerminationEmploymentRecord, verifyTerminationJob } from "../../../systems/ucpath/termination-job.js";
+import type { SeparationJob } from "@hr-automation/domain/separation-job";
+import { selectTerminationEmploymentRecord, verifyTerminationJob } from "@hr-automation/systems/ucpath/termination-job";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { WorkflowError } from "../../../domain/workflow-error.js";
@@ -17,9 +17,9 @@ import {
   findExistingTerminationTransaction,
   findTerminationTransactionStatus,
   scrollToTransactionReadbackArea,
-} from "../../../systems/ucpath/index.js";
-import { ssSmartHRTransactions } from "../../../systems/ucpath/selectors.js";
-import type { KualiSeparationData } from "../../../systems/kuali/index.js";
+} from "@hr-automation/systems/ucpath";
+import { ssSmartHRTransactions } from "@hr-automation/systems/ucpath/selectors";
+import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 
 export interface UcpathTransactionResult {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { resolveActiveStatusResultsForPersonLookup } from "../../../../src/workflows/person-lookup/workflow.js";
-import type { EidResult } from "../../../../src/systems/ucpath/person-org-summary.js";
+import type { EidResult } from "@hr-automation/systems/ucpath/person-org-summary";
 
 test("resolveActiveStatusResultsForPersonLookup narrows multi-result name search by CRM matched EID", () => {
   const results = [

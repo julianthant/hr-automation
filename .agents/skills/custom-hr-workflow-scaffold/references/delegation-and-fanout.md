@@ -68,7 +68,7 @@ The OCR form **type is selected, not auto-detected** today: `/api/ocr/prepare` t
 ## 5. Where a new subworkflow's shared logic lives
 
 - Operator-facing or daemon-target workflow → `src/workflows/<name>/`.
-- System driver/selectors (UCPath, CRM, i9, …) → `src/systems/<system>/`.
+- System driver/selectors (UCPath, CRM, i9, …) → `packages/systems/src/<system>/`.
 - OCR-specific prompt/match/spec → `src/services/ocr/forms/`.
 - Cross-workflow domain helpers (presentation, classification) → `src/domain/`.
 - A delegated-only subworkflow is a normal workflow registered in `WORKFLOW_LOADERS` + eager-imported, but with **no** dashboard start surface — its only entry is a parent's `ctx.delegateTo`.

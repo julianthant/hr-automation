@@ -22,7 +22,7 @@ import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { i9CheckStatusExtensions } from "../../domain/i9-check-status.js";
 import { requireLogin } from "@hr-automation/browser/auth/require-login";
-import { loginToUCPath } from "../../infra/auth/login.js";
+import { loginToUCPath } from "@hr-automation/systems/auth/login";
 import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 import { I9CheckMemberInputSchema, type I9CheckMemberInput } from "./schema.js";
 import { runI9CheckMember } from "./check.js";

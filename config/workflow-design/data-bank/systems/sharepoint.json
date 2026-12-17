@@ -21,7 +21,7 @@
         "login"
       ],
       "note": "Primary is input[name=\"Password\"]; fallbacks are #passwordInput and getByRole(textbox, {name: /^password$/i}).",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:92"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:92"
     },
     {
       "id": "sharepoint.adfs.passwordInput#scrape",
@@ -42,7 +42,7 @@
         "login"
       ],
       "note": "Primary is input[name=\"Password\"]; fallbacks are #passwordInput and getByRole(textbox, {name: /^password$/i}).",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:92"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:92"
     },
     {
       "id": "sharepoint.adfs.submitButton#click",
@@ -64,7 +64,7 @@
         "login"
       ],
       "note": "Primary is #submitButton; fallback is getByRole(button, {name: /^sign in$/i}).",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:103"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:103"
     },
     {
       "id": "sharepoint.adfs.usernameInput#fill",
@@ -85,7 +85,7 @@
         "login"
       ],
       "note": "Only refilled if the field is currently empty — Microsoft usually pre-populates via ?username= URL param from AAD redirect",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:81"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:81"
     },
     {
       "id": "sharepoint.adfs.usernameInput#scrape",
@@ -106,7 +106,7 @@
         "login"
       ],
       "note": "Primary is input[name=\"UserName\"]; fallbacks are #userNameInput and getByRole(textbox, {name: /User Account/i}).",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:81"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:81"
     },
     {
       "id": "sharepoint.domcontentloadedPostKmsi#wait",
@@ -161,7 +161,7 @@
         "button"
       ],
       "note": "All three menu ops (fileButton, createACopy, downloadACopy) are scoped to the WAC iframe via getExcelFrame(page). If fileButton count === 0, clickExcelDownloadMenu returns false and falls back to manual-download waiting prompt.",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:145"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:145"
     },
     {
       "id": "sharepoint.fileMenu.createACopy#click",
@@ -181,7 +181,7 @@
         "backstage"
       ],
       "note": "MUST use .hover(), not .click() — clicking fires the default 'Create a copy online' action which navigates away from the file. Returns false if not found.",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:159"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:159"
     },
     {
       "id": "sharepoint.fileMenu.downloadACopy#click",
@@ -202,7 +202,7 @@
         "menuitem"
       ],
       "note": "Returns false if not found. Click triggers the browser's native download event.",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:168"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:168"
     },
     {
       "id": "sharepoint.getExcelFrame#scrape",
@@ -219,7 +219,7 @@
         "wac"
       ],
       "note": "Frame-scoping utility — not a clickable/fillable target itself. Role inferred as read-only container. Every post-auth Excel interaction (ribbon, file menu, workbook body) MUST go through this FrameLocator or selectors resolve to nothing.",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:134"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:134"
     },
     {
       "id": "sharepoint.kmsi.noButton#click",
@@ -239,7 +239,7 @@
         "button"
       ],
       "note": "Conditional — skipped if kmsi.noButton count === 0; failure swallowed (prompt may auto-dismiss)",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:118"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:118"
     },
     {
       "id": "sharepoint.landingUrl#navigate",
@@ -265,7 +265,7 @@
         "textbox"
       ],
       "note": "Conditional — skipped if microsoft.emailInput count === 0 (cached AAD session)",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:40"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:40"
     },
     {
       "id": "sharepoint.microsoft.emailInput#scrape",
@@ -283,7 +283,7 @@
         "textbox"
       ],
       "note": "Primary selector is CSS-based (input[type=\"email\"] / input[name=\"loginfmt\"]) because accessible name varies by tenant; .or() fallback chain used.",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:40"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:40"
     },
     {
       "id": "sharepoint.microsoft.nextButton#click",
@@ -302,7 +302,7 @@
         "button"
       ],
       "note": "Only fires when emailInput was present; triggers AAD redirect chain to ADFS or Shibboleth",
-      "sourceRef": "src/systems/sharepoint/selectors.ts:51"
+      "sourceRef": "packages/systems/src/sharepoint/selectors.ts:51"
     },
     {
       "id": "sharepoint.networkIdleKmsi#wait",

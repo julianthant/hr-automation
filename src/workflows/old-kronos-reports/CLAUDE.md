@@ -13,8 +13,8 @@ Given an explicit list of employee IDs from a future dashboard-owned runner, the
 This workflow touches one system: **old-kronos** (UKG, Genies iframe).
 
 - Before mapping or remapping any selector, run `npm run selector:search "<intent>"` (e.g. `"genies iframe"`, `"time detail report"`, `"date range picker"`).
-- Per-system lessons (read before re-mapping): [`src/systems/old-kronos/LESSONS.md`](../../systems/old-kronos/LESSONS.md)
-- Per-system catalog (auto-generated): [`src/systems/old-kronos/SELECTORS.md`](../../systems/old-kronos/SELECTORS.md)
+- Per-system lessons (read before re-mapping): [`packages/systems/src/old-kronos/LESSONS.md`](../../systems/old-kronos/LESSONS.md)
+- Per-system catalog (auto-generated): [`packages/systems/src/old-kronos/SELECTORS.md`](../../systems/old-kronos/SELECTORS.md)
 
 ## Parallel execution model
 
@@ -40,7 +40,7 @@ Default pool size: `4` (from `wf.config.batch.poolSize`). Programmatic callers c
 - **PDF name extraction regex** `/^(.+?)\s+ID:\s*(\d+)/` expects `"LastName, FirstName ID: 12345"` format.
 - **Empty downloads (0 KB)** fail validation and are deleted.
 - **`mkdirSync(REPORTS_DIR, { recursive: true })`** — reports dir created if missing.
-- **Phase 1 report status polling**: first attempt may show stale "Complete" row from previous run — must skip it (handled in `src/systems/old-kronos/reports.ts`).
+- **Phase 1 report status polling**: first attempt may show stale "Complete" row from previous run — must skip it (handled in `packages/systems/src/old-kronos/reports.ts`).
 
 ## Retry safety
 

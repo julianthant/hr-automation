@@ -11,7 +11,7 @@ an OCR prep under it. On approve, OCR fans out **one `operation-member` row per
 person** to this workflow (one `OnbaseInput` each). So `onbase` lives in `WORKFLOW_LOADERS` and IS in the dashboard **upload** run-surface list (`DASHBOARD_UPLOAD_RUN_WORKFLOWS`) with a `run-modal-registry` entry — the operator uploads PDF(s) through the OnBase run modal (no typed input-run start). Like emergency-contact and oath-signature, the upload run creates the operation coordinator row and delegates OCR under it; the OCR approve fan-out is the only path that enqueues executable onbase rows.
 
 `archetype: "batch"`, `inputSubject: "eid"`, `code: "ob"`. Drives the
-**onbase** system (`src/systems/onbase/`).
+**onbase** system (`packages/systems/src/onbase/`).
 
 ## One person = one page
 
@@ -26,7 +26,7 @@ file picker — no temp file (uploads the bytes directly).
 The OnBase **Employee Lookup keyset autofills every keyword** (names, department,
 vice chancellor, titles, dates) once you run its **modal** (key-icon → fill
 UCPath ID → Find → Select Employee — NOT typing the UCPath ID + Tab, which does
-nothing; see `src/systems/onbase/LESSONS.md` 2026-07-02). The ONLY required field
+nothing; see `packages/systems/src/onbase/LESSONS.md` 2026-07-02). The ONLY required field
 it leaves blank is **Document Name** (constant `EMERGENCY CONTACT INFORMATION`).
 So OCR's real job is to read the **UCPath ID** per page; the `*` fallback fields
 on `OnbaseInput` (names, dept, VC) are used ONLY when the keyset returns nothing
@@ -34,13 +34,13 @@ on `OnbaseInput` (names, dept, VC) are used ONLY when the keyset returns nothing
 keywords when Employee Lookup has no match. Verify those values against UCPath
 and the OnBase department keyset before resuming. Corrections cannot change the
 source page, document type, UCPath ID, or dry-run boundary; required-keyword
-validation still blocks incomplete imports. See `src/systems/onbase/CLAUDE.md`.
+validation still blocks incomplete imports. See `packages/systems/src/onbase/CLAUDE.md`.
 
 ## Handler steps
 
 1. `authenticate` — deferred `loginToOnBase` (idempotent; daemon Duos once;
    self-heals a stale single-session slot via the Logout.aspx hop — see
-   `src/systems/onbase/LESSONS.md` 2026-07-02).
+   `packages/systems/src/onbase/LESSONS.md` 2026-07-02).
 2. `prepare-import` — open Import Document (clears any leftover Document-Queue
    rows — duplicate-import defense); select doc type + File Type `PDF (.pdf)` +
    `Employee Lookup` keyset; split + attach this person's page (confirmed via
@@ -48,7 +48,7 @@ validation still blocks incomplete imports. See `src/systems/onbase/CLAUDE.md`.
 3. `fill-keywords` — run the Employee Lookup keyset **modal**
    (`lookupEmployeeViaKeyset`: key-icon → dialog → fill UCPath ID → Find →
    Select Employee, which autofills every keyword; NOT Tab-autofill — see
-   `src/systems/onbase/LESSONS.md` 2026-07-02). Tri-state semantics: `selected`
+   `packages/systems/src/onbase/LESSONS.md` 2026-07-02). Tri-state semantics: `selected`
    → proceed; `no-match` (a DATA problem) → fill what fallback can supply, then
    **fail loud** on anything still blank; independently verified edit-and-resume
    corrections can supply Department/Vice-Chancellor values. a STALLED postback **throws** (kernel-retryable) — a slow
@@ -63,9 +63,9 @@ validation still blocks incomplete imports. See `src/systems/onbase/CLAUDE.md`.
 This workflow touches: **onbase**. Before mapping a new selector run
 `npm run selector:search "<intent>"`.
 
-- [`src/systems/onbase/SELECTORS.md`](../../systems/onbase/SELECTORS.md)
-- [`src/systems/onbase/LESSONS.md`](../../systems/onbase/LESSONS.md)
-- [`src/systems/onbase/common-intents.txt`](../../systems/onbase/common-intents.txt)
+- [`packages/systems/src/onbase/SELECTORS.md`](../../systems/onbase/SELECTORS.md)
+- [`packages/systems/src/onbase/LESSONS.md`](../../systems/onbase/LESSONS.md)
+- [`packages/systems/src/onbase/common-intents.txt`](../../systems/onbase/common-intents.txt)
 
 ## Dry run
 
@@ -88,4 +88,4 @@ commits a document.
   names/dept/VC as fallback only. A keyset miss requires verified correction
   values for every required keyword before importing. **Typing the UCPath ID + Tab
   does nothing** (the old `enterUcpathIdAndTab` was wrong; now
-  `lookupEmployeeViaKeyset`). See `src/systems/onbase/LESSONS.md` (2026-07-02).
+  `lookupEmployeeViaKeyset`). See `packages/systems/src/onbase/LESSONS.md` (2026-07-02).

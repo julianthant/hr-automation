@@ -41,7 +41,7 @@ import {
   workLocationDateKey,
   type WorkLocationRow,
   type JobInfoRow,
-} from "../../../../src/systems/ucpath/job-summary.js";
+} from "@hr-automation/systems/ucpath/job-summary";
 
 /** Build a Work Location row with sensible defaults for the picker tests. */
 function wlRow(partial: Partial<WorkLocationRow>): WorkLocationRow {

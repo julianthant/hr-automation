@@ -82,8 +82,8 @@ To perform a fast, direct lookup from Node/TypeScript using the repo's verified 
 
 ```ts
 import { launchBrowser } from "src/infra/browser/launch.js";
-import { DUO_LOGIN_FLOWS } from "src/infra/auth/duo-login-flows.js";
-import { findTransactionEidByTransactionId } from "src/systems/ucpath/ss-smart-hr.js";
+import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
+import { findTransactionEidByTransactionId } from "@hr-automation/systems/ucpath/ss-smart-hr";
 
 // 1. Launch browser & login to UCPath (Duo Autopilot handles MFA)
 const session = await launchBrowser({ headless: true });

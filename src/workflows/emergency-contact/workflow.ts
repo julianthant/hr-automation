@@ -1,16 +1,16 @@
 import { log } from "@hr-automation/tracker/log";
 import { defineWorkflow } from "../../core/index.js";
-import { loginToUCPath } from "../../infra/auth/login.js";
+import { loginToUCPath } from "@hr-automation/systems/auth/login";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
-import { TransactionError } from "../../systems/ucpath/types.js";
+import { TransactionError } from "@hr-automation/systems/ucpath/types";
 import {
   navigateToEmergencyContact,
   demoteExistingContact,
   saveEmergencyContactWithPrimaryRecovery,
-} from "../../systems/ucpath/personal-data.js";
-import { assertDisplayedIdentity } from "../../systems/common/index.js";
+} from "@hr-automation/systems/ucpath/personal-data";
+import { assertDisplayedIdentity } from "@hr-automation/systems/common";
 import {
   assertContactNameStillPresent,
   buildEmergencyContactPlan,

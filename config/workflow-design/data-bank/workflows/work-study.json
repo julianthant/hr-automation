@@ -233,7 +233,7 @@
           "system": "ucpath",
           "label": "Click Save and Submit",
           "selectorFqn": "smartHR.saveAndSubmitButton",
-          "sourceRef": "src/systems/ucpath/transaction.ts",
+          "sourceRef": "packages/systems/src/ucpath/transaction.ts",
           "summary": "waitForSaveEnabled(btn, { timeoutMs: 15000 }) then safeClick; called via clickSaveAndSubmit from enter.ts"
         },
         {
@@ -242,7 +242,7 @@
           "system": "ucpath",
           "label": "Wait for PeopleSoft processing after submit",
           "summary": "page.waitForTimeout(5000) + waitForPeopleSoftProcessing(frame, 30000)",
-          "sourceRef": "src/systems/ucpath/transaction.ts"
+          "sourceRef": "packages/systems/src/ucpath/transaction.ts"
         },
         {
           "id": "ucpath.smartHR.errorBanner#assert",
@@ -251,7 +251,7 @@
           "label": "Assert no error banner after submit",
           "selectorFqn": "smartHR.errorBanner",
           "summary": "errorLocator.count() > 0 → extract error text, return { success: false, error }; handler throws if !result.success",
-          "sourceRef": "src/systems/ucpath/transaction.ts"
+          "sourceRef": "packages/systems/src/ucpath/transaction.ts"
         },
         {
           "id": "ucpath.smartHR.confirmationOkButton#click",
@@ -259,7 +259,7 @@
           "system": "ucpath",
           "label": "Click OK on transaction confirmation page",
           "selectorFqn": "smartHR.confirmationOkButton",
-          "sourceRef": "src/systems/ucpath/transaction.ts",
+          "sourceRef": "packages/systems/src/ucpath/transaction.ts",
           "summary": "waitFor visible (15s) then clickIfPresent"
         },
         {
@@ -268,7 +268,7 @@
           "system": "ucpath",
           "label": "Scrape transaction number from Smart HR Transactions list",
           "outputVar": "{transactionNumber}",
-          "sourceRef": "src/systems/ucpath/transaction.ts",
+          "sourceRef": "packages/systems/src/ucpath/transaction.ts",
           "summary": "readLatestTransactionNumber(page, emplId) — re-navigates to Smart HR Transactions, polls up to 15s for newly-submitted row matching EID, extracts T-number"
         }
       ]

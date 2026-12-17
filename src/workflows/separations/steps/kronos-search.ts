@@ -8,10 +8,10 @@ import {
   getSeparationTimecardData,
   mmddyyyyToDate,
   splitTimecardDateRange,
-} from "../../../systems/new-kronos/index.js";
-import type { SeparationTimecardData } from "../../../systems/new-kronos/index.js";
-import { fillTimekeeperTasks } from "../../../systems/kuali/index.js";
-import type { KualiSeparationData } from "../../../systems/kuali/index.js";
+} from "@hr-automation/systems/new-kronos";
+import type { SeparationTimecardData } from "@hr-automation/systems/new-kronos";
+import { fillTimekeeperTasks } from "@hr-automation/systems/kuali";
+import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import type { Page } from "playwright";
 

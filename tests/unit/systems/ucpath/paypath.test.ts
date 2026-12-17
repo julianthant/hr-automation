@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import assert from "node:assert/strict";
 import { it } from "vitest";
-import { preparePayPathRateChange } from "../../../../src/systems/ucpath/paypath.js";
+import { preparePayPathRateChange } from "@hr-automation/systems/ucpath/paypath";
 
 function payPathForm(transaction: string, retainedDate?: string) {
   const expected = {

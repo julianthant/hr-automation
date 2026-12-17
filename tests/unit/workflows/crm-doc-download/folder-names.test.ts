@@ -13,7 +13,7 @@ import {
   resolveCrmDocDownloadNameFields,
   resolveFolderSubjectFromRecordEmails,
 } from "../../../../src/workflows/crm-doc-download/folder-names.js";
-import { buildCrmDocumentFolderName } from "../../../../src/systems/crm/idocs-download.js";
+import { buildCrmDocumentFolderName } from "@hr-automation/systems/crm/idocs-download";
 
 describe("folderSubjectFromLegalLived", () => {
   test("uses legal first/last and omits lived when the first names match", () => {

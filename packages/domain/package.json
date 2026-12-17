@@ -22,6 +22,7 @@
     "./queue-title": "./src/queue-title.ts",
     "./queue-trace-id": "./src/queue-trace-id.ts",
     "./row-archetype": "./src/row-archetype.ts",
+    "./separation-job": "./src/separation-job.ts",
     "./settings/types": "./src/settings/types.ts",
     "./tracker-entry": "./src/tracker-entry.ts",
     "./tracker-terminal-display": "./src/tracker-terminal-display.ts",

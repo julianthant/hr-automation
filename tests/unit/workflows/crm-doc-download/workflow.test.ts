@@ -10,7 +10,7 @@ import {
   emailMatchesIdentity,
 } from "../../../../src/workflows/crm-doc-download/workflow.js";
 import { PATHS } from "@hr-automation/services/config";
-import * as crm from "../../../../src/systems/crm/index.js";
+import * as crm from "@hr-automation/systems/crm";
 
 test("crm-doc-download schema accepts email-only utility runs", () => {
   const parsed = CrmDocDownloadInputSchema.parse({ email: "jane@example.edu" });

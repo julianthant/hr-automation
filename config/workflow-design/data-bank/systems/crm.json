@@ -15,7 +15,7 @@
       "system": "crm",
       "label": "Login to ACT CRM (Salesforce SSO)",
       "summary": "requireLogin(loginToACTCrm, 'CRM authentication failed') — navigates to act-crm.my.site.com, fills SSO credentials, awaits MFA if required",
-      "sourceRef": "src/infra/auth/login.ts"
+      "sourceRef": "packages/systems/src/auth/login.ts"
     },
     {
       "id": "crm.entry-sheet-load#wait",
@@ -212,7 +212,7 @@
       "system": "crm",
       "label": "Extract Appointment End Date from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Appointment (Expected Job) End Date') with fallback to 'Appointment End Date'"
     },
     {
@@ -234,7 +234,7 @@
         "crm"
       ],
       "note": "Added 2026-06-07; UNVERIFIED against live CRM DOM. .or() chain combining strategies 1+2 in one locator pass. Strictly additive — can only find MORE values, never break a working extract.",
-      "sourceRef": "src/systems/crm/selectors.ts:62"
+      "sourceRef": "packages/systems/src/crm/selectors.ts:62"
     },
     {
       "id": "crm.record.dateSigned#scrape",
@@ -242,7 +242,7 @@
       "system": "crm",
       "label": "Extract Date Signed (oath date) from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Date Signed'); used for oathDate in crm-dates step when includeCrmDates:true"
     },
     {
@@ -251,7 +251,7 @@
       "system": "crm",
       "label": "Extract Date Signed for date enrichment",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Date Signed'); the oath taken-and-subscribed date; stamped as oathDate"
     },
     {
@@ -260,7 +260,7 @@
       "system": "crm",
       "label": "Extract Department from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Department'); used in CrmRecord shape; surfaced in crm-only path to set ctx.data.department"
     },
     {
@@ -269,7 +269,7 @@
       "system": "crm",
       "label": "Extract First Day of Service (Effective Date) from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('First Day of Service (Effective Date)') with fallback to 'First Day of Service'; becomes the operator-facing startDate via pickCrmStartDate(records, emplId)"
     },
     {
@@ -278,7 +278,7 @@
       "system": "crm",
       "label": "Extract First Day of Service for date enrichment",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('First Day of Service (Effective Date)'); record selection prefers EID-matched record (ctx.data.emplId); falls back to first record; stamped as employmentDate"
     },
     {
@@ -287,7 +287,7 @@
       "system": "crm",
       "label": "Extract Employee First Name from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Employee First Name') via strategy chain: record.thLabelFollowingTd → record.tdLabelFollowingTd → record.cellLabelFollowingTd → record.rowLabelLastCell → record.lightningFieldValue; 500ms timeout per strategy variant"
     },
     {
@@ -296,7 +296,7 @@
       "system": "crm",
       "label": "Extract Hire Type from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Hire Type')"
     },
     {
@@ -305,7 +305,7 @@
       "system": "crm",
       "label": "Extract Employee Last Name from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Employee Last Name'); combined with firstName as 'lastName, firstName'"
     },
     {
@@ -326,7 +326,7 @@
         "crm"
       ],
       "note": "Added 2026-06-07; UNVERIFIED. .slds-form-element:has(.slds-form-element__label:has-text(label)) .slds-form-element__control. Catches CRM record pages served by Lightning UI instead of classic Visualforce.",
-      "sourceRef": "src/systems/crm/selectors.ts:98"
+      "sourceRef": "packages/systems/src/crm/selectors.ts:98"
     },
     {
       "id": "crm.record.personalEmail#scrape",
@@ -334,7 +334,7 @@
       "system": "crm",
       "label": "Extract Personal Email Address from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Personal Email Address')"
     },
     {
@@ -343,7 +343,7 @@
       "system": "crm",
       "label": "Extract PPS ID from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('PPS ID')"
     },
     {
@@ -365,7 +365,7 @@
         "crm"
       ],
       "note": "Added 2026-06-07; UNVERIFIED. tr:has-text(label) → td:last-child. Handles value not in immediate sibling td. stripLabel removes label prefix from extracted text.",
-      "sourceRef": "src/systems/crm/selectors.ts:83"
+      "sourceRef": "packages/systems/src/crm/selectors.ts:83"
     },
     {
       "id": "crm.record.tdLabelFollowingTd#scrape",
@@ -385,7 +385,7 @@
         "fallback",
         "crm"
       ],
-      "sourceRef": "src/systems/crm/selectors.ts:47",
+      "sourceRef": "packages/systems/src/crm/selectors.ts:47",
       "note": "Fallback when strategy 1 misses for a field. Same label sets and 500ms timeout."
     },
     {
@@ -405,7 +405,7 @@
         "record",
         "crm"
       ],
-      "sourceRef": "src/systems/crm/selectors.ts:37",
+      "sourceRef": "packages/systems/src/crm/selectors.ts:37",
       "note": "Tried first for all four name fields. Labels: firstName=['First Name','Legal First Name'], lastName=['Last Name','Legal Last Name'], middleName=['Middle Name','Middle Initial'], livedName=['Lived Name','Lived First Name','Preferred Name','Preferred First Name']. 500ms timeout per attempt; first hit wins, remaining strategies skipped for that field."
     },
     {
@@ -414,7 +414,7 @@
       "system": "crm",
       "label": "Extract Title Code/Payroll Title from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('Title Code/Payroll Title'); payrollTitleFromTitleCode strips leading code prefix ('4921 - STDT 2' → 'STDT 2') via pickCrmPayrollTitle"
     },
     {
@@ -423,7 +423,7 @@
       "system": "crm",
       "label": "Extract UCPath Employee ID from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('UCPath Employee ID'); key field for EID-path record selection and for direct-match in matchCrmEid"
     },
     {
@@ -432,7 +432,7 @@
       "system": "crm",
       "label": "Extract UCSD Email Address from CRM record",
       "selectorFqn": "record.thLabelFollowingTd",
-      "sourceRef": "src/systems/crm/extract.ts",
+      "sourceRef": "packages/systems/src/crm/extract.ts",
       "note": "extractField('UCSD Email Address')"
     },
     {
@@ -503,7 +503,7 @@
         "crm"
       ],
       "note": "Compound: nthResultRow(page, i).locator('td').nth(1) for column index 1. Iterates all rows; parses each date with new Date(); latestIndex = row with most recent date. Silently skips unparseable dates; throws 'CRM returned search rows but no parsable Offer Sent On date' if no valid date found.",
-      "sourceRef": "src/systems/crm/selectors.ts:25"
+      "sourceRef": "packages/systems/src/crm/selectors.ts:25"
     },
     {
       "id": "crm.search.resultRows#assert",
@@ -528,7 +528,7 @@
         "table",
         "crm"
       ],
-      "sourceRef": "src/systems/crm/selectors.ts:18"
+      "sourceRef": "packages/systems/src/crm/selectors.ts:18"
     },
     {
       "id": "crm.searchLoad#wait",
@@ -599,7 +599,7 @@
         "crm"
       ],
       "note": "3-deep .or() chain: getByRole('link',{name:/UCPath Entry Sheet/i}) | getByText('UCPath Entry Sheet') | getByRole('tab',{name:/UCPath Entry Sheet/i}). Only called when direct URL nav is unavailable (recordId missing or section not in CRM_SECTION_URLS).",
-      "sourceRef": "src/systems/crm/selectors.ts:114"
+      "sourceRef": "packages/systems/src/crm/selectors.ts:114"
     },
     {
       "id": "crm.sectionNav.byName#navigate",
@@ -615,7 +615,7 @@
       "system": "crm",
       "label": "ACT CRM SSO login (kernel-managed)",
       "summary": "requireLogin(loginToACTCrm, 'ACT CRM authentication failed') — kernel prepends auth step when authSteps: true; Duo MFA auto-cleared by duo-autopilot extension",
-      "note": "loginToACTCrm defined in src/infra/auth/login.ts. No handler-visible selectors — kernel owns the auth page interactions."
+      "note": "loginToACTCrm defined in packages/systems/src/auth/login.ts. No handler-visible selectors — kernel owns the auth page interactions."
     },
     {
       "id": "crm.stampCrmData#control",

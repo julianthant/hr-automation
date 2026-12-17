@@ -1,5 +1,5 @@
-import { findExistingTerminationTransaction } from "../../src/systems/ucpath/transaction.js";
-import { readTerminationJob } from "../../src/systems/ucpath/termination-job.js";
+import { findExistingTerminationTransaction } from "@hr-automation/systems/ucpath/transaction";
+import { readTerminationJob } from "@hr-automation/systems/ucpath/termination-job";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
@@ -242,7 +242,7 @@ describe.skipIf(!ready)(
             const page = await session.page("ucpath");
             const receipt = await findExistingTerminationTransaction(page, data.eid, data.terminationEffDate, job, data.separationComment);
             assert.equal(receipt.txnNumber, data.transactionNumber);
-            const { getContentFrame } = await import("../../src/systems/ucpath/selectors.js");
+            const { getContentFrame } = await import("@hr-automation/systems/ucpath/selectors");
             const shown = await readTerminationJob(getContentFrame(page));
             assert.equal(shown.emplRecord, job.emplRecord);
             assert.equal(shown.positionNumber, job.positionNumber);

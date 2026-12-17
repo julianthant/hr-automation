@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
-import * as auth from "../../../../src/infra/auth/login.js";
-import * as kronos from "../../../../src/systems/new-kronos/navigate.js";
-import { ActionPlan } from "../../../../src/systems/ucpath/action-plan.js";
-import * as personOrg from "../../../../src/systems/ucpath/person-org-summary.js";
+import * as auth from "@hr-automation/systems/auth/login";
+import * as kronos from "@hr-automation/systems/new-kronos/navigate";
+import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
+import * as personOrg from "@hr-automation/systems/ucpath/person-org-summary";
 import * as payPath from "../../../../src/workflows/work-study/enter.js";
 import { workStudyWorkflow } from "../../../../src/workflows/work-study/workflow.js";
 

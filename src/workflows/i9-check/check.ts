@@ -13,7 +13,7 @@
 import { log } from "@hr-automation/tracker/log";
 import { getTimekeeperName, PATHS } from "@hr-automation/services/config";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
-import { searchPerson } from "../../systems/ucpath/navigate.js";
+import { searchPerson } from "@hr-automation/systems/ucpath/navigate";
 import { lookupPersonInUcpath } from "../person-lookup/lookup.js";
 import {
   crossRefFromRow,

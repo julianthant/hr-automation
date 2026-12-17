@@ -73,7 +73,7 @@ describe("fillComments", () => {
     // to prove the dismiss path is wired — TypeScript already caught any
     // call-site mismatches at typecheck time (npm run typecheck:all passes).
     // This test confirms the runtime signature matches the declared one.
-    const { fillComments } = await import("../../../../src/systems/ucpath/transaction.js");
+    const { fillComments } = await import("@hr-automation/systems/ucpath/transaction");
     assert.strictEqual(typeof fillComments, "function", "fillComments must be exported");
     assert.strictEqual(fillComments.length, 3, "fillComments must accept 3 parameters: page, frame, commentsText");
   });
@@ -83,7 +83,7 @@ describe("fillComments", () => {
 
 describe("selectReasonCode", () => {
   it("has dismissPeopleSoftModalMask wired in before the Continue safeClick", async () => {
-    const { selectReasonCode } = await import("../../../../src/systems/ucpath/transaction.js");
+    const { selectReasonCode } = await import("@hr-automation/systems/ucpath/transaction");
     assert.strictEqual(typeof selectReasonCode, "function", "selectReasonCode must be exported");
     // The function accepts page + frame + reasonLabel = 3 parameters.
     assert.strictEqual(selectReasonCode.length, 3, "selectReasonCode must accept 3 parameters: page, frame, reasonLabel");

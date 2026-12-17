@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { isEmergencyContactPrimaryConflictMessage, saveEmergencyContactWithPrimaryRecovery } from "../../../../src/systems/ucpath/personal-data.js";
+import { isEmergencyContactPrimaryConflictMessage, saveEmergencyContactWithPrimaryRecovery } from "@hr-automation/systems/ucpath/personal-data";
 
 describe("isEmergencyContactPrimaryConflictMessage", () => {
   it("detects the PeopleSoft primary-contact validation message", () => {

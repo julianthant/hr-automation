@@ -90,6 +90,10 @@ export function violation(file: string, specifier: string, registry: Registry): 
     "@hr-automation/contracts", "@hr-automation/domain", "@hr-automation/platform",
     "@hr-automation/tracker", "playwright", "zod",
   ].includes(name)) return "Keep concrete adapters outside the runtime";
+  if (name === "@hr-automation/systems" && ["packages/browser", "packages/services", "packages/platform", "packages/tracker"].includes(root)) {
+    return "Keep concrete system adapters outside shared services";
+  }
+  if (root === "packages/systems" && name === "@hr-automation/runtime") return "Keep workflow execution outside system adapters";
   const tooling = file === "apps/dashboard/vite.config.ts" ||
     (file === "apps/server/src/dashboard.ts" && specifier === "vite");
   if (tooling && !target && source.devDependencies?.[name]) return;

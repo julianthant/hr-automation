@@ -13,7 +13,7 @@ const driver = vi.hoisted(() => ({
 }));
 
 vi.resetModules();
-vi.mock("../../../../src/systems/ucpath/salary-cost-transfer.js", () => driver);
+vi.mock("@hr-automation/systems/ucpath/salary-cost-transfer", () => driver);
 
 const input = { emplId: "10000000", effectiveDate: "09/13/2026", positionNumber: "12345678" };
 type Handler = typeof salaryCostTransferWorkflow.config.handler;

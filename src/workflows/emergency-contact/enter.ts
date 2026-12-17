@@ -1,9 +1,9 @@
 import type { Page } from "playwright";
-import { ActionPlan } from "../../systems/ucpath/action-plan.js";
+import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
 import { log } from "@hr-automation/tracker/log";
-import { readExistingContactNames } from "../../systems/ucpath/personal-data.js";
-import { emergencyContact as emergencyContactSelectors } from "../../systems/ucpath/selectors.js";
-import { dismissPeopleSoftModalMask } from "../../systems/common/modal.js";
+import { readExistingContactNames } from "@hr-automation/systems/ucpath/personal-data";
+import { emergencyContact as emergencyContactSelectors } from "@hr-automation/systems/ucpath/selectors";
+import { dismissPeopleSoftModalMask } from "@hr-automation/systems/common/modal";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import { mapRelationship } from "./config.js";
 import { levenshteinDistance } from "@hr-automation/services/matching";

@@ -16,7 +16,7 @@
           "system": "crm",
           "label": "ACT CRM SSO login (kernel-managed)",
           "summary": "requireLogin(loginToACTCrm, 'ACT CRM authentication failed') — kernel prepends auth step when authSteps: true; Duo MFA auto-cleared by duo-autopilot extension",
-          "note": "loginToACTCrm defined in src/infra/auth/login.ts. No handler-visible selectors — kernel owns the auth page interactions."
+          "note": "loginToACTCrm defined in packages/systems/src/auth/login.ts. No handler-visible selectors — kernel owns the auth page interactions."
         }
       ]
     },
@@ -81,7 +81,7 @@
       "label": "Download iDocs PDF Documents",
       "system": "crm",
       "sourceRef": "src/workflows/crm-doc-download/workflow.ts",
-      "note": "Calls downloadCrmIdocsDocuments (src/systems/crm/idocs-download.ts). Direct HTTP fetch via page.context().request.get() — bypasses PDF.js viewer UI entirely. Default docIndices=[0,2]: idx 0=Signed Offer Letter, idx 2=EE Data Gathering Form. ctx.retry attempts=2, backoff=2000ms.",
+      "note": "Calls downloadCrmIdocsDocuments (packages/systems/src/crm/idocs-download.ts). Direct HTTP fetch via page.context().request.get() — bypasses PDF.js viewer UI entirely. Default docIndices=[0,2]: idx 0=Signed Offer Letter, idx 2=EE Data Gathering Form. ctx.retry attempts=2, backoff=2000ms.",
       "operations": [
         {
           "id": "crm.idocs-disk-check#control",

@@ -11,7 +11,7 @@
     "verified": "2026-03-16",
     "tags": ["sidebar", "collapse", "navigation", "button"],
     "note": "Called on the page object directly (not through a FrameLocator); must be clicked before any iframe interaction to prevent overlay interception",
-    "sourceRef": "src/systems/ucpath/selectors.ts:52"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:52"
   },
   {
     "id": "ucpath.smartHR.templateInput#fill",
@@ -25,7 +25,7 @@
     "verified": "2026-03-16",
     "tags": ["template", "smart-hr", "transaction", "textbox"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); never use #ptifrmtgtframe",
-    "sourceRef": "src/systems/ucpath/selectors.ts:59"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:59"
   },
   {
     "id": "ucpath.smartHR.templateInput#scrape",
@@ -39,7 +39,7 @@
     "verified": "2026-03-16",
     "tags": ["template", "smart-hr", "transaction", "textbox"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); never use #ptifrmtgtframe",
-    "sourceRef": "src/systems/ucpath/selectors.ts:59"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:59"
   },
   {
     "id": "ucpath.smartHR.effectiveDateInput#fill",
@@ -53,7 +53,7 @@
     "verified": "2026-03-16",
     "tags": ["effective", "date", "textbox", "smart-hr"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); expects MM/DD/YYYY format",
-    "sourceRef": "src/systems/ucpath/selectors.ts:66"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:66"
   },
   {
     "id": "ucpath.smartHR.effectiveDateInput#scrape",
@@ -67,7 +67,7 @@
     "verified": "2026-03-16",
     "tags": ["effective", "date", "textbox", "smart-hr"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:66"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:66"
   },
   {
     "id": "ucpath.smartHR.createTransactionButton#click",
@@ -81,7 +81,7 @@
     "verified": "2026-03-16",
     "tags": ["create", "transaction", "smart-hr", "button"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); check errorBanner after click",
-    "sourceRef": "src/systems/ucpath/selectors.ts:73"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:73"
   },
   {
     "id": "ucpath.smartHR.reasonCodeSelect#select",
@@ -95,7 +95,7 @@
     "verified": "2026-03-16",
     "tags": ["reason", "code", "dropdown", "transaction"],
     "note": "Inside #main_target_win0 iframe; found via getByLabel — targets the associated <select>; the Continue step may need JS fallback via submitAction_win0() if standard click times out",
-    "sourceRef": "src/systems/ucpath/selectors.ts:80"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:80"
   },
   {
     "id": "ucpath.smartHR.reasonCodeSelect#scrape",
@@ -109,7 +109,7 @@
     "verified": "2026-03-16",
     "tags": ["reason", "code", "dropdown", "transaction"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:80"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:80"
   },
   {
     "id": "ucpath.smartHR.continueButton#click",
@@ -123,7 +123,7 @@
     "verified": "2026-03-16",
     "tags": ["continue", "button", "reason", "transaction"],
     "note": "Inside #main_target_win0 iframe; PS id HR_TBH_WRK_TBH_NEXT; JS fallback submitAction_win0() may be needed",
-    "sourceRef": "src/systems/ucpath/selectors.ts:86"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:86"
   },
   {
     "id": "ucpath.smartHR.tab.personalData#click",
@@ -137,7 +137,7 @@
     "verified": "2026-03-16",
     "tags": ["tab", "personal-data", "transaction", "smart-hr"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:95"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:95"
   },
   {
     "id": "ucpath.smartHR.tab.jobData#click",
@@ -151,7 +151,7 @@
     "verified": "2026-03-16",
     "tags": ["tab", "job-data", "transaction", "smart-hr"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:101"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:101"
   },
   {
     "id": "ucpath.smartHR.tab.earnsDist#click",
@@ -165,7 +165,7 @@
     "verified": "2026-03-16",
     "tags": ["tab", "earns", "dist", "transaction", "smart-hr"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); visited for completeness, no fill required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:107"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:107"
   },
   {
     "id": "ucpath.smartHR.tab.employeeExperience#click",
@@ -179,7 +179,7 @@
     "verified": "2026-03-16",
     "tags": ["tab", "employee-experience", "transaction", "smart-hr"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); visited for completeness, no fill required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:113"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:113"
   },
   {
     "id": "ucpath.smartHR.saveAndSubmitButton#click",
@@ -193,7 +193,7 @@
     "verified": "2026-03-16",
     "tags": ["save", "submit", "transaction", "button"],
     "note": "Inside #main_target_win0 iframe; .first() targets the bottom instance; confirmationOkButton must be clicked next; transaction number parsed from reopened Smart HR readback page after confirmation",
-    "sourceRef": "src/systems/ucpath/selectors.ts:121"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:121"
   },
   {
     "id": "ucpath.smartHR.confirmationOkButton#click",
@@ -207,7 +207,7 @@
     "verified": "2026-04-01",
     "tags": ["ok", "confirmation", "dialog", "save", "button"],
     "note": "Inside #main_target_win0 iframe; PeopleSoft overlay may intercept clicks — use frame.evaluate + document.getElementById('#ICOK') as fallback if Playwright click is blocked",
-    "sourceRef": "src/systems/ucpath/selectors.ts:128"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:128"
   },
   {
     "id": "ucpath.smartHR.errorBanner#scrape",
@@ -219,7 +219,7 @@
     "verified": "2026-03-16",
     "tags": ["error", "alert", "banner", "transaction"],
     "note": "Inside #main_target_win0 iframe; CSS multi-selector covers .PSERROR, #ALERTMSG, .ps_alert-error — check after Create Transaction and Save and Submit",
-    "sourceRef": "src/systems/ucpath/selectors.ts:135"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:135"
   },
   {
     "id": "ucpath.smartHR.deleteSelectedTransactionsButton#click",
@@ -233,7 +233,7 @@
     "verified": "2026-06-22",
     "tags": ["delete", "selected", "transactions", "in-progress", "button", "smart-hr"],
     "note": "Inside #main_target_win0 iframe; Select checkboxes must be ticked first via frame.evaluate (PeopleSoft overlay intercepts Playwright clicks on checkboxes); mapped from screenshot — marked NEEDS LIVE VERIFY in source",
-    "sourceRef": "src/systems/ucpath/selectors.ts:146"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:146"
   },
   {
     "id": "ucpath.personalData.legalFirstName#fill",
@@ -246,7 +246,7 @@
     "accessibleName": "Legal First Name",
     "tags": ["legal", "first-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:157"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:157"
   },
   {
     "id": "ucpath.personalData.legalFirstName#scrape",
@@ -259,7 +259,7 @@
     "accessibleName": "Legal First Name",
     "tags": ["legal", "first-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:157"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:157"
   },
   {
     "id": "ucpath.personalData.legalLastName#fill",
@@ -272,7 +272,7 @@
     "accessibleName": "Legal Last Name",
     "tags": ["legal", "last-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:163"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:163"
   },
   {
     "id": "ucpath.personalData.legalLastName#scrape",
@@ -285,7 +285,7 @@
     "accessibleName": "Legal Last Name",
     "tags": ["legal", "last-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:163"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:163"
   },
   {
     "id": "ucpath.personalData.legalMiddleName#fill",
@@ -298,7 +298,7 @@
     "accessibleName": "Legal Middle Name",
     "tags": ["legal", "middle-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:169"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:169"
   },
   {
     "id": "ucpath.personalData.legalMiddleName#scrape",
@@ -311,7 +311,7 @@
     "accessibleName": "Legal Middle Name",
     "tags": ["legal", "middle-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:169"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:169"
   },
   {
     "id": "ucpath.personalData.preferredFirstName#fill",
@@ -325,7 +325,7 @@
     "verified": "2026-04-16",
     "tags": ["preferred", "lived", "first-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true disambiguates from Legal First Name — do not remove exact flag",
-    "sourceRef": "src/systems/ucpath/selectors.ts:176"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:176"
   },
   {
     "id": "ucpath.personalData.preferredFirstName#scrape",
@@ -339,7 +339,7 @@
     "verified": "2026-04-16",
     "tags": ["preferred", "lived", "first-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:176"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:176"
   },
   {
     "id": "ucpath.personalData.preferredLastName#fill",
@@ -353,7 +353,7 @@
     "verified": "2026-04-16",
     "tags": ["preferred", "lived", "last-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true disambiguates from Legal Last Name",
-    "sourceRef": "src/systems/ucpath/selectors.ts:182"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:182"
   },
   {
     "id": "ucpath.personalData.preferredLastName#scrape",
@@ -367,7 +367,7 @@
     "verified": "2026-04-16",
     "tags": ["preferred", "lived", "last-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:182"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:182"
   },
   {
     "id": "ucpath.personalData.preferredMiddleName#fill",
@@ -381,7 +381,7 @@
     "verified": "2026-04-16",
     "tags": ["preferred", "lived", "middle-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true disambiguates from Legal Middle Name",
-    "sourceRef": "src/systems/ucpath/selectors.ts:188"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:188"
   },
   {
     "id": "ucpath.personalData.preferredMiddleName#scrape",
@@ -395,7 +395,7 @@
     "verified": "2026-04-16",
     "tags": ["preferred", "lived", "middle-name", "name", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:188"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:188"
   },
   {
     "id": "ucpath.personalData.dateOfBirth#fill",
@@ -408,7 +408,7 @@
     "accessibleName": "Date of Birth",
     "tags": ["dob", "birth", "date", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:195"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:195"
   },
   {
     "id": "ucpath.personalData.dateOfBirth#scrape",
@@ -421,7 +421,7 @@
     "accessibleName": "Date of Birth",
     "tags": ["dob", "birth", "date", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:195"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:195"
   },
   {
     "id": "ucpath.personalData.nationalId#fill",
@@ -435,7 +435,7 @@
     "verified": "2026-03-16",
     "tags": ["ssn", "national-id", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true avoids matching the 'National ID Type' dropdown; field is optional for international students",
-    "sourceRef": "src/systems/ucpath/selectors.ts:202"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:202"
   },
   {
     "id": "ucpath.personalData.nationalId#scrape",
@@ -449,7 +449,7 @@
     "verified": "2026-03-16",
     "tags": ["ssn", "national-id", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe; exact:true required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:202"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:202"
   },
   {
     "id": "ucpath.personalData.addressLine1#fill",
@@ -462,7 +462,7 @@
     "accessibleName": "Address Line 1",
     "tags": ["address", "line", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); address is required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:209"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:209"
   },
   {
     "id": "ucpath.personalData.addressLine1#scrape",
@@ -475,7 +475,7 @@
     "accessibleName": "Address Line 1",
     "tags": ["address", "line", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:209"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:209"
   },
   {
     "id": "ucpath.personalData.city#fill",
@@ -488,7 +488,7 @@
     "accessibleName": "City",
     "tags": ["city", "address", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:215"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:215"
   },
   {
     "id": "ucpath.personalData.city#scrape",
@@ -501,7 +501,7 @@
     "accessibleName": "City",
     "tags": ["city", "address", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:215"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:215"
   },
   {
     "id": "ucpath.personalData.state#fill",
@@ -514,7 +514,7 @@
     "accessibleName": "State",
     "tags": ["state", "address", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:220"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:220"
   },
   {
     "id": "ucpath.personalData.state#scrape",
@@ -527,7 +527,7 @@
     "accessibleName": "State",
     "tags": ["state", "address", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:220"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:220"
   },
   {
     "id": "ucpath.personalData.postalCode#fill",
@@ -540,7 +540,7 @@
     "accessibleName": "Postal Code",
     "tags": ["postal", "zip", "code", "address", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:226"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:226"
   },
   {
     "id": "ucpath.personalData.postalCode#scrape",
@@ -553,7 +553,7 @@
     "accessibleName": "Postal Code",
     "tags": ["postal", "zip", "code", "address", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:226"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:226"
   },
   {
     "id": "ucpath.personalData.phoneTypeSelect#select",
@@ -566,7 +566,7 @@
     "verified": "2026-03-16",
     "tags": ["phone", "type", "dropdown", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $6 (Mobile-Personal slot) — ID HR_TBH_G_SCR_WK_TBH_G_LG_DD1$6; LG_DD1 suffix = large dropdown",
-    "sourceRef": "src/systems/ucpath/selectors.ts:234"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:234"
   },
   {
     "id": "ucpath.personalData.phoneTypeSelect#scrape",
@@ -579,7 +579,7 @@
     "verified": "2026-03-16",
     "tags": ["phone", "type", "dropdown", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $6",
-    "sourceRef": "src/systems/ucpath/selectors.ts:234"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:234"
   },
   {
     "id": "ucpath.personalData.phoneNumberInput#fill",
@@ -592,7 +592,7 @@
     "verified": "2026-03-16",
     "tags": ["phone", "number", "textbox", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $6 — ID HR_TBH_G_SCR_WK_TBH_G_SH_EDIT2$6",
-    "sourceRef": "src/systems/ucpath/selectors.ts:242"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:242"
   },
   {
     "id": "ucpath.personalData.phoneNumberInput#scrape",
@@ -605,7 +605,7 @@
     "verified": "2026-03-16",
     "tags": ["phone", "number", "textbox", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $6",
-    "sourceRef": "src/systems/ucpath/selectors.ts:242"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:242"
   },
   {
     "id": "ucpath.personalData.phonePreferredCheckbox#click",
@@ -618,7 +618,7 @@
     "verified": "2026-03-16",
     "tags": ["phone", "preferred", "checkbox", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $6 — ID HR_TBH_G_SCR_WK_TBH_G_CHK3$6; PeopleSoft overlay may require frame.evaluate click",
-    "sourceRef": "src/systems/ucpath/selectors.ts:250"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:250"
   },
   {
     "id": "ucpath.personalData.emailTypeSelect#select",
@@ -631,7 +631,7 @@
     "verified": "2026-03-16",
     "tags": ["email", "type", "dropdown", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $7 (Home slot) — ID HR_TBH_G_SCR_WK_TBH_G_LG_DD1$7",
-    "sourceRef": "src/systems/ucpath/selectors.ts:258"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:258"
   },
   {
     "id": "ucpath.personalData.emailTypeSelect#scrape",
@@ -644,7 +644,7 @@
     "verified": "2026-03-16",
     "tags": ["email", "type", "dropdown", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $7",
-    "sourceRef": "src/systems/ucpath/selectors.ts:258"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:258"
   },
   {
     "id": "ucpath.personalData.emailAddressInput#fill",
@@ -657,7 +657,7 @@
     "verified": "2026-03-16",
     "tags": ["email", "address", "textbox", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $7 — ID HR_TBH_G_SCR_WK_TBH_G_LG_EDIT2$7",
-    "sourceRef": "src/systems/ucpath/selectors.ts:266"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:266"
   },
   {
     "id": "ucpath.personalData.emailAddressInput#scrape",
@@ -670,7 +670,7 @@
     "verified": "2026-03-16",
     "tags": ["email", "address", "textbox", "grid", "personal-data"],
     "note": "Inside #main_target_win0 iframe; hardcoded grid row $7",
-    "sourceRef": "src/systems/ucpath/selectors.ts:266"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:266"
   },
   {
     "id": "ucpath.personalData.trackerProfileIdInput#fill",
@@ -684,7 +684,7 @@
     "verified": "2026-03-16",
     "tags": ["tracker", "profile", "i9", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame); links UCPath record to the I-9 tracking system",
-    "sourceRef": "src/systems/ucpath/selectors.ts:273"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:273"
   },
   {
     "id": "ucpath.personalData.trackerProfileIdInput#scrape",
@@ -698,7 +698,7 @@
     "verified": "2026-03-16",
     "tags": ["tracker", "profile", "i9", "textbox", "personal-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:273"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:273"
   },
   {
     "id": "ucpath.comments.commentsTextarea#fill",
@@ -711,7 +711,7 @@
     "verified": "2026-03-16",
     "tags": ["comments", "textarea", "transaction"],
     "note": "Inside #main_target_win0 iframe; located by exact PS ID #HR_TBH_WRK_DESCRLONG_NOTES",
-    "sourceRef": "src/systems/ucpath/selectors.ts:284"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:284"
   },
   {
     "id": "ucpath.comments.commentsTextarea#scrape",
@@ -724,7 +724,7 @@
     "verified": "2026-03-16",
     "tags": ["comments", "textarea", "transaction"],
     "note": "Inside #main_target_win0 iframe; PS ID #HR_TBH_WRK_DESCRLONG_NOTES",
-    "sourceRef": "src/systems/ucpath/selectors.ts:284"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:284"
   },
   {
     "id": "ucpath.comments.initiatorCommentsTextarea#fill",
@@ -737,7 +737,7 @@
     "verified": "2026-03-16",
     "tags": ["initiator", "comments", "textarea", "transaction"],
     "note": "Inside #main_target_win0 iframe; located by exact PS ID #UC_SS_TRANSACT_COMMENTS",
-    "sourceRef": "src/systems/ucpath/selectors.ts:291"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:291"
   },
   {
     "id": "ucpath.comments.initiatorCommentsTextarea#scrape",
@@ -750,7 +750,7 @@
     "verified": "2026-03-16",
     "tags": ["initiator", "comments", "textarea", "transaction"],
     "note": "Inside #main_target_win0 iframe; PS ID #UC_SS_TRANSACT_COMMENTS",
-    "sourceRef": "src/systems/ucpath/selectors.ts:291"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:291"
   },
   {
     "id": "ucpath.jobData.positionNumberInput#fill",
@@ -764,7 +764,7 @@
     "verified": "2026-03-16",
     "tags": ["position", "number", "textbox", "job-data", "paypath"],
     "note": "Inside #main_target_win0 iframe; exact:true avoids matching 'Reports To Position Number'; filling this triggers a PeopleSoft page refresh that mutates grid IDs ($11 → $0) for comp rate fields",
-    "sourceRef": "src/systems/ucpath/selectors.ts:302"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:302"
   },
   {
     "id": "ucpath.jobData.positionNumberInput#scrape",
@@ -778,7 +778,7 @@
     "verified": "2026-03-16",
     "tags": ["position", "number", "textbox", "job-data", "paypath"],
     "note": "Inside #main_target_win0 iframe; exact:true required",
-    "sourceRef": "src/systems/ucpath/selectors.ts:302"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:302"
   },
   {
     "id": "ucpath.jobData.employeeClassificationInput#fill",
@@ -792,7 +792,7 @@
     "verified": "2026-03-16",
     "tags": ["employee", "classification", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:309"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:309"
   },
   {
     "id": "ucpath.jobData.employeeClassificationInput#scrape",
@@ -806,7 +806,7 @@
     "verified": "2026-03-16",
     "tags": ["employee", "classification", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:309"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:309"
   },
   {
     "id": "ucpath.jobData.compRateCodeInput#fill",
@@ -820,7 +820,7 @@
     "verified": "2026-04-16",
     "tags": ["comp", "rate", "code", "compensation", "paypath", "dropdown", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe; 5-deep .or() chain covers $0 and $11 grid-index variants — PeopleSoft mutates input IDs after position-number fill triggers page refresh; primary is getByRole textbox 'Comp Rate Code', fallbacks are PS grid IDs SH_EDIT1$0, SH_PROMPT1$11, SH_PROMPT1$0, SH_EDIT1$11",
-    "sourceRef": "src/systems/ucpath/selectors.ts:321"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:321"
   },
   {
     "id": "ucpath.jobData.compRateCodeInput#scrape",
@@ -834,7 +834,7 @@
     "verified": "2026-04-16",
     "tags": ["comp", "rate", "code", "compensation", "paypath", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe; .or() chain covers $0/$11 grid-index mutation — same shape as fill variant",
-    "sourceRef": "src/systems/ucpath/selectors.ts:321"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:321"
   },
   {
     "id": "ucpath.jobData.compensationRateInput#fill",
@@ -848,7 +848,7 @@
     "verified": "2026-04-16",
     "tags": ["compensation", "rate", "comp", "paypath", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe; same 5-deep .or() pattern as compRateCodeInput — covers SH_EDIT2$0, SH_NUM2$11, SH_NUM2$0, SH_EDIT2$11 ID variants across the position-fill grid refresh",
-    "sourceRef": "src/systems/ucpath/selectors.ts:333"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:333"
   },
   {
     "id": "ucpath.jobData.compensationRateInput#scrape",
@@ -862,7 +862,7 @@
     "verified": "2026-04-16",
     "tags": ["compensation", "rate", "comp", "paypath", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe; .or() chain same shape as fill variant",
-    "sourceRef": "src/systems/ucpath/selectors.ts:333"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:333"
   },
   {
     "id": "ucpath.jobData.compensationFrequencyInput#fill",
@@ -876,7 +876,7 @@
     "verified": "2026-04-16",
     "tags": ["compensation", "frequency", "comp", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe; accessible-name based (resilient to grid-index shifts)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:345"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:345"
   },
   {
     "id": "ucpath.jobData.compensationFrequencyInput#scrape",
@@ -890,7 +890,7 @@
     "verified": "2026-04-16",
     "tags": ["compensation", "frequency", "comp", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:345"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:345"
   },
   {
     "id": "ucpath.jobData.expectedJobEndDateInput#fill",
@@ -904,7 +904,7 @@
     "verified": "2026-03-16",
     "tags": ["expected", "job", "end", "date", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:352"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:352"
   },
   {
     "id": "ucpath.jobData.expectedJobEndDateInput#scrape",
@@ -918,7 +918,7 @@
     "verified": "2026-03-16",
     "tags": ["expected", "job", "end", "date", "textbox", "job-data"],
     "note": "Inside #main_target_win0 iframe (getContentFrame)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:352"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:352"
   },
   {
     "id": "ucpath.personSearch.searchTypeSelect#select",
@@ -931,7 +931,7 @@
     "verified": "2026-03-16",
     "tags": ["search", "type", "person", "dropdown"],
     "note": "Inside #main_target_win0 iframe; PS ID #HCR_SM_PARM_VW_SM_TYPE",
-    "sourceRef": "src/systems/ucpath/selectors.ts:363"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:363"
   },
   {
     "id": "ucpath.personSearch.searchTypeSelect#scrape",
@@ -944,7 +944,7 @@
     "verified": "2026-03-16",
     "tags": ["search", "type", "person", "dropdown"],
     "note": "Inside #main_target_win0 iframe; PS ID #HCR_SM_PARM_VW_SM_TYPE",
-    "sourceRef": "src/systems/ucpath/selectors.ts:363"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:363"
   },
   {
     "id": "ucpath.personSearch.parameterCodeInput#fill",
@@ -957,7 +957,7 @@
     "verified": "2026-03-16",
     "tags": ["parameter", "code", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS ID #HCR_SM_PARM_VW_SM_PARM_CD",
-    "sourceRef": "src/systems/ucpath/selectors.ts:370"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:370"
   },
   {
     "id": "ucpath.personSearch.parameterCodeInput#scrape",
@@ -970,7 +970,7 @@
     "verified": "2026-03-16",
     "tags": ["parameter", "code", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS ID #HCR_SM_PARM_VW_SM_PARM_CD",
-    "sourceRef": "src/systems/ucpath/selectors.ts:370"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:370"
   },
   {
     "id": "ucpath.personSearch.loadFormButton#click",
@@ -983,7 +983,7 @@
     "verified": "2026-03-16",
     "tags": ["search", "load", "form", "button", "person"],
     "note": "Inside #main_target_win0 iframe; PS ID #PTS_CFG_CL_WRK_PTS_SRCH_BTN; this loads the search form (page 1 → form page transition)",
-    "sourceRef": "src/systems/ucpath/selectors.ts:377"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:377"
   },
   {
     "id": "ucpath.personSearch.resultCodeInput#fill",
@@ -996,7 +996,7 @@
     "verified": "2026-04-01",
     "tags": ["result", "code", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS ID DERIVED_HCR_SM_SM_RSLT_CD",
-    "sourceRef": "src/systems/ucpath/selectors.ts:384"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:384"
   },
   {
     "id": "ucpath.personSearch.resultCodeInput#scrape",
@@ -1009,7 +1009,7 @@
     "verified": "2026-04-01",
     "tags": ["result", "code", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS ID DERIVED_HCR_SM_SM_RSLT_CD",
-    "sourceRef": "src/systems/ucpath/selectors.ts:384"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:384"
   },
   {
     "id": "ucpath.personSearch.ssnInput#fill",
@@ -1022,7 +1022,7 @@
     "verified": "2026-04-01",
     "tags": ["ssn", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $0 — DERIVED_HCR_SM_SM_CHAR_INPUT$0",
-    "sourceRef": "src/systems/ucpath/selectors.ts:391"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:391"
   },
   {
     "id": "ucpath.personSearch.ssnInput#scrape",
@@ -1035,7 +1035,7 @@
     "verified": "2026-04-01",
     "tags": ["ssn", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $0",
-    "sourceRef": "src/systems/ucpath/selectors.ts:391"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:391"
   },
   {
     "id": "ucpath.personSearch.firstNameInput#fill",
@@ -1048,7 +1048,7 @@
     "verified": "2026-04-01",
     "tags": ["first-name", "name", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $1 — DERIVED_HCR_SM_SM_CHAR_INPUT$1",
-    "sourceRef": "src/systems/ucpath/selectors.ts:398"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:398"
   },
   {
     "id": "ucpath.personSearch.firstNameInput#scrape",
@@ -1061,7 +1061,7 @@
     "verified": "2026-04-01",
     "tags": ["first-name", "name", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $1",
-    "sourceRef": "src/systems/ucpath/selectors.ts:398"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:398"
   },
   {
     "id": "ucpath.personSearch.lastNameInput#fill",
@@ -1074,7 +1074,7 @@
     "verified": "2026-04-01",
     "tags": ["last-name", "name", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $2 — DERIVED_HCR_SM_SM_CHAR_INPUT$2",
-    "sourceRef": "src/systems/ucpath/selectors.ts:405"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:405"
   },
   {
     "id": "ucpath.personSearch.lastNameInput#scrape",
@@ -1087,7 +1087,7 @@
     "verified": "2026-04-01",
     "tags": ["last-name", "name", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $2",
-    "sourceRef": "src/systems/ucpath/selectors.ts:405"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:405"
   },
   {
     "id": "ucpath.personSearch.dobInput#fill",
@@ -1100,7 +1100,7 @@
     "verified": "2026-04-01",
     "tags": ["dob", "birth", "date", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $3 — DERIVED_HCR_SM_SM_DATE_INPUT$3",
-    "sourceRef": "src/systems/ucpath/selectors.ts:412"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:412"
   },
   {
     "id": "ucpath.personSearch.dobInput#scrape",
@@ -1113,7 +1113,7 @@
     "verified": "2026-04-01",
     "tags": ["dob", "birth", "date", "person", "search", "input"],
     "note": "Inside #main_target_win0 iframe; PS grid index $3",
-    "sourceRef": "src/systems/ucpath/selectors.ts:412"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:412"
   },
   {
     "id": "ucpath.personSearch.ssnLookupButton#click",
@@ -1126,7 +1126,7 @@
     "verified": "2026-04-01",
     "tags": ["ssn", "national-id", "lookup", "button", "person", "search"],
     "note": "Inside #main_target_win0 iframe; PS prompt-button ID DERIVED_HCR_SM_SM_CHAR_INPUT$prompt$0; opens a lookup dialog for National ID entry",
-    "sourceRef": "src/systems/ucpath/selectors.ts:419"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:419"
   },
   {
     "id": "ucpath.personSearch.searchSubmitButton#click",
@@ -1139,7 +1139,7 @@
     "verified": "2026-04-01",
     "tags": ["search", "submit", "button", "person"],
     "note": "Inside #main_target_win0 iframe; PS ID #DERIVED_HCR_SM_SM_SEARCH_BTN",
-    "sourceRef": "src/systems/ucpath/selectors.ts:426"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:426"
   },
   {
     "id": "ucpath.personSearch.resultRows#scrape",
@@ -1151,6 +1151,6 @@
     "verified": "2026-04-01",
     "tags": ["results", "grid", "rows", "person", "search"],
     "note": "Inside #main_target_win0 iframe; dual CSS pattern [id*=SEARCH_RESULT] tr + .PSLEVEL1GRID tr filtered by /\\d{5,}/ — disambiguates new hires (dialog) vs rehires (results table) by UI presence",
-    "sourceRef": "src/systems/ucpath/selectors.ts:433"
+    "sourceRef": "packages/systems/src/ucpath/selectors.ts:433"
   }
 ]

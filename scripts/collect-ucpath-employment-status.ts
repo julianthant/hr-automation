@@ -21,10 +21,10 @@
 import { readFileSync, writeFileSync } from "fs";
 import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { loginToUCPath } from "../src/infra/auth/login.js";
+import { loginToUCPath } from "@hr-automation/systems/auth/login";
 import { lookupPersonInUcpath } from "../src/workflows/person-lookup/lookup.js";
 import type { PersonLookupResult } from "../src/workflows/person-lookup/outcome.js";
-import { searchPerson } from "../src/systems/ucpath/navigate.js";
+import { searchPerson } from "@hr-automation/systems/ucpath/navigate";
 import {
   selectPersonLookupByHireDate,
   type HireDateLookupOutcome,

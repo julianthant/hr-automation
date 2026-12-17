@@ -1,4 +1,4 @@
-import { matchesSeparationJob, normalizeSeparationJobCode, type SeparationJob } from "../../domain/separation-job.js";
+import { matchesSeparationJob, normalizeSeparationJobCode, type SeparationJob } from "@hr-automation/domain/separation-job";
 import { SeparationInputSchema } from "@hr-automation/contracts/inputs/separations";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
@@ -29,7 +29,7 @@ import {
   ucpathSubmitAndWaitForDuo,
   newKronosNavigateAndFill,
   newKronosSubmitAndWaitForDuo,
-} from "../../infra/auth/login.js";
+} from "@hr-automation/systems/auth/login";
 import { getTimekeeperName } from "@hr-automation/services/config";
 
 // Kuali module
@@ -40,19 +40,19 @@ import {
   updateSeparationDate,
   updateEmployeeName,
   readTransactionNumber,
-} from "../../systems/kuali/index.js";
-import type { KualiSeparationData } from "../../systems/kuali/index.js";
+} from "@hr-automation/systems/kuali";
+import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 
 // New Kronos (used for post-search scroll)
 import {
   scrollNewKronosTimecardToDate,
   NEW_KRONOS_URL,
-} from "../../systems/new-kronos/index.js";
-import type { SeparationTimecardData } from "../../systems/new-kronos/index.js";
+} from "@hr-automation/systems/new-kronos";
+import type { SeparationTimecardData } from "@hr-automation/systems/new-kronos";
 
 // UCPath (Job Summary fetch for the identity gate + identity-check re-fetch)
-import { getJobSummaryIdentity, readJobMatchingKualiTitle } from "../../systems/ucpath/index.js";
-import type { JobSummaryData } from "../../systems/ucpath/index.js";
+import { getJobSummaryIdentity, readJobMatchingKualiTitle } from "@hr-automation/systems/ucpath";
+import type { JobSummaryData } from "@hr-automation/systems/ucpath";
 
 import {
   computeTerminationEffDate,

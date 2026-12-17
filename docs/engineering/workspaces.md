@@ -16,6 +16,7 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | `packages/runtime` | Node workflow kernel, queues and claims, delegation, task control, worker lifecycle, recovery, dependency scheduling and execution observers |
 | `packages/browser` | Node Playwright launches, sessions, SSO and Duo helpers, screenshots and page capture |
 | `packages/services` | Node configuration, CLI parsing, OCR, AI, Capture, address lookup, roster matching, timecards, archives and workbooks |
+| `packages/systems` | Node drivers, selector registries, shared page operations and system-specific login flows |
 | `src/core` | Session, setup and workflow catalog bindings, synthetic workflow stubs |
 | `src/control` | Operator action routing, workflow-aware retry, identity approvals and OCR operations |
 | `src/tracker` | Application recovery and scheduler bindings, editor, Capture composition and upload services |
@@ -27,7 +28,7 @@ The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check Ja
 
 ## Task 10 today and at exit
 
-**Today** the four apps and seven packages above exist. The Windows host lives in its app. The dashboard, server and worker still depend on root source. Contracts use domain and Zod. Domain has no package dependencies. The Node runtime depends on contracts, domain, platform and tracker. Its Playwright and Zod imports are type-only. Workflow definitions and system drivers remain outside it.
+**Today** the four apps and eight packages above exist. The Windows host lives in its app. The dashboard, server and worker still depend on root source. Contracts use domain and Zod. Domain has no package dependencies. The Node runtime depends on contracts, domain, platform and tracker. Its Playwright and Zod imports are type-only. Workflow definitions and system drivers remain outside it.
 
 **Task 10 exit checks**
 
@@ -95,11 +96,18 @@ Use [browser](../../packages/browser/package.json) from Node. [Session](../../pa
 
 The server command uses the CLI parser and Capture tunnel through named exports. [Capture composition](../../src/tracker/dashboard/capture-service.ts) supplies the mobile client path. The reader caches that host's HTML on demand. Keep the existing staged asset location and phone token checks. The desktop bundler resolves package names through the manifests and rejects relative imports into another package.
 
+### System adapters
+
+Import drivers through the named entries of [systems](../../packages/systems/package.json), for example `@hr-automation/systems/ucpath/navigate`. Shared page actions and identity checks live in `@hr-automation/systems/common`. The [separation rules](../../packages/domain/src/separation-job.ts) compare job identities for Kuali and UCPath. Keep workflow planning, write authorization, cancellation and dry-run decisions in the callers.
+
+[Login](../../packages/systems/src/auth/login.ts) uses ServiceNow navigation and the OnBase selectors and page state. The [Duo flow list](../../packages/systems/src/auth/duo-login-flows.ts) binds eight independent logins, including the I-9 portal. SharePoint keeps its ADFS download sequence in the workflow. Browser owns session isolation, SSO fields, Duo polling and the shared queue. Browser and services must never import drivers.
+
+The [selector tools](../../src/scripts/selectors/) read the nine registries in [the workspace](../../packages/systems/src/). Run `npm run selector:search "comp rate"` to look up a selector or lesson and `npm run selectors:catalog` to regenerate the catalogs. The [drift gate](../../tests/unit/scripts/selectors/catalog.test.ts) checks all nine systems. Regeneration does not verify a selector against a site.
+
 ### Remaining runtime dependencies
 
-- Move `src/infra/auth/login.ts` with ServiceNow navigation and OnBase selectors and page state. Bind `duo-login-flows.ts` once the I-9 login adapter is available. Keep the shared Duo queue and polling in browser.
-- Move the lazy imports and synthetic wrappers in `src/core/workflow-loaders.ts` to a catalog once system adapters and workflow definitions can use the browser and service exports. Supply the desktop setup check at registration. Switch the worker, `src/core/dispatch.ts` and `src/tracker/dashboard/sweeps.ts` to the catalog, then remove the worker exception.
-- Keep the concrete specs in `src/services/ocr/forms` with workflow policy. Move emergency contact and oath with their input schemas. OnBase emergency contact also needs the OnBase adapter. Verify needs UCPath name parsing and lazy person and I-9 lookup workflows. Bind those lookups from the catalog, move I-9 with its shared verification schema and assemble the registry at the consumer.
+- For Task 10G, move the lazy imports and synthetic wrappers in `src/core/workflow-loaders.ts` to a catalog alongside the workflow definitions. Their system dependencies now use package exports. Supply the desktop setup check at registration. Switch the worker, `src/core/dispatch.ts` and `src/tracker/dashboard/sweeps.ts` to the catalog, then remove the worker exception.
+- Keep the concrete specs in `src/services/ocr/forms` with workflow policy. Move emergency contact and oath with their input schemas. OnBase emergency contact can import its driver from systems. Verify needs UCPath name parsing and lazy person and I-9 lookup workflows. Bind those lookups from the catalog, move I-9 with its shared verification schema and assemble the registry at the consumer.
 - The scheduler binds `src/tracker/tasks/ocr-continuation.ts` to workflow follow-up actions. Move it with OCR preparation, Capture finalization and EID approval once their workflow handlers are available. Keep SharePoint roster selection and OCR retry choices with the action dispatcher. Move the mobile client with its host and update staging and relocation checks together.
 - The planner needs desktop setup, kernel input and item IDs, workflow loading, run queries and daemon enqueue. Move it with OCR and oath uploads and translate typed results to HTTP status and body in the routes.
 - `src/dashboard-runtime.ts` composes roster lookup, workflow metadata and presentation overrides. Editor design files and the optional Data Bank still use application paths and the development private loader. Replace the remaining server composition import once the application can supply these dependencies. Preserve desktop profile initialization before settings and workflow imports.

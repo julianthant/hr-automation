@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   classifyPersonSearchSignal,
   personSearchCriteriaSufficient,
-} from "../../../../src/systems/ucpath/navigate.js";
+} from "@hr-automation/systems/ucpath/navigate";
 
 /**
  * The new-hire-vs-rehire decision. Misclassifying a real rehire as a new hire

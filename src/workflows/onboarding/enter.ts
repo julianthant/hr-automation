@@ -2,7 +2,7 @@ import { getJobEndDate } from "@hr-automation/services/config";
 import type { Page } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { log } from "@hr-automation/tracker/log";
-import { ActionPlan } from "../../systems/ucpath/action-plan.js";
+import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
 import {
   TEMPLATE_ID,
   REASON_CODE,
@@ -38,9 +38,9 @@ import {
   waitForJobDataForm,
   readPersonalDataLegalName,
   cancelTransactionDraft,
-} from "../../systems/ucpath/index.js";
-import type { PersonalDataInput, JobDataInput } from "../../systems/ucpath/index.js";
-import { comments, smartHR } from "../../systems/ucpath/selectors.js";
+} from "@hr-automation/systems/ucpath";
+import type { PersonalDataInput, JobDataInput } from "@hr-automation/systems/ucpath";
+import { comments, smartHR } from "@hr-automation/systems/ucpath/selectors";
 import type { EmployeeData } from "./schema.js";
 import { ssnForUcpathEntry } from "../../domain/identity/ssn.js";
 import { isUcpathEmployeeId } from "@hr-automation/domain/identity/eid";

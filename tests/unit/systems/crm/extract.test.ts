@@ -5,7 +5,7 @@ import {
   stripLabel,
   labelVariants,
   type CrmRecordFieldSelectors,
-} from "../../../../src/systems/crm/extract.js";
+} from "@hr-automation/systems/crm/extract";
 
 /**
  * Unit tests for CRM `extractField` robustness + its pure label helpers.

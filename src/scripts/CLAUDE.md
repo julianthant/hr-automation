@@ -6,7 +6,7 @@ Scripts are organized by purpose. Workflow-specific dev tools live in their work
 
 ### `selectors/`
 
-- **`catalog.ts`** — Walks every `src/systems/<sys>/selectors.ts`, extracts every exported selector (top-level functions, top-level const arrow functions, and arrow functions nested inside exported object literals like `smartHR.tab.personalData`), emits a `SELECTORS.md` per system. Pure `extractSelectors(filePath, source)` and `renderCatalog(system, records)` are exported for unit tests; `main()` does the I/O. Run with `npm run selectors:catalog`.
+- **`catalog.ts`** — Walks every `packages/systems/src/<sys>/selectors.ts`, extracts every exported selector (top-level functions, top-level const arrow functions, and arrow functions nested inside exported object literals like `smartHR.tab.personalData`), emits a `SELECTORS.md` per system. Pure `extractSelectors(filePath, source)` and `renderCatalog(system, records)` are exported for unit tests; `main()` does the I/O. Run with `npm run selectors:catalog`.
 - **`search.ts`** — CLI fuzzy search across every system's `SELECTORS.md` and `LESSONS.md`. Thin wrapper around `search-lib.ts`. Run with `npm run selector:search "<intent>"`.
 - **`search-lib.ts`** — Pure scoring + index logic. No file I/O. `tokenize`, `scoreItem`, `rank`, `parseSelectorsMarkdown`, `parseLessonsMarkdown` exported for tests.
 
@@ -66,7 +66,7 @@ tsx --env-file=.env src/workflows/emergency-contact/scripts/verify-roster.ts <ba
 
 ## When to Use
 
-- **Selector discovery**: `npm run selector:search` first; if no match, use `debug/kronos.ts explore <eid>` (or `playwright-cli` directly for non-Kronos systems) to map a new selector. After mapping, add to `src/systems/<sys>/selectors.ts` with today's `// verified` date and run `npm run selectors:catalog`.
+- **Selector discovery**: `npm run selector:search` first; if no match, use `debug/kronos.ts explore <eid>` (or `playwright-cli` directly for non-Kronos systems) to map a new selector. After mapping, add to `packages/systems/src/<sys>/selectors.ts` with today's `// verified` date and run `npm run selectors:catalog`.
 - **Dashboard testing**: write fake JSONL lines into `.tracker/{workflow}-{YYYY-MM-DD}.jsonl` directly — the dashboard reads files, no script needed.
 - **Debugging a Kronos issue in isolation**: `debug/kronos.ts test <eid>` runs the full timecard check without a workflow wrapper.
 

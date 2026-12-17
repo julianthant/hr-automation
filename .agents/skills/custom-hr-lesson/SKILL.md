@@ -26,13 +26,13 @@ Pick by topic:
 
 | Topic | File |
 |---|---|
-| UCPath selector or behavior | `src/systems/ucpath/LESSONS.md` |
-| CRM (Salesforce) selector or behavior | `src/systems/crm/LESSONS.md` |
-| I9 selector or behavior | `src/systems/i9/LESSONS.md` |
-| Kuali selector or behavior | `src/systems/kuali/LESSONS.md` |
-| OnBase selector or behavior | `src/systems/onbase/LESSONS.md` |
-| ServiceNow / SharePoint / Kronos | `src/systems/<system>/LESSONS.md` (these exist: `servicenow`, `sharepoint`, `old-kronos`, `new-kronos`) |
-| Other system without an existing `LESSONS.md` | Create one at `src/systems/<system>/LESSONS.md` |
+| UCPath selector or behavior | `packages/systems/src/ucpath/LESSONS.md` |
+| CRM (Salesforce) selector or behavior | `packages/systems/src/crm/LESSONS.md` |
+| I9 selector or behavior | `packages/systems/src/i9/LESSONS.md` |
+| Kuali selector or behavior | `packages/systems/src/kuali/LESSONS.md` |
+| OnBase selector or behavior | `packages/systems/src/onbase/LESSONS.md` |
+| ServiceNow / SharePoint / Kronos | `packages/systems/src/<system>/LESSONS.md` (these exist: `servicenow`, `sharepoint`, `old-kronos`, `new-kronos`) |
+| Other system without an existing `LESSONS.md` | Create one at `packages/systems/src/<system>/LESSONS.md` |
 | Kernel / workflow architecture | `LESSONS.md` at the project root |
 | Cross-cutting pattern | `LESSONS.md` at the project root |
 | Subsystem-specific learning (dashboard, tracker, OCR, etc.) | The relevant module's `AGENTS.md` under its **Lessons Learned** section (different format — see below) |
@@ -102,8 +102,8 @@ npm run test:architecture
 
 If `lessons-format.test.ts` fails, the lesson is missing a required subsection or has them out of order. **Fix the lesson, not the test.** The format exists so `npm run selector:search` can mine these files.
 
-**Scope of the test:** `lessons-format.test.ts` validates only the per-system files under `src/systems/*/LESSONS.md`. The project-root `LESSONS.md` and module-level `AGENTS.md` Lessons Learned sections are NOT validated by the test — but they still benefit from the same structure for consistency and grep-ability. Be careful with project-root entries: a malformed entry will silently pass CI.
+**Scope of the test:** `lessons-format.test.ts` validates only the per-system files under `packages/systems/src/*/LESSONS.md`. The project-root `LESSONS.md` and module-level `AGENTS.md` Lessons Learned sections are NOT validated by the test — but they still benefit from the same structure for consistency and grep-ability. Be careful with project-root entries: a malformed entry will silently pass CI.
 
 ## Cross-referencing
 
-If two lessons touch the same selector or pattern, add a `**References:**` line to each pointing at the other (by file and date — anchors look like `src/systems/ucpath/LESSONS.md#2026-04-23-modal-mask-timing`). Avoids future drift between independent rediscoveries.
+If two lessons touch the same selector or pattern, add a `**References:**` line to each pointing at the other (by file and date — anchors look like `packages/systems/src/ucpath/LESSONS.md#2026-04-23-modal-mask-timing`). Avoids future drift between independent rediscoveries.

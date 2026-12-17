@@ -2,10 +2,12 @@ import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import {
+  defineSsoLogin,
   isAuthenticatedUcpathAppUrl,
   ucpathNavigateAndFill,
   ucpathSubmitAndWaitForDuo,
-} from "../../../../src/infra/auth/login.js";
+} from "@hr-automation/systems/auth/login";
+import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
 import { log } from "@hr-automation/tracker/log";
 
 describe("ucpathNavigateAndFill", () => {
@@ -96,5 +98,33 @@ describe("ucpathSubmitAndWaitForDuo", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("system login bindings", () => {
+  it("keeps the CLI targets in selection order without launching a browser", () => {
+    assert.deepEqual(DUO_LOGIN_FLOWS.map(flow => flow.key), [
+      "ucpath", "crm", "ukg", "kuali", "newkronos", "servicenow", "onbase", "i9",
+    ]);
+  });
+
+  it("submits only a prepared session and passes its own page and signal through", async () => {
+    const warm = {} as Page;
+    const failed = {} as Page;
+    const ready = {} as Page;
+    const signal = new AbortController().signal;
+    const submit = vi.fn(async (_page: Page, _signal: AbortSignal) => false);
+    const login = defineSsoLogin<[AbortSignal]>({
+      id: "synthetic",
+      prepare: async page => page === warm ? "already_logged_in" : page === ready,
+      submit,
+    });
+    assert.equal(await login(warm, signal), true);
+    assert.equal(await login(failed, signal), false);
+    assert.equal(submit.mock.calls.length, 0);
+    assert.equal(await login(ready, signal), false);
+    assert.equal(submit.mock.calls.length, 1);
+    assert.equal(submit.mock.calls[0][0], ready);
+    assert.equal(submit.mock.calls[0][1], signal);
   });
 });

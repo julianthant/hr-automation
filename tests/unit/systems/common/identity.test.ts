@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import {
   checkDisplayedIdentity,
   assertDisplayedIdentity,
-} from "../../../../src/systems/common/identity.js";
+} from "@hr-automation/systems/common/identity";
 
 describe("checkDisplayedIdentity (word-boundary)", () => {
   it("matches when the expected id appears among other header text", () => {

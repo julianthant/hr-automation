@@ -7,7 +7,7 @@ import {
   PersonLookupItemSchema as EidLookupItemSchema,
   isEidInput,
 } from "@hr-automation/contracts/inputs/person-lookup";
-import { buildPersonOrgNameSearchAttempts } from "../../../../src/systems/ucpath/person-org-summary.js";
+import { buildPersonOrgNameSearchAttempts } from "@hr-automation/systems/ucpath/person-org-summary";
 import { buildCrmNameSearchQueries } from "../../../../src/workflows/person-lookup/crm-search.js";
 
 test("EidLookupEidInputSchema: rejects non-numeric Empl ID", () => {

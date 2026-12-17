@@ -105,4 +105,4 @@ playwright-cli -s=mysession snapshot    # accessibility tree with ref IDs
 playwright-cli -s=mysession click e40   # interact by ref
 ```
 
-After mapping, add to `src/systems/<system>/selectors.ts` with `// verified YYYY-MM-DD`. Run `npm run selectors:catalog` to sync.
+After mapping, add to `packages/systems/src/<system>/selectors.ts` with `// verified YYYY-MM-DD`. Run `npm run selectors:catalog` to sync.

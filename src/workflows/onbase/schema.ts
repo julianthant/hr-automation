@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 import {
   ONBASE_EC_DOCUMENT_TYPE,
   ONBASE_EC_DOCUMENT_NAME,
-} from "../../systems/onbase/index.js";
+} from "@hr-automation/systems/onbase";
 
 /**
  * One OnBase import = one person = one page of the combined PDF. The OCR approve

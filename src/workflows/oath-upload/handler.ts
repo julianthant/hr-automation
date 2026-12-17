@@ -12,7 +12,7 @@ import {
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile, hashFile } from "@hr-automation/tracker/files/files";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { loginToServiceNow } from "../../infra/auth/login.js";
+import { loginToServiceNow } from "@hr-automation/systems/auth/login";
 import {
   fillHrInquiryForm,
   submitAndCaptureTicketNumber,
@@ -20,7 +20,7 @@ import {
 import {
   gotoHrInquiryForm,
   verifyOnInquiryForm,
-} from "../../systems/servicenow/navigate.js";
+} from "@hr-automation/systems/servicenow/navigate";
 import type { OathUploadInput } from "./schema.js";
 
 /**

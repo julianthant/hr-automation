@@ -2,7 +2,7 @@ import { describe, it, beforeEach, afterEach, vi, type MockInstance } from "vite
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { log } from "@hr-automation/tracker/log";
-import { safeClick, safeFill } from "../../../../src/systems/common/index.js";
+import { safeClick, safeFill } from "@hr-automation/systems/common";
 
 function fakeClickLocator(opts: { rejectWith?: Error } = {}): Locator {
   return {
