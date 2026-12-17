@@ -14,9 +14,9 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { performWorkflowAction } from "../../../src/control/actions/perform-workflow-action.js";
-import { resolveActionTargets } from "../../../src/control/actions/resolve-targets.js";
-import type { WorkflowActionRequest } from "../../../src/control/actions/types.js";
+import { performWorkflowAction } from "@hr-automation/operations/control/actions/perform-workflow-action";
+import { resolveActionTargets } from "@hr-automation/operations/control/actions/resolve-targets";
+import type { WorkflowActionRequest } from "@hr-automation/operations/control/actions/types";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { readEntries, trackEvent } from "@hr-automation/tracker/jsonl";

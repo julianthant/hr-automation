@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { buildOcrTriggerHandler } from "../../../src/tracker/dashboard/ocr/trigger-handler.js";
+import { buildOcrTriggerHandler } from "@hr-automation/operations/ocr/trigger-handler";
 
 // BM-6: the shared OCR operator-trigger HTTP handler factory. These pin the
 // validate → (override ?? run) → onSuccess/mapError → lock contract that
@@ -22,8 +22,8 @@ describe("buildOcrTriggerHandler", () => {
       onError: (error) => ({ ok: false, error }),
     });
     const r = await handler({ x: -1 });
-    assert.equal(r.status, 400);
-    assert.deepEqual(r.body, { ok: false, error: "bad x" });
+    assert.equal(r.kind, "invalid");
+    assert.deepEqual(r.value, { ok: false, error: "bad x" });
     assert.equal(ran, false);
   });
 
@@ -35,7 +35,7 @@ describe("buildOcrTriggerHandler", () => {
       onError: (error) => ({ ok: false, error }),
     });
     const r = await handler({ x: 21 });
-    assert.deepEqual(r, { status: 200, body: { ok: true, value: 42 } });
+    assert.deepEqual(r, { kind: "completed", value: { ok: true, value: 42 } });
   });
 
   it("uses the override instead of run when configured", async () => {
@@ -48,7 +48,7 @@ describe("buildOcrTriggerHandler", () => {
       onError: (error) => ({ ok: false, error }),
     });
     const r = await handler({ x: 5 });
-    assert.deepEqual(r.body, { ok: true, value: 105 });
+    assert.deepEqual(r.value, { ok: true, value: 105 });
     assert.equal(ranReal, false);
   });
 
@@ -61,14 +61,14 @@ describe("buildOcrTriggerHandler", () => {
       run: async (i) => { throw i.which === "coded" ? new CodedError("nope") : new Error("plain boom"); },
       onSuccess: (v) => ({ ok: true, value: v }),
       onError: (error) => ({ ok: false, error }),
-      mapError: (err) => (err instanceof CodedError ? { status: 410, body: { ok: false, error: err.code } } : null),
+      mapError: (err) => (err instanceof CodedError ? { kind: "expired", value: { ok: false, error: err.code } } : null),
     });
     const coded = await handler({ which: "coded" });
-    assert.equal(coded.status, 410);
-    assert.deepEqual(coded.body, { ok: false, error: "nope" });
+    assert.equal(coded.kind, "expired");
+    assert.deepEqual(coded.value, { ok: false, error: "nope" });
     const plain = await handler({ which: "plain" });
-    assert.equal(plain.status, 400);
-    assert.deepEqual(plain.body, { ok: false, error: "plain boom" });
+    assert.equal(plain.kind, "invalid");
+    assert.deepEqual(plain.value, { ok: false, error: "plain boom" });
   });
 
   it("short-circuits with onLocked when the row lock is held, and releases after running", async () => {
@@ -83,17 +83,17 @@ describe("buildOcrTriggerHandler", () => {
         isHeld: (k) => held.has(k),
         acquire: (k) => held.add(k),
         release: (k) => held.delete(k),
-        onLocked: () => ({ status: 409, body: { ok: false, error: "locked" } }),
+        onLocked: () => ({ kind: "conflict", value: { ok: false, error: "locked" } }),
       },
     });
     const r1 = await handler({ id: "row-1" });
-    assert.equal(r1.status, 200);
+    assert.equal(r1.kind, "completed");
     assert.equal(held.size, 0, "lock released after a successful run");
 
     held.add("row-2");
     const r2 = await handler({ id: "row-2" });
-    assert.equal(r2.status, 409);
-    assert.deepEqual(r2.body, { ok: false, error: "locked" });
+    assert.equal(r2.kind, "conflict");
+    assert.deepEqual(r2.value, { ok: false, error: "locked" });
   });
 
   it("releases the lock even when the run throws", async () => {
@@ -108,11 +108,11 @@ describe("buildOcrTriggerHandler", () => {
         isHeld: (k) => held.has(k),
         acquire: (k) => held.add(k),
         release: (k) => held.delete(k),
-        onLocked: () => ({ status: 409, body: { ok: false, error: "locked" } }),
+        onLocked: () => ({ kind: "conflict", value: { ok: false, error: "locked" } }),
       },
     });
     const r = await handler({ id: "row-3" });
-    assert.equal(r.status, 400);
+    assert.equal(r.kind, "invalid");
     assert.equal(held.size, 0, "lock released after a thrown run");
   });
 });

@@ -1,17 +1,17 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { personLookupWorkflow } from "../../../src/workflows/person-lookup/workflow.js";
-import { crmDocDownloadWorkflow } from "../../../src/workflows/crm-doc-download/workflow.js";
-import { emergencyContactWorkflow } from "../../../src/workflows/emergency-contact/workflow.js";
-import { oathSignatureWorkflow } from "../../../src/workflows/oath-signature/workflow.js";
-import { oathUploadWorkflow } from "../../../src/workflows/oath-upload/workflow.js";
-import { ocrWorkflow } from "../../../src/workflows/ocr/workflow.js";
-import { onboardingWorkflow } from "../../../src/workflows/onboarding/workflow.js";
-import { kronosReportsWorkflow } from "../../../src/workflows/old-kronos-reports/workflow.js";
-import { separationsWorkflow } from "../../../src/workflows/separations/workflow.js";
-import { sharepointDownloadWorkflow } from "../../../src/workflows/sharepoint-download/workflow.js";
-import { workStudyWorkflow } from "../../../src/workflows/work-study/workflow.js";
+import { personLookupWorkflow } from "@hr-automation/workflows/person-lookup/workflow";
+import { crmDocDownloadWorkflow } from "@hr-automation/workflows/crm-doc-download/workflow";
+import { emergencyContactWorkflow } from "@hr-automation/workflows/emergency-contact/workflow";
+import { oathSignatureWorkflow } from "@hr-automation/workflows/oath-signature/workflow";
+import { oathUploadWorkflow } from "@hr-automation/workflows/oath-upload/workflow";
+import { ocrWorkflow } from "@hr-automation/workflows/ocr/workflow";
+import { onboardingWorkflow } from "@hr-automation/workflows/onboarding/workflow";
+import { kronosReportsWorkflow } from "@hr-automation/workflows/old-kronos-reports/workflow";
+import { separationsWorkflow } from "@hr-automation/workflows/separations/workflow";
+import { sharepointDownloadWorkflow } from "@hr-automation/workflows/sharepoint-download/workflow";
+import { workStudyWorkflow } from "@hr-automation/workflows/work-study/workflow";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 
 const ALL_WORKFLOWS = [

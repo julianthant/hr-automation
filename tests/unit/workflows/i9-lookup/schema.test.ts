@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { I9LookupInputSchema } from "../../../../src/workflows/i9-lookup/schema.js";
+import { I9LookupInputSchema } from "@hr-automation/workflows/i9-lookup/schema";
 
 describe("I9LookupInputSchema", () => {
   it("accepts a minimal valid input (last + first name only)", () => {

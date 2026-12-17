@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildEmergencyContactPendingData,
   shouldDemoteExistingContactForRun,
-} from "../../../../src/workflows/emergency-contact/workflow.js";
+} from "@hr-automation/workflows/emergency-contact/workflow";
 
 describe("shouldDemoteExistingContactForRun", () => {
   it("does not demote fuzzy duplicates during dry run", () => {

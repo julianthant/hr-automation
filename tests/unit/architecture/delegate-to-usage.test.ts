@@ -26,13 +26,8 @@ import { join, relative } from "node:path";
 import { listSourceFiles, stripCommentsPreserveLines } from "../../_utils/source-scanner.js";
 
 const ROOT = process.cwd();
-const SRC_DIR = join(ROOT, "src");
-
-const WORKFLOW_FILES = listSourceFiles(SRC_DIR).filter((file) => {
-  const rel = relative(ROOT, file);
-  return rel.startsWith("src/workflows/")
-    && !rel.endsWith(".d.ts");
-});
+const WORKFLOW_FILES = listSourceFiles(join(ROOT, "packages/workflows/src"));
+assert.ok(WORKFLOW_FILES.some(file => file.endsWith("orchestrator.ts")));
 
 test("no direct runWorkflow(..., { parentRunId }) calls inside workflow handlers — use ctx.delegateTo", () => {
   const offenders: Array<{ file: string; line: number; match: string }> = [];

@@ -16,12 +16,12 @@
  * `defineWorkflow`, AND register it here so the client sees it too.
  */
 import { registerWorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
-import { personLookupStatusExtensions } from "./person-lookup-status.js";
-import { separationsStatusExtensions } from "./separations-status.js";
-import { i9CheckStatusExtensions } from "./i9-check-status.js";
-import { identityApprovalStatusExtensions } from "./identity-approval.js";
-import { oathSignatureStatusExtensions } from "./oath-signature-status.js";
-import { processEidStatusExtensions } from "./process-eid-status.js";
+import { personLookupStatusExtensions } from "@hr-automation/domain/person-lookup-status";
+import { separationsStatusExtensions } from "@hr-automation/domain/separations-status";
+import { i9CheckStatusExtensions } from "@hr-automation/domain/i9-check-status";
+import { identityApprovalStatusExtensions } from "@hr-automation/domain/identity-approval";
+import { oathSignatureStatusExtensions } from "@hr-automation/domain/oath-signature-status";
+import { processEidStatusExtensions } from "@hr-automation/domain/process-eid-status";
 import { ocrStatusExtensions } from "@hr-automation/domain/ocr-status";
 
 registerWorkflowStatusExtensions("person-lookup", personLookupStatusExtensions);

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 
 test('integration: mock workflow with 2 systems runs end-to-end', async (t) => {

@@ -9,7 +9,7 @@ import {
 } from "@hr-automation/domain/queue-row-count";
 import {
   PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY,
-} from "../../../src/workflows/person-lookup/workflow.js";
+} from "@hr-automation/workflows/person-lookup/workflow";
 
 /**
  * ISS-002 regression pin: the rail "queued" sub-badge must use the SAME

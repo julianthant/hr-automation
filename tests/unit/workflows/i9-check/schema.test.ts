@@ -12,9 +12,9 @@ import assert from "node:assert/strict";
 import {
   I9CheckMemberInputSchema,
   type I9CheckMemberInput,
-} from "../../../../src/workflows/i9-check/schema.js";
-import { i9CheckWorkflow } from "../../../../src/workflows/i9-check/workflow.js";
-import { separationsWorkflow } from "../../../../src/workflows/separations/workflow.js";
+} from "@hr-automation/workflows/i9-check/schema";
+import { i9CheckWorkflow } from "@hr-automation/workflows/i9-check/workflow";
+import { separationsWorkflow } from "@hr-automation/workflows/separations/workflow";
 
 function i9Input(over: Partial<I9CheckMemberInput> = {}): I9CheckMemberInput {
   return {

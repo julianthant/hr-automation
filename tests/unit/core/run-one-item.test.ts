@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
 import { Session } from '@hr-automation/browser/session'
 import { dateLocal } from '@hr-automation/tracker/jsonl'

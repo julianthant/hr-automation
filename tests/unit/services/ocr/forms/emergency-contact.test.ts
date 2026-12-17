@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { emergencyContactOcrFormSpec, PermissiveRecordSchema } from "../../../../../src/services/ocr/forms/emergency-contact.js";
+import { emergencyContactOcrFormSpec, PermissiveRecordSchema } from "@hr-automation/workflows/forms/emergency-contact";
 import type { RosterRow } from "@hr-automation/domain/matching/match";
 
 function makeRecord(name: string) {

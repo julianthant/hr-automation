@@ -20,7 +20,7 @@ import { join } from "path";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { buildRetryHandler, buildRetryBulkHandler } from "../../../src/control/ops/retry.js";
+import { buildRetryHandler, buildRetryBulkHandler } from "@hr-automation/operations/control/ops/retry";
 import * as emitInherited from "@hr-automation/tracker/emit-inherited";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import {

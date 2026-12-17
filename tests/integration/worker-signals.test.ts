@@ -7,7 +7,7 @@ import { z } from "zod";
 import { runWorkflowDaemon } from "@hr-automation/runtime/daemon/daemon";
 import { enqueueItems, readQueueStateIncludingTerminals } from "@hr-automation/runtime/daemon/queue";
 import { runRegistry } from "@hr-automation/runtime/run-registry";
-import { defineWorkflow } from "../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { Session } from "@hr-automation/browser/session";
 
 test("a daemon owns SIGTERM throughout an active attempt and settles before releasing its session", async () => {

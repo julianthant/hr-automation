@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const WORKFLOW_DIR = join(process.cwd(), "src/workflows/i9-check");
+const WORKFLOW_DIR = join(process.cwd(), "packages/workflows/src/definitions/i9-check");
 
 const BANNED_IMPORT_PATTERNS: Array<{ pattern: RegExp; why: string }> = [
   { pattern: /systems\/kuali(?:\/|$)/, why: "Kuali writes (form fills, finalization save)" },

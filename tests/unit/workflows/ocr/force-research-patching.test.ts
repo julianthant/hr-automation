@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { runForceResearch } from "../../../../src/workflows/ocr/force-research.js";
+import { runForceResearch } from "@hr-automation/workflows/ocr/force-research";
 import { dateLocal, rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 

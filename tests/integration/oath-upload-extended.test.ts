@@ -25,14 +25,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { defineWorkflow } from "../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
 import { Session } from "@hr-automation/browser/session";
 import { readEntries, dateLocal, rowFilePath } from "@hr-automation/tracker/jsonl";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { oathUploadHandler, oathUploadSteps } from "../../src/workflows/oath-upload/handler.js";
-import { OathUploadInputSchema } from "../../src/workflows/oath-upload/schema.js";
+import { oathUploadHandler, oathUploadSteps } from "@hr-automation/workflows/oath-upload/handler";
+import { OathUploadInputSchema } from "@hr-automation/workflows/oath-upload/schema";
 
 // ─── Shared session + workflow builder ────────────────────────────────────────
 

@@ -44,21 +44,9 @@ const legacyImports = new Map<string, string[]>([
     "src/dashboard/App.js", "src/dashboard/lib/operator-auth.js", "src/dashboard/index.css",
   ]],
   ["apps/server/src/server.ts", ["src/dashboard-runtime.js"]],
-  ["apps/worker/src/main.ts", [
-    "src/core/workflow-loaders.js",
-  ]],
 ]);
 
-export function violation(file: string, specifier: string, registry: Registry): string | undefined {
-  const root = file.split("/").slice(0, 2).join("/");
-  const source = registry.get(root);
-  if (!source) return "Missing workspace manifest";
-  if (specifier.startsWith(".")) {
-    const destination = posix.join(posix.dirname(file), specifier);
-    if (destination.startsWith(root + "/")) return;
-    if (legacyImports.get(file)?.includes(destination)) return;
-    return "Relative import escapes the workspace";
-  }
+function adapterViolation(root: string, file: string, specifier: string) {
   if (root === "packages/tracker" && /^(?:@hono\/|hono\b|react\b|playwright\b|(?:node:)?(?:child_process|worker_threads|http|https)$)/.test(specifier)) {
     return "Keep HTTP, UI and workflow execution outside tracker persistence";
   }
@@ -70,6 +58,23 @@ export function violation(file: string, specifier: string, registry: Registry): 
       (specifier.startsWith("@hr-automation/tracker/") && specifier !== "@hr-automation/tracker/log"))) {
     return "Keep persistence outside the HTTP server";
   }
+  if (["packages/operations", "packages/workflows"].includes(root) && /^(?:(?:node:)?https?$|@hono\/|hono\b|react\b)/.test(specifier)) {
+    return "Keep HTTP and UI outside workflow operations";
+  }
+}
+
+export function violation(file: string, specifier: string, registry: Registry): string | undefined {
+  const root = file.split("/").slice(0, 2).join("/");
+  const source = registry.get(root);
+  if (!source) return "Missing workspace manifest";
+  if (specifier.startsWith(".")) {
+    const destination = posix.join(posix.dirname(file), specifier);
+    if (destination.startsWith(root + "/")) return;
+    if (legacyImports.get(file)?.includes(destination)) return;
+    return "Relative import escapes the workspace";
+  }
+  const issue = adapterViolation(root, file, specifier);
+  if (issue) return issue;
   if (isBuiltin(specifier)) {
     if (root === "apps/server" && ["sqlite", "child_process", "worker_threads"].includes(specifier.replace(/^node:/, ""))) {
       return "Keep persistence and worker execution outside the HTTP server";
@@ -93,6 +98,10 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (name === "@hr-automation/systems" && ["packages/browser", "packages/services", "packages/platform", "packages/tracker"].includes(root)) {
     return "Keep concrete system adapters outside shared services";
   }
+  if (name === "@hr-automation/workflows" && !["packages/operations", "apps/worker"].includes(root)) {
+    return "Keep workflow definitions in the worker and operations";
+  }
+  if (name === "@hr-automation/operations") return "Keep operations in dashboard composition";
   if (root === "packages/systems" && name === "@hr-automation/runtime") return "Keep workflow execution outside system adapters";
   const tooling = file === "apps/dashboard/vite.config.ts" ||
     (file === "apps/server/src/dashboard.ts" && specifier === "vite");

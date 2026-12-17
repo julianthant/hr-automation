@@ -8,17 +8,17 @@ import {
 } from "../../../src/domain/workflow-runtime/projection.js";
 import { buildTrackerQueueSurfaces } from "@hr-automation/domain/queue-surfaces";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
-import { OCR_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/ocr/workflow.js";
-import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/oath-signature/workflow.js";
-import { OATH_UPLOAD_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/oath-upload/workflow.js";
-import { EMERGENCY_CONTACT_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/emergency-contact/workflow.js";
-import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/person-lookup/workflow.js";
-import { CRM_DOC_DOWNLOAD_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/crm-doc-download/workflow.js";
-import { SHAREPOINT_DOWNLOAD_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/sharepoint-download/workflow.js";
-import { SEPARATIONS_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/separations/workflow.js";
-import { ONBOARDING_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/onboarding/workflow.js";
-import { WORK_STUDY_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/work-study/workflow.js";
-import { KRONOS_REPORTS_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/old-kronos-reports/workflow.js";
+import { OCR_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/ocr/workflow";
+import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/oath-signature/workflow";
+import { OATH_UPLOAD_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/oath-upload/workflow";
+import { EMERGENCY_CONTACT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/emergency-contact/workflow";
+import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/person-lookup/workflow";
+import { CRM_DOC_DOWNLOAD_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/crm-doc-download/workflow";
+import { SHAREPOINT_DOWNLOAD_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/sharepoint-download/workflow";
+import { SEPARATIONS_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/separations/workflow";
+import { ONBOARDING_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/onboarding/workflow";
+import { WORK_STUDY_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/work-study/workflow";
+import { KRONOS_REPORTS_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/old-kronos-reports/workflow";
 import {
   DEFAULT_GROUP_DELETE_ACTION,
   DEFAULT_GROUP_RETRY_ACTION,

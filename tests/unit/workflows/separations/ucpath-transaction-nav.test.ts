@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { decideUcpathTransactionSmartHrNav } from "../../../../src/workflows/separations/steps/ucpath-transaction.js";
+import { decideUcpathTransactionSmartHrNav } from "@hr-automation/workflows/separations/steps/ucpath-transaction";
 
 describe("decideUcpathTransactionSmartHrNav", () => {
   it("skips only when already on non-SS Smart HR and no SS lookup ran", () => {

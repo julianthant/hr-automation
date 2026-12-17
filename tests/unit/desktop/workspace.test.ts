@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { test, type TestContext } from "vitest";
 import { changeWorkspace, packagedFiles, verifyWorkspace } from "@hr-automation/tracker/desktop/workspace";
 import { saveOutput } from "@hr-automation/platform/output";
-import { saveRoster } from "../../../src/workflows/sharepoint-download/download.js";
+import { saveRoster } from "@hr-automation/workflows/sharepoint-download/download";
 import { zipFolderInto } from "@hr-automation/services/zip";
 import JSZip from "jszip";
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildApproveSeparationEidHandler,
   buildDismissSeparationEidHandler,
-} from "../../../src/control/ops/separations-eid-approval.js";
+} from "@hr-automation/operations/control/ops/separations-eid-approval";
 
 /**
  * Validation-guard coverage for the EID-approval control handlers. Both guards

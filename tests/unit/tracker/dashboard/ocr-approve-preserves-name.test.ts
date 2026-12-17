@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildOcrApproveHandler } from "../../../../src/tracker/dashboard/ocr/approve.js";
+import { buildOcrApproveHandler } from "@hr-automation/operations/ocr/approve";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
@@ -71,7 +71,7 @@ test("approve-batch threads OCR parentSubject into kernel inputs", async () => {
       runId: "ocr-run-x",
       records: [emergencyContactPreviewRecord("10874100", "Alice One")],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
 
     // Sleep briefly to let the fire-and-forget dispatch complete.
     await new Promise((r) => setTimeout(r, 250));
@@ -126,7 +126,7 @@ test("approve-batch omits parentSubject when the review data carries none", asyn
       runId: "ocr-run-y",
       records: [emergencyContactPreviewRecord("10874100", "Alice One")],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 250));
     const first = captured[0] as { parentSubject?: string };
     assert.equal(first.parentSubject, undefined);
@@ -173,7 +173,7 @@ test("approve-batch dispatch failure preserves row identity and releases durable
       runId: "ocr-run-fail",
       records: [emergencyContactPreviewRecord("10874100", "Alice One")],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     const rows = readJsonl(rowFilePath("ocr", todayLocal(), dir));

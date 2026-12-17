@@ -11,7 +11,7 @@ import {
   type GatedWorkflowSpec,
   type StubEcOcrRecord,
 } from "./_runtime/index.js";
-import { EMERGENCY_CONTACT_WORKFLOW_RUNTIME_POLICY } from "../../src/workflows/emergency-contact/workflow.js";
+import { EMERGENCY_CONTACT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/emergency-contact/workflow";
 
 const REAL_TRACKER_DIR = ".tracker";
 const FIXTURE_PDF = "data/documents/emergency-contacts.pdf";

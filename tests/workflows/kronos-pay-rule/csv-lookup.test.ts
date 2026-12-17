@@ -3,8 +3,8 @@ import { describe, it, expect, afterEach, beforeAll } from "vitest";
 import { join } from "path";
 import { writeFileSync, mkdtempSync } from "fs";
 import { tmpdir } from "os";
-import { lookupEmployee, clearCache } from "../../../src/workflows/kronos-pay-rule/csv-lookup.js";
-import { determinePayRuleAction } from "../../../src/workflows/kronos-pay-rule/election-logic.js";
+import { lookupEmployee, clearCache } from "@hr-automation/workflows/kronos-pay-rule/csv-lookup";
+import { determinePayRuleAction } from "@hr-automation/workflows/kronos-pay-rule/election-logic";
 
 const FIXTURE_CSV = join(import.meta.dirname, "../../fixtures/kronos-pay-rule/offline-elections.csv");
 

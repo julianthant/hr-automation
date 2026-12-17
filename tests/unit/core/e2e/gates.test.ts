@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, unlinkSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
-import { awaitGateRelease, consumeFailGate, isGateHeld, waitWithSignal } from "../../../../src/core/e2e/gates.js";
+import { awaitGateRelease, consumeFailGate, isGateHeld, waitWithSignal } from "@hr-automation/workflows/e2e/gates";
 import { e2eGatesDir, e2eGateHoldPath, e2eGateFailPath } from "@hr-automation/tracker/paths";
 
 /**

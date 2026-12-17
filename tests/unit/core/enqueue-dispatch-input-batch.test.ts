@@ -6,7 +6,7 @@ import { test, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import ExcelJS from "exceljs";
 
-import { enqueueFromHttp } from "../../../src/core/dispatch.js";
+import { enqueueFromHttp } from "@hr-automation/operations/dispatch";
 import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { rowFilePath } from "@hr-automation/tracker/paths";
 

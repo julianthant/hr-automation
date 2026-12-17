@@ -9,7 +9,7 @@ import {
   __resetWorkflowStatusExtensionsForTests,
   type StatusExtensionEntry,
 } from "@hr-automation/domain/queue-row-status";
-import { personLookupStatusExtensions } from "../../../src/domain/person-lookup-status.js";
+import { personLookupStatusExtensions } from "@hr-automation/domain/person-lookup-status";
 import { ocrStatusExtensions } from "@hr-automation/domain/ocr-status";
 
 function reRegister(): void {

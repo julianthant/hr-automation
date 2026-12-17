@@ -8,7 +8,7 @@ import {
   mergeNotMatchEids,
   EID_APPROVAL_WORKFLOWS,
   NOT_THIS_PERSON_WORKFLOWS,
-} from "../../../src/control/ops/eid-approval.js";
+} from "@hr-automation/operations/control/ops/eid-approval";
 
 /**
  * Validation-guard coverage for the workflow-agnostic EID-approval control

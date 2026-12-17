@@ -17,7 +17,7 @@ const ROOT = process.cwd();
 const SRC_DIR = join(ROOT, "src");
 
 const ALLOWED_CALLERS = new Set<string>([
-  "src/workflows/ocr/orchestrator.ts",
+  "packages/workflows/src/definitions/ocr/orchestrator.ts",
   // The shared OCR fan-out pipeline (BM-1). `force-research`, `retry-page`,
   // `verify` (enrichRecords ×2), and `verify-relookup` all delegated through
   // BYTE-IDENTICAL dispatch→watch→cascade-cancel copies — those copies now live
@@ -35,7 +35,7 @@ const ALLOWED_CALLERS = new Set<string>([
   // It uses the same escape hatch so the re-fan shares the OCR root's trace
   // prefix (`rootTracePrefix`) instead of minting fresh `pl-…` prefixes:
   // `fireAndForget: true` + `deriveItemId` for stable per-record item ids.
-  "src/tracker/dashboard/ocr/reocr-whole-pdf.ts",
+  "packages/operations/src/ocr/reocr-whole-pdf.ts",
 ]);
 
 const IGNORED_FILES = new Set<string>([

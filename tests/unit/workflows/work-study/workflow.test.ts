@@ -4,8 +4,8 @@ import * as auth from "@hr-automation/systems/auth/login";
 import * as kronos from "@hr-automation/systems/new-kronos/navigate";
 import { ActionPlan } from "@hr-automation/systems/ucpath/action-plan";
 import * as personOrg from "@hr-automation/systems/ucpath/person-org-summary";
-import * as payPath from "../../../../src/workflows/work-study/enter.js";
-import { workStudyWorkflow } from "../../../../src/workflows/work-study/workflow.js";
+import * as payPath from "@hr-automation/workflows/work-study/enter";
+import { workStudyWorkflow } from "@hr-automation/workflows/work-study/workflow";
 
 test.for([
   { hrStatus: "Active", verifyOnly: false, expectedStatus: "Y", clockIn: "11/18/2026", entersPayPath: true },

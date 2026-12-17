@@ -2,12 +2,12 @@ import { privateValue } from "../../../../src/private-data.js";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { personLookupStatusExtensions } from "../../../../src/domain/person-lookup-status.js";
+import { personLookupStatusExtensions } from "@hr-automation/domain/person-lookup-status";
 import {
   handlePersonLookup,
   personLookupWorkflow,
-} from "../../../../src/workflows/person-lookup/workflow.js";
-import { handlePersonMatch } from "../../../../src/workflows/person-lookup/match.js";
+} from "@hr-automation/workflows/person-lookup/workflow";
+import { handlePersonMatch } from "@hr-automation/workflows/person-lookup/match";
 import type { PersonLookupMatchInput } from "@hr-automation/contracts/inputs/person-lookup";
 
 function makeMatchCtx() {

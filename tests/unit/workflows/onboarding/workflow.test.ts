@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { defineWorkflow } from "../../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 import { DEFAULT_DIR, dateLocal } from "@hr-automation/tracker/jsonl";
 /**
@@ -37,7 +37,7 @@ function cleanupWorkflow(workflow: string) {
 
 test("onboarding dry run runs every step but withholds both form submissions", () => {
   const source = readFileSync(
-    new URL("../../../../src/workflows/onboarding/workflow.ts", import.meta.url),
+    new URL("../../../../packages/workflows/src/definitions/onboarding/workflow.ts", import.meta.url),
     "utf8",
   );
   const personSearch = source.indexOf('ctx.step("person-search"');
@@ -89,7 +89,7 @@ test("onboarding dry run runs every step but withholds both form submissions", (
 
 test("rehire mode (2026-08-21): no I-9, UC_CONC_HIRE plan on the matched Empl ID, dry run cancels the draft", () => {
   const source = readFileSync(
-    new URL("../../../../src/workflows/onboarding/workflow.ts", import.meta.url),
+    new URL("../../../../packages/workflows/src/definitions/onboarding/workflow.ts", import.meta.url),
     "utf8",
   );
   const rehireNoMatchThrow = source.indexOf("Rehire mode: UCPath person search found NO existing person");
@@ -133,7 +133,7 @@ test("rehire mode (2026-08-21): no I-9, UC_CONC_HIRE plan on the matched Empl ID
 
 test("buildConcurrentHirePlan: name readbacks guard the EID, dry run asserts Save enabled and never adds the submit", () => {
   const source = readFileSync(
-    new URL("../../../../src/workflows/onboarding/enter.ts", import.meta.url),
+    new URL("../../../../packages/workflows/src/definitions/onboarding/enter.ts", import.meta.url),
     "utf8",
   );
   const fn = source.indexOf("export function buildConcurrentHirePlan(");
@@ -167,7 +167,7 @@ test("buildConcurrentHirePlan: name readbacks guard the EID, dry run asserts Sav
 
 test("buildTransactionPlan omits Save and Submit in dry run, and asserts the button is enabled", () => {
   const source = readFileSync(
-    new URL("../../../../src/workflows/onboarding/enter.ts", import.meta.url),
+    new URL("../../../../packages/workflows/src/definitions/onboarding/enter.ts", import.meta.url),
     "utf8",
   );
   const dryRunGuard = source.indexOf("if (options.dryRun)");
@@ -300,7 +300,7 @@ test("runWorkflowBatch (pool): poolSize override with 4 emails → N launches", 
 
 test("normalizeCrmPlaceholder maps CRM 'empty' placeholders to \"\"", async () => {
   const { normalizeCrmPlaceholder } = await import(
-    "../../../../src/workflows/onboarding/extract.js"
+    "@hr-automation/workflows/onboarding/extract"
   );
 
   // Live 2026-08-20: a Middle Name of "N/A" was typed into the I-9 Employee

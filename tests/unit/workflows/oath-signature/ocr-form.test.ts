@@ -5,7 +5,7 @@ import {
   oathOcrFormSpec,
   normalizeOathDate,
   buildOathSignerInputFromApprovedRecord,
-} from "../../../../src/services/ocr/forms/oath.js";
+} from "@hr-automation/workflows/forms/oath";
 import type { RosterRow } from "@hr-automation/contracts/ocr/form";
 
 const roster: RosterRow[] = [

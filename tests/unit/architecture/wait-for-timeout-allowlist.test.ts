@@ -34,35 +34,35 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_ROOTS = [join(ROOT, "src", "workflows"), join(ROOT, "packages", "systems", "src")];
+const SCAN_ROOTS = [join(ROOT, "packages/workflows/src"), join(ROOT, "packages", "systems", "src")];
 
 /** file (relative to repo root) -> { count, reason } */
 const ALLOWLIST: CountAllowlist = {
-  "src/workflows/emergency-contact/enter.ts": {
+  "packages/workflows/src/definitions/emergency-contact/enter.ts": {
     count: 1,
     reason: "Phone-field settle only — no detectable post-fill DOM condition. (Was 2: the Contact Name settle was removed 2026-08-05 when the name fill gained a read-back verify instead of a sleep.)",
   },
-  "src/workflows/old-kronos-reports/workflow.ts": {
+  "packages/workflows/src/definitions/old-kronos-reports/workflow.ts": {
     count: 1,
     reason: "Legacy old-kronos Reports page settle; no stable readiness selector identified yet.",
   },
-  "src/workflows/onboarding/enter.ts": {
+  "packages/workflows/src/definitions/onboarding/enter.ts": {
     count: 1,
     reason: "I-9 document-interstitial settle wait; no reliable readiness signal on that page.",
   },
-  "src/workflows/onboarding/workflow.ts": {
+  "packages/workflows/src/definitions/onboarding/workflow.ts": {
     count: 2,
     reason: "i9/UCPath cross-system settle waits inside the parallel-staggered auth path.",
   },
-  "src/workflows/separations/steps/kronos-search.ts": {
+  "packages/workflows/src/definitions/separations/steps/kronos-search.ts": {
     count: 1,
     reason: "Old Kronos search-results grid settle; grid render has no consistent completion signal.",
   },
-  "src/workflows/sharepoint-download/download.ts": {
+  "packages/workflows/src/definitions/sharepoint-download/download.ts": {
     count: 5,
     reason: "SharePoint's dynamic file-grid UI has no reliable network-idle/render-complete signal across its several steps.",
   },
-  "src/workflows/work-study/enter.ts": {
+  "packages/workflows/src/definitions/work-study/enter.ts": {
     count: 3,
     reason: "UCPath work-study grid/sidebar settle waits; PeopleSoft grids do not reliably raise a processing/spinner state for these.",
   },
@@ -154,7 +154,7 @@ const FIX_GUIDANCE =
   "reason } entry in the ALLOWLIST here.";
 
 describe("fail-loud guard: waitForTimeout allowlist in workflows/systems", () => {
-  it("every waitForTimeout( in src/workflows/ and packages/systems/src/ is accounted for", () => {
+  it("every waitForTimeout( in packages/workflows/src/definitions/ and packages/systems/src/ is accounted for", () => {
     const found = new Map<string, number>();
     for (const scanRoot of SCAN_ROOTS) {
       for (const file of walkFiles(scanRoot)) {

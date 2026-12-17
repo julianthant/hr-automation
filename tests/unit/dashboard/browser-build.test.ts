@@ -7,7 +7,7 @@ const privateFiles = [
   "src/private-data.ts", "private/values.json?raw", "config/settings.json?url", "tests/fixtures/offline-values.ts",
   "apps/dashboard/.env.local?raw", "packages/domain/src/sample.test.ts", "duo-autopilot/credentials/duo-webauthn.json",
 ];
-const serverFiles = ["src/workflows/person-lookup/workflow.ts", "src/tracker/dashboard/run-launch.ts",
+const serverFiles = ["packages/workflows/src/definitions/person-lookup/workflow.ts", "packages/operations/src/run-launch.ts",
   "packages/browser/src/session.ts", "packages/services/src/config.ts", "packages/platform/src/account.ts",
   "apps/server/src/server.ts", "packages/tracker/src/log.ts", "packages/platform/src/paths.ts"];
 

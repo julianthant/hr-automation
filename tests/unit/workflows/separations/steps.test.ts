@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { separationsWorkflow } from '../../../../src/workflows/separations/workflow.js'
+import { separationsWorkflow } from '@hr-automation/workflows/separations/workflow'
 import { getByName } from '@hr-automation/runtime/kernel/registry'
 
 test('separations effective step list is auth:<systems> + work steps', () => {

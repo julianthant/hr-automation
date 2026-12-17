@@ -32,7 +32,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const WORKFLOWS_DIR = join(ROOT, "src", "workflows");
+const WORKFLOWS_DIR = join(ROOT, "packages/workflows/src");
 
 // Same conservative pattern set as tests/unit/systems/inline-selectors.test.ts.
 const INLINE_PATTERNS: Array<{ name: string; re: RegExp }> = [
@@ -62,7 +62,7 @@ function countInlineSelectors(content: string): number {
 
 const FIX_GUIDANCE =
   "Root CLAUDE.md codebase conventions: 'No page.locator(...) inline in " +
-  "system files' — the same rule now applies to src/workflows/**. Fix: move " +
+  "system files' — the same rule now applies to packages/workflows/src/definitions/**. Fix: move " +
   "the selector into the owning system's packages/systems/src/<system>/selectors.ts (JSDoc + " +
   "`// verified <date>`, per packages/systems/src/CLAUDE.md), run `npm run " +
   "selectors:catalog`, and call it as `<system>Selectors.group.name(root)` " +
@@ -71,8 +71,8 @@ const FIX_GUIDANCE =
   "{ count, reason } entry in the ALLOWLIST here, or mark the specific line " +
   "`// allow-inline-selector`.";
 
-describe("inline-selectors guard: src/workflows/**", () => {
-  it("src/workflows/** files contain no new unallowlisted inline Playwright selector constructors", () => {
+describe("inline-selectors guard: packages/workflows/src/definitions/**", () => {
+  it("packages/workflows/src/definitions/** files contain no new unallowlisted inline Playwright selector constructors", () => {
     const found = new Map<string, number>();
     for (const file of walkFiles(WORKFLOWS_DIR, { extensions: [".ts"] })) {
       const content = readFileSync(file, "utf8");

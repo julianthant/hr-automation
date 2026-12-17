@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { z } from "zod";
 
 describe("archetype stamping on WorkflowConfig", () => {

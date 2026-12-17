@@ -52,11 +52,11 @@ vi.mock("@hr-automation/systems/kuali/selectors", async (importOriginal) => ({
   },
 }));
 
-type RunKualiFinalize = typeof import("../../../../src/workflows/separations/steps/kuali-finalize.js").runKualiFinalize;
+type RunKualiFinalize = typeof import("@hr-automation/workflows/separations/steps/kuali-finalize").runKualiFinalize;
 let runKualiFinalize: RunKualiFinalize;
 
 beforeAll(async () => {
-  ({ runKualiFinalize } = await import("../../../../src/workflows/separations/steps/kuali-finalize.js"));
+  ({ runKualiFinalize } = await import("@hr-automation/workflows/separations/steps/kuali-finalize"));
 });
 
 beforeEach(() => {

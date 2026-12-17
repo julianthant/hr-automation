@@ -20,6 +20,14 @@ export function jsonResponse(
   });
 }
 
+const operationStatuses = {
+  completed: 200, accepted: 202, invalid: 400, missing: 404, conflict: 409, expired: 410, failed: 500,
+} as const;
+
+export function operationResponse(result: { kind: keyof typeof operationStatuses; value: unknown }) {
+  return jsonResponse(result.value, operationStatuses[result.kind]);
+}
+
 export function textResponse(
   body: string,
   status = 200,

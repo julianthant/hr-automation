@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const WORKFLOWS_DIR = join(process.cwd(), "src/workflows");
+const WORKFLOWS_DIR = join(process.cwd(), "packages/workflows/src/definitions");
 
 function workflowDirs(): string[] {
   return readdirSync(WORKFLOWS_DIR).filter((name) =>
@@ -37,7 +37,7 @@ for (const dir of workflowDirs()) {
     const hasResolver = /inputSubject:\s*(\([^)]*\)|[a-zA-Z_$][\w$]*)\s*=>/.test(src);
     assert.ok(
       hasLiteral || hasResolver,
-      `src/workflows/${dir}/workflow.ts calls defineWorkflow but does not declare 'inputSubject:'. ` +
+      `packages/workflows/src/definitions/${dir}/workflow.ts calls defineWorkflow but does not declare 'inputSubject:'. ` +
         `Add 'inputSubject: "name"|"eid"|"email"|"kualiId"|"pdf"|"selector"' (or a resolver: '(input) => ...').`,
     );
   });
@@ -46,7 +46,7 @@ for (const dir of workflowDirs()) {
     const match = /\bcode:\s*["']([a-z0-9]{2})["']/.exec(src);
     assert.ok(
       match,
-      `src/workflows/${dir}/workflow.ts must declare a 2-char lowercase 'code:' ` +
+      `packages/workflows/src/definitions/${dir}/workflow.ts must declare a 2-char lowercase 'code:' ` +
         `(provenance prefix for trace ids + daemon instance names).`,
     );
     declaredCodes.push({ dir, code: match![1] });

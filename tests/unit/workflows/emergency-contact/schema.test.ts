@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { AddressSchema, EmployeeSchema, EmergencyContactSchema, RecordSchema } from "../../../../src/workflows/emergency-contact/schema.js";
+import { AddressSchema, EmployeeSchema, EmergencyContactSchema, RecordSchema } from "@hr-automation/workflows/emergency-contact/schema";
 
 // ISS-004 (e2e run 20260618-2146): OCR routinely emits a PARTIAL address with a
 // null `street`. A non-null `homeAddress` object with a null `street` must NOT

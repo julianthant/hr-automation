@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const WORKFLOWS_DIR = join(process.cwd(), "src/workflows");
+const WORKFLOWS_DIR = join(process.cwd(), "packages/workflows/src/definitions");
 
 function workflowDirs(): string[] {
   return readdirSync(WORKFLOWS_DIR).filter((name) => {
@@ -34,7 +34,7 @@ for (const dir of workflowDirs()) {
     const hasResolverArchetype = /archetype:\s*(\([^)]*\)|[a-zA-Z_$][\w$]*)\s*=>/.test(src);
     assert.ok(
       hasLiteralArchetype || hasResolverArchetype,
-      `src/workflows/${dir}/workflow.ts calls defineWorkflow but does not declare 'archetype:'. ` +
+      `packages/workflows/src/definitions/${dir}/workflow.ts calls defineWorkflow but does not declare 'archetype:'. ` +
         `Add 'archetype: "single"|"preview"|"operation"' to the config object ` +
         `(or a resolver: 'archetype: (input) => ...').`,
     );

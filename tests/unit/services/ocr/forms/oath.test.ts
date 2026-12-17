@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { OathRosterOcrRecordSchema, oathOcrFormSpec } from "../../../../../src/services/ocr/forms/oath.js";
+import { OathRosterOcrRecordSchema, oathOcrFormSpec } from "@hr-automation/workflows/forms/oath";
 
 describe("OathRosterOcrRecordSchema", () => {
   it("parses a clean UPAY586 record", () => {

@@ -2,7 +2,7 @@ import { privateValue } from "../../../../src/private-data.js";
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 
-import { deriveProcessEidResult } from "../../../../src/workflows/process-eid/workflow.js";
+import { deriveProcessEidResult } from "@hr-automation/workflows/process-eid/workflow";
 import type { TransactionEidLookupResult } from "@hr-automation/systems/ucpath/ss-smart-hr";
 
 function lookupResult(

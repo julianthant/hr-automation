@@ -43,7 +43,7 @@ import { rowFilePath } from "@hr-automation/tracker/paths";
 // ---------------------------------------------------------------------------
 vi.resetModules();
 
-vi.mock("../../../src/core/workflow-loaders.js", () => ({
+vi.mock("@hr-automation/workflows/catalog", () => ({
   // listWorkflowNames is called by isDaemonCapable; include our sentinel name
   // so routing goes to dispatchToDaemonAndWait instead of runInProcessPool.
   listWorkflowNames: vi.fn(() => ["daemon-test-child"]),
@@ -141,7 +141,7 @@ afterEach(() => {
 describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Finding #15)", () => {
   test("calls ensureDaemonsAndEnqueue and watchChildRuns; returns results in INPUT order", async () => {
     // Dynamic imports get the freshly-mocked module instances.
-    const { defineWorkflow } = await import("../../../src/core/index.js");
+    const { defineWorkflow } = await import("@hr-automation/workflows/registration");
     const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
     const clientMod = await import("@hr-automation/runtime/daemon/client");
     const watchMod = await import("@hr-automation/runtime/watch-child-runs");
@@ -229,7 +229,7 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
   });
 
   test("fire-and-forget: ensureDaemonsAndEnqueue is called but watchChildRuns is NOT; results carry daemon runIds", async () => {
-    const { defineWorkflow } = await import("../../../src/core/index.js");
+    const { defineWorkflow } = await import("@hr-automation/workflows/registration");
     const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
     const clientMod = await import("@hr-automation/runtime/daemon/client");
     const watchMod = await import("@hr-automation/runtime/watch-child-runs");
@@ -282,7 +282,7 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
   });
 
   test("daemon delegation stamps a natural batch child as batch when it has a parent", async () => {
-    const { defineWorkflow } = await import("../../../src/core/index.js");
+    const { defineWorkflow } = await import("@hr-automation/workflows/registration");
     const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
     const clientMod = await import("@hr-automation/runtime/daemon/client");
     const watchMod = await import("@hr-automation/runtime/watch-child-runs");
@@ -335,7 +335,7 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
   });
 
   test("forwards daemonFlags to ensureDaemonsAndEnqueue (OCR worker-count escape hatch)", async () => {
-    const { defineWorkflow } = await import("../../../src/core/index.js");
+    const { defineWorkflow } = await import("@hr-automation/workflows/registration");
     const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
     const clientMod = await import("@hr-automation/runtime/daemon/client");
     const watchMod = await import("@hr-automation/runtime/watch-child-runs");
@@ -377,7 +377,7 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
   });
 
   test("omits daemonFlags → ensureDaemonsAndEnqueue gets {} (default reuse-or-spawn-one)", async () => {
-    const { defineWorkflow } = await import("../../../src/core/index.js");
+    const { defineWorkflow } = await import("@hr-automation/workflows/registration");
     const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
     const clientMod = await import("@hr-automation/runtime/daemon/client");
     const watchMod = await import("@hr-automation/runtime/watch-child-runs");
@@ -417,7 +417,7 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
   });
 
   test("input-order preservation: missing outcome synthesized as failed using expected runId (not empty string)", async () => {
-    const { defineWorkflow } = await import("../../../src/core/index.js");
+    const { defineWorkflow } = await import("@hr-automation/workflows/registration");
     const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
     const clientMod = await import("@hr-automation/runtime/daemon/client");
     const watchMod = await import("@hr-automation/runtime/watch-child-runs");

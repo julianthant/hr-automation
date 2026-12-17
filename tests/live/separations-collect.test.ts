@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 
 import { Session } from "@hr-automation/browser/session";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
+import { separationsWorkflow } from "@hr-automation/workflows/separations/workflow";
 import {
   openActionList,
   listActionListSeparations,

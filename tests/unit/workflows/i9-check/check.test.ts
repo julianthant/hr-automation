@@ -6,14 +6,14 @@ import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { runI9CheckMember } from "../../../../src/workflows/i9-check/check.js";
-import type { I9CheckMemberInput } from "../../../../src/workflows/i9-check/schema.js";
+import { runI9CheckMember } from "@hr-automation/workflows/i9-check/check";
+import type { I9CheckMemberInput } from "@hr-automation/workflows/i9-check/schema";
 import type {
   ActionHistoryIndex,
   ActionHistoryRow,
 } from "@hr-automation/services/matching/employee-action-history";
 import type { I9CheckTrackerRow } from "@hr-automation/services/workbooks/i9-check-tracker";
-import type { PersonLookupResult } from "../../../../src/workflows/person-lookup/outcome.js";
+import type { PersonLookupResult } from "@hr-automation/workflows/person-lookup/outcome";
 
 const TODAY = new Date(2026, 6, 16);
 

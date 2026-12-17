@@ -89,7 +89,7 @@ export async function buildStagedBundle(name, outputDir) {
       if (!isBuiltin(item.path) && !external.includes(item.path)) throw Error("Unpackaged dependency: " + item.path);
     }
     for (const path of Object.keys(output.inputs)) {
-      if (!/^(?:src|apps|packages|node_modules)\//.test(path) || /^src\/(?:private-data|core\/e2e\/)/.test(path)) {
+      if (!/^(?:src|apps|packages|node_modules)\//.test(path) || /^(?:src\/private-data|packages\/workflows\/src\/e2e\/)/.test(path)) {
         throw Error("Unexpected packaged source: " + path);
       }
     }

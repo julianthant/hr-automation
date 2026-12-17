@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import type { OperatorSubjectKind } from "@hr-automation/domain/operator-subject";

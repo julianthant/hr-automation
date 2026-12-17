@@ -15,8 +15,8 @@ import {
   buildOcrPrepareHandler,
   buildOcrApproveHandler,
   _resetSessionLockForTests,
-} from "../../../../src/tracker/dashboard/ocr/index.js";
-import { readOperationWorkflow } from "../../../../src/tracker/dashboard/ocr/shared.js";
+} from "@hr-automation/operations/ocr";
+import { readOperationWorkflow } from "@hr-automation/operations/ocr/shared";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 function todayLocal(): string {
@@ -146,8 +146,8 @@ test("prepare with targetWorkflow=oath-signature creates an operation row and de
       rosterPath: "/tmp/roster.xlsx",
       sessionId: "sess-op",
     });
-    assert.equal(resp.status, 202);
-    const body = resp.body as { ok: true; sessionId: string; runId: string; parentRunId?: string };
+    assert.equal(resp.kind, "accepted");
+    const body = resp.value as { ok: true; sessionId: string; runId: string; parentRunId?: string };
     assert.ok(body.parentRunId, "the operation runId is returned as parentRunId");
 
     await new Promise((r) => setTimeout(r, 0));
@@ -191,7 +191,7 @@ test("prepare with targetWorkflow=emergency-contact creates an emergency-contact
       rosterPath: "/tmp/roster.xlsx",
       sessionId: "sess-ec",
     });
-    assert.equal(resp.status, 202);
+    assert.equal(resp.kind, "accepted");
     const op = readRows(dir, "emergency-contact").find((r) => r.id === "ocr-prep-sess-ec");
     assert.ok(op, "operation row emitted for emergency-contact");
     assert.equal(op!.data?.archetype, "operation");
@@ -222,8 +222,8 @@ test("prepare without targetWorkflow creates no operation row (standalone OCR)",
       rosterPath: "/tmp/roster.xlsx",
       sessionId: "sess-standalone",
     });
-    assert.equal(resp.status, 202);
-    assert.equal((resp.body as { parentRunId?: string }).parentRunId, undefined);
+    assert.equal(resp.kind, "accepted");
+    assert.equal((resp.value as { parentRunId?: string }).parentRunId, undefined);
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(seenInput?.parentRunId, undefined);
     assert.equal(seenInput?.operationWorkflow, undefined);
@@ -269,8 +269,8 @@ test("approve for an oath-signature operation fans out signers only (no oath-upl
       runId: "ocr-run-op",
       records: [oathRecord(privateValue("id:dfa73f9264a72c07"))],
     });
-    assert.equal(res.status, 200);
-    const body = res.body as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
+    assert.equal(res.kind, "completed");
+    const body = res.value as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
     const workflows = body.fannedOut.map((f) => f.workflow);
     assert.ok(workflows.includes("oath-signature"), "signers fan out");
     assert.equal(
@@ -311,7 +311,7 @@ test("approve mirrors ocrStatus=approved onto the oath-signature operation coord
       runId: "ocr-run-op",
       records: [oathRecord(privateValue("id:dfa73f9264a72c07"))],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     // The latest coordinator row flips awaiting-review → approved so its surface
@@ -349,7 +349,7 @@ test("approve does NOT mirror an operation row for an oath-upload run (real task
       runId: "ocr-run-ou",
       records: [oathRecord(privateValue("id:dfa73f9264a72c07"))],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
     // No `ocr-prep-*` coordinator row is fabricated in the oath-upload panel.
     const opRows = readRows(dir, "oath-upload").filter((r) => r.id === "ocr-prep-sess-ou");
@@ -390,7 +390,7 @@ test("prepare with targetWorkflow=oath-upload enqueues the oath-upload task and 
       rosterPath: "/tmp/roster.xlsx",
       sessionId: "sess-ou",
     });
-    assert.equal(resp.status, 202);
+    assert.equal(resp.kind, "accepted");
     await new Promise((r) => setTimeout(r, 20));
 
     assert.ok(enqueueArgs, "oath-upload task is enqueued at prepare (born at upload)");
@@ -432,7 +432,7 @@ test("prepare fails loud (aborts the OCR run) when the oath-upload task cannot b
       rosterPath: "/tmp/roster.xlsx",
       sessionId: "sess-ou-fail",
     });
-    assert.equal(resp.status, 202);
+    assert.equal(resp.kind, "accepted");
     await new Promise((r) => setTimeout(r, 20));
 
     // The OCR orchestrator never ran — no orphaned, consumer-less OCR run that
@@ -491,8 +491,8 @@ test("prepare with targetWorkflow=oath-upload returns a structured duplicate (no
     await new Promise((r) => setTimeout(r, 20));
 
     // (1) Structured duplicate — NOT a silent success the modal reads as "started".
-    assert.notEqual(resp.status, 202, "duplicate must not return a bare 202 success");
-    const body = resp.body as {
+    assert.notEqual(resp.kind, "accepted", "duplicate must not return a bare 202 success");
+    const body = resp.value as {
       ok: boolean;
       duplicate?: boolean;
       priorTicket?: string;
@@ -541,9 +541,9 @@ test("prepare refuses oath-upload when the duplicate index probe fails", async (
       sessionId: "sess-ou-index-fail",
     });
 
-    assert.equal(resp.status, 500);
-    assert.equal(resp.body.ok, false);
-    assert.match("error" in resp.body ? resp.body.error : "", /duplicate index corrupt/);
+    assert.equal(resp.kind, "failed");
+    assert.equal(resp.value.ok, false);
+    assert.match("error" in resp.value ? resp.value.error : "", /duplicate index corrupt/);
     assert.equal(enqueueCalled, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -571,8 +571,8 @@ test("approve for an oath-upload operation fans out signers only (its existing t
       runId: "ocr-run-ou",
       records: [oathRecord(privateValue("id:dfa73f9264a72c07"))],
     });
-    assert.equal(res.status, 200);
-    const body = res.body as { ok: true; fannedOut: Array<{ workflow: string }> };
+    assert.equal(res.kind, "completed");
+    const body = res.value as { ok: true; fannedOut: Array<{ workflow: string }> };
     const workflows = body.fannedOut.map((f) => f.workflow);
     assert.ok(workflows.includes("oath-signature"), "signers fan out");
     assert.equal(
@@ -610,8 +610,8 @@ test("approve for a standalone oath OCR run is REJECTED (approval ≡ delegation
       runId: "ocr-run-std",
       records: [oathRecord(privateValue("id:dfa73f9264a72c07"))],
     });
-    assert.equal(res.status, 400);
-    const body = res.body as { ok: false; error: string };
+    assert.equal(res.kind, "invalid");
+    const body = res.value as { ok: false; error: string };
     assert.equal(body.ok, false);
     assert.match(body.error, /[Ss]tandalone OCR runs have no approve flow/);
     assert.equal(calls.length, 0, "nothing is enqueued for a rejected standalone approve");

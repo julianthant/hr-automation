@@ -24,8 +24,8 @@ import { rowsDir } from "@hr-automation/tracker/paths";
 import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
-import { enqueueI9CheckMemberTasks } from "../src/tracker/dashboard/ocr/i9-check-results.js";
-import type { I9PreviewRecord } from "../src/services/ocr/forms/i9.js";
+import { enqueueI9CheckMemberTasks } from "@hr-automation/operations/ocr/i9-check-results";
+import type { I9PreviewRecord } from "@hr-automation/workflows/forms/i9";
 
 const trackerDir = process.argv[2] ?? "generated/.dashboard-preview/tracker";
 mkdirSync(rowsDir(trackerDir), { recursive: true });

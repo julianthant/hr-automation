@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   asMmDdYyyy,
   isForceVerifiedOverride,
-} from "../../../../src/workflows/oath-signature/workflow.js";
+} from "@hr-automation/workflows/oath-signature/workflow";
 
 /**
  * Pins the two pure Edit-Data override guards on the oath-signature handler.

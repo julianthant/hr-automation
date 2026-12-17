@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { emergencyContactOcrFormSpec } from "../../../../src/services/ocr/forms/emergency-contact.js";
+import { emergencyContactOcrFormSpec } from "@hr-automation/workflows/forms/emergency-contact";
 import type { RosterRow } from "@hr-automation/contracts/ocr/form";
 
 const roster: RosterRow[] = [

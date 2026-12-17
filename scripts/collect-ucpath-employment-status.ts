@@ -22,13 +22,13 @@ import { readFileSync, writeFileSync } from "fs";
 import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToUCPath } from "@hr-automation/systems/auth/login";
-import { lookupPersonInUcpath } from "../src/workflows/person-lookup/lookup.js";
-import type { PersonLookupResult } from "../src/workflows/person-lookup/outcome.js";
+import { lookupPersonInUcpath } from "@hr-automation/workflows/person-lookup/lookup";
+import type { PersonLookupResult } from "@hr-automation/workflows/person-lookup/outcome";
 import { searchPerson } from "@hr-automation/systems/ucpath/navigate";
 import {
   selectPersonLookupByHireDate,
   type HireDateLookupOutcome,
-} from "../src/workflows/i9-check/select-by-hire-date.js";
+} from "@hr-automation/workflows/i9-check/select-by-hire-date";
 
 interface PersonInput {
   key: string;

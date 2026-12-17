@@ -27,7 +27,7 @@ import { openControlDb } from "@hr-automation/runtime/control-db";
 import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { trackEvent, readEntries } from "@hr-automation/tracker/jsonl";
-import { buildRetryHandler } from "../../../src/control/ops/retry.js";
+import { buildRetryHandler } from "@hr-automation/operations/control/ops/retry";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import {
   resetDaemonSpawnStubs,

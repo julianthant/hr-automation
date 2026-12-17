@@ -1,9 +1,9 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { WorkflowError } from "../../../src/domain/workflow-error.js";
-import { RetryPageError } from "../../../src/workflows/ocr/retry-page.js";
-import { EmplIdNotRecognizedError } from "../../../src/workflows/separations/steps/ucpath-transaction.js";
+import { WorkflowError } from "@hr-automation/domain/workflow-error";
+import { RetryPageError } from "@hr-automation/workflows/ocr/retry-page";
+import { EmplIdNotRecognizedError } from "@hr-automation/workflows/separations/steps/ucpath-transaction";
 
 describe("WorkflowError", () => {
   it("is a real Error subclass carrying an optional code", () => {

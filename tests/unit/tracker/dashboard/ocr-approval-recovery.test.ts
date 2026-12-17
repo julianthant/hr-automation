@@ -9,7 +9,7 @@ import { openControlDb } from "@hr-automation/runtime/control-db";
 import {
   buildOcrApproveHandler,
   resumeRecoverableOcrApprovals,
-} from "../../../../src/tracker/dashboard/ocr/approve.js";
+} from "@hr-automation/operations/ocr/approve";
 import { rowsDir } from "@hr-automation/tracker/paths";
 import {
   beginOcrApproval,
@@ -133,8 +133,8 @@ test("startup recovery dispatches the persisted manifest without OCR JSONL and a
     runId: manifest.runId,
     records: manifest.records,
   });
-  assert.equal(replay.status, 200);
-  assert.equal(replay.body.ok && replay.body.state, "approved");
+  assert.equal(replay.kind, "completed");
+  assert.equal(replay.value.ok && replay.value.state, "approved");
   assert.equal(dispatched.length, 2, "approved HTTP replay must not redispatch children");
 });
 

@@ -5,7 +5,7 @@ import {
   type WorkflowActionHttpRequest,
 } from "@/components/hooks/useWorkflowActionDispatcher";
 import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
-import { readOcrPrepCancelContext } from "../../domain/ocr-prep-cancel.js";
+import { readOcrPrepCancelContext } from "@hr-automation/domain/ocr-prep-cancel";
 import { findEnabledAction } from "@/lib/workflow-action-utils";
 
 export interface RowCancelRequestArgs {

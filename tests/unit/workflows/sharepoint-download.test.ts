@@ -12,7 +12,7 @@ test("sharepoint-download: registers as kernel workflow on import", async () => 
   // (cleared) module instance.
   vi.resetModules();
   const { getByName } = await import("@hr-automation/runtime/kernel/registry");
-  await import("../../../src/workflows/sharepoint-download/workflow.js");
+  await import("@hr-automation/workflows/sharepoint-download/workflow");
   const meta = getByName("sharepoint-download");
   assert.ok(meta, "sharepoint-download should be registered");
   assert.equal(meta.label, "SharePoint Download");
@@ -33,7 +33,7 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
   t.onTestFinished(() => rmSync(tmp, { recursive: true, force: true }));
 
   const { buildSharePointRosterDownloadHandler, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
 
   _resetInFlightForTests();
 
@@ -56,12 +56,12 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
   const res = await handler({ id: "onboarding" });
   const elapsed = Date.now() - start;
 
-  assert.equal(res.status, 202);
-  assert.ok("ok" in res.body && res.body.ok, "response should be ok:true");
-  if ("ok" in res.body && res.body.ok) {
-    assert.equal(res.body.id, "onboarding");
-    assert.equal(res.body.label, "Onboarding Roster");
-    assert.equal(res.body.status, "launched");
+  assert.equal(res.kind, "accepted");
+  assert.ok("ok" in res.value && res.value.ok, "response should be ok:true");
+  if ("ok" in res.value && res.value.ok) {
+    assert.equal(res.value.id, "onboarding");
+    assert.equal(res.value.label, "Onboarding Roster");
+    assert.equal(res.value.status, "launched");
   }
   assert.ok(elapsed < 40, `handler should return before 50ms mock runWorkflow (got ${elapsed}ms)`);
 
@@ -76,7 +76,7 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
 
 test("buildSharePointRosterDownloadHandler: default outDir is data/rosters (PATHS.dataRostersDir)", async () => {
   const { buildSharePointRosterDownloadHandler, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
   const { PATHS } = await import("@hr-automation/services/config");
   _resetInFlightForTests();
 
@@ -90,7 +90,7 @@ test("buildSharePointRosterDownloadHandler: default outDir is data/rosters (PATH
   });
 
   const res = await handler({ id: "onboarding" });
-  assert.equal(res.status, 202);
+  assert.equal(res.kind, "accepted");
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(captured.length, 1, "runWorkflow called once");
   assert.equal(
@@ -105,7 +105,7 @@ test("buildSharePointRosterDownloadHandler: options.outDir overrides the data/ro
   t.onTestFinished(() => rmSync(custom, { recursive: true, force: true }));
 
   const { buildSharePointRosterDownloadHandler, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
   _resetInFlightForTests();
 
   const captured: Array<{ outDir: string }> = [];
@@ -118,7 +118,7 @@ test("buildSharePointRosterDownloadHandler: options.outDir overrides the data/ro
   });
 
   const res = await handler({ id: "onboarding" });
-  assert.equal(res.status, 202);
+  assert.equal(res.kind, "accepted");
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(captured.length, 1);
   assert.equal(captured[0].outDir, custom);
@@ -126,30 +126,30 @@ test("buildSharePointRosterDownloadHandler: options.outDir overrides the data/ro
 
 test("buildSharePointRosterDownloadHandler: 400 when env var unset", async () => {
   const { buildSharePointRosterDownloadHandler, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
   _resetInFlightForTests();
 
   const handler = buildSharePointRosterDownloadHandler({
     getEnv: () => undefined,
   });
   const res = await handler({ id: "onboarding" });
-  assert.equal(res.status, 400);
-  assert.ok("ok" in res.body && !res.body.ok);
-  if ("ok" in res.body && !res.body.ok) {
-    assert.match(res.body.error, /ONBOARDING_ROSTER_URL/);
+  assert.equal(res.kind, "invalid");
+  assert.ok("ok" in res.value && !res.value.ok);
+  if ("ok" in res.value && !res.value.ok) {
+    assert.match(res.value.error, /ONBOARDING_ROSTER_URL/);
   }
 });
 
 test("buildSharePointRosterDownloadHandler: 404 on unknown id", async () => {
   const { buildSharePointRosterDownloadHandler, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
   _resetInFlightForTests();
 
   const handler = buildSharePointRosterDownloadHandler({
     getEnv: () => "https://example.com",
   });
   const res = await handler({ id: "bogus" });
-  assert.equal(res.status, 404);
+  assert.equal(res.kind, "missing");
 });
 
 test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind the current one", async (t) => {
@@ -157,7 +157,7 @@ test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind
   t.onTestFinished(() => rmSync(tmp, { recursive: true, force: true }));
 
   const { buildSharePointRosterDownloadHandler, getSharePointDownloadStatus, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
   _resetInFlightForTests();
 
   const started: string[] = [];
@@ -174,10 +174,10 @@ test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind
   // Wait one tick so the first handler flips the lock before the second call.
   await new Promise((resolve) => setImmediate(resolve));
   const second = await handler({ id: "onboarding" });
-  assert.equal(second.status, 202);
-  assert.ok("ok" in second.body && second.body.ok);
-  if ("ok" in second.body && second.body.ok) {
-    assert.equal(second.body.status, "queued");
+  assert.equal(second.kind, "accepted");
+  assert.ok("ok" in second.value && second.value.ok);
+  if ("ok" in second.value && second.value.ok) {
+    assert.equal(second.value.status, "queued");
   }
 
   const queuedStatus = getSharePointDownloadStatus();
@@ -209,7 +209,7 @@ test("requestSharePointDownload: wait mode joins the current queued/running job"
   t.onTestFinished(() => rmSync(tmp, { recursive: true, force: true }));
 
   const { requestSharePointDownload, getSharePointDownloadStatus, _resetInFlightForTests } =
-    await import("../../../src/workflows/sharepoint-download/handler.js");
+    await import("@hr-automation/workflows/sharepoint-download/handler");
   _resetInFlightForTests();
 
   const started: string[] = [];
@@ -243,7 +243,7 @@ test("requestSharePointDownload: wait mode joins the current queued/running job"
 
 test("buildSharePointListHandler: maps registry + configured flag", async () => {
   const { buildSharePointListHandler } = await import(
-    "../../../src/workflows/sharepoint-download/handler.js"
+    "@hr-automation/workflows/sharepoint-download/handler"
   );
   const setList = buildSharePointListHandler({
     getEnv: (name) => (name === "ONBOARDING_ROSTER_URL" ? "https://x" : undefined),

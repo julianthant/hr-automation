@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { getByName, clear } from '@hr-automation/runtime/kernel/registry'
 
 // Isolate each test by clearing the registry before it runs.

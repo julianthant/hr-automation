@@ -7,8 +7,8 @@ import {
   countTopLevelQueueSurfaceRows,
 } from "@hr-automation/domain/queue-surfaces";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
-import { OCR_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/ocr/workflow.js";
-import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/oath-signature/workflow.js";
+import { OCR_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/ocr/workflow";
+import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/oath-signature/workflow";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 
 const phase4Policies = new Map([["ocr", OCR_WORKFLOW_RUNTIME_POLICY]]);

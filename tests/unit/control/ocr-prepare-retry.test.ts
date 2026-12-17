@@ -5,11 +5,11 @@ import { join } from "node:path";
 import { afterEach, test } from "vitest";
 
 import { openControlDb } from "@hr-automation/runtime/control-db";
-import { reEnqueueOcrEntry } from "../../../src/control/ops/retry.js";
+import { reEnqueueOcrEntry } from "@hr-automation/operations/control/ops/retry";
 import {
   persistOcrPrepareInput,
 } from "@hr-automation/tracker/state/ocr-prepare-input-store";
-import type { PrepareInput } from "../../../src/tracker/dashboard/ocr/prepare-contract.js";
+import type { PrepareInput } from "@hr-automation/operations/ocr/prepare-contract";
 
 const dirs: string[] = [];
 
@@ -52,7 +52,7 @@ test("OCR retry replays the exact persisted operation-aware prepare input", asyn
     undefined,
     async (value) => {
       captured = value;
-      return { body: { ok: true } };
+      return { value: { ok: true } };
     },
   );
   assert.deepEqual(result, { ok: true });

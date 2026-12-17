@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@hr-automation/runtime": "0.1.0",
-    "@hr-automation/tracker": "0.1.0"
+    "@hr-automation/tracker": "0.1.0",
+    "@hr-automation/workflows": "0.1.0"
   }
 }

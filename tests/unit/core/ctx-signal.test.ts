@@ -15,7 +15,7 @@ import { z } from 'zod'
 import { makeCtx } from '@hr-automation/runtime/kernel/ctx'
 import { Session } from '@hr-automation/browser/session'
 import { Stepper } from '@hr-automation/runtime/kernel/stepper'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { delegateToImpl } from '@hr-automation/runtime/delegate'
 import type { Page } from 'playwright'

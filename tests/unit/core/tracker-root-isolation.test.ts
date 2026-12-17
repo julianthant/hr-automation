@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { clear } from '@hr-automation/runtime/kernel/registry'
 import { runWorkflowDaemon } from '@hr-automation/runtime/daemon/daemon'
 import { Session } from '@hr-automation/browser/session'

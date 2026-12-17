@@ -12,7 +12,7 @@ import {
   buildSeparationDateChangeComment,
   buildDuplicateTerminationComment,
   todayMmDdYyyy,
-} from "../../../../src/workflows/separations/schema.js";
+} from "@hr-automation/workflows/separations/schema";
 
 describe("computeTerminationEffDate", () => {
   it("adds one day to a normal mid-month date", () => {

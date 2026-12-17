@@ -47,6 +47,17 @@
     "./identity/ocr-person-name": "./src/identity/ocr-person-name.ts",
     "./matching/levenshtein": "./src/matching/levenshtein.ts",
     "./matching/match": "./src/matching/match.ts",
-    "./timecard": "./src/timecard.ts"
+    "./timecard": "./src/timecard.ts",
+    "./dates": "./src/dates.ts",
+    "./i9-check-status": "./src/i9-check-status.ts",
+    "./identity-approval": "./src/identity-approval.ts",
+    "./identity/ssn": "./src/identity/ssn.ts",
+    "./oath-signature-status": "./src/oath-signature-status.ts",
+    "./ocr-prep-cancel": "./src/ocr-prep-cancel.ts",
+    "./person-lookup-status": "./src/person-lookup-status.ts",
+    "./process-eid-status": "./src/process-eid-status.ts",
+    "./separations-status": "./src/separations-status.ts",
+    "./sharepoint-download-status": "./src/sharepoint-download-status.ts",
+    "./workflow-error": "./src/workflow-error.ts"
   }
 }

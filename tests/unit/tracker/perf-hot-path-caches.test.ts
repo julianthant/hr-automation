@@ -265,7 +265,7 @@ describe("sessionEventsCache — bounded LRU", () => {
 
 // ── Fix 5: scanFailurePatterns SQLite vs JSONL path selection ────────────────
 
-import { scanFailurePatterns, __resetFailureAlertCooldown } from "../../../src/tracker/dashboard/sweeps.js";
+import { scanFailurePatterns, __resetFailureAlertCooldown } from "@hr-automation/operations/sweeps";
 
 describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
   let dir: string;

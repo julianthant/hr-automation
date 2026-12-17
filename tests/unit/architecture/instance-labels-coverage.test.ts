@@ -16,21 +16,21 @@ import assert from "node:assert/strict";
 // the guard below fails loudly if a registered workflow lacks a label, but a
 // missing import here would silently shrink the checked set — so this list
 // mirrors src/tracker/dashboard/workflows.ts plus old-kronos-reports.
-import "../../../src/workflows/crm-doc-download/index.js";
-import "../../../src/workflows/emergency-contact/index.js";
-import "../../../src/workflows/oath-signature/index.js";
-import "../../../src/workflows/oath-upload/index.js";
-import "../../../src/workflows/onboarding/index.js";
-import "../../../src/workflows/ocr/index.js";
-import "../../../src/workflows/person-lookup/index.js";
-import "../../../src/workflows/process-eid/index.js";
-import "../../../src/workflows/separations/index.js";
-import "../../../src/workflows/sharepoint-download/index.js";
-import "../../../src/workflows/work-study/index.js";
-import "../../../src/workflows/salary-cost-transfer/index.js";
-import "../../../src/workflows/kronos-pay-rule/index.js";
-import "../../../src/workflows/old-kronos-reports/index.js";
-import "../../../src/workflows/i9-lookup/index.js";
+import "@hr-automation/workflows/crm-doc-download";
+import "@hr-automation/workflows/emergency-contact";
+import "@hr-automation/workflows/oath-signature";
+import "@hr-automation/workflows/oath-upload";
+import "@hr-automation/workflows/onboarding";
+import "@hr-automation/workflows/ocr";
+import "@hr-automation/workflows/person-lookup";
+import "@hr-automation/workflows/process-eid";
+import "@hr-automation/workflows/separations";
+import "@hr-automation/workflows/sharepoint-download";
+import "@hr-automation/workflows/work-study";
+import "@hr-automation/workflows/salary-cost-transfer";
+import "@hr-automation/workflows/kronos-pay-rule";
+import "@hr-automation/workflows/old-kronos-reports";
+import "@hr-automation/workflows/i9-lookup";
 
 import { getAll } from "@hr-automation/runtime/kernel/registry";
 import { INSTANCE_LABELS, workflowNameFromInstance } from "@hr-automation/tracker/session-events";

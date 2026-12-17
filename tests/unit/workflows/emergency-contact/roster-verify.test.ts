@@ -25,8 +25,8 @@ import {
   loadRosterIndex,
   namesMatch,
   normalizeName,
-} from "../../../../src/workflows/emergency-contact/roster-verify.js";
-import type { EmergencyContactBatch, EmergencyContactRecord } from "../../../../src/workflows/emergency-contact/schema.js";
+} from "@hr-automation/workflows/emergency-contact/roster-verify";
+import type { EmergencyContactBatch, EmergencyContactRecord } from "@hr-automation/workflows/emergency-contact/schema";
 import { log } from "@hr-automation/tracker/log";
 
 let tmp: string;

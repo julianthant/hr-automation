@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   detectFailurePattern,
   type FailurePattern,
-} from "../../../src/tracker/alerts/failure-detector.js";
+} from "@hr-automation/operations/alerts/failure-detector";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 // Fixed "now" so we can reason about timestamps in ms offsets.

@@ -10,7 +10,7 @@ import {
   loadOnboardingRosterEntries,
   resolveOnboardingRosterPerson,
   isCorruptedLivedNameArtifact,
-} from "../../../../src/workflows/onboarding/roster.js";
+} from "@hr-automation/workflows/onboarding/roster";
 
 describe("onboarding roster resolution", () => {
   const dir = mkdtempSync(join(tmpdir(), "onboarding-roster-test-"));

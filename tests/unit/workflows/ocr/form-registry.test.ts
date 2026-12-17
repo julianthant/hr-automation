@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { FORM_SPECS, getFormSpec, listFormTypes } from "../../../../src/workflows/ocr/form-registry.js";
+import { FORM_SPECS, getFormSpec, listFormTypes } from "@hr-automation/workflows/ocr/form-registry";
 
 test("FORM_SPECS includes oath + emergency-contact + onbase-emergency-contact + verify + i9", () => {
   assert.ok(FORM_SPECS.oath);

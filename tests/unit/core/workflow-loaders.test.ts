@@ -1,6 +1,13 @@
+import { getAll } from "@hr-automation/runtime/kernel/registry";
 import { test } from "vitest";
-import assert from "node:assert";
-import { WORKFLOW_LOADERS, listWorkflowNames } from "../../../src/core/workflow-loaders.js";
+import assert from "node:assert/strict";
+import { WORKFLOW_LOADERS, listWorkflowNames, loadWorkflow } from "@hr-automation/workflows/catalog";
+
+test("listing the daemon catalog and rejecting unknown workflows leaves definitions unloaded", async () => {
+  assert.equal(listWorkflowNames().length, 15);
+  assert.equal(await loadWorkflow("unknown"), null);
+  assert.deepEqual(getAll(), []);
+});
 
 test("ocr is NOT in the daemon registry — HTTP-only workflow", () => {
   assert.ok(!("ocr" in WORKFLOW_LOADERS), "OCR should not be daemon-spawnable");

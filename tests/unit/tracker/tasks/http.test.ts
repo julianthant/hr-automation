@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildTaskDependenciesHandler } from "../../../../src/tracker/tasks/http.js";
+import { buildTaskDependenciesHandler } from "@hr-automation/operations/dependencies";
 
 test("task dependency handler returns summary and children for parent run", async () => {
   const handler = buildTaskDependenciesHandler({
@@ -16,11 +16,11 @@ test("task dependency handler returns summary and children for parent run", asyn
 
   const result = await handler({ parentRunId: "ocr-run-1" });
 
-  assert.equal(result.status, 200);
-  assert.equal(result.body.ok, true);
-  if (result.body.ok) {
-    assert.equal(result.body.summary.total, 2);
-    assert.equal(result.body.summary.pending, 1);
+  assert.equal(result.kind, "completed");
+  assert.equal(result.value.ok, true);
+  if (result.value.ok) {
+    assert.equal(result.value.summary.total, 2);
+    assert.equal(result.value.summary.pending, 1);
   }
 });
 
@@ -32,5 +32,5 @@ test("task dependency handler rejects missing parentRunId", async () => {
   });
 
   const result = await handler({ parentRunId: "" });
-  assert.equal(result.status, 400);
+  assert.equal(result.kind, "invalid");
 });

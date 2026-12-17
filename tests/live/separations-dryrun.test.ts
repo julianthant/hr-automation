@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { Session } from "@hr-automation/browser/session";
 import { runOneItem } from "@hr-automation/runtime/kernel/run-one-item";
 import { launchBrowser } from "@hr-automation/browser/launch";
-import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
+import { separationsWorkflow } from "@hr-automation/workflows/separations/workflow";
 import { rowsDir } from "@hr-automation/tracker/paths";
 import { log } from "@hr-automation/tracker/log";
 import type { SystemConfig } from "@hr-automation/runtime/kernel/types";

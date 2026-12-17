@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { buildSharePointRosterDownloadHandler, _resetInFlightForTests } from "../../../../src/workflows/sharepoint-download/handler.js";
+import { buildSharePointRosterDownloadHandler, _resetInFlightForTests } from "@hr-automation/workflows/sharepoint-download/handler";
 
 test("SharePoint download handler accepts parentRunId and forwards to runWorkflow", async () => {
   _resetInFlightForTests();
@@ -20,7 +20,7 @@ test("SharePoint download handler accepts parentRunId and forwards to runWorkflo
   });
 
   const resp = await handler({ id: "onboarding", parentRunId: "parent-run-xyz" });
-  assert.equal(resp.status, 202);
+  assert.equal(resp.kind, "accepted");
   // Allow the fire-and-forget closure to run.
   await new Promise((r) => setTimeout(r, 10));
   assert.ok(capturedInput);

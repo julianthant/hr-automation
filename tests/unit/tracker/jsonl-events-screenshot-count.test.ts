@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { trackEvent, trackEventForDate } from "@hr-automation/tracker/jsonl";
 import { buildJsonlEventsPayload } from "@hr-automation/tracker/dashboard/entries-payload";
-import "../../../src/workflows/oath-upload/workflow.js";
+import "@hr-automation/workflows/oath-upload/workflow";
 
 test("buildJsonlEventsPayload uses SQLite screenshot_count when projection DB is ready", () => {
   const dir = mkdtempSync(join(tmpdir(), "jsonl-events-shots-"));

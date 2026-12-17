@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
-import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
+import { runOcrOrchestrator } from "@hr-automation/workflows/ocr/orchestrator";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 
 vi.mock("@hr-automation/services/ocr/disambiguate", () => ({

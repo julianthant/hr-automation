@@ -5,7 +5,7 @@ import { OathSignatureInputSchema } from "@hr-automation/contracts/inputs/oath-s
 import {
   ensurePersonProfilesSearchForm,
   shouldCommitOathSignature,
-} from "../../../../src/workflows/oath-signature/enter.js";
+} from "@hr-automation/workflows/oath-signature/enter";
 
 describe("OathSignatureInputSchema", () => {
   it("accepts dryRun", () => {

@@ -3,7 +3,7 @@ import {
   normalizeElection,
   deriveNewPayRule,
   determinePayRuleAction,
-} from "../../../src/workflows/kronos-pay-rule/election-logic.js";
+} from "@hr-automation/workflows/kronos-pay-rule/election-logic";
 
 describe("Kronos Pay Rule - Election Logic", () => {
   describe("normalizeElection", () => {

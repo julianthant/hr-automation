@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import {
   handleI9Lookup,
   i9LookupWorkflow,
-} from "../../../../src/workflows/i9-lookup/workflow.js";
-import type { I9LookupInput } from "../../../../src/workflows/i9-lookup/schema.js";
+} from "@hr-automation/workflows/i9-lookup/workflow";
+import type { I9LookupInput } from "@hr-automation/workflows/i9-lookup/schema";
 
 describe("i9LookupWorkflow", () => {
   it("uses the person name without the workflow label as the operator subject", () => {

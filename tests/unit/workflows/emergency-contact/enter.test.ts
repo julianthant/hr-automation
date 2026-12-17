@@ -22,7 +22,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
-import { readEmergencyContactPersonIdRow } from "../../../../src/workflows/emergency-contact/enter.js";
+import { readEmergencyContactPersonIdRow } from "@hr-automation/workflows/emergency-contact/enter";
 import { assertDisplayedIdentity } from "@hr-automation/systems/common";
 
 interface FakeOpts {

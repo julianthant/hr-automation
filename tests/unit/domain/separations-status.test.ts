@@ -4,7 +4,7 @@ import {
   separationsStatusExtensions,
   separationEidApprovalState,
   i9CheckResultTag,
-} from "../../../src/domain/separations-status.js";
+} from "@hr-automation/domain/separations-status";
 
 /**
  * The separations EID-approval status rule. `data.eidApproval` is stamped by the

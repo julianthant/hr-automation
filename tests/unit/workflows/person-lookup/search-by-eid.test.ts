@@ -8,7 +8,7 @@ import {
   isEidInput,
 } from "@hr-automation/contracts/inputs/person-lookup";
 import { buildPersonOrgNameSearchAttempts } from "@hr-automation/systems/ucpath/person-org-summary";
-import { buildCrmNameSearchQueries } from "../../../../src/workflows/person-lookup/crm-search.js";
+import { buildCrmNameSearchQueries } from "@hr-automation/workflows/person-lookup/crm-search";
 
 test("EidLookupEidInputSchema: rejects non-numeric Empl ID", () => {
   assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "abc" }));

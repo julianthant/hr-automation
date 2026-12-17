@@ -2,7 +2,7 @@ import { privateValue } from "../../../src/private-data.js";
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 
-import { processEidStatusExtensions } from "../../../src/domain/process-eid-status.js";
+import { processEidStatusExtensions } from "@hr-automation/domain/process-eid-status";
 
 describe("processEidStatusExtensions", () => {
   test("shows terminal assigned EIDs as Found", () => {

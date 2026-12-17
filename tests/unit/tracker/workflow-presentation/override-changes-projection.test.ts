@@ -32,18 +32,18 @@ import { getAll } from "@hr-automation/runtime/kernel/registry";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 // Side-effect imports register every kernel workflow in the metadata registry.
-import "../../../../src/workflows/person-lookup/workflow.js";
-import "../../../../src/workflows/crm-doc-download/workflow.js";
-import "../../../../src/workflows/emergency-contact/workflow.js";
-import "../../../../src/workflows/i9-lookup/workflow.js";
-import "../../../../src/workflows/oath-signature/workflow.js";
-import "../../../../src/workflows/oath-upload/workflow.js";
-import "../../../../src/workflows/ocr/workflow.js";
-import "../../../../src/workflows/onboarding/workflow.js";
-import "../../../../src/workflows/old-kronos-reports/workflow.js";
-import "../../../../src/workflows/separations/workflow.js";
-import "../../../../src/workflows/sharepoint-download/workflow.js";
-import "../../../../src/workflows/work-study/workflow.js";
+import "@hr-automation/workflows/person-lookup/workflow";
+import "@hr-automation/workflows/crm-doc-download/workflow";
+import "@hr-automation/workflows/emergency-contact/workflow";
+import "@hr-automation/workflows/i9-lookup/workflow";
+import "@hr-automation/workflows/oath-signature/workflow";
+import "@hr-automation/workflows/oath-upload/workflow";
+import "@hr-automation/workflows/ocr/workflow";
+import "@hr-automation/workflows/onboarding/workflow";
+import "@hr-automation/workflows/old-kronos-reports/workflow";
+import "@hr-automation/workflows/separations/workflow";
+import "@hr-automation/workflows/sharepoint-download/workflow";
+import "@hr-automation/workflows/work-study/workflow";
 
 function entry(
   overrides: Partial<TrackerEntry> & Pick<TrackerEntry, "workflow" | "id" | "status">,

@@ -34,7 +34,7 @@ function resolveRelativeImport(fromFile: string, spec: string): string | null {
 }
 
 function isControl(path: string): boolean {
-  return path.startsWith("src/control/") || path.startsWith("packages/runtime/src/control/");
+  return path.startsWith("packages/operations/src/control/") || path.startsWith("src/control/") || path.startsWith("packages/runtime/src/control/");
 }
 
 function importSpecs(source: string): string[] {
@@ -57,7 +57,7 @@ describe("control module layering", () => {
     assert.deepEqual(legacyDirs, []);
   });
 
-  it("keeps src/control above core/tracker with dashboard composition as the only inward caller", () => {
+  it("keeps operations control above workflows and tracker with dashboard composition as the only inward caller", () => {
     const violations: string[] = [];
     for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
       const source = readFileSync(file, "utf8");
@@ -72,7 +72,9 @@ describe("control module layering", () => {
         }
         const target = spec.startsWith("@hr-automation/runtime/control/")
           ? join(ROOT, "packages/runtime/src", spec.slice("@hr-automation/runtime/".length) + ".ts")
-          : resolveRelativeImport(file, spec);
+          : spec.startsWith("@hr-automation/operations/control/")
+            ? join(ROOT, "packages/operations/src", spec.slice("@hr-automation/operations/".length) + ".ts")
+            : resolveRelativeImport(file, spec);
         if (!target) continue;
         const imported = rel(target);
 
@@ -91,7 +93,7 @@ describe("control module layering", () => {
           violations.push(`${importer} imports UI/HTTP adapter ${imported}`);
         }
 
-        if (importer.startsWith("src/core/") && isControl(imported)) {
+        if ((importer.startsWith("src/core/") || importer.startsWith("packages/workflows/")) && isControl(imported)) {
           violations.push(`${importer} imports ${imported}`);
         }
       }

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import {
   selectPersonLookupByHireDate,
   I9_HIRE_DATE_TOLERANCE_DAYS,
-} from "../../../../src/workflows/i9-check/select-by-hire-date.js";
+} from "@hr-automation/workflows/i9-check/select-by-hire-date";
 
 describe("selectPersonLookupByHireDate", () => {
   it("empty results → not-found", () => {

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   processEidNameMismatchMessage,
   verifyUcpathTransactionName,
-} from "../../../../src/workflows/process-eid/name-match.js";
+} from "@hr-automation/workflows/process-eid/name-match";
 
 describe("verifyUcpathTransactionName", () => {
   test("matches the lived name exactly", () => {

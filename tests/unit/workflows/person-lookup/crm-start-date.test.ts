@@ -7,12 +7,12 @@ import {
   pickCrmPayrollTitle,
   payrollTitleFromTitleCode,
   type CrmRecord,
-} from "../../../../src/workflows/person-lookup/crm-search.js";
+} from "@hr-automation/workflows/person-lookup/crm-search";
 import {
   matchCrmEid,
   resolveCrmSearchNameParts,
   splitResolvedName,
-} from "../../../../src/workflows/person-lookup/workflow.js";
+} from "@hr-automation/workflows/person-lookup/workflow";
 import type { EidResult } from "@hr-automation/systems/ucpath/person-org-summary";
 
 function crmRecord(patch: Partial<CrmRecord> = {}): CrmRecord {

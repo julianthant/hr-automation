@@ -25,7 +25,7 @@ export function fileBudget(path: string): Budget | undefined {
   if (path.includes("/routes/")) return "route";
   if (/\.[jt]sx$/.test(name)) return "component";
   if (path.includes("/utils/") || /^utils?\./.test(name)) return "utility";
-  if (path.includes("/services/")) return "service";
+  if (path.includes("/services/") || path.startsWith("packages/workflows/src/forms/")) return "service";
   if (path.includes("/workflows/")) return "workflow";
   return "module";
 }

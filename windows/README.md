@@ -86,7 +86,7 @@ Both headed and hidden workflows use full Chromium. Hidden runs use Chromium's n
 | `Migrate.exe` and `dist/desktop/migrate.mjs` | Offline preview, explicit import and rollback of an untouched migration |
 | `node.exe` and Node license | x64 Node 26.1.0 with SQLite |
 | `dist/dashboard`, `dist/desktop` | Single-page dashboard, icon, production server and worker including bundled JavaScript dependencies |
-| `node_modules` and `src/services/capture/mobile.html` | Playwright runtime, PDF.js with worker, fonts and maps, PDF conversion, x64 Canvas and keyring bindings, mobile Capture assets |
+| `node_modules` and `packages/operations/src/capture/mobile.html` | Playwright runtime, PDF.js with worker, fonts and maps, PDF conversion, x64 Canvas and keyring bindings, mobile Capture assets |
 
 Normal staged launches use the Windows local application data known folder under `HR Automation`. WebView2 stores its profile in `browser\WebView2`. The server and worker run in `profile`, with preferences under `profile\config\settings.json`, a separate `tracker`, default work files under `workspace` and host diagnostics in `logs`. No existing profile is imported. The redirected tracker keeps the existing saved-account access guard in force. Credentials and deployment configuration stay outside the application.
 

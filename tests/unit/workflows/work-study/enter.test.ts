@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import { test, vi } from "vitest";
 import { log } from "@hr-automation/tracker/log";
-import { buildWorkStudyPlan, parsePayPathJob, parsePayPathReceipt } from "../../../../src/workflows/work-study/enter.js";
+import { buildWorkStudyPlan, parsePayPathJob, parsePayPathReceipt } from "@hr-automation/workflows/work-study/enter";
 import { WorkStudyInputSchema } from "@hr-automation/contracts/inputs/work-study";
 
 test("Work Study dry run prepares the PayPath form with no submit action", () => {

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import {
   fillHrInquiryForm,
   parseTicketNumberFromUrl,
-} from "../../../../src/workflows/oath-upload/fill-form.js";
+} from "@hr-automation/workflows/oath-upload/fill-form";
 import { withLogContext } from "@hr-automation/tracker/log";
 import { logsDir } from "@hr-automation/tracker/jsonl";
 

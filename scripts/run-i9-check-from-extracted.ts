@@ -23,8 +23,8 @@ import {
   normalizeI9Dob,
   normalizeI9Ssn,
   type I9PreviewRecord,
-} from "../src/services/ocr/forms/i9.js";
-import { enqueueI9CheckMemberTasks } from "../src/tracker/dashboard/ocr/i9-check-results.js";
+} from "@hr-automation/workflows/forms/i9";
+import { enqueueI9CheckMemberTasks } from "@hr-automation/operations/ocr/i9-check-results";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { log } from "@hr-automation/tracker/log";
 

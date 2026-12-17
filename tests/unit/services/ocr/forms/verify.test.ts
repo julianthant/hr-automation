@@ -14,7 +14,7 @@ import {
   type VerifyPlNameInput,
   type VerifyPreviewRecord,
   type VerifyCheck,
-} from "../../../../../src/services/ocr/forms/verify.js";
+} from "@hr-automation/workflows/forms/verify";
 
 function findCheck(checks: VerifyCheck[], key: string): VerifyCheck {
   const c = checks.find((x) => x.key === key);

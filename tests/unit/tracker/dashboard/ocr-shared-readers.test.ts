@@ -7,7 +7,7 @@ import {
   readFormType,
   readParentRunId,
   readDryRun,
-} from "../../../../src/tracker/dashboard/ocr/shared.js";
+} from "@hr-automation/operations/ocr/shared";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 function yesterdayLocal(): string {

@@ -27,7 +27,7 @@ const read = (rel: string): string => readFileSync(join(REPO_ROOT, rel), "utf8")
  */
 
 test("ADFS submit arms the Duo authenticator BEFORE clicking submit", () => {
-  const src = read("src/workflows/sharepoint-download/download.ts");
+  const src = read("packages/workflows/src/definitions/sharepoint-download/download.ts");
   const body = src.slice(
     src.indexOf("async function handleAdfsLogin"),
     src.indexOf("export async function loginToSharePoint"),
@@ -64,7 +64,7 @@ test("both SSO front-ends arm through the one shared helper", () => {
   // to calling armDuoWebAuthn directly.
   for (const rel of [
     "packages/browser/src/auth/sso-fields.ts",
-    "src/workflows/sharepoint-download/download.ts",
+    "packages/workflows/src/definitions/sharepoint-download/download.ts",
   ]) {
     const src = read(rel);
     assert.ok(

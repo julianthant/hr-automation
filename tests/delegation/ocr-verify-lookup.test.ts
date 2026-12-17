@@ -12,9 +12,9 @@ import {
   rawVerifyRecordFromStub,
   type StubVerifyOcrRecord,
 } from "./_runtime/index.js";
-import { defineWorkflow } from "../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
-import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "../../src/workflows/person-lookup/workflow.js";
+import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/person-lookup/workflow";
 import type { RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
 
 const REAL_TRACKER_DIR = ".tracker";

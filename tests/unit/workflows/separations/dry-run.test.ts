@@ -72,25 +72,25 @@ const mocks = vi.hoisted(() => {
 // step-function bindings.
 vi.resetModules();
 
-vi.mock("../../../../src/workflows/separations/steps/kuali-extract.js", () => ({
+vi.mock("@hr-automation/workflows/separations/steps/kuali-extract", () => ({
   runKualiExtract: mocks.runKualiExtract,
 }));
-vi.mock("../../../../src/workflows/separations/steps/kronos-search.js", () => ({
+vi.mock("@hr-automation/workflows/separations/steps/kronos-search", () => ({
   runKronosSearch: mocks.runKronosSearch,
   // The handler also imports runNewKronosTimecard for the identity-check
   // re-fetch — without this the mocked module would export it as undefined.
   runNewKronosTimecard: mocks.runNewKronosTimecard,
 }));
-vi.mock("../../../../src/workflows/separations/steps/transaction-check.js", () => ({
+vi.mock("@hr-automation/workflows/separations/steps/transaction-check", () => ({
   runTransactionCheck: mocks.runTransactionCheck,
 }));
-vi.mock("../../../../src/workflows/separations/steps/ucpath-job-summary.js", () => ({
+vi.mock("@hr-automation/workflows/separations/steps/ucpath-job-summary", () => ({
   runUcpathJobSummary: mocks.runUcpathJobSummary,
 }));
-vi.mock("../../../../src/workflows/separations/steps/ucpath-transaction.js", () => ({
+vi.mock("@hr-automation/workflows/separations/steps/ucpath-transaction", () => ({
   runUcpathTransaction: mocks.runUcpathTransaction,
 }));
-vi.mock("../../../../src/workflows/separations/steps/kuali-finalize.js", () => ({
+vi.mock("@hr-automation/workflows/separations/steps/kuali-finalize", () => ({
   runKualiFinalize: mocks.runKualiFinalize,
 }));
 // Preserve every real new-kronos export (NEW_KRONOS_URL is read by the
@@ -131,7 +131,7 @@ let runHandler: (ctx: unknown, input: { docId: string; dryRun?: boolean }) => Pr
 
 beforeAll(async () => {
   const { separationsWorkflow } = await import(
-    "../../../../src/workflows/separations/workflow.js"
+    "@hr-automation/workflows/separations/workflow"
   );
   schema = separationsWorkflow.config.schema;
   runHandler = separationsWorkflow.config.handler as unknown as typeof runHandler;
@@ -479,7 +479,7 @@ describe("separations handler — found timecard without a verified last punch",
 describe("separationsWorkflow.config.systems (Old Kronos removed)", () => {
   it("declares exactly 3 systems: kuali, new-kronos, ucpath", async () => {
     const { separationsWorkflow } = await import(
-      "../../../../src/workflows/separations/workflow.js"
+      "@hr-automation/workflows/separations/workflow"
     );
     const ids = separationsWorkflow.config.systems.map((s: { id: string }) => s.id);
     assert.deepEqual(ids, ["kuali", "new-kronos", "ucpath"]);
@@ -1021,7 +1021,7 @@ describe("separations handler — run mode 'Skip UCPath transaction'", () => {
   const SKIP = ["transaction-check", "ucpath-transaction"] as const;
 
   it("declares the preset with exactly the two transaction steps", async () => {
-    const { separationsWorkflow } = await import("../../../../src/workflows/separations/workflow.js");
+    const { separationsWorkflow } = await import("@hr-automation/workflows/separations/workflow");
     const preset = separationsWorkflow.config.presets?.find((p) => p.id === "skip-ucpath-transaction");
     assert.ok(preset, "preset skip-ucpath-transaction must be declared");
     assert.deepEqual([...preset.skipSteps].sort(), [...SKIP].sort());

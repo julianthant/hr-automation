@@ -1,6 +1,6 @@
 import { runWorkflowDaemon } from "@hr-automation/runtime/daemon/daemon";
 import { log } from "@hr-automation/tracker/log";
-import { loadWorkflow, listWorkflowNames } from "../../../src/core/workflow-loaders.js";
+import { loadWorkflow, listWorkflowNames } from "@hr-automation/workflows/catalog";
 
 async function main(): Promise<void> {
   if (process.env.HR_AUTOMATION_DUO_WEBAUTHN === undefined) {

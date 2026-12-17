@@ -1,8 +1,8 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert";
-import { applyCarryForward } from "../../../../src/workflows/ocr/carry-forward.js";
-import { oathOcrFormSpec } from "../../../../src/services/ocr/forms/oath.js";
+import { applyCarryForward } from "@hr-automation/workflows/ocr/carry-forward";
+import { oathOcrFormSpec } from "@hr-automation/workflows/forms/oath";
 import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 
 // Cast helpers: tests mix v1 ("resolved") and v2 ("lookup-pending") record

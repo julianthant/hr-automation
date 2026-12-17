@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import {
   findLatestProcessEidRosterPath,
   loadProcessEidCandidates,
-} from "../../../../src/workflows/process-eid/roster.js";
+} from "@hr-automation/workflows/process-eid/roster";
 import { rostersDir } from "@hr-automation/tracker/paths";
 
 async function writeRoster(

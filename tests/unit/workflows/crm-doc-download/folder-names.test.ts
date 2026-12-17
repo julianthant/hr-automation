@@ -12,7 +12,7 @@ import {
   parseOnboardingLegalLivedCsv,
   resolveCrmDocDownloadNameFields,
   resolveFolderSubjectFromRecordEmails,
-} from "../../../../src/workflows/crm-doc-download/folder-names.js";
+} from "@hr-automation/workflows/crm-doc-download/folder-names";
 import { buildCrmDocumentFolderName } from "@hr-automation/systems/crm/idocs-download";
 
 describe("folderSubjectFromLegalLived", () => {

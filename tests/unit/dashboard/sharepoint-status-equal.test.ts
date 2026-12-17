@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
 import { statusesEqual } from "../../../src/dashboard/components/hooks/useSharePointStatus.js";
-import type { SharePointDownloadStatus } from "../../../src/domain/sharepoint-download-status.js";
+import type { SharePointDownloadStatus } from "@hr-automation/domain/sharepoint-download-status";
 
 function status(overrides: Partial<SharePointDownloadStatus> = {}): SharePointDownloadStatus {
   return {

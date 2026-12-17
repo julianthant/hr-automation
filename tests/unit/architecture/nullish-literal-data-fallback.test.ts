@@ -36,7 +36,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "packages/systems/src", "src/services"];
+const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "packages/operations/src", "packages/workflows/src", "packages/systems/src", "src/services"];
 
 // Data-shaped LHS identifiers, per the task heuristic: property access like
 // data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
@@ -51,7 +51,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`args.settleDependency ?? true` is a declared function-parameter default (caller didn't specify -> default to true), not a failure-recovery fallback on corrupted data.",
   },
-  "src/control/ocr/discard.ts": {
+  "packages/operations/src/control/ocr/discard.ts": {
     count: 5,
     reason: "`input.reason ?? \"...discarded...\"` fills a human-readable audit message when the operator didn't type one; `opts.trackerDir ?? \".tracker\"` is the standard app-level tracker-dir default used throughout the codebase, not employee data.",
   },
@@ -71,7 +71,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`row.n ?? 0` — a SQL aggregate count from a LEFT JOIN with no matching rows; 0 is the semantically correct count, not a fabricated value.",
   },
-  "src/tracker/dashboard/oath-upload/http.ts": {
+  "packages/operations/src/oath-upload.ts": {
     count: 4,
     reason: "`input.hash ?? \"\"` / `input.pdfHash ?? \"\"` are immediately regex-validated as a 64-char hex hash and rejected (400) when empty; `input.mode ?? \"upload-only\"` is a declared API default; `opts.trackerDir ?? \".tracker\"` is the standard app-level default.",
   },
@@ -123,11 +123,11 @@ const ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "`row.error ?? \"approval failed\"` supplies a generic message only when an ALREADY-failed approval row stored no explicit error (a valid state, not a masked check); `(row.lease_expires_at_ms ?? 0) <= nowMs` treats a null lease as expired/reclaimable — the safe direction, mirrored by the atomic `COALESCE(lease_expires_at_ms, 0)` UPDATE guard that is the authoritative gate. Both read the authoritative SQLite ocr_approvals row, never employee/transaction data.",
   },
-  "src/tracker/tasks/http.ts": {
+  "packages/operations/src/dependencies.ts": {
     count: 1,
     reason: "`input.parentRunId ?? \"\"` then `.trim()` — an absent parent scope becomes empty string, which the caller's subsequent lookup treats as 'no parent', a valid state.",
   },
-  "src/tracker/tasks/ocr-continuation.ts": {
+  "packages/workflows/src/tasks/ocr-continuation.ts": {
     count: 2,
     reason: "`args.childRun.runId ?? \"\"` feeds a display/log field for a continuation record, not a decision.",
   },
@@ -139,39 +139,39 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`opts.archetype ?? \"single\"` is a declared function-option default (most workflows are archetype 'single'), not a failure-recovery fallback.",
   },
-  "src/workflows/oath-signature/workflow.ts": {
+  "packages/workflows/src/definitions/oath-signature/workflow.ts": {
     count: 2,
     reason: "`input.name ?? \"\"` seeds a display/context field (employeeName) on the oath context; the identity key (emplId) is handled separately via an explicit `.trim() || input.emplId` chain with no literal fallback.",
   },
-  "src/workflows/oath-upload/duplicate-check.ts": {
+  "packages/workflows/src/definitions/oath-upload/duplicate-check.ts": {
     count: 2,
     reason: "`opts.trackerDir ?? \".tracker\"` is the standard app-level default; `row.latest_step ?? \"\"` is a display field in a prior-run summary, not the authoritative duplicate gate (the sha256-registered-file check owns that).",
   },
-  "src/workflows/ocr/orchestrator.ts": {
+  "packages/workflows/src/definitions/ocr/orchestrator.ts": {
     count: 1,
     reason: "`input.sessionId ?? \"\"` feeds a log-correlation id field, not decision logic.",
   },
-  "src/workflows/onbase/handler.ts": {
+  "packages/workflows/src/definitions/onbase/handler.ts": {
     count: 1,
     reason: "`input.employeeName ?? \"\"` seeds a display field on the tracker row; the operational identifier is `ucpathId`, handled separately and required by the schema.",
   },
-  "src/workflows/onbase/workflow.ts": {
+  "packages/workflows/src/definitions/onbase/workflow.ts": {
     count: 1,
     reason: "Same as onbase/handler.ts: `input.employeeName ?? \"\"` is a display-only field; `ucpathId` is the real identifier.",
   },
-  "src/workflows/onboarding/enter.ts": {
+  "packages/workflows/src/definitions/onboarding/enter.ts": {
     count: 3,
     reason: "`data.dob ?? \"\"` / `data.recruitmentNumber ?? \"N/A\"` (x2 — the new-hire and the UC_CONC_HIRE concurrent-hire comment text, 2026-08-21) are display/log-message fields (a log line and an on-screen 'N/A' placeholder in the free-text Comments), not values fed into a UCPath submission field.",
   },
-  "src/workflows/onboarding/workflow.ts": {
+  "packages/workflows/src/definitions/onboarding/workflow.ts": {
     count: 3,
     reason: "`data.dob ?? \"<none>\"` appears only inside a log message template, not decision logic. `input.mode ?? \"new-hire\"` (x2, 2026-08-21: initialData + handler entry) is the documented default of an OPTIONAL schema enum (`OnboardingInputSchema.mode`) — an omitted mode IS the new-hire path by contract, not a substitute for corrupted data.",
   },
-  "src/workflows/person-lookup/workflow.ts": {
+  "packages/workflows/src/definitions/person-lookup/workflow.ts": {
     count: 1,
     reason: "`record.department ?? \"\"` is a display field. The former `ctx.data.* ?? \"\"` reads route through the typed `dataString` helper (2026-07-17 lint burn-down), which already treats non-strings as absent.",
   },
-  "src/workflows/separations/steps/transaction-check.ts": {
+  "packages/workflows/src/definitions/separations/steps/transaction-check.ts": {
     count: 1,
     reason: "`opts.separationDate ?? \"\"` appears only inside a log.debug message template.",
   },
@@ -207,19 +207,19 @@ const ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "`opts.trackerDir ?? \".tracker\"` is the standard app-level default; `row.error ?? \"operator discarded OCR prep\"` is a discard-reason display string when the operator didn't type one.",
   },
-  "src/services/ocr/forms/oath.ts": {
+  "packages/workflows/src/forms/oath.ts": {
     count: 16,
     reason: "OCR-extracted optional fields (printedName/employeeId/rowIndex/documentType) default to \"\" or the OCR prompt schema's own literal enum sentinels (\"expected\"/\"?\") — every consumer validates format (EID regex) or branches on emptiness before use; documentType's default of \"expected\" is one of exactly two values the OCR prompt schema requires the model to emit (see the prompt's own doc comment).",
   },
-  "src/services/ocr/forms/onbase-emergency-contact.ts": {
+  "packages/workflows/src/forms/onbase-emergency-contact.ts": {
     count: 1,
     reason: "`record.employee.name ?? \"\"` split into first/last name parts — an absent OCR name yields empty parts, not a fabricated name.",
   },
-  "src/services/ocr/forms/verify.ts": {
+  "packages/workflows/src/forms/verify.ts": {
     count: 3,
     reason: "`record.formKind ?? \"unknown\"` is an explicit 'we don't know' sentinel (not a plausible fake form kind); `record.name ?? \"\"` is used only for comparison/carry-forward keying.",
   },
-  "src/services/ocr/forms/i9.ts": {
+  "packages/workflows/src/forms/i9.ts": {
     count: 3,
     reason: "Mirrors verify.ts: `record.formKind ?? \"unknown\"` is the explicit 'we don't know' sentinel; `record.documentType ?? \"expected\"` is the OCR prompt schema's own enum default (same shape as oath/EC); `record.name ?? \"\"` is comparison/carry-forward keying only.",
   },

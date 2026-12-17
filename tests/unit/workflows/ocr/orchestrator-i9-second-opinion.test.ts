@@ -89,9 +89,9 @@ const i9Record = (over: Record<string, unknown> = {}): Record<string, unknown> =
   ...over,
 });
 
-async function importOrchestrator(): Promise<typeof import("../../../../src/workflows/ocr/orchestrator.js")> {
+async function importOrchestrator(): Promise<typeof import("@hr-automation/workflows/ocr/orchestrator")> {
   vi.resetModules();
-  return import("../../../../src/workflows/ocr/orchestrator.js");
+  return import("@hr-automation/workflows/ocr/orchestrator");
 }
 
 test("i9 second opinion: an unsearchable Section-1 read triggers a roster-LESS tier-1 re-read; the corrected record is adopted and searched", async (t) => {

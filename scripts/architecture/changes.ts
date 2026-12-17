@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { supported, inspect } from "./inspect.js";
+import { workflowDestination } from "./workflow-moves.js";
 import { regressions } from "./limits.js";
 
 const options = { maxBuffer: 128 * 1024 * 1024 };
@@ -37,10 +38,10 @@ export function systemDestination(path: string): string | undefined {
   }
 }
 
-export function systemMoves(files: string[], deleted: string[]): Map<string, string> {
+export function sourceMoves(files: string[], deleted: string[]): Map<string, string> {
   const moves = new Map<string, string>();
   for (const original of deleted) {
-    const destination = systemDestination(original);
+    const destination = systemDestination(original) ?? workflowDestination(original);
     if (destination && files.includes(destination)) moves.set(destination, original);
   }
   return moves;
@@ -53,7 +54,7 @@ export function checkChanges(base: string, staged = false): string[] {
   if (!files.length) return [];
   const deleted = paths(["diff", "--no-renames", "--name-only", "--diff-filter=D", "-z",
     ...(staged ? ["--cached"] : []), base, "--"]);
-  const moves = systemMoves(files, deleted);
+  const moves = sourceMoves(files, deleted);
   const before = snapshots(base, [...files, ...moves.values()]);
   const index = staged ? snapshots("", files) : undefined;
   const errors: string[] = [];

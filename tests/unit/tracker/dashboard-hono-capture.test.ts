@@ -10,7 +10,7 @@ import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/
 import {
   captureRegistrations,
   makeCaptureFinalize,
-} from "../../../src/tracker/dashboard/capture-state.js";
+} from "@hr-automation/operations/capture/state";
 import { rostersDir } from "@hr-automation/tracker/paths";
 import type { CaptureSession } from "@hr-automation/services/capture/sessions";
 
@@ -103,7 +103,7 @@ function finalizeAndCaptureFormType(session: CaptureSession): Promise<string | u
   const finalize = makeCaptureFinalize(dir, {
     buildPrepareHandler: () => async (input) => {
       seen = input.formType;
-      return { status: 202, body: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
+      return { kind: "accepted", value: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
     },
   });
   return finalize(session).then(() => seen);
@@ -128,7 +128,7 @@ test("makeCaptureFinalize resolves the roster from the PASSED tracker dir, not t
     buildPrepareHandler: () => async (input) => {
       const i = input as { rosterMode?: string; rosterPath?: string; sessionId?: string };
       seen = { rosterMode: i.rosterMode, rosterPath: i.rosterPath };
-      return { status: 202, body: { ok: true, sessionId: i.sessionId ?? "", runId: "r" } };
+      return { kind: "accepted", value: { ok: true, sessionId: i.sessionId ?? "", runId: "r" } };
     },
   });
   await finalize(fakeFinalizedSession({ workflow: "oath-signature" }));
@@ -159,7 +159,7 @@ function finalizeAndCaptureTargetWorkflow(session: CaptureSession): Promise<stri
   const finalize = makeCaptureFinalize(dir, {
     buildPrepareHandler: () => async (input) => {
       seen = (input as { targetWorkflow?: string }).targetWorkflow;
-      return { status: 202, body: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
+      return { kind: "accepted", value: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
     },
   });
   return finalize(session).then(() => seen);
@@ -190,7 +190,7 @@ test("makeCaptureFinalize does not prepare when no formType can be resolved", as
   const finalize = makeCaptureFinalize(dir, {
     buildPrepareHandler: () => async (input) => {
       called = true;
-      return { status: 202, body: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
+      return { kind: "accepted", value: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
     },
   });
   await finalize(fakeFinalizedSession({ workflow: "not-registered" }));
@@ -214,7 +214,7 @@ test("makeCaptureFinalize registers the bundled PDF and passes a non-empty pdfFi
   const finalize = makeCaptureFinalize(dir, {
     buildPrepareHandler: () => async (input) => {
       seen = { pdfFileId: (input as { pdfFileId?: string }).pdfFileId };
-      return { status: 202, body: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
+      return { kind: "accepted", value: { ok: true, sessionId: input.sessionId ?? "", runId: "r" } };
     },
   });
   await finalize(fakeFinalizedSession({ workflow: "oath-signature", pdfPath }));

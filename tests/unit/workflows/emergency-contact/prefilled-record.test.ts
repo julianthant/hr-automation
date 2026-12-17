@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   applyPrefilledToEmergencyContactRecord,
   hasEmergencyContactPrefilledOverrides,
-} from "../../../../src/workflows/emergency-contact/prefilled-record.js";
-import type { EmergencyContactRecord } from "../../../../src/workflows/emergency-contact/schema.js";
+} from "@hr-automation/workflows/emergency-contact/prefilled-record";
+import type { EmergencyContactRecord } from "@hr-automation/workflows/emergency-contact/schema";
 
 function baseRecord(): EmergencyContactRecord {
   return {

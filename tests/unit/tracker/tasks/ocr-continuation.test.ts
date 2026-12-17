@@ -12,7 +12,7 @@ import {
 import {
   applyOcrActiveCheckContinuation,
   applyOcrEidLookupContinuation,
-} from "../../../../src/tracker/tasks/ocr-continuation.js";
+} from "@hr-automation/workflows/tasks/ocr-continuation";
 
 test("applyOcrEidLookupContinuation emits patched awaiting-approval OCR tracker row", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ocr-continuation-"));

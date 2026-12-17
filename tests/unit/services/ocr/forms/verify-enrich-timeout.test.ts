@@ -134,7 +134,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
   it("resolves with a partial report when person-lookup times out (not a hard-fail)", async () => {
     vi.resetModules();
     const { verifyOcrFormSpec } = await import(
-      "../../../../../src/services/ocr/forms/verify.js"
+      "@hr-automation/workflows/forms/verify"
     );
 
     // Two oath records: record 0 will get its person-lookup settled; record 1
@@ -242,7 +242,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
     vi.resetModules();
     try {
       const { verifyOcrFormSpec } = await import(
-        "../../../../../src/services/ocr/forms/verify.js"
+        "@hr-automation/workflows/forms/verify"
       );
       const records: any[] = [{
         formKind: "oath",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { findPriorTicketForSession } from "../../../../src/workflows/oath-upload/handler.js";
+import { findPriorTicketForSession } from "@hr-automation/workflows/oath-upload/handler";
 import { dateLocal, rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 
 describe("oath-upload retry/restart idempotency — findPriorTicketForSession", () => {
@@ -141,7 +141,7 @@ describe("oath-upload retry/restart idempotency — findPriorTicketForSession", 
   });
 });
 
-import { hasUnverifiedPriorSubmit } from "../../../../src/workflows/oath-upload/handler.js";
+import { hasUnverifiedPriorSubmit } from "@hr-automation/workflows/oath-upload/handler";
 
 describe("oath-upload idempotency window — hasUnverifiedPriorSubmit", () => {
   function seed(dir: string, data: Record<string, string>, status = "running", step = "submit"): void {

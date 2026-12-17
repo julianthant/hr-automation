@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { fallbackKeywordValues } from "../../../../src/workflows/onbase/handler.js";
+import { fallbackKeywordValues } from "@hr-automation/workflows/onbase/handler";
 
 const input = { ucpathId: "10002516", sourcePage: 8, pdfFileId: "source", documentType: "X_HR_Emergency Contact", documentName: "EMERGENCY CONTACT INFORMATION", firstName: "Source" };
 

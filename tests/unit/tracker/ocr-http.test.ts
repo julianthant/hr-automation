@@ -13,14 +13,14 @@ import {
   sweepStuckOcrRows,
   _resetSessionLockForTests,
   type ApproveHandlerOpts,
-} from "../../../src/tracker/dashboard/ocr/index.js";
-import { buildOcrDiscardHandler } from "../../../src/control/ocr/discard.js";
+} from "@hr-automation/operations/ocr";
+import { buildOcrDiscardHandler } from "@hr-automation/operations/control/ocr/discard";
 import { trackEventForDate } from "@hr-automation/tracker/jsonl";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { readVisibleEntriesForDate } from "@hr-automation/tracker/deletions/visible";
-import { verifyOcrFormSpec } from "../../../src/services/ocr/forms/verify.js";
+import { verifyOcrFormSpec } from "@hr-automation/workflows/forms/verify";
 import {
   beginOcrApproval,
   completeOcrApproval,
@@ -78,10 +78,10 @@ test("POST /api/ocr/prepare returns 202 with sessionId+runId on happy path", asy
     rosterMode: "existing",
     rosterPath: "/tmp/roster.xlsx",
   });
-  assert.equal(resp.status, 202);
-  assert.equal(resp.body.ok, true);
-  assert.ok((resp.body as any).sessionId);
-  assert.ok((resp.body as any).runId);
+  assert.equal(resp.kind, "accepted");
+  assert.ok(resp.value.ok);
+  assert.ok(resp.value.sessionId);
+  assert.ok(resp.value.runId);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -101,8 +101,8 @@ test("POST /api/ocr/prepare accepts a roster-OPTIONAL form with no rosterPath (i
     formType: "i9",
     rosterMode: "existing",
   });
-  assert.equal(resp.status, 202);
-  assert.equal(resp.body.ok, true);
+  assert.equal(resp.kind, "accepted");
+  assert.equal(resp.value.ok, true);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -119,8 +119,8 @@ test("POST /api/ocr/prepare still 400s a roster-REQUIRED form with no rosterPath
     formType: "oath",
     rosterMode: "existing",
   });
-  assert.equal(resp.status, 400);
-  assert.equal(resp.body.ok, false);
+  assert.equal(resp.kind, "invalid");
+  assert.equal(resp.value.ok, false);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -139,8 +139,8 @@ test("POST /api/ocr/prepare accepts a roster-REQUIRED form with rosterMode 'none
     formType: "oath",
     rosterMode: "none",
   });
-  assert.equal(resp.status, 202);
-  assert.equal(resp.body.ok, true);
+  assert.equal(resp.kind, "accepted");
+  assert.equal(resp.value.ok, true);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -162,7 +162,7 @@ test("POST /api/ocr/prepare passes dryRun to the orchestrator input", async () =
     rosterPath: "/tmp/roster.xlsx",
     dryRun: true,
   });
-  assert.equal(resp.status, 202);
+  assert.equal(resp.kind, "accepted");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(seenDryRun, true);
   rmSync(dir, { recursive: true, force: true });
@@ -182,14 +182,14 @@ test("POST /api/ocr/prepare returns 409 when sessionId is locked", async () => {
     formType: "oath", rosterMode: "existing", rosterPath: "/tmp/r.xlsx",
     sessionId,
   });
-  assert.equal(first.status, 202);
+  assert.equal(first.kind, "accepted");
 
   const second = await handler({
     pdfPath: "/tmp/b.pdf", pdfOriginalName: "b.pdf",
     formType: "oath", rosterMode: "existing", rosterPath: "/tmp/r.xlsx",
     sessionId,
   });
-  assert.equal(second.status, 409);
+  assert.equal(second.kind, "conflict");
 
   if (resolveStub) (resolveStub as () => void)();
   rmSync(dir, { recursive: true, force: true });
@@ -208,7 +208,7 @@ test("POST /api/ocr/reupload requires sessionId + previousRunId", async () => {
     isReupload: true,
     // sessionId + previousRunId omitted
   });
-  assert.equal(resp.status, 400);
+  assert.equal(resp.kind, "invalid");
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -217,7 +217,7 @@ test("POST /api/ocr/discard-prepare emits failed step=discarded", async () => {
   seedOcrPriorRow(dir, "s1", "r1");
   const handler = buildOcrDiscardHandler({ trackerDir: dir });
   const resp = await handler({ sessionId: "s1", runId: "r1", reason: "user clicked" });
-  assert.equal(resp.status, 200);
+  assert.equal(resp.kind, "completed");
   const file = rowFilePath("ocr", todayLocal(), dir);
   assert.ok(existsSync(file));
   const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean);
@@ -264,7 +264,7 @@ test("POST /api/ocr/discard-prepare cannot emit discarded after approval already
     runId: manifest.runId,
     reason: "late operator click",
   });
-  assert.equal(response.status, 409);
+  assert.equal(response.kind, "conflict");
   const rows = readFileSync(rowFilePath("ocr", todayLocal(), dir), "utf8")
     .split("\n")
     .filter(Boolean)
@@ -296,9 +296,9 @@ test("POST /api/ocr/discard-prepare reports missing OCR history without deleting
     reason: "operator discarded OCR row",
   });
 
-  assert.equal(resp.status, 400);
-  assert.match(resp.body.error ?? "", /cannot discard OCR prep/i);
-  assert.match(resp.body.error ?? "", /prior tracker row/i);
+  assert.equal(resp.kind, "invalid");
+  assert.match(resp.value.error ?? "", /cannot discard OCR prep/i);
+  assert.match(resp.value.error ?? "", /prior tracker row/i);
 
   const eidFile = rowFilePath("eid-lookup", date, dir);
   const remaining = readFileSync(eidFile, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
@@ -342,7 +342,7 @@ test("POST /api/ocr/discard-prepare deletes delegated EID lookup child rows", as
     reason: "operator discarded OCR row",
   });
 
-  assert.equal(resp.status, 200);
+  assert.equal(resp.kind, "completed");
   const eidFile = rowFilePath("eid-lookup", date, dir);
   const eidLines = existsSync(eidFile)
     ? readFileSync(eidFile, "utf-8").split("\n").filter(Boolean)
@@ -388,7 +388,7 @@ test("POST /api/ocr/discard-prepare deletes children for that OCR run only", asy
     reason: "operator discarded OCR row",
   });
 
-  assert.equal(resp.status, 200);
+  assert.equal(resp.kind, "completed");
   const eidFile = rowFilePath("eid-lookup", date, dir);
   const remaining = existsSync(eidFile)
     ? readFileSync(eidFile, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
@@ -430,7 +430,7 @@ test("POST /api/ocr/discard-prepare mirrors explicit parent row with OCR and par
     parentItemId: "ocr-prep-s-parent",
     formType: "oath",
   });
-  assert.equal(resp.status, 200);
+  assert.equal(resp.kind, "completed");
 
   const parentFile = rowFilePath("oath-signature", todayLocal(), dir);
   assert.ok(existsSync(parentFile));
@@ -482,7 +482,7 @@ test("POST /api/ocr/discard-prepare inherits parentRunId on parent-workflow row 
     parentItemId: "ocr-prep-s-inh",
     formType: "oath",
   });
-  assert.equal(resp.status, 200);
+  assert.equal(resp.kind, "completed");
 
   const parentFile = rowFilePath("oath-signature", date, dir);
   const parentLines = readFileSync(parentFile, "utf-8").split("\n").filter(Boolean);
@@ -556,7 +556,7 @@ test("buildOcrRetryPageHandler rejects concurrent retries on the same row", asyn
   const dir = join(tmpdir(), `ocr-http-mutex-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rowsDir(dir), { recursive: true });
   try {
-    const { buildOcrRetryPageHandler, _resetSessionLockForTests } = await import("../../../src/tracker/dashboard/ocr/index.js");
+    const { buildOcrRetryPageHandler, _resetSessionLockForTests } = await import("@hr-automation/operations/ocr");
     _resetSessionLockForTests();
 
     let inFlightResolve: () => void;
@@ -571,12 +571,12 @@ test("buildOcrRetryPageHandler rejects concurrent retries on the same row", asyn
 
     const first = handler({ sessionId: "s1", runId: "r1", pageNum: 1 });
     const second = await handler({ sessionId: "s1", runId: "r1", pageNum: 1 });
-    assert.equal(second.status, 409);
-    assert.match(JSON.stringify(second.body), /already in progress/i);
+    assert.equal(second.kind, "conflict");
+    assert.match(JSON.stringify(second.value), /already in progress/i);
 
     inFlightResolve!();
     const firstResolved = await first;
-    assert.equal(firstResolved.status, 200);
+    assert.equal(firstResolved.kind, "completed");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -586,8 +586,8 @@ test("buildOcrRetryPageHandler maps RetryPageError codes to HTTP statuses", asyn
   const dir = join(tmpdir(), `ocr-http-err-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rowsDir(dir), { recursive: true });
   try {
-    const { buildOcrRetryPageHandler, _resetSessionLockForTests } = await import("../../../src/tracker/dashboard/ocr/index.js");
-    const { RetryPageError } = await import("../../../src/workflows/ocr/retry-page.js");
+    const { buildOcrRetryPageHandler, _resetSessionLockForTests } = await import("@hr-automation/operations/ocr");
+    const { RetryPageError } = await import("@hr-automation/workflows/ocr/retry-page");
     _resetSessionLockForTests();
 
     const handler = buildOcrRetryPageHandler({
@@ -597,8 +597,8 @@ test("buildOcrRetryPageHandler maps RetryPageError codes to HTTP statuses", asyn
       },
     });
     const r = await handler({ sessionId: "s2", runId: "r2", pageNum: 1 });
-    assert.equal(r.status, 410);
-    assert.match(JSON.stringify(r.body), /expired/i);
+    assert.equal(r.kind, "expired");
+    assert.match(JSON.stringify(r.value), /expired/i);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -627,7 +627,7 @@ test("buildOcrReocrWholePdfHandler replaces records and clears failedPages", asy
       },
     }) + "\n", "utf-8");
 
-    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("../../../src/tracker/dashboard/ocr/index.js");
+    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("@hr-automation/operations/ocr");
     _resetSessionLockForTests();
 
     const writtenEntries: object[] = [];
@@ -650,8 +650,8 @@ test("buildOcrReocrWholePdfHandler replaces records and clears failedPages", asy
       _enqueueEidLookupOverride: async () => {},
     });
     const r = await handler({ sessionId: "s3", runId: "r3" });
-    assert.equal(r.status, 202);
-    assert.equal((r.body as { ok: boolean }).ok, true);
+    assert.equal(r.kind, "accepted");
+    assert.equal((r.value as { ok: boolean }).ok, true);
     // Handler returns 202 immediately; tracker emits happen in the background
     // async block. Flush the microtask/macrotask queue so the void promise
     // settles before we inspect writtenEntries.
@@ -689,7 +689,7 @@ test("buildOcrReocrWholePdfHandler assigns distinct itemIds to eid-lookup fan-ou
       },
     }) + "\n", "utf-8");
 
-    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("../../../src/tracker/dashboard/ocr/index.js");
+    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("@hr-automation/operations/ocr");
     _resetSessionLockForTests();
 
     const captured: Array<{ name?: string; emplId?: string; itemId: string }> = [];
@@ -751,7 +751,7 @@ test("buildOcrReocrWholePdfHandler parents lookup children under the operation/O
       },
     }) + "\n", "utf-8");
 
-    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("../../../src/tracker/dashboard/ocr/index.js");
+    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("@hr-automation/operations/ocr");
     _resetSessionLockForTests();
 
     let childParentRunId = "";
@@ -823,7 +823,7 @@ test("buildOcrReocrWholePdfHandler runs verify enrichRecords before final emit",
       })) as never;
     });
 
-    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("../../../src/tracker/dashboard/ocr/index.js");
+    const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import("@hr-automation/operations/ocr");
     _resetSessionLockForTests();
 
     const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
@@ -854,7 +854,7 @@ test("buildOcrReocrWholePdfHandler runs verify enrichRecords before final emit",
     });
 
     const res = await handler({ sessionId: "s-verify", runId: "r-verify" });
-    assert.equal(res.status, 202);
+    assert.equal(res.kind, "accepted");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     assert.equal(enrichSpy.mock.calls.length, 1);
@@ -965,8 +965,8 @@ test("buildOcrApproveHandler fans out oath approvals to oath-signature + oath-up
       ],
     });
 
-    assert.equal(resp.status, 200);
-    const body = resp.body as { ok: true; fannedOut: Array<{ workflow: string }> };
+    assert.equal(resp.kind, "completed");
+    const body = resp.value as { ok: true; fannedOut: Array<{ workflow: string }> };
     const workflows = body.fannedOut.map((f) => f.workflow);
     assert.ok(workflows.includes("oath-signature"));
     assert.ok(workflows.includes("oath-upload"));
@@ -1034,8 +1034,8 @@ test("buildOcrApproveHandler forwards parentRunId to ensureDaemonsAndEnqueueOver
       records,
     });
 
-    assert.equal(resp.status, 200, `Expected 200 but got ${resp.status}: ${JSON.stringify(resp.body)}`);
-    assert.ok((resp.body as { ok: boolean }).ok);
+    assert.equal(resp.kind, "completed", `Expected completed but got ${resp.kind}: ${JSON.stringify(resp.value)}`);
+    assert.ok((resp.value as { ok: boolean }).ok);
     await new Promise((r) => setTimeout(r, 250));
 
     // Assert spy was called with parentRunId plus the pre-auth child row emitter.
@@ -1103,7 +1103,7 @@ test("buildOcrApproveHandler provides downstream pre-emit hook before daemon aut
       records: [emergencyContactPreviewRecord("10874100", "Alice One")],
     });
 
-    assert.equal(resp.status, 200);
+    assert.equal(resp.kind, "completed");
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     const ecRows = readFileSync(ecFile, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
@@ -1155,7 +1155,7 @@ test("buildOcrApproveHandler propagates dryRun from OCR row to downstream inputs
       records: [emergencyContactPreviewRecord(privateValue("id:dfa73f9264a72c07"), "Alice One")],
     });
 
-    assert.equal(resp.status, 200);
+    assert.equal(resp.kind, "completed");
     await new Promise((r) => setTimeout(r, 250));
     assert.equal((capturedInputs[0] as { dryRun?: boolean }).dryRun, true);
   } finally {
@@ -1211,7 +1211,7 @@ test("buildOcrApproveHandler creates SQLite dependency rows from approval fan-ou
       records: [emergencyContactPreviewRecord(privateValue("id:dfa73f9264a72c07"), "Alice One")],
     });
 
-    assert.equal(resp.status, 200);
+    assert.equal(resp.kind, "completed");
     await new Promise((resolve) => setTimeout(resolve, 100));
     const deps = taskStore.db.prepare("SELECT * FROM task_dependencies WHERE parent_task_id = ?").all(parent.taskId) as Array<{
       on_child_failed: string;
@@ -1271,8 +1271,8 @@ test("buildOcrApproveHandler: standalone OCR run (no parentRunId) is REJECTED wi
     // Standalone approve is rejected loud: the UI never offers Approve for a
     // standalone run (it completes as a read-only review), and the legacy
     // both-targets fan-out was removed.
-    assert.equal(resp.status, 400, `Expected 400 but got ${resp.status}: ${JSON.stringify(resp.body)}`);
-    assert.match((resp.body as { error: string }).error, /[Ss]tandalone OCR runs have no approve flow/);
+    assert.equal(resp.kind, "invalid", `Expected invalid but got ${resp.kind}: ${JSON.stringify(resp.value)}`);
+    assert.match((resp.value as { error: string }).error, /[Ss]tandalone OCR runs have no approve flow/);
     assert.equal(capturedSpyArgs, undefined, "no fan-out is dispatched for a rejected standalone approve");
 
     // No post-approve entry is written either.
@@ -1319,7 +1319,7 @@ test("buildOcrApproveHandler approves without preview readiness props", async ()
       records: [emergencyContactPreviewRecord(privateValue("id:dfa73f9264a72c07"), "Alice One")],
     });
 
-    assert.equal(resp.status, 200);
+    assert.equal(resp.kind, "completed");
     await new Promise((r) => setTimeout(r, 250));
     assert.ok(enqueueCalled);
   } finally {
@@ -1351,7 +1351,7 @@ test("discard cascade-cancels still-queued delegated child tasks AND the depende
 
   const handler = buildOcrDiscardHandler({ trackerDir: dir });
   const resp = await handler({ sessionId: "s-cascade", runId: "r-cascade", reason: "operator discarded" });
-  assert.equal(resp.status, 200);
+  assert.equal(resp.kind, "completed");
 
   // Children: cancelled, never claimable for a discarded prep.
   for (const child of children) {

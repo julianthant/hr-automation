@@ -1,4 +1,4 @@
-import type { SharePointDownloadStatus } from "../../../domain/sharepoint-download-status.js";
+import type { SharePointDownloadStatus } from "@hr-automation/domain/sharepoint-download-status";
 import { createPolledResource } from "./resource-factory";
 
 /**

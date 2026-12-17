@@ -18,7 +18,7 @@ import {
   normalizeI9Dob,
   normalizeI9Ssn,
   type I9PreviewRecord,
-} from "../../../../../src/services/ocr/forms/i9.js";
+} from "@hr-automation/workflows/forms/i9";
 
 function makeRecord(overrides: Partial<I9PreviewRecord> = {}): I9PreviewRecord {
   return {

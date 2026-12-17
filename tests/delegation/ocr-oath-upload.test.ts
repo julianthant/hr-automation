@@ -11,8 +11,8 @@ import {
   type GatedWorkflowSpec,
   type StubOcrRecord,
 } from "./_runtime/index.js";
-import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "../../src/workflows/oath-signature/workflow.js";
-import { OATH_UPLOAD_WORKFLOW_RUNTIME_POLICY } from "../../src/workflows/oath-upload/workflow.js";
+import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/oath-signature/workflow";
+import { OATH_UPLOAD_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/oath-upload/workflow";
 
 const REAL_TRACKER_DIR = ".tracker";
 const FIXTURE_PDF = "data/documents/single-oath.pdf";

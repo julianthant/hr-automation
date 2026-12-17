@@ -19,8 +19,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { resolveActionTargets } from "../../../src/control/actions/resolve-targets.js";
-import type { WorkflowActionRequest } from "../../../src/control/actions/types.js";
+import { resolveActionTargets } from "@hr-automation/operations/control/actions/resolve-targets";
+import type { WorkflowActionRequest } from "@hr-automation/operations/control/actions/types";
 import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { applyTrackerEntry } from "@hr-automation/tracker/state/apply";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl-io";

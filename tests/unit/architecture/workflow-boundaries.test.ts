@@ -1,10 +1,10 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, normalize, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 const ROOT = process.cwd();
-const SRC = join(ROOT, "src");
+const SRC = join(ROOT, "packages/workflows/src/definitions");
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -18,16 +18,15 @@ function walk(dir: string): string[] {
 }
 
 function workflowName(absPath: string): string | null {
-  const rel = normalize(relative(ROOT, absPath));
-  const match = rel.match(/^src\/workflows\/([^/]+)\//);
+  const rel = relative(ROOT, absPath).replaceAll("\\", "/");
+  const match = rel.match(/^packages\/workflows\/src\/definitions\/([^/]+)\//);
   return match?.[1] ?? null;
 }
 
 function resolveRelativeImport(fromFile: string, spec: string): string | null {
   if (!spec.startsWith(".")) return null;
-  const base = resolve(dirname(fromFile), spec);
+  const base = resolve(dirname(fromFile), spec.replace(/\.js$/, ""));
   const candidates = [
-    base,
     `${base}.ts`,
     `${base}.tsx`,
     join(base, "index.ts"),
@@ -36,14 +35,16 @@ function resolveRelativeImport(fromFile: string, spec: string): string | null {
 }
 
 function isAllowedWorkflowEntrypoint(target: string): boolean {
-  const rel = normalize(relative(ROOT, target));
-  return /^src\/workflows\/[^/]+\/(index|workflow)\.ts$/.test(rel);
+  const rel = relative(ROOT, target).replaceAll("\\", "/");
+  return /^packages\/workflows\/src\/definitions\/[^/]+\/(index|workflow)\.ts$/.test(rel);
 }
 
 describe("workflow boundary ownership", () => {
   it("does not import workflow-owned internal helpers across workflow boundaries", () => {
     const violations: string[] = [];
-    for (const file of walk(SRC)) {
+    const files = walk(SRC);
+    assert.ok(files.some(file => workflowName(file) === "i9-check"));
+    for (const file of files) {
       const source = readFileSync(file, "utf8");
       const importerWorkflow = workflowName(file);
       const importRegex = /from\s+["']([^"']+)["']/g;

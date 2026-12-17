@@ -8,9 +8,9 @@ import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { readEntriesForRetryItem } from "@hr-automation/runtime/find-input";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
-import { dashboardControl } from "../../../src/control/dashboard.js";
-import { createRunLauncher } from "../../../src/tracker/dashboard/run-launch.js";
-import { readRunSource } from "../../../src/tracker/dashboard/run-source.js";
+import { dashboardControl } from "@hr-automation/operations/control/dashboard";
+import { createRunLauncher } from "@hr-automation/operations/run-launch";
+import { readRunSource } from "@hr-automation/operations/run-source";
 
 import { __setSpawnDaemonImplForTests } from "@hr-automation/runtime/daemon/client";
 import { ensureDaemonsDir, lockfilePath, writeLockfile } from "@hr-automation/runtime/daemon/registry";

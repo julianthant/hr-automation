@@ -10,15 +10,15 @@ import {
   buildOathUploadStartHandler,
   buildOathUploadCancelHandler,
   sweepStuckOathUploadRows,
-} from "../../../src/tracker/dashboard/oath-upload/http.js";
+} from "@hr-automation/operations/oath-upload";
 
 test("buildOathUploadDuplicateCheckHandler: returns 400 on invalid hash", async () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-dup-handler-bad-"));
   try {
     const h = buildOathUploadDuplicateCheckHandler({ trackerDir: dir });
     const r = await h({ hash: "not-a-sha256" });
-    assert.equal(r.status, 400);
-    assert.equal(r.body.ok, false);
+    assert.equal(r.kind, "invalid");
+    assert.equal(r.value.ok, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -40,11 +40,11 @@ test("buildOathUploadDuplicateCheckHandler: returns priorRuns array for known ha
 
     const h = buildOathUploadDuplicateCheckHandler({ trackerDir: dir });
     const r = await h({ hash });
-    assert.equal(r.status, 200);
-    assert.equal(r.body.ok, true);
-    assert.ok(Array.isArray(r.body.priorRuns));
-    assert.equal(r.body.priorRuns.length, 1);
-    assert.equal(r.body.priorRuns[0].sessionId, "s1");
+    assert.equal(r.kind, "completed");
+    assert.equal(r.value.ok, true);
+    assert.ok(Array.isArray(r.value.priorRuns));
+    assert.equal(r.value.priorRuns.length, 1);
+    assert.equal(r.value.priorRuns[0].sessionId, "s1");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -65,7 +65,7 @@ test("buildOathUploadCancelHandler: writes step=cancel-requested sentinel on the
 
     const h = buildOathUploadCancelHandler({ trackerDir: dir });
     const r = await h({ sessionId: "session-x" });
-    assert.equal(r.status, 200);
+    assert.equal(r.kind, "completed");
 
     const file = rowFilePath("oath-upload", dateLocal(), dir);
     const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
@@ -95,7 +95,7 @@ test("buildOathUploadStartHandler: defaults to upload-only and passes dryRun", a
     sessionId: "session-dry",
     dryRun: true,
   });
-  assert.equal(r.status, 202);
+  assert.equal(r.kind, "accepted");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(dryRun, true);
   assert.equal(mode, "upload-only");
@@ -115,7 +115,7 @@ test("buildOathUploadStartHandler: passes upload-only mode to runOathUploadCli i
     sessionId: "session-upload-only",
     mode: "upload-only",
   });
-  assert.equal(r.status, 202);
+  assert.equal(r.kind, "accepted");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(mode, "upload-only");
 });
@@ -134,9 +134,9 @@ test("buildOathUploadStartHandler: rejects full mode because OCR prepare owns it
     sessionId: "session-full",
     mode: "full",
   });
-  assert.equal(r.status, 400);
-  assert.equal(r.body.ok, false);
-  assert.match("error" in r.body ? r.body.error : "", /ocr\/prepare/);
+  assert.equal(r.kind, "invalid");
+  assert.equal(r.value.ok, false);
+  assert.match("error" in r.value ? r.value.error : "", /ocr\/prepare/);
   assert.equal(called, false);
 });
 
@@ -145,8 +145,8 @@ test("buildOathUploadCancelHandler: returns 400 when no active row for sessionId
   try {
     const h = buildOathUploadCancelHandler({ trackerDir: dir });
     const r = await h({ sessionId: "nonexistent" });
-    assert.equal(r.status, 400);
-    assert.equal(r.body.ok, false);
+    assert.equal(r.kind, "invalid");
+    assert.equal(r.value.ok, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

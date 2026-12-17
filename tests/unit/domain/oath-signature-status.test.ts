@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   isOathSignatureSkipped,
   oathSignatureStatusExtensions,
-} from "../../../src/domain/oath-signature-status.js";
+} from "@hr-automation/domain/oath-signature-status";
 
 /**
  * Oath-signature marks intentionally-skipped rows with `data.skipped === "true"`

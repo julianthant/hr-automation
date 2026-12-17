@@ -23,7 +23,7 @@ function directTsFiles(path: string): string[] {
 
 function discoveredCapabilityPaths(): string[] {
   return [
-    ...childDirectories("src/workflows"),
+    ...childDirectories("packages/workflows/src/definitions"),
     ...childDirectories("src/services"),
     ...childDirectories("packages/services/src"),
     ...directTsFiles("packages/services/src/workbooks"),

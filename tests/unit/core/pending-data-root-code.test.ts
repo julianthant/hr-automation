@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { buildPendingTrackerData } from "@hr-automation/runtime/pending-data";
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 
 /**
  * Trace-id provenance: a delegated child's `data.__traceId` is prefixed with

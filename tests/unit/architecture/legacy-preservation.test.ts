@@ -3,6 +3,7 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import manifest from "../../../config/rebuild/legacy-preservation.json" with { type: "json" };
+import { workflowDestination } from "../../../scripts/architecture/workflow-moves.js";
 import { systemDestination } from "../../../scripts/architecture/changes.js";
 import { REPO_ROOT, gitVisibleFiles } from "./helpers/guard-files.js";
 
@@ -267,7 +268,7 @@ const relocated = new Map([
 
 function currentSource(path: string) {
   const original = moved.get(path) ?? path.replace(/^src\/tracker\/dashboard\/hono\//, "apps/server/src/http/");
-  return relocated.get(original) ?? systemDestination(original) ?? original;
+  return relocated.get(original) ?? systemDestination(original) ?? workflowDestination(original) ?? original;
 }
 
 describe("legacy source and test preservation", () => {

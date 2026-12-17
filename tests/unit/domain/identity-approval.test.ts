@@ -6,7 +6,7 @@ import {
   identityApprovalState,
   identityApprovalStatusExtensions,
   IDENTITY_APPROVAL_PENDING_STATUS,
-} from "../../../src/domain/identity-approval.js";
+} from "@hr-automation/domain/identity-approval";
 
 /**
  * The workflow-agnostic identity-approval gate — the pause/approve/reject state

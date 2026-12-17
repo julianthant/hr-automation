@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
-import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
+import { runOcrOrchestrator } from "@hr-automation/workflows/ocr/orchestrator";
 import {
   requestOcrPrepareAbort,
   isOcrPrepareAbortRequested,
   _resetOcrPrepareAbortRegistryForTests,
-} from "../../../../src/workflows/ocr/prepare-abort.js";
+} from "@hr-automation/workflows/ocr/prepare-abort";
 
 function setup() {
   const dir = join(tmpdir(), `ocr-discard-${Date.now()}-${Math.random().toString(36).slice(2)}`);

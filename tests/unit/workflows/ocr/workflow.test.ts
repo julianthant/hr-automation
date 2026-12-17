@@ -18,11 +18,11 @@ const { runOcrOrchestratorMock } = vi.hoisted(() => ({
 
 vi.resetModules();
 
-vi.mock("../../../../src/workflows/ocr/orchestrator.js", () => ({
+vi.mock("@hr-automation/workflows/ocr/orchestrator", () => ({
   runOcrOrchestrator: runOcrOrchestratorMock,
 }));
 
-import type { OcrInput } from "../../../../src/workflows/ocr/schema.js";
+import type { OcrInput } from "@hr-automation/workflows/ocr/schema";
 
 type AnyCtx = Record<string, unknown>;
 
@@ -45,7 +45,7 @@ const standaloneInput = {
 } as unknown as OcrInput;
 
 async function loadHandler() {
-  const { ocrWorkflow } = await import("../../../../src/workflows/ocr/index.js");
+  const { ocrWorkflow } = await import("@hr-automation/workflows/ocr");
   return ocrWorkflow.config.handler as unknown as (ctx: AnyCtx, input: OcrInput) => Promise<void>;
 }
 

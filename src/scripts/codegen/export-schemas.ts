@@ -9,26 +9,26 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isMainModule } from "../main-module.js";
 
-import "../../workflows/comp-update/index.js";
+import "@hr-automation/workflows/comp-update";
 import { CompUpdateInputSchema } from "@hr-automation/contracts/inputs/comp-update";
 import { SalaryCostTransferInputSchema } from "@hr-automation/contracts/inputs/salary-cost-transfer";
-import "../../workflows/crm-doc-download/index.js";
+import "@hr-automation/workflows/crm-doc-download";
 import { CrmDocDownloadInputSchema } from "@hr-automation/contracts/inputs/crm-doc-download";
-import * as emergencyContact from "../../workflows/emergency-contact/index.js";
-import * as oldKronosReports from "../../workflows/old-kronos-reports/index.js";
-import * as onboarding from "../../workflows/onboarding/index.js";
-import "../../workflows/oath-signature/index.js";
+import * as emergencyContact from "@hr-automation/workflows/emergency-contact";
+import * as oldKronosReports from "@hr-automation/workflows/old-kronos-reports";
+import * as onboarding from "@hr-automation/workflows/onboarding";
+import "@hr-automation/workflows/oath-signature";
 import { OathSignatureInputSchema } from "@hr-automation/contracts/inputs/oath-signature";
-import * as oathUpload from "../../workflows/oath-upload/index.js";
-import "../../workflows/person-lookup/index.js";
+import * as oathUpload from "@hr-automation/workflows/oath-upload";
+import "@hr-automation/workflows/person-lookup";
 import { PersonLookupItemSchema } from "@hr-automation/contracts/inputs/person-lookup";
-import "../../workflows/process-eid/index.js";
+import "@hr-automation/workflows/process-eid";
 import { ProcessEidInputSchema } from "@hr-automation/contracts/inputs/process-eid";
-import * as separations from "../../workflows/separations/index.js";
+import * as separations from "@hr-automation/workflows/separations";
 // separations/index.ts only re-exports helpers, not the schema itself — pull
 // the schema from the underlying module directly.
-import { SeparationDataSchema } from "../../workflows/separations/schema.js";
-import "../../workflows/work-study/index.js";
+import { SeparationDataSchema } from "@hr-automation/workflows/separations/schema";
+import "@hr-automation/workflows/work-study";
 import { WorkStudyInputSchema } from "@hr-automation/contracts/inputs/work-study";
 
 // Side-effect import kept for symmetry with other workflows (registers the

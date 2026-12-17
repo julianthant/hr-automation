@@ -8,7 +8,7 @@ import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 import type { WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
-import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
+import { runOcrOrchestrator } from "@hr-automation/workflows/ocr/orchestrator";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 import { renderPdfPagesToPngs } from "@hr-automation/tracker/files/render-pages";
 
@@ -50,7 +50,7 @@ test("OCR trace-id branding: standalone oath/EC brand the OCR default 'oc'; veri
   // `"ou"`/`"ec"` made standalone preps grep-collide with real oath-upload
   // tickets / EC operations — operation branding belongs to the operation
   // intent only (`operationTraceCode`, tested below).
-  const { getFormSpec } = await import("../../../../src/services/ocr/forms/registry.js");
+  const { getFormSpec } = await import("@hr-automation/workflows/forms/registry");
   const { buildTraceId } = await import("@hr-automation/domain/queue-trace-id");
   const at = new Date("2026-06-02T09:05:53.000Z");
   const runId = "1a57-aaaa-bbbb";
@@ -77,7 +77,7 @@ test("OCR trace-id branding: operation intent disambiguates oath-signature (os) 
   // intent FIRST, so the prefix tells them apart. Each value matches that
   // operation workflow's own `defineWorkflow` code (kept collision-free by the
   // `workflow codes are unique` guard in queue-row-kind-coverage.test.ts).
-  const { operationTraceCode } = await import("../../../../src/workflows/ocr/orchestrator.js");
+  const { operationTraceCode } = await import("@hr-automation/workflows/ocr/orchestrator");
   assert.strictEqual(operationTraceCode("oath-signature"), "os");
   assert.strictEqual(operationTraceCode("oath-upload"), "ou");
   assert.strictEqual(operationTraceCode("emergency-contact"), "ec");
@@ -1567,7 +1567,7 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
   // This pins that a signal aborted DURING the OCR pipeline step unwinds the run
   // before person-lookup — proving no later running/done row is emitted.
   const { _resetOcrPrepareAbortRegistryForTests, isOperatorDiscardAbortError } = await import(
-    "../../../../src/workflows/ocr/prepare-abort.js"
+    "@hr-automation/workflows/ocr/prepare-abort"
   );
   _resetOcrPrepareAbortRegistryForTests();
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
@@ -1980,7 +1980,7 @@ test("delegated orchestrator composes the coordinator's trace prefix and stamps 
 });
 
 test("buildEidLookupItemIdResolver: two records sharing a logical input (same extracted name/EID) keep DISTINCT itemIds instead of collapsing onto the first match", async () => {
-  const { buildEidLookupItemIdResolver } = await import("../../../../src/workflows/ocr/orchestrator.js");
+  const { buildEidLookupItemIdResolver } = await import("@hr-automation/workflows/ocr/orchestrator");
 
   // Two OCR records both resolved to the same name — a real-world collision
   // (duplicate/near-duplicate signatures on one roster page). Each must keep
@@ -1997,7 +1997,7 @@ test("buildEidLookupItemIdResolver: two records sharing a logical input (same ex
 });
 
 test("buildEidLookupItemIdResolver: a genuine miss THROWS a legible error instead of returning a fabricated ocr-fallback id", async () => {
-  const { buildEidLookupItemIdResolver } = await import("../../../../src/workflows/ocr/orchestrator.js");
+  const { buildEidLookupItemIdResolver } = await import("@hr-automation/workflows/ocr/orchestrator");
 
   const resolve = buildEidLookupItemIdResolver([{ name: "Smith, John" }], ["ocr-oath-run-1-r0"]);
 
@@ -2026,7 +2026,7 @@ test("buildEidLookupItemIdResolver: pinned through the REAL withRootRuntimeOptio
   // Composing the REAL `withRootRuntimeOptions` (production helper, widened
   // to exported for this test) -> REAL `splitPrefilled` -> the resolver pins
   // that exact contract without mocking the daemon dispatch boundary.
-  const { buildEidLookupItemIdResolver } = await import("../../../../src/workflows/ocr/orchestrator.js");
+  const { buildEidLookupItemIdResolver } = await import("@hr-automation/workflows/ocr/orchestrator");
   const { withRootRuntimeOptions } = await import("@hr-automation/runtime/delegate");
   const { splitPrefilled } = await import("@hr-automation/runtime/kernel/workflow");
 
@@ -2327,7 +2327,7 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
 });
 
 test("namesShareIdentityToken: shares a substantive token → true; disjoint or initial-only overlap → false (finding b)", async () => {
-  const { namesShareIdentityToken } = await import("../../../../src/workflows/ocr/orchestrator.js");
+  const { namesShareIdentityToken } = await import("@hr-automation/workflows/ocr/orchestrator");
   // The live-repro pair: misread "Merrell, Carlos D" vs "Barahona Martell, Carlos D" share "carlos".
   assert.equal(namesShareIdentityToken("Merrell, Carlos D", "Barahona Martell, Carlos D"), true);
   // The EC digit-misread pair: "Shaaf Hababi" vs "name:431306ac26465833" share "hababi".
@@ -2396,7 +2396,7 @@ test("debounced progress snapshot does NOT throw off-stack when a discard lands 
   // debounce window crashed as an uncaught exception (vitest would fail this
   // test on it). The timer must SKIP its best-effort emit and let the awaited
   // path own the discard unwind.
-  const { requestOcrPrepareAbort } = await import("../../../../src/workflows/ocr/prepare-abort.js");
+  const { requestOcrPrepareAbort } = await import("@hr-automation/workflows/ocr/prepare-abort");
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ status: string }> = [];
   let entriesWhenAborted = -1;

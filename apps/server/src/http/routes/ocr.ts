@@ -13,7 +13,7 @@ import {
   ocrVerifyRelookupBody,
   readValidatedJson,
 } from "../request-schemas.js";
-import { jsonResponse } from "../responses.js";
+import { operationResponse, jsonResponse } from "../responses.js";
 
 export function registerOcrRoutes(app: Hono, deps: DashboardHonoDeps): void {
   const { ocr: handlers } = deps.services;
@@ -27,42 +27,42 @@ export function registerOcrRoutes(app: Hono, deps: DashboardHonoDeps): void {
     const parsed = await readValidatedJson(c.req.raw, ocrApproveBatchBody, 1024 * 1024);
     if (!parsed.ok) return parsed.response;
     const result = await handlers.approve(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/ocr/discard-prepare", async (c) => {
     const parsed = await readValidatedJson(c.req.raw, ocrDiscardBody);
     if (!parsed.ok) return parsed.response;
     const result = await deps.services.control.discard(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/ocr/force-research", async (c) => {
     const parsed = await readValidatedJson(c.req.raw, ocrForceResearchBody);
     if (!parsed.ok) return parsed.response;
     const result = await handlers.forceResearch(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/ocr/verify-relookup", async (c) => {
     const parsed = await readValidatedJson(c.req.raw, ocrVerifyRelookupBody);
     if (!parsed.ok) return parsed.response;
     const result = await handlers.verifyRelookup(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/ocr/retry-page", async (c) => {
     const parsed = await readValidatedJson(c.req.raw, ocrRetryPageBody);
     if (!parsed.ok) return parsed.response;
     const result = await handlers.retryPage(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/ocr/reocr-whole-pdf", async (c) => {
     const parsed = await readValidatedJson(c.req.raw, ocrSessionBody);
     if (!parsed.ok) return parsed.response;
     const result = await handlers.reocrWholePdf(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.get("/api/ocr/key-status", () => jsonResponse(handlers.keyStatus()));
@@ -117,7 +117,7 @@ async function handlePrepare(
     isReupload,
     dryRun,
   });
-  return jsonResponse(result.body, result.status);
+  return operationResponse(result);
 }
 
 function parseUploadOptions(fields: Record<string, string>) {

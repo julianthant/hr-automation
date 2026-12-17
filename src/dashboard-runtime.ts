@@ -8,37 +8,37 @@ import {
   buildSharePointRosterDownloadHandler,
   buildSharePointListHandler,
   getSharePointDownloadStatus,
-} from "./workflows/sharepoint-download/index.js";
+} from "@hr-automation/workflows/sharepoint-download";
 import { log } from "@hr-automation/tracker/log";
 import { type AccountVault, accountInput, accountStatus, readAccount, saveAccount, windowsVault } from "@hr-automation/platform/account";
-import { dashboardControl } from "./control/dashboard.js";
-import { inputRuns } from "./control/enqueue.js";
-import { setupProblem } from "./desktop/setup.js";
+import { dashboardControl } from "@hr-automation/operations/control/dashboard";
+import { inputRuns } from "@hr-automation/operations/control/enqueue";
+import { setupProblem } from "@hr-automation/workflows/setup";
 import { DEFAULT_DIR } from "@hr-automation/tracker/jsonl";
-import { buildTaskDependenciesHandler } from "./tracker/tasks/http.js";
+import { buildTaskDependenciesHandler } from "@hr-automation/operations/dependencies";
 import type { DashboardScope } from "@hr-automation/tracker/dashboard/scope";
-import { resumeRecoverableOcrApprovals, sweepStuckOcrRows } from "./tracker/dashboard/ocr/index.js";
-import { sweepStuckOathUploadRows } from "./tracker/dashboard/oath-upload/http.js";
-import { startDependencyScheduler } from "./tracker/tasks/scheduler.js";
-import { captureStore } from "./tracker/dashboard/capture-state.js";
+import { resumeRecoverableOcrApprovals, sweepStuckOcrRows } from "@hr-automation/operations/ocr";
+import { sweepStuckOathUploadRows } from "@hr-automation/operations/oath-upload";
+import { startDependencyScheduler } from "@hr-automation/workflows/tasks/scheduler";
+import { captureStore } from "@hr-automation/operations/capture/state";
 import {
   scanFailurePatterns,
   scanOrphanedQueueItems,
-} from "./tracker/dashboard/sweeps.js";
+} from "@hr-automation/operations/sweeps";
 import { prepareTracker as prepareStorage } from "@hr-automation/tracker/dashboard/maintenance";
-import { captureService } from "./tracker/dashboard/capture-service.js";
+import { captureService } from "@hr-automation/operations/capture/service";
 import { documents } from "@hr-automation/tracker/dashboard/documents";
 import { workflowEditor } from "./tracker/dashboard/editor.js";
 import { historyQueries } from "@hr-automation/tracker/dashboard/history";
 import { inbox, mutation } from "@hr-automation/tracker/dashboard/inbox";
 import { liveQueries, projectionQueries } from "@hr-automation/tracker/dashboard/live-queries";
 import { preferences } from "@hr-automation/tracker/dashboard/preferences";
-import { createRunLauncher } from "./tracker/dashboard/run-launch.js";
-import { readRunSource } from "./tracker/dashboard/run-source.js";
-import { uploadServices } from "./tracker/dashboard/uploads.js";
+import { createRunLauncher } from "@hr-automation/operations/run-launch";
+import { readRunSource } from "@hr-automation/operations/run-source";
+import { uploadServices } from "@hr-automation/operations/uploads";
 
 import { listRosters, resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
-import { buildWorkflowsHandler } from "./tracker/dashboard/workflows.js";
+import { buildWorkflowsHandler } from "@hr-automation/workflows/metadata";
 import { effectiveMetadata } from "./tracker/workflow-presentation/effective.js";
 
 function rosters(deps: DashboardScope) {

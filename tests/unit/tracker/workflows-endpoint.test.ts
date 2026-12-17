@@ -1,9 +1,9 @@
 import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { clear, register } from '@hr-automation/runtime/kernel/registry'
-import { buildWorkflowsHandler } from '../../../src/tracker/dashboard/workflows.js'
+import { buildWorkflowsHandler } from '@hr-automation/workflows/metadata'
 import { defaultPresentationFromMetadata } from '@hr-automation/domain/workflow-presentation/resolve'
 
 test('GET /api/workflow-definitions returns registered metadata', () => {
@@ -29,8 +29,8 @@ test('GET /api/workflow-definitions returns registered metadata', () => {
 test('GET /api/workflow-definitions registers every shipped dashboard workflow on module load', async () => {
   vi.resetModules()
   const [{ buildWorkflowsHandler }, { listWorkflowNames }] = await Promise.all([
-    import('../../../src/tracker/dashboard/workflows.js'),
-    import('../../../src/core/workflow-loaders.js'),
+    import('@hr-automation/workflows/metadata'),
+    import('@hr-automation/workflows/catalog'),
   ])
 
   const result = buildWorkflowsHandler()()

@@ -54,7 +54,11 @@ verifyMigration(root, folder, run);
 const worker = run(node, ["--no-global-search-paths", join(folder, "dist/desktop/worker.mjs"), "--validate"], profile, {
   HRAUTO_DESKTOP_DATA: data, HRAUTO_TRACKER_DIR: join(data, "tracker"),
 });
-assert.match(worker, /Validated workflow imports: .+/);
+assert.deepEqual(worker.match(/Validated workflow imports: ([a-z0-9, -]+)/)?.[1].trim().split(", ").sort(), [
+  "comp-update", "crm-doc-download", "emergency-contact", "i9-check", "i9-lookup", "kronos-pay-rule",
+  "oath-signature", "oath-upload", "onbase", "onboarding", "person-lookup", "process-eid", "salary-cost-transfer",
+  "separations", "work-study",
+]);
 assert.equal(JSON.parse(readFileSync(join(profile, "profile.json"), "utf8")).version, 1);
 assert.ok(!existsSync(join(data, "tracker/daemons")));
 console.log(worker.trim());
@@ -162,12 +166,12 @@ function checkMissing(path) {
 }
 
 function checkReleaseInputs() {
-  const mobile = join(folder, "src/services/capture/mobile.html");
+  const mobile = join(folder, "packages/operations/src/capture/mobile.html");
   const original = readFileSync(mobile);
   const held = join(root, "held mobile");
   renameSync(mobile, held);
   try {
-    assert.throws(() => releaseInventory(folder, true), /Missing staged files: src\/services\/capture\/mobile.html/);
+    assert.throws(() => releaseInventory(folder, true), /Missing staged files: packages\/operations\/src\/capture\/mobile.html/);
   } finally {
     renameSync(held, mobile);
   }

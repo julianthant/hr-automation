@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { buildCliAdapter, runCliEntry } from "@hr-automation/runtime/cli-adapter";
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 
 test("runCliEntry logs usage errors by setting process.exitCode", () => {
   const prior = process.exitCode;

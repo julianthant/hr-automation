@@ -2,11 +2,11 @@ import { privateValue } from "../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { buildHttpPendingData } from "@hr-automation/runtime/daemon/enqueue-dispatch";
-import { personLookupWorkflow } from "../../../src/workflows/person-lookup/workflow.js";
-import { separationsWorkflow } from "../../../src/workflows/separations/workflow.js";
-import { emergencyContactWorkflow } from "../../../src/workflows/emergency-contact/workflow.js";
+import { personLookupWorkflow } from "@hr-automation/workflows/person-lookup/workflow";
+import { separationsWorkflow } from "@hr-automation/workflows/separations/workflow";
+import { emergencyContactWorkflow } from "@hr-automation/workflows/emergency-contact/workflow";
 
 test("buildHttpPendingData: EID lookup HTTP enqueue seeds normalized display data", () => {
   const data = buildHttpPendingData(personLookupWorkflow, { name: "zaw, hein thant" });

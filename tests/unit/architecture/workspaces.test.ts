@@ -9,7 +9,7 @@ const registry = workspaceRegistry(files);
 
 describe("workspace dependencies", () => {
   it("checks each migrated app and package without permitting cycles", () => {
-    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/browser", "packages/systems", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
+    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/workflows", "packages/operations", "packages/browser", "packages/systems", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
       assert.ok(registry.has(path), path);
     }
     assert.deepEqual(workspaceErrors(files), []);
@@ -29,7 +29,8 @@ describe("workspace dependencies", () => {
   it("keeps dashboard and runtime imports separate including types and reachable domain helpers", () => {
     const source = gitVisibleFiles(["src"]);
     assert.ok(source.includes("src/dashboard/App.tsx"));
-    assert.ok(source.includes("src/tracker/dashboard/run-launch.ts"));
+    assert.ok(source.includes("src/dashboard-runtime.ts"));
+    assert.ok(files.includes("packages/operations/src/run-launch.ts"));
     const modules = source.filter(file => /\.[cm]?[jt]sx?$/.test(file));
     assert.deepEqual(dashboardErrors(new Map(modules.map(file => [file, readFileSync(file, "utf8")])), registry), []);
   });
@@ -50,6 +51,10 @@ describe("workspace dependencies", () => {
   it("rejects deep imports, cross-app dependencies and browser-incompatible code", () => {
     const from = "apps/worker/src/main.ts";
     const runtime = "packages/runtime/src/kernel/session.ts";
+    assert.match(violation(from, "../../../src/core/workflow-loaders.js", registry) ?? "", /escapes/);
+    assert.equal(violation(from, "@hr-automation/workflows/catalog", registry), undefined);
+    assert.match(violation("packages/workflows/src/catalog.ts", "@hr-automation/operations/dispatch", registry) ?? "", /composition/);
+    assert.match(violation("packages/services/src/config.ts", "@hr-automation/workflows/catalog", registry) ?? "", /workflow definitions/);
     assert.match(violation(from, "../../../src/core/daemon/daemon.js", registry) ?? "", /escapes/);
     assert.equal(violation(from, "@hr-automation/runtime/daemon/daemon", registry), undefined);
     assert.match(violation(runtime, "../../../../src/core/kernel/session.js", registry) ?? "", /escapes/);
@@ -75,7 +80,7 @@ describe("workspace dependencies", () => {
     for (const path of ["../packages/browser/src/session.js", "@hr-automation/services/ocr/usage-cells"]) {
       assert.equal(dashboardErrors(new Map([["src/main.ts", 'import "' + path + '"']]), registry).length, 1);
     }
-    for (const path of ["@hr-automation/browser/session", "@hr-automation/services/config", "@hr-automation/systems/auth/login"]) {
+    for (const path of ["@hr-automation/workflows/catalog", "@hr-automation/operations/run-launch", "@hr-automation/browser/session", "@hr-automation/services/config", "@hr-automation/systems/auth/login"]) {
       assert.equal(dashboardErrors(new Map([["src/dashboard/entry.ts", 'import type {} from "' + path + '"']]), registry).length, 1);
       assert.match(violation(runtime, path, registry) ?? "", /concrete adapters/);
     }

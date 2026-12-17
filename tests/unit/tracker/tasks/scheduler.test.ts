@@ -13,7 +13,7 @@ import {
 import {
   runDependencySchedulerTick,
   startDependencyScheduler,
-} from "../../../../src/tracker/tasks/scheduler.js";
+} from "@hr-automation/workflows/tasks/scheduler";
 
 test("background scheduler does not touch tracker state when its mutation gate is closed", async () => {
   const dir = mkdtempSync(join(tmpdir(), "task-scheduler-gated-"));

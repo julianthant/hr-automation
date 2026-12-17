@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { runOcrRetryPage, RetryPageError } from "../../../../src/workflows/ocr/retry-page.js";
+import { runOcrRetryPage, RetryPageError } from "@hr-automation/workflows/ocr/retry-page";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 
 const PDF_FILE_ID = "22222222-2222-4222-8222-222222222222";

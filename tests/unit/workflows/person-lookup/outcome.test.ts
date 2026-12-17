@@ -1,11 +1,11 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import type { PersonLookupResult } from "../../../../src/workflows/person-lookup/outcome.js";
+import type { PersonLookupResult } from "@hr-automation/workflows/person-lookup/outcome";
 import {
   deriveActiveCheckOutcome,
   deriveCrmOnlyCheckOutcome,
-} from "../../../../src/workflows/person-lookup/outcome.js";
+} from "@hr-automation/workflows/person-lookup/outcome";
 
 function eidResult(patch: Partial<PersonLookupResult> = {}): PersonLookupResult {
   return {

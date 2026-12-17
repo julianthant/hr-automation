@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildOcrApproveHandler } from "../../../../src/tracker/dashboard/ocr/approve.js";
+import { buildOcrApproveHandler } from "@hr-automation/operations/ocr/approve";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import { tracePrefix, runIdFragment } from "@hr-automation/domain/queue-trace-id";
 
@@ -116,10 +116,10 @@ test("oath approve fans out BOTH targets: oath-signature signers + one oath-uplo
         oathRecord({ employeeId: "10000002", printedName: "ROE, RICHARD" }),
       ],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
 
     // Response reflects both targets synchronously.
-    const body = res.body as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
+    const body = res.value as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
     const workflows = body.fannedOut.map((f) => f.workflow);
     assert.ok(workflows.includes("oath-signature"));
     assert.ok(workflows.includes("oath-upload"));
@@ -193,8 +193,8 @@ test("approval rejects a run whose exact latest row is no longer awaiting approv
       runId: "ocr-run-stale",
       records: [oathRecord({ employeeId: privateValue("id:dfa73f9264a72c07") })],
     });
-    assert.equal(result.status, 409);
-    assert.equal((result.body as { state?: string }).state, "conflict");
+    assert.equal(result.kind, "conflict");
+    assert.equal((result.value as { state?: string }).state, "conflict");
     assert.equal(dispatched, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -233,16 +233,16 @@ test("concurrent identical approval replays dispatch one stable child-run manife
 
     const first = await handler(request);
     const replay = await handler(request);
-    assert.equal(first.status, 200);
-    assert.equal(replay.status, 200);
-    assert.equal((replay.body as { state?: string }).state, "pending");
+    assert.equal(first.kind, "completed");
+    assert.equal(replay.kind, "completed");
+    assert.equal((replay.value as { state?: string }).state, "pending");
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(calls.length, 1, "only the CAS winner may dispatch children");
     releaseDispatch();
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     const approvedReplay = await handler(request);
-    assert.equal((approvedReplay.body as { state?: string }).state, "approved");
+    assert.equal((approvedReplay.value as { state?: string }).state, "approved");
     assert.equal(calls.length, 1, "approved replay returns the stored manifest without redispatch");
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -273,7 +273,7 @@ test("oath approve: selected-but-EID-less records are NOT enqueued and NOT waite
         oathRecord({ employeeId: "", printedName: "NO EID PERSON" }),
       ],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
@@ -317,7 +317,7 @@ test("oath approve applies the saved worker count as { parallel: N } to the sign
         oathRecord({ employeeId: "10000002", printedName: "ROE, RICHARD" }),
       ],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
@@ -351,7 +351,7 @@ test("oath approve passes no worker flags when the OCR row has no parallelWorker
       runId: "ocr-run-auto",
       records: [oathRecord({ employeeId: privateValue("id:dfa73f9264a72c07"), printedName: privateValue("name:713ff080c8d97bc2") })],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
@@ -393,7 +393,7 @@ test("oath approve stamps the OCR root's trace PREFIX as rootTracePrefix on BOTH
         oathRecord({ employeeId: "10000002", printedName: "ROE, RICHARD" }),
       ],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
@@ -444,7 +444,7 @@ test("oath approve: an operation-member pre-emit row carries a composed __traceI
       runId: "ocr-run-tr",
       records: [oathRecord({ employeeId: privateValue("id:dfa73f9264a72c07"), printedName: privateValue("name:713ff080c8d97bc2") })],
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
     const pending = readEmittedRows(dir, "oath-signature").filter((r) => r.status === "pending");
@@ -469,7 +469,7 @@ test("oath approve: an operation-member pre-emit row carries a composed __traceI
 
 test("buildFanOutItemIdResolver resolves cleaned structural clones to their own itemIds", async () => {
   const { buildFanOutItemIdResolver } = await import(
-    "../../../../src/tracker/dashboard/ocr/approve.js"
+    "@hr-automation/operations/ocr/approve"
   );
   const logicalInputs = [
     { employee: { name: privateValue("name:952c7413af9733c9"), employeeId: privateValue("id:699c7799ff18032d") }, parentSubject: "EC · 4234" },
@@ -489,7 +489,7 @@ test("buildFanOutItemIdResolver resolves cleaned structural clones to their own 
 
 test("buildFanOutItemIdResolver hands duplicate logical inputs their own itemIds in order", async () => {
   const { buildFanOutItemIdResolver } = await import(
-    "../../../../src/tracker/dashboard/ocr/approve.js"
+    "@hr-automation/operations/ocr/approve"
   );
   const twin = { emplId: privateValue("id:dfa73f9264a72c07"), parentSubject: "Oath · 5a15" };
   const resolve = buildFanOutItemIdResolver(
@@ -503,7 +503,7 @@ test("buildFanOutItemIdResolver hands duplicate logical inputs their own itemIds
 
 test("buildFanOutItemIdResolver fails loud on a shape mismatch instead of returning a colliding fallback", async () => {
   const { buildFanOutItemIdResolver } = await import(
-    "../../../../src/tracker/dashboard/ocr/approve.js"
+    "@hr-automation/operations/ocr/approve"
   );
   const resolve = buildFanOutItemIdResolver(
     [{ emplId: privateValue("id:dfa73f9264a72c07") }],

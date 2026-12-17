@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { OnbaseInputSchema } from "../../../../src/workflows/onbase/schema.js";
+import { OnbaseInputSchema } from "@hr-automation/workflows/onbase/schema";
 
 describe("OnbaseInputSchema", () => {
   const base = { ucpathId: "10866338", sourcePage: 1, pdfFileId: "a".repeat(32) };

@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { parseAppointmentNumber } from "../../../../src/workflows/onboarding/extract.js";
+import { parseAppointmentNumber } from "@hr-automation/workflows/onboarding/extract";
 import { ExtractionError } from "@hr-automation/systems/crm/types";
 
 /**

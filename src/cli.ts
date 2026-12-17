@@ -5,7 +5,7 @@ import { requireEnv } from "@hr-automation/services/cli";
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
 import { isDuoWebAuthnEnabled } from "@hr-automation/browser/auth/duo-webauthn";
-import "./workflows/ocr/index.js";
+import "@hr-automation/workflows/ocr";
 import { exportToExcel } from "@hr-automation/services/workbooks/export-excel";
 import { startDashboard } from "@hr-automation/server/listener";
 import { stopDaemons } from "@hr-automation/runtime/daemon/client";

@@ -65,7 +65,7 @@ export function copyRuntime(folder) {
   }
   copy(process.execPath, "node.exe");
   copy(join(dirname(process.execPath), "LICENSE"), "Node-LICENSE.txt");
-  copy("src/services/capture/mobile.html");
+  copy("packages/operations/src/capture/mobile.html");
   copy("src/dashboard/public/favicon.svg", "dist/dashboard/favicon.svg");
   writeFileSync(join(folder, "versions.json"), JSON.stringify({ node: process.version, modules }, null, 2));
 }
@@ -128,7 +128,7 @@ export function releaseInventory(folder, verify = false) {
     "Migrate.exe", "dist/desktop/migrate.mjs",
     "versions.json", "dist/dashboard/index.html", "dist/dashboard/favicon.svg", "dist/desktop/server.mjs", "dist/desktop/worker.mjs",
     "HRAutomation.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
-    "WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt", "node.exe", "Node-LICENSE.txt", "src/services/capture/mobile.html",
+    "WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt", "node.exe", "Node-LICENSE.txt", "packages/operations/src/capture/mobile.html",
   ];
   for (const [pkg, files] of Object.entries(packages)) {
     for (const file of ["package.json", ...files]) expected.push("node_modules/" + pkg + "/" + file);

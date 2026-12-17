@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 
-import { lookupPersonInUcpath } from "../../../../src/workflows/person-lookup/lookup.js";
+import { lookupPersonInUcpath } from "@hr-automation/workflows/person-lookup/lookup";
 
 const page = {} as never;
 const result = {

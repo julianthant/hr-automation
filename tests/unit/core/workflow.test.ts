@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { getByName, clear } from '@hr-automation/runtime/kernel/registry'
 import { openControlDb } from '@hr-automation/runtime/control-db'

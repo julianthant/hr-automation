@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { test, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 
-import { enqueueFromHttp } from "../../../src/core/dispatch.js";
+import { enqueueFromHttp } from "@hr-automation/operations/dispatch";
 import { log } from "@hr-automation/tracker/log";
 
 vi.mock("@hr-automation/runtime/daemon/client", () => ({

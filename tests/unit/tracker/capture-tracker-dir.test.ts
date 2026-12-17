@@ -27,7 +27,7 @@ describe("capture dirs honor HRAUTO_TRACKER_DIR (ISS-002)", () => {
     process.env.HRAUTO_TRACKER_DIR = "/tmp/e2e-iso-tracker";
     vi.resetModules();
     const { CAPTURE_PHOTOS_DIR, CAPTURE_UPLOADS_DIR } = await import(
-      "../../../src/tracker/dashboard/capture-state.js"
+      "@hr-automation/operations/capture/state"
     );
     assert.equal(CAPTURE_PHOTOS_DIR, join("/tmp/e2e-iso-tracker", "captures"));
     assert.equal(CAPTURE_UPLOADS_DIR, join("/tmp/e2e-iso-tracker", "uploads"));

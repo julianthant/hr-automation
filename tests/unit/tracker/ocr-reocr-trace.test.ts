@@ -68,7 +68,7 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
       );
 
       const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import(
-        "../../../src/tracker/dashboard/ocr/index.js"
+        "@hr-automation/operations/ocr"
       );
       _resetSessionLockForTests();
 
@@ -134,7 +134,7 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
       writeFileSync(ocrFile, pending + "\n" + snapshot + "\n", "utf-8");
 
       const { buildOcrReocrWholePdfHandler, _resetSessionLockForTests } = await import(
-        "../../../src/tracker/dashboard/ocr/index.js"
+        "@hr-automation/operations/ocr"
       );
       _resetSessionLockForTests();
 
@@ -156,11 +156,11 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
 
       const res = await handler({ sessionId: "s-pp", runId: "r-pp" });
       assert.notEqual(
-        res.status,
-        400,
-        `must not 400 'Row missing pdfPath' when only the pending row has pdfPath (got ${JSON.stringify(res.body)})`,
+        res.kind,
+        "invalid",
+        `must not 400 'Row missing pdfPath' when only the pending row has pdfPath (got ${JSON.stringify(res.value)})`,
       );
-      assert.equal(res.body.ok, true);
+      assert.equal(res.value.ok, true);
       assert.equal(mocks.delegateCalls.length, 1, "re-fan proceeded past the pdfPath check");
     } finally {
       rmSync(dir, { recursive: true, force: true });

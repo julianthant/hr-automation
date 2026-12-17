@@ -2,7 +2,7 @@ import { privateValue } from "../../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { maskSsn, isUcpathRejectedSsn, ssnForUcpathEntry } from "../../../../src/domain/identity/ssn.js";
+import { maskSsn, isUcpathRejectedSsn, ssnForUcpathEntry } from "@hr-automation/domain/identity/ssn";
 
 test("maskSsn keeps only the last four digits", () => {
   assert.equal(maskSsn(privateValue("ssn:01a54629efb95228")), "***-**-6789");

@@ -8,13 +8,13 @@ import { parseRunResponse, type RunResults } from "@hr-automation/contracts/run-
 import { Hono } from "hono";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { createTaskStore } from "@hr-automation/runtime/task-store";
-import { enqueueFromHttp } from "../../../src/core/dispatch.js";
+import { enqueueFromHttp } from "@hr-automation/operations/dispatch";
 import { parseRunEntries } from "@hr-automation/contracts/input-run-registry";
 import { registerRunLaunchRoutes } from "../../../apps/server/src/http/routes/run-launch.js";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 
-vi.mock("../../../src/core/dispatch.js", () => ({ enqueueFromHttp: vi.fn() }));
+vi.mock("@hr-automation/operations/dispatch", () => ({ enqueueFromHttp: vi.fn() }));
 const enqueue = vi.mocked(enqueueFromHttp);
 const workflow = "separations";
 const target = { workflow, id: "1234", runId: "test-exact-run" };

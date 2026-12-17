@@ -8,7 +8,7 @@ import { readLastTimecardWorkDate } from "@hr-automation/systems/new-kronos/navi
 import { readWorkforceJobHistory, type WorkforceJobHistoryRow } from "@hr-automation/systems/ucpath/job-summary";
 import { openPayPathJob, preparePayPathRateChange, submitPayPath } from "@hr-automation/systems/ucpath/paypath";
 import { readPersonOrgAssignments } from "@hr-automation/systems/ucpath/person-org-summary";
-import { evaluateCompUpdateHistory } from "../../../src/workflows/comp-update/eligibility.js";
+import { evaluateCompUpdateHistory } from "@hr-automation/workflows/comp-update/eligibility";
 
 vi.mock("@hr-automation/systems/auth/login", { spy: true });
 vi.mock("@hr-automation/systems/new-kronos/navigate", { spy: true });
@@ -18,9 +18,9 @@ vi.mock("@hr-automation/systems/ucpath/person-org-summary", { spy: true });
 
 vi.resetModules();
 
-let compUpdateWorkflow: typeof import("../../../src/workflows/comp-update/index.js")["compUpdateWorkflow"];
+let compUpdateWorkflow: typeof import("@hr-automation/workflows/comp-update")["compUpdateWorkflow"];
 beforeAll(async () => {
-  ({ compUpdateWorkflow } = await import("../../../src/workflows/comp-update/index.js"));
+  ({ compUpdateWorkflow } = await import("@hr-automation/workflows/comp-update"));
 });
 
 const hire: WorkforceJobHistoryRow = {

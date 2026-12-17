@@ -12,7 +12,7 @@ import {
   selectKeyOcrLogLines,
   type CoordinatorLogLine,
 } from "../../../src/dashboard/components/log-panel/coordinator-logs.js";
-import { OPERATION_COORDINATOR_WORKFLOWS as CANONICAL_OPERATION_COORDINATOR_WORKFLOWS } from "../../../src/tracker/dashboard/ocr/shared.js";
+import { OPERATION_COORDINATOR_WORKFLOWS as CANONICAL_OPERATION_COORDINATOR_WORKFLOWS } from "@hr-automation/operations/ocr/shared";
 import type { CollapsedLogEntry, } from "../../../src/dashboard/components/hooks/useLogs.js";
 import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
 

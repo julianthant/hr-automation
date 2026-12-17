@@ -16,10 +16,10 @@ import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { buildCancelRunningHandler } from "@hr-automation/runtime/control/cancel";
 import { logFilePath, rowFilePath, rowsDir, logsDir } from "@hr-automation/tracker/paths";
 import { dateLocal, parseWorkflowDateFilename } from "@hr-automation/tracker/jsonl";
-import { buildOcrApproveHandler } from "../../../src/tracker/dashboard/ocr/approve.js";
+import { buildOcrApproveHandler } from "@hr-automation/operations/ocr/approve";
 import { _resetApprovalSignalRegistryForTests } from "@hr-automation/services/ocr/approval-signal";
 import type { RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
-import type { OcrInput } from "../../../src/workflows/ocr/schema.js";
+import type { OcrInput } from "@hr-automation/workflows/ocr/schema";
 
 import {
   createGateCoordinator,
@@ -762,9 +762,9 @@ export async function createDelegationRuntime(
       runId: approveOcrOpts.runId,
       records: approveOcrOpts.records,
     });
-    if (res.status !== 200) {
+    if (res.kind !== "completed") {
       throw new Error(
-        `approveOcr: approve route returned ${res.status}: ${JSON.stringify(res.body)}`,
+        `approveOcr: approve route returned ${res.kind}: ${JSON.stringify(res.value)}`,
       );
     }
     // The actual enqueue runs inside the approve route's BACKGROUND dispatch
@@ -772,7 +772,7 @@ export async function createDelegationRuntime(
     // `fannedOut` response names every fan-out target (per-record + doc); wait
     // until the override has claimed exactly the count we expect across the
     // requested-and-registered targets (no sleeps — poll the captured handle).
-    const body = res.body as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
+    const body = res.value as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
     const expected = body.fannedOut.filter(
       (f) => targetSet.has(f.workflow) && workflows.has(f.workflow),
     ).length;

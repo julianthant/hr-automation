@@ -4,7 +4,7 @@ import type { Hono } from "hono";
 import type { DashboardHonoDeps } from "../context.js";
 import { readMultipartRequest } from "../multipart.js";
 import { oathUploadCancelBody, readValidatedJson } from "../request-schemas.js";
-import { jsonResponse } from "../responses.js";
+import { operationResponse, jsonResponse } from "../responses.js";
 
 export function registerOathUploadRoutes(app: Hono, deps: DashboardHonoDeps): void {
   const { oath: handlers, files } = deps.services;
@@ -15,14 +15,14 @@ export function registerOathUploadRoutes(app: Hono, deps: DashboardHonoDeps): vo
       ? Number(c.req.query("lookbackDays"))
       : undefined;
     const result = await handlers.duplicateCheck({ hash, lookbackDays });
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/oath-upload/cancel", async (c) => {
     const parsed = await readValidatedJson(c.req.raw, oathUploadCancelBody);
     if (!parsed.ok) return parsed.response;
     const result = await handlers.cancel(parsed.body);
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 
   app.post("/api/oath-upload/start", async (c) => {
@@ -49,6 +49,6 @@ export function registerOathUploadRoutes(app: Hono, deps: DashboardHonoDeps): vo
       mode,
       dryRun,
     });
-    return jsonResponse(result.body, result.status);
+    return operationResponse(result);
   });
 }

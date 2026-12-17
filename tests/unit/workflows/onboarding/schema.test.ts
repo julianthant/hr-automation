@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { validateEmployeeData } from "../../../../src/workflows/onboarding/schema.js";
+import { validateEmployeeData } from "@hr-automation/workflows/onboarding/schema";
 import {
   OnboardingInputSchema,
   ONBOARDING_HIRE_MODES,

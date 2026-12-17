@@ -6,7 +6,7 @@ import {
   isForceResearchFlagRecord,
   assertCarryForwardKindCompatible,
 } from "@hr-automation/contracts/ocr/review";
-import { getFormSpec, listFormTypes } from "../../../../src/services/ocr/forms/registry.js";
+import { getFormSpec, listFormTypes } from "@hr-automation/workflows/forms/registry";
 
 describe("shared OCR forms", () => {
   it("exports a reusable verification schema", () => {

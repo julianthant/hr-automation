@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert";
 import { z } from "zod/v4";
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 
 test("kernel runs a workflow with empty systems[]", async () => {

@@ -8,7 +8,7 @@ import {
   createOperatorDiscardError,
   isOperatorDiscardAbortError,
   _resetOcrPrepareAbortRegistryForTests,
-} from "../../../../src/workflows/ocr/prepare-abort.js";
+} from "@hr-automation/workflows/ocr/prepare-abort";
 
 test("abort registry request/clear/isRequested", () => {
   _resetOcrPrepareAbortRegistryForTests();

@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { validateLastDayWorked } from "../../../../src/workflows/separations/schema.js";
+import { validateLastDayWorked } from "@hr-automation/workflows/separations/schema";
 
 describe("validateLastDayWorked", () => {
   it("passes when date is today", () => {

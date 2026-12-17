@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { salaryCostTransferWorkflow } from "../../../../src/workflows/salary-cost-transfer/workflow.js";
+import type { salaryCostTransferWorkflow } from "@hr-automation/workflows/salary-cost-transfer/workflow";
 
 const driver = vi.hoisted(() => ({
   openSalaryCostTransfer: vi.fn(),
@@ -52,7 +52,7 @@ function context(runId = "local-run") {
 }
 
 async function loadHandler(): Promise<Handler> {
-  const { salaryCostTransferWorkflow } = await import("../../../../src/workflows/salary-cost-transfer/workflow.js");
+  const { salaryCostTransferWorkflow } = await import("@hr-automation/workflows/salary-cost-transfer/workflow");
   return salaryCostTransferWorkflow.config.handler;
 }
 

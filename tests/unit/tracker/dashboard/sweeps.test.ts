@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { scanOrphanedQueueItems as recover } from "@hr-automation/runtime/orphan-recovery";
 import { claimNextItem, enqueueItems, readQueueState, readQueueStateIncludingTerminals } from "@hr-automation/runtime/daemon/queue";
-import { scanOrphanedQueueItems } from "../../../../src/tracker/dashboard/sweeps.js";
+import { scanOrphanedQueueItems } from "@hr-automation/operations/sweeps";
 import { trackEvent, readLatestTrackerEntriesByRunKey } from "@hr-automation/tracker/jsonl";
 
 function tmpTracker(): string {

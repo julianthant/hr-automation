@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { onbaseEmergencyContactOcrFormSpec } from "../../../../../src/services/ocr/forms/onbase-emergency-contact.js";
+import { onbaseEmergencyContactOcrFormSpec } from "@hr-automation/workflows/forms/onbase-emergency-contact";
 
 const spec = onbaseEmergencyContactOcrFormSpec;
 

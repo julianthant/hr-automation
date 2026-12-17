@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { trackEvent } from "@hr-automation/tracker/jsonl";
 import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { findPriorRunsForHash } from "../../../../src/workflows/oath-upload/duplicate-check.js";
+import { findPriorRunsForHash } from "@hr-automation/workflows/oath-upload/duplicate-check";
 
 /**
  * ISO timestamp for N days before now, anchored to noon local time so both

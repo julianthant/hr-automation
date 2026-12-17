@@ -30,7 +30,7 @@ import {
   applyPersonMatchToI9Record,
   buildI9Checks,
   type I9PreviewRecord,
-} from "../src/services/ocr/forms/i9.js";
+} from "@hr-automation/workflows/forms/i9";
 
 const dir = process.argv[2] ?? "generated/.dashboard-preview/tracker";
 mkdirSync(rowsDir(dir), { recursive: true });

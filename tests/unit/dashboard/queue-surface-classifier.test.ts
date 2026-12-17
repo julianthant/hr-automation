@@ -8,8 +8,8 @@ import {
   buildQueueSurfaces,
 } from "../../../src/dashboard/components/queue-panel/queue-surface-classifier.js";
 import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
-import { OCR_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/ocr/workflow.js";
-import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/person-lookup/workflow.js";
+import { OCR_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/ocr/workflow";
+import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/person-lookup/workflow";
 
 const runtimePolicies = new Map([
   ["ocr", OCR_WORKFLOW_RUNTIME_POLICY],

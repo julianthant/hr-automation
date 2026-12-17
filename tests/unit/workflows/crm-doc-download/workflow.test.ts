@@ -3,12 +3,12 @@ import { test, describe, vi } from "vitest";
 import assert from "node:assert/strict";
 import { join, dirname, basename } from "node:path";
 import { CrmDocDownloadInputSchema } from "@hr-automation/contracts/inputs/crm-doc-download";
-import { crmDocDownloadWorkflow } from "../../../../src/workflows/crm-doc-download/index.js";
+import { crmDocDownloadWorkflow } from "@hr-automation/workflows/crm-doc-download";
 import {
   resolveArchivePath,
   emplIdMatchesIdentity,
   emailMatchesIdentity,
-} from "../../../../src/workflows/crm-doc-download/workflow.js";
+} from "@hr-automation/workflows/crm-doc-download/workflow";
 import { PATHS } from "@hr-automation/services/config";
 import * as crm from "@hr-automation/systems/crm";
 

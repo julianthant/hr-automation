@@ -2,13 +2,13 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
 import { DASHBOARD_INPUT_RUN_WORKFLOWS, DASHBOARD_UPLOAD_RUN_WORKFLOWS } from "@hr-automation/domain/dashboard-run-surfaces";
-import { WORKFLOW_LOADERS, listWorkflowNames } from "../../../../src/core/workflow-loaders.js";
+import { WORKFLOW_LOADERS, listWorkflowNames } from "@hr-automation/workflows/catalog";
 import {
   deriveActiveCheckOutcome,
   derivePersonLookupSelection,
   personLookupWorkflow,
   type PersonLookupResult,
-} from "../../../../src/workflows/person-lookup/index.js";
+} from "@hr-automation/workflows/person-lookup";
 
 function personRow(patch: Partial<PersonLookupResult> = {}): PersonLookupResult {
   return {

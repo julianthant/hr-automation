@@ -63,7 +63,7 @@ function findCatchBlocks(content: string): CatchBody[] {
 
 /** file (relative to repo root) -> { count, reason } */
 const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
-  "src/control/actions/perform-workflow-action.ts": {
+  "packages/operations/src/control/actions/perform-workflow-action.ts": {
     count: 1,
     reason: "emitDashboardCancelTrackerRow's catch is commented in place: falls back to the caller's original error rather than claiming success.",
   },
@@ -187,11 +187,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Optional bundled heic2any dev asset: missing/unreadable file -> undefined, a real 'asset not available' state the caller already handles.",
   },
-  "src/tracker/dashboard/ocr/reocr-whole-pdf.ts": {
+  "packages/operations/src/ocr/reocr-whole-pdf.ts": {
     count: 1,
     reason: "Malformed `parallelWorkers` row field -> undefined (kernel's own default applies); the row's real fields are read from elsewhere already.",
   },
-  "src/tracker/dashboard/ocr/shared.ts": {
+  "packages/operations/src/ocr/shared.ts": {
     count: 1,
     reason: "Same `parallelWorkers` parse as reocr-whole-pdf.ts -> undefined, kernel default applies.",
   },
@@ -223,27 +223,27 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "Incremental tail helper: a stat/read failure on a rotated/removed log file yields no new lines ([]), which is correct — there is nothing to tail.",
   },
-  "src/tracker/tasks/ocr-continuation.ts": {
+  "packages/workflows/src/tasks/ocr-continuation.ts": {
     count: 1,
     reason: "Malformed continuation-record JSON -> null; caller already branches on a null continuation as 'nothing to continue'.",
   },
-  "src/workflows/oath-signature/enter.ts": {
+  "packages/workflows/src/definitions/oath-signature/enter.ts": {
     count: 1,
     reason: "Doc comment: 'Best-effort: a miss leaves it empty and the handler falls back to the CRM signed date' — the fallback is documented and verified.",
   },
-  "src/workflows/oath-upload/duplicate-check.ts": {
+  "packages/workflows/src/definitions/oath-upload/duplicate-check.ts": {
     count: 1,
     reason: "Malformed per-row data_json while scanning JSONL history for a prior-run hash match -> {} for that one row only; this is an informational duplicate-history surface, not the authoritative dedup gate (the sha256-registered-file check in ocr/prepare.ts is).",
   },
-  "src/workflows/oath-upload/fill-form.ts": {
+  "packages/workflows/src/definitions/oath-upload/fill-form.ts": {
     count: 1,
     reason: "Pure helper: an unparseable ServiceNow redirect URL yields null ticket number, the correct behavior for a URL that isn't the expected redirect shape.",
   },
-  "src/workflows/ocr/retry-page.ts": {
+  "packages/workflows/src/definitions/ocr/retry-page.ts": {
     count: 4,
     reason: "Retry-page preview parsing (row projection / failed-pages / page-summary JSON) — all read-side helpers for the OCR retry UI; a malformed field degrades that one display, not the underlying row.",
   },
-  "src/workflows/old-kronos-reports/workflow.ts": {
+  "packages/workflows/src/definitions/old-kronos-reports/workflow.ts": {
     count: 1,
     reason: "Inline comment: 'Both attempts failed — fall through to the tracker write below' — already retried (attempts: 2) above; success=false feeds the row-failure write immediately after.",
   },
@@ -276,7 +276,7 @@ const PLAYWRIGHT_PROBE_RE = new RegExp(`\\.(${PLAYWRIGHT_PROBE_METHODS.join("|")
 const BACKWARD_WINDOW = 2000;
 
 const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
-  "src/tracker/dashboard/capture-state.ts": {
+  "packages/operations/src/capture/state.ts": {
     count: 1,
     reason: "`void ensurePdfPageCache(...).catch(() => undefined)` — an explicitly voided, fire-and-forget page-preview cache warm-up; failure is discarded because the call isn't awaited and the cache is a performance nicety, not correctness-bearing.",
   },

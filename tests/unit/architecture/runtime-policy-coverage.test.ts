@@ -20,24 +20,24 @@ import type { TrackerQueueGroupSurface } from "@hr-automation/domain/queue-surfa
 import { getAll } from "@hr-automation/runtime/kernel/registry";
 
 // Side-effect imports register every kernel workflow in the metadata registry.
-import "../../../src/workflows/person-lookup/workflow.js";
-import "../../../src/workflows/process-eid/workflow.js";
-import "../../../src/workflows/crm-doc-download/workflow.js";
-import "../../../src/workflows/emergency-contact/workflow.js";
-import "../../../src/workflows/i9-lookup/workflow.js";
-import "../../../src/workflows/oath-signature/workflow.js";
-import "../../../src/workflows/oath-upload/workflow.js";
-import "../../../src/workflows/onbase/workflow.js";
-import "../../../src/workflows/ocr/workflow.js";
-import "../../../src/workflows/onboarding/workflow.js";
-import "../../../src/workflows/old-kronos-reports/workflow.js";
-import "../../../src/workflows/separations/workflow.js";
-import "../../../src/workflows/sharepoint-download/workflow.js";
-import "../../../src/workflows/work-study/workflow.js";
-import "../../../src/workflows/salary-cost-transfer/workflow.js";
-import "../../../src/workflows/kronos-pay-rule/workflow.js";
+import "@hr-automation/workflows/person-lookup/workflow";
+import "@hr-automation/workflows/process-eid/workflow";
+import "@hr-automation/workflows/crm-doc-download/workflow";
+import "@hr-automation/workflows/emergency-contact/workflow";
+import "@hr-automation/workflows/i9-lookup/workflow";
+import "@hr-automation/workflows/oath-signature/workflow";
+import "@hr-automation/workflows/oath-upload/workflow";
+import "@hr-automation/workflows/onbase/workflow";
+import "@hr-automation/workflows/ocr/workflow";
+import "@hr-automation/workflows/onboarding/workflow";
+import "@hr-automation/workflows/old-kronos-reports/workflow";
+import "@hr-automation/workflows/separations/workflow";
+import "@hr-automation/workflows/sharepoint-download/workflow";
+import "@hr-automation/workflows/work-study/workflow";
+import "@hr-automation/workflows/salary-cost-transfer/workflow";
+import "@hr-automation/workflows/kronos-pay-rule/workflow";
 
-const WORKFLOWS_DIR = join(process.cwd(), "src/workflows");
+const WORKFLOWS_DIR = join(process.cwd(), "packages/workflows/src/definitions");
 
 function workflowDirs(): string[] {
   return readdirSync(WORKFLOWS_DIR).filter((name) => {
@@ -60,7 +60,7 @@ for (const dir of workflowDirs()) {
   test(`${dir}/workflow.ts declares runtimePolicy in defineWorkflow`, () => {
     assert.ok(
       src.includes("runtimePolicy:"),
-      `src/workflows/${dir}/workflow.ts calls defineWorkflow but does not declare 'runtimePolicy:'. ` +
+      `packages/workflows/src/definitions/${dir}/workflow.ts calls defineWorkflow but does not declare 'runtimePolicy:'. ` +
         "Spread DEFAULT_WORKFLOW_RUNTIME_POLICY or export a workflow-specific policy constant.",
     );
   });

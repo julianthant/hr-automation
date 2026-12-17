@@ -18,19 +18,19 @@ import { randomUUID, type UUID } from "node:crypto";
 
 import { ensureDaemonsAndEnqueue } from "@hr-automation/runtime/daemon/client";
 import { buildHttpPendingData } from "@hr-automation/runtime/daemon/enqueue-dispatch";
-import { loadWorkflow } from "../src/core/workflow-loaders.js";
+import { loadWorkflow } from "@hr-automation/workflows/catalog";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { deriveRowArchetype, resolveArchetype } from "@hr-automation/domain/row-archetype";
 import { runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
-import { PreviewRecordSchema } from "../src/services/ocr/forms/emergency-contact.js";
-import { onbaseEmergencyContactOcrFormSpec } from "../src/services/ocr/forms/onbase-emergency-contact.js";
-import { buildFanOutItemIdResolver } from "../src/tracker/dashboard/ocr/approve.js";
+import { PreviewRecordSchema } from "@hr-automation/workflows/forms/emergency-contact";
+import { onbaseEmergencyContactOcrFormSpec } from "@hr-automation/workflows/forms/onbase-emergency-contact";
+import { buildFanOutItemIdResolver } from "@hr-automation/operations/ocr/approve";
 import {
   composeFanOutMemberTraceId,
   withMemberShapeRuntimeOption,
   withRootTracePrefixRuntimeOption,
-} from "../src/tracker/dashboard/ocr/fan-out-runtime-options.js";
+} from "@hr-automation/operations/ocr/fan-out-runtime-options";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { log } from "@hr-automation/tracker/log";

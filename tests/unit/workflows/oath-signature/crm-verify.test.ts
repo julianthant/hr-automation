@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   decideCrmGate,
   type CrmOathVerification,
-} from "../../../../src/workflows/oath-signature/crm-verify.js";
+} from "@hr-automation/workflows/oath-signature/crm-verify";
 
 /**
  * `decideCrmGate` is the pure decision that turns a CRM verification result into

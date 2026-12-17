@@ -15,7 +15,7 @@ import { EventEmitter } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { z } from 'zod'
-import { defineWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { clear } from '@hr-automation/runtime/kernel/registry'
 import { runWorkflowDaemon } from '@hr-automation/runtime/daemon/daemon'
 import { Session } from '@hr-automation/browser/session'

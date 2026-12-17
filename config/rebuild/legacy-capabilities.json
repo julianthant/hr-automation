@@ -1237,7 +1237,7 @@
     {
       "id": "legacy-workflow-comp-update",
       "sourcePaths": [
-        "src/workflows/comp-update"
+        "packages/workflows/src/definitions/comp-update"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1249,14 +1249,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/comp-update"
+        "legacy-source-present:packages/workflows/src/definitions/comp-update"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-crm-doc-download",
       "sourcePaths": [
-        "src/workflows/crm-doc-download"
+        "packages/workflows/src/definitions/crm-doc-download"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1268,14 +1268,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/crm-doc-download"
+        "legacy-source-present:packages/workflows/src/definitions/crm-doc-download"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-emergency-contact",
       "sourcePaths": [
-        "src/workflows/emergency-contact"
+        "packages/workflows/src/definitions/emergency-contact"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1287,14 +1287,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/emergency-contact"
+        "legacy-source-present:packages/workflows/src/definitions/emergency-contact"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-i9-check",
       "sourcePaths": [
-        "src/workflows/i9-check"
+        "packages/workflows/src/definitions/i9-check"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1306,14 +1306,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/i9-check"
+        "legacy-source-present:packages/workflows/src/definitions/i9-check"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-i9-lookup",
       "sourcePaths": [
-        "src/workflows/i9-lookup"
+        "packages/workflows/src/definitions/i9-lookup"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1325,14 +1325,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/i9-lookup"
+        "legacy-source-present:packages/workflows/src/definitions/i9-lookup"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-kronos-pay-rule",
       "sourcePaths": [
-        "src/workflows/kronos-pay-rule"
+        "packages/workflows/src/definitions/kronos-pay-rule"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1344,14 +1344,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/kronos-pay-rule"
+        "legacy-source-present:packages/workflows/src/definitions/kronos-pay-rule"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-oath-signature",
       "sourcePaths": [
-        "src/workflows/oath-signature"
+        "packages/workflows/src/definitions/oath-signature"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1363,14 +1363,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/oath-signature"
+        "legacy-source-present:packages/workflows/src/definitions/oath-signature"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-oath-upload",
       "sourcePaths": [
-        "src/workflows/oath-upload"
+        "packages/workflows/src/definitions/oath-upload"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1382,14 +1382,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/oath-upload"
+        "legacy-source-present:packages/workflows/src/definitions/oath-upload"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-ocr",
       "sourcePaths": [
-        "src/workflows/ocr"
+        "packages/workflows/src/definitions/ocr"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1401,14 +1401,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/ocr"
+        "legacy-source-present:packages/workflows/src/definitions/ocr"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-old-kronos-reports",
       "sourcePaths": [
-        "src/workflows/old-kronos-reports"
+        "packages/workflows/src/definitions/old-kronos-reports"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1420,14 +1420,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/old-kronos-reports"
+        "legacy-source-present:packages/workflows/src/definitions/old-kronos-reports"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-onbase",
       "sourcePaths": [
-        "src/workflows/onbase"
+        "packages/workflows/src/definitions/onbase"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1439,14 +1439,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/onbase"
+        "legacy-source-present:packages/workflows/src/definitions/onbase"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-onboarding",
       "sourcePaths": [
-        "src/workflows/onboarding"
+        "packages/workflows/src/definitions/onboarding"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1458,14 +1458,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/onboarding"
+        "legacy-source-present:packages/workflows/src/definitions/onboarding"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-person-lookup",
       "sourcePaths": [
-        "src/workflows/person-lookup"
+        "packages/workflows/src/definitions/person-lookup"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1477,14 +1477,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/person-lookup"
+        "legacy-source-present:packages/workflows/src/definitions/person-lookup"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-process-eid",
       "sourcePaths": [
-        "src/workflows/process-eid"
+        "packages/workflows/src/definitions/process-eid"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1503,7 +1503,7 @@
     {
       "id": "legacy-workflow-separations",
       "sourcePaths": [
-        "src/workflows/separations"
+        "packages/workflows/src/definitions/separations"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1515,14 +1515,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/separations"
+        "legacy-source-present:packages/workflows/src/definitions/separations"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-sharepoint-download",
       "sourcePaths": [
-        "src/workflows/sharepoint-download"
+        "packages/workflows/src/definitions/sharepoint-download"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1534,14 +1534,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/sharepoint-download"
+        "legacy-source-present:packages/workflows/src/definitions/sharepoint-download"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-salary-cost-transfer",
       "sourcePaths": [
-        "src/workflows/salary-cost-transfer"
+        "packages/workflows/src/definitions/salary-cost-transfer"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1553,14 +1553,14 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/salary-cost-transfer"
+        "legacy-source-present:packages/workflows/src/definitions/salary-cost-transfer"
       ],
       "status": "open"
     },
     {
       "id": "legacy-workflow-work-study",
       "sourcePaths": [
-        "src/workflows/work-study"
+        "packages/workflows/src/definitions/work-study"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -1572,7 +1572,7 @@
       },
       "ownerMilestone": "phase-3-workflow-migration",
       "verificationEvidence": [
-        "legacy-source-present:src/workflows/work-study"
+        "legacy-source-present:packages/workflows/src/definitions/work-study"
       ],
       "status": "open"
     },

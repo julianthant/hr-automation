@@ -15,9 +15,9 @@ import { join } from "node:path";
 
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { trackEvent } from "@hr-automation/tracker/jsonl";
-import { buildRetryHandler } from "../../../src/control/ops/retry.js";
+import { buildRetryHandler } from "@hr-automation/operations/control/ops/retry";
 
-vi.mock("../../../src/core/dispatch.js", () => ({
+vi.mock("@hr-automation/operations/dispatch", () => ({
   enqueueFromHttp: vi.fn().mockResolvedValue({ ok: true, workflow: "separations", enqueued: 1 }),
 }));
 
@@ -66,7 +66,7 @@ describe("retry i9-check reconstruction guard", () => {
     assert.match(result.error ?? "", /i9-check rows cannot be reconstructed/);
     assert.match(result.error ?? "", /re-run the\s+I-9 upload/);
 
-    const { enqueueFromHttp } = await import("../../../src/core/dispatch.js");
+    const { enqueueFromHttp } = await import("@hr-automation/operations/dispatch");
     const mockFn = enqueueFromHttp as ReturnType<typeof vi.fn>;
     assert.equal(mockFn.mock.calls.length, 0, "nothing may be enqueued for a refused i9-check retry");
   });

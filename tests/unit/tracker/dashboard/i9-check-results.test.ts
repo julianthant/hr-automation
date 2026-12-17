@@ -16,16 +16,16 @@ import {
   buildI9CheckMemberPlan,
   enqueueI9CheckMemberTasks,
   type EnqueueI9CheckMemberTasksArgs,
-} from "../../../../src/tracker/dashboard/ocr/i9-check-results.js";
+} from "@hr-automation/operations/ocr/i9-check-results";
 import {
   buildOcrPrepareHandler,
   _resetSessionLockForTests,
-} from "../../../../src/tracker/dashboard/ocr/index.js";
-import { i9CheckResultTag } from "../../../../src/domain/i9-check-status.js";
+} from "@hr-automation/operations/ocr";
+import { i9CheckResultTag } from "@hr-automation/domain/i9-check-status";
 import { buildWorkflowRunProjection } from "../../../../src/domain/workflow-runtime/projection.js";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
-import type { I9PreviewRecord } from "../../../../src/services/ocr/forms/i9.js";
-import type { I9CheckMemberInput } from "../../../../src/workflows/i9-check/schema.js";
+import type { I9PreviewRecord } from "@hr-automation/workflows/forms/i9";
+import type { I9CheckMemberInput } from "@hr-automation/workflows/i9-check/schema";
 
 function todayLocal(): string {
   const d = new Date();
@@ -472,8 +472,8 @@ test("prepare: a completed delegated i9 run enqueues member tasks; the coordinat
       rosterMode: "existing",
       sessionId: "sess-i9-prep",
     });
-    assert.equal(resp.status, 202);
-    const body = resp.body as { ok: true; runId: string; parentRunId?: string };
+    assert.equal(resp.kind, "accepted");
+    const body = resp.value as { ok: true; runId: string; parentRunId?: string };
     assert.ok(body.parentRunId, "the i9 check gets an i9-check operation coordinator");
 
     await new Promise((r) => setTimeout(r, 0));
@@ -515,7 +515,7 @@ test("prepare: a FAILED fan-out drives the coordinator failed — never a silent
       rosterMode: "existing",
       sessionId: "sess-i9-fail",
     });
-    assert.equal(resp.status, 202);
+    assert.equal(resp.kind, "accepted");
     await new Promise((r) => setTimeout(r, 0));
 
     const coordinator = readRows(dir, "i9-check").at(-1)!;
@@ -529,8 +529,8 @@ test("prepare: a FAILED fan-out drives the coordinator failed — never a silent
 // ─── input round-trip sanity ─────────────────────────────────
 
 test("plan inputs parse through the i9-check workflow schema — and NEVER through separations", async () => {
-  const { i9CheckWorkflow } = await import("../../../../src/workflows/i9-check/workflow.js");
-  const { separationsWorkflow } = await import("../../../../src/workflows/separations/workflow.js");
+  const { i9CheckWorkflow } = await import("@hr-automation/workflows/i9-check/workflow");
+  const { separationsWorkflow } = await import("@hr-automation/workflows/separations/workflow");
   const plan = buildI9CheckMemberPlan([rec({})], CTX);
   const parsed = i9CheckWorkflow.config.schema.parse(plan.tasks[0].input) as I9CheckMemberInput;
   assert.equal(parsed.mode, "i9-check");

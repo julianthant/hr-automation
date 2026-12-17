@@ -26,7 +26,7 @@ vi.mock("@hr-automation/runtime/control/cancel", () => ({
   buildCancelQueuedHandler: () => mockCancelQueuedFn,
   buildCancelRunningHandler: () => mockCancelRunningFn,
 }));
-vi.mock("../../../src/control/ops/index.js", () => ({
+vi.mock("@hr-automation/operations/control/ops", () => ({
   buildEntryReEnqueueHandler: () => mockReEnqueueFn,
 }));
 vi.mock("@hr-automation/runtime/control/delete", () => ({
@@ -36,11 +36,11 @@ vi.mock("@hr-automation/runtime/control/queue", () => ({
   buildQueueBumpHandler: () => mockBumpFn,
 }));
 
-vi.mock("../../../src/control/ocr/discard.js", () => ({
-  buildOcrDiscardHandler: () => vi.fn().mockResolvedValue({ status: 200, body: { ok: true } }),
+vi.mock("@hr-automation/operations/control/ocr/discard", () => ({
+  buildOcrDiscardHandler: () => vi.fn().mockResolvedValue({ kind: "completed", value: { ok: true } }),
 }));
 
-vi.mock("../../../src/control/actions/resolve-targets.js", () => ({
+vi.mock("@hr-automation/operations/control/actions/resolve-targets", () => ({
   resolveActionTargets: vi.fn(),
 }));
 
@@ -58,8 +58,8 @@ vi.mock("@hr-automation/runtime/control/shared", () => ({
 }));
 
 // Import after mocks so the mocked versions are used
-import { performWorkflowAction } from "../../../src/control/actions/perform-workflow-action.js";
-import { resolveActionTargets } from "../../../src/control/actions/resolve-targets.js";
+import { performWorkflowAction } from "@hr-automation/operations/control/actions/perform-workflow-action";
+import { resolveActionTargets } from "@hr-automation/operations/control/actions/resolve-targets";
 
 const mockedResolveTargets = vi.mocked(resolveActionTargets);
 

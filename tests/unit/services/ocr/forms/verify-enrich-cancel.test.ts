@@ -56,7 +56,7 @@ describe("verifyOcrFormSpec.enrichRecords cancel cascade", () => {
     mocks.cascadeCalls.length = 0;
     mocks.abortRequested = true;
     const { verifyOcrFormSpec } = await import(
-      "../../../../../src/services/ocr/forms/verify.js"
+      "@hr-automation/workflows/forms/verify"
     );
 
     const records: any[] = [

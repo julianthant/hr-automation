@@ -75,7 +75,7 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
   it("emits record updates as person and i9 child lookups finish", async () => {
     vi.resetModules();
     const { verifyOcrFormSpec } = await import(
-      "../../../../../src/services/ocr/forms/verify.js"
+      "@hr-automation/workflows/forms/verify"
     );
     const snapshots: Array<Array<Record<string, unknown>>> = [];
 
@@ -167,7 +167,7 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
       }),
     }));
     const { verifyOcrFormSpec } = await import(
-      "../../../../../src/services/ocr/forms/verify.js"
+      "@hr-automation/workflows/forms/verify"
     );
 
     const records: any[] = [

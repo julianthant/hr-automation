@@ -29,7 +29,7 @@ import { join } from "node:path";
 
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { trackEvent } from "@hr-automation/tracker/jsonl";
-import { buildRetryHandler } from "../../../src/control/ops/retry.js";
+import { buildRetryHandler } from "@hr-automation/operations/control/ops/retry";
 
 // ---------------------------------------------------------------------------
 // Mocks — declared at the top level so vi.mock hoisting works correctly.
@@ -37,7 +37,7 @@ import { buildRetryHandler } from "../../../src/control/ops/retry.js";
 // reconstructing the input from JSONL. We return { ok: true } to simulate a
 // successful re-enqueue without spawning a real daemon.
 // ---------------------------------------------------------------------------
-vi.mock("../../../src/core/dispatch.js", () => ({
+vi.mock("@hr-automation/operations/dispatch", () => ({
   enqueueFromHttp: vi.fn().mockResolvedValue({ ok: true, workflow: "work-study", enqueued: 1 }),
 }));
 
@@ -116,7 +116,7 @@ describe("retry JSONL rescue branch (Finding #14 — pruned SQLite row)", () => 
     assert.equal(result.ok, true, `expected ok:true, got: ${JSON.stringify(result)}`);
 
     // 4. Confirm `enqueueFromHttp` was called (the rescue branch's exit point).
-    const { enqueueFromHttp } = await import("../../../src/core/dispatch.js");
+    const { enqueueFromHttp } = await import("@hr-automation/operations/dispatch");
     const mockFn = enqueueFromHttp as ReturnType<typeof vi.fn>;
     assert.equal(mockFn.mock.calls.length >= 1, true, "enqueueFromHttp must be called on the JSONL rescue path");
 

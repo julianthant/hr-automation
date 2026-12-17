@@ -12,8 +12,8 @@ import { readOperatorSettingsFileState } from "@hr-automation/tracker/settings/s
 import { registerSettingsRoutes } from "../../../apps/server/src/http/routes/settings.js";
 import { resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
 import { resolveI9ActionHistoryPath } from "@hr-automation/services/matching/employee-action-history";
-import { loadElectionsTracker, clearCache } from "../../../src/workflows/kronos-pay-rule/csv-lookup.js";
-import { buildSharePointListHandler, buildSharePointRosterDownloadHandler } from "../../../src/workflows/sharepoint-download/index.js";
+import { loadElectionsTracker, clearCache } from "@hr-automation/workflows/kronos-pay-rule/csv-lookup";
+import { buildSharePointListHandler, buildSharePointRosterDownloadHandler } from "@hr-automation/workflows/sharepoint-download";
 import { validateEnv } from "@hr-automation/platform/credentials";
 
 const roots: string[] = [];
@@ -87,8 +87,8 @@ test("invalid roster links stay disabled and cannot launch or echo the link", as
     const options = { getEnv: () => value, runWorkflowFn: vi.fn() };
     assert.equal(buildSharePointListHandler(options)()[0].configured, false);
     const result = await buildSharePointRosterDownloadHandler(options)({ id: "onboarding" });
-    assert.equal(result.status, 400);
-    assert.match(JSON.stringify(result.body), /ONBOARDING_ROSTER_URL/);
+    assert.equal(result.kind, "invalid");
+    assert.match(JSON.stringify(result.value), /ONBOARDING_ROSTER_URL/);
     assert.ok(!JSON.stringify(result).includes("canary"));
     assert.equal(options.runWorkflowFn.mock.calls.length, 0);
   }

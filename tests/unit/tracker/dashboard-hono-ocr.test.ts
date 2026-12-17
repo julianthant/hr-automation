@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
-import { _resetSessionLockForTests } from "../../../src/tracker/dashboard/ocr/index.js";
+import { _resetSessionLockForTests } from "@hr-automation/operations/ocr";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 let dir: string;

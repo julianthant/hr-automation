@@ -6,16 +6,16 @@ import {
   resolveOperatorSubjectFromData,
 } from "@hr-automation/domain/operator-subject";
 import { getAll } from "@hr-automation/runtime/kernel/registry";
-import "../../../src/workflows/onboarding/index.js";
-import "../../../src/workflows/separations/index.js";
-import "../../../src/workflows/old-kronos-reports/index.js";
-import "../../../src/workflows/work-study/index.js";
-import "../../../src/workflows/emergency-contact/index.js";
-import "../../../src/workflows/person-lookup/index.js";
-import "../../../src/workflows/oath-signature/index.js";
-import "../../../src/workflows/oath-upload/index.js";
-import "../../../src/workflows/ocr/index.js";
-import "../../../src/workflows/sharepoint-download/index.js";
+import "@hr-automation/workflows/onboarding";
+import "@hr-automation/workflows/separations";
+import "@hr-automation/workflows/old-kronos-reports";
+import "@hr-automation/workflows/work-study";
+import "@hr-automation/workflows/emergency-contact";
+import "@hr-automation/workflows/person-lookup";
+import "@hr-automation/workflows/oath-signature";
+import "@hr-automation/workflows/oath-upload";
+import "@hr-automation/workflows/ocr";
+import "@hr-automation/workflows/sharepoint-download";
 
 describe("operator subject", () => {
   it("builds a person subject with normalized name", () => {

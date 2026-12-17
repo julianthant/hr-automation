@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import {
   oathUploadHandler,
   type OathUploadHandlerOpts,
-} from "../../../../src/workflows/oath-upload/handler.js";
+} from "@hr-automation/workflows/oath-upload/handler";
 import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import {
   OcrApprovalFailedError,

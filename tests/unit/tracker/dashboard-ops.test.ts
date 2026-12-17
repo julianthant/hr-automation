@@ -32,7 +32,7 @@ import {
   writeLockfile,
 } from "@hr-automation/runtime/daemon/registry";
 import { buildDeleteBulkHandler, buildDeleteEntryHandler } from "@hr-automation/runtime/control/delete";
-import { findEntryInput, findLatestEntryData, buildRetryBulkHandler, buildRetryHandler } from "../../../src/control/ops/index.js";
+import { findEntryInput, findLatestEntryData, buildRetryBulkHandler, buildRetryHandler } from "@hr-automation/operations/control/ops";
 import { buildCancelActiveBulkHandler, buildCancelQueuedHandler, buildCancelRunningHandler, buildKillBrowserHandler } from "@hr-automation/runtime/control/cancel";
 import {
   buildDrainWorkerHandler,
@@ -47,7 +47,7 @@ import {
   buildDaemonsListHandler,
 } from "@hr-automation/runtime/control/worker-control";
 import { buildQueueBumpHandler, buildSaveDataHandler, readQueueDepth } from "@hr-automation/runtime/control/queue";
-import { resolveRetryRosterPath } from "../../../src/control/ops/retry.js";
+import { resolveRetryRosterPath } from "@hr-automation/operations/control/ops/retry";
 import { queueFilePath } from "@hr-automation/runtime/daemon/queue";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {

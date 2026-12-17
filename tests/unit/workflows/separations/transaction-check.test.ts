@@ -36,12 +36,12 @@ vi.mock("@hr-automation/systems/ucpath", async (importOriginal) => ({
 
 // Dynamically loaded AFTER the mocks register (see vi.resetModules above).
 let runTransactionCheck: typeof import(
-  "../../../../src/workflows/separations/steps/transaction-check.js"
+  "@hr-automation/workflows/separations/steps/transaction-check"
 )["runTransactionCheck"];
 
 beforeAll(async () => {
   ({ runTransactionCheck } = await import(
-    "../../../../src/workflows/separations/steps/transaction-check.js"
+    "@hr-automation/workflows/separations/steps/transaction-check"
   ));
 });
 

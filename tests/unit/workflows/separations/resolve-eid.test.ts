@@ -1,9 +1,9 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { resolveSeparationEid } from "../../../../src/workflows/separations/workflow.js";
+import { resolveSeparationEid } from "@hr-automation/workflows/separations/workflow";
 import type { KualiSeparationData } from "@hr-automation/systems/kuali";
-import { personLookupWorkflow } from "../../../../src/workflows/person-lookup/index.js";
+import { personLookupWorkflow } from "@hr-automation/workflows/person-lookup";
 
 /**
  * Unit coverage for the "very different name" / "EID not found" arm of the
