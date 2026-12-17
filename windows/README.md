@@ -18,7 +18,7 @@ The folder is for local evaluation only. It creates no installer or shortcut. Mo
 
 ### Workflow browser
 
-Keep these folders side by side when moving the build. The application occupies 155.9 MiB. The full browser adds 415.4 MiB once per revision, for 571.3 MiB before user data and WebView2. App updates sharing the same revision can reuse this folder. Leave older revisions available while earlier builds still use them.
+Keep these folders side by side when moving the build. The application occupies 156.3 MiB. The full browser adds 415.4 MiB once per revision, for 571.7 MiB before user data and WebView2. App updates sharing the same revision can reuse this folder. Leave older revisions available while earlier builds still use them.
 
 ```text
 Local Apps\
@@ -41,11 +41,18 @@ Both headed and hidden workflows use full Chromium. Hidden runs use Chromium's n
 | Program files | Purpose |
 | --- | --- |
 | Host EXE, WebView2 Core, WinForms and x64 Loader DLLs, SDK notices | Native startup, embedded icon, WebView2 and tray |
+| `Migrate.exe` and `dist/desktop/migrate.mjs` | Offline preview, explicit import and rollback of an untouched migration |
 | `node.exe` and Node license | x64 Node 26.1.0 with SQLite |
 | `dist/dashboard`, `dist/desktop` | Single-page dashboard, icon, production server and worker including bundled JavaScript dependencies |
 | `node_modules` and `src/services/capture/mobile.html` | Playwright runtime, PDF.js with worker, fonts and maps, PDF conversion, x64 Canvas and keyring bindings, mobile Capture assets |
 
 Normal staged launches use the Windows local application data known folder under `HR Automation`. WebView2 stores its profile in `browser\WebView2`. The server and worker run in `profile`, with preferences under `profile\config\settings.json`, a separate `tracker`, default work files under `data` and host diagnostics in `logs`. No existing profile is imported. The redirected tracker keeps the existing saved-account access guard in force. Credentials and deployment configuration stay outside the application.
+
+### Operator migration and recovery
+
+Before the first staged launch, follow [Move an operator to the packaged Windows app](migration.md) if you want to import a legacy installation. Run `.\Migrate.exe preview $source` from the packaged folder with the absolute old project root. Apply requires a matching confirmation token and an unused destination. The separate history archive cannot start jobs. Keep the previous tracker, I-9 workbook and exports intact. The guide covers manual setup, conflicts, interruption, rollback and returning to a previous profile.
+
+A regular startup creates or validates `profile\profile.json` version 1 before either Node entry resolves preferences. Existing settings remain in place. Updates never trigger migration.
 
 ### Runtime configuration
 
@@ -57,7 +64,7 @@ Run verification in an interactive Windows session with port 3988 free. The harn
 
 The harness starts WebView2 before copying Chromium. It checks missing assets, a mismatched Playwright revision and a missing ICU file in the relocated copy. Packaged Node imports the actual worker launcher with extension discovery disabled, checks the browser version, executable and profile paths, clicks a button on a local offline page and checks shutdown. It covers ephemeral and persistent headless contexts. Persistent workflow profiles live under the writable `browser` directory apart from WebView2. Playwright disposable profiles and extension scratch files use user temporary storage.
 
-The check leaves its isolated copy and diagnostics under the reported temporary path. It does not test live HR workflows, authentication, extension enrollment, Capture tunnels, operator migration, installation or distribution.
+The isolated migration probe runs the relocated command with `--isolated` in a fresh synthetic Windows home, including a Unicode source path. It checks open database rejection, read-only preview, explicit import, duplicate refusal, rollback and worker precedence. The check leaves its isolated copy and diagnostics under the reported temporary path. It does not test live HR workflows, authentication, extension enrollment, Capture tunnels, production migration, installation or distribution.
 
 ## Checkout-based development
 

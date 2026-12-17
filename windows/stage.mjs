@@ -24,7 +24,7 @@ await build({
   define: { __HRAUTO_STAGED__: "true" },
   build: { outDir: join(folder, "dist/dashboard"), emptyOutDir: false, copyPublicDir: false },
 });
-for (const name of ["server", "worker"]) await buildStagedBundle(name, join(folder, "dist/desktop"));
+for (const name of ["server", "worker", "migrate"]) await buildStagedBundle(name, join(folder, "dist/desktop"));
 await buildHost(folder, true);
 for (const file of ["HR.ico", "startup-mark.png"]) unlinkSync(join(folder, file));
 const { manifest, count, bytes } = releaseInventory(folder);

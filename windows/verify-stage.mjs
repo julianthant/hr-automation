@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, resolve } from "node:path";
 import { releaseInventory } from "../tooling/desktop/runtime.mjs";
+import { verifyMigration } from "./migration-probe.mjs";
 import { browserRoot, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
 
 const source = resolve(process.argv[2] ?? "dist/HR Automation");
@@ -49,10 +50,12 @@ const probe = [
 ].join("\n");
 run(node, ["--no-global-search-paths", "-e", probe], folder, { DISABLE_SYSTEM_FONTS_LOAD: "1" });
 console.log("Local Node, Playwright imports, PDF.js, x64 keyring and canvas loaded");
+verifyMigration(root, folder, run);
 const worker = run(node, ["--no-global-search-paths", join(folder, "dist/desktop/worker.mjs"), "--validate"], profile, {
   HRAUTO_DESKTOP_DATA: data, HRAUTO_TRACKER_DIR: join(data, "tracker"),
 });
 assert.match(worker, /Validated workflow imports: .+/);
+assert.equal(JSON.parse(readFileSync(join(profile, "profile.json"), "utf8")).version, 1);
 assert.ok(!existsSync(join(data, "tracker/daemons")));
 console.log(worker.trim());
 assert.throws(() => run(node, ["--no-global-search-paths", join(folder, "dist/desktop/worker.mjs"), "--validate"],
@@ -70,6 +73,7 @@ const log = readFileSync(join(home, "logs/verify.log"), "utf8");
 assert.match(log, /^Live after restore/, log);
 assert.ok(existsSync(join(home, "browser/WebView2")));
 assert.ok(existsSync(join(home, "tracker/state.db")));
+assert.equal(JSON.parse(readFileSync(join(home, "profile/profile.json"), "utf8")).version, 1);
 const settings = JSON.parse(readFileSync(join(home, "profile/config/settings.json"), "utf8"));
 assert.equal(settings.operator.timekeeperName, dirs[0]);
 await checkBrowser();

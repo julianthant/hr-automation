@@ -48,6 +48,27 @@ export interface Database {
   close(): void;
 }
 
+export function readOfflineSnapshot<T>(bytes: Buffer, inspect: (database: Database) => T): T {
+  const image = Buffer.from(bytes);
+  if (image.length < 100 || image[18] !== image[19] || ![1, 2].includes(image[18])) {
+    throw new Error("Invalid SQLite image");
+  }
+  image[18] = image[19] = 1;
+  const db = new DatabaseSync(":memory:");
+  try {
+    (db as DatabaseSync & { deserialize(data: Uint8Array): void }).deserialize(image);
+    db.exec("PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY; PRAGMA query_only=ON");
+    if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='view' OR sql LIKE 'CREATE VIRTUAL%'").get() ||
+        db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
+        db.prepare("PRAGMA foreign_key_check").get()) {
+      throw new Error("Invalid SQLite snapshot");
+    }
+    return inspect(wrapDatabase(db));
+  } finally {
+    db.close();
+  }
+}
+
 export interface OpenDatabaseOpts {
   /** Open in read-only mode. Maps to `node:sqlite`'s `readOnly` option. */
   readonly?: boolean;

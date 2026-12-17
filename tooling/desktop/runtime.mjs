@@ -87,8 +87,9 @@ const forbidden = [
 
 function checkContents(name, bytes) {
   if (!bytes.length) throw Error("Empty runtime file " + name);
-  if (/\.(?:[cm]?js|html|css|svg|json|txt|md)$/i.test(name) || name === "HRAutomation.exe") {
-    const bodies = name === "HRAutomation.exe"
+  const host = name === "HRAutomation.exe" || name === "Migrate.exe";
+  if (/\.(?:[cm]?js|html|css|svg|json|txt|md)$/i.test(name) || host) {
+    const bodies = host
       ? [bytes.toString("utf16le"), bytes.subarray(1).toString("utf16le"), bytes.toString("latin1")]
       : [bytes.toString("utf8")];
     if (bodies.some(body => forbidden.some(pattern => pattern.test(body)))) throw Error("Private or test content in " + name);
@@ -124,6 +125,7 @@ export function inventory(folder, expected, verify = false) {
 
 export function releaseInventory(folder, verify = false) {
   const expected = [
+    "Migrate.exe", "dist/desktop/migrate.mjs",
     "versions.json", "dist/dashboard/index.html", "dist/dashboard/favicon.svg", "dist/desktop/server.mjs", "dist/desktop/worker.mjs",
     "HRAutomation.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
     "WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt", "node.exe", "Node-LICENSE.txt", "src/services/capture/mobile.html",
