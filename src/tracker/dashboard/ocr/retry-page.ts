@@ -1,5 +1,5 @@
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { runOcrRetryPage, RetryPageError } from "../../../workflows/ocr/retry-page.js";
 import { rowKey, hasRowLock, acquireRowLock, releaseRowLock } from "./lock.js";
 import { buildOcrTriggerHandler } from "./trigger-handler.js";

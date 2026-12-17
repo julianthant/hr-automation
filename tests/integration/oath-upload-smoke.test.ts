@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { defineWorkflow, runOneItem } from "../../src/core/kernel/workflow.js";
+import { defineWorkflow } from "../../src/core/index.js";
+import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
 import { Session } from "../../src/core/kernel/session.js";
 import { dateLocal, rowFilePath } from "@hr-automation/tracker/jsonl";
 import { oathUploadHandler, oathUploadSteps } from "../../src/workflows/oath-upload/handler.js";

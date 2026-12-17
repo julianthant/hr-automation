@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
-import type { Ctx } from "../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { log } from "@hr-automation/tracker/log";
-import { openControlDb } from "../../core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile } from "@hr-automation/tracker/files/files";
 import { loginToOnBase } from "../../infra/auth/login.js";
 import { assertDisplayedIdentity } from "../../systems/common/index.js";

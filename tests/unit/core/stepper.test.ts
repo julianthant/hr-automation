@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { Stepper } from '../../../src/core/kernel/stepper.js'
-import { CancelledError } from '../../../src/core/kernel/types.js'
+import { Stepper } from '@hr-automation/runtime/kernel/stepper'
+import { CancelledError } from '@hr-automation/runtime/kernel/types'
 
 interface RecordedEvent {
   kind: 'step' | 'data' | 'done' | 'failed'
@@ -208,7 +208,7 @@ test('stepper.markStep: does not throw even if emitStep is a no-op', () => {
 })
 
 test('stepper calls screenshotFn on step failure with { kind: "error", label: stepName }', async () => {
-  const captured: import('../../../src/core/kernel/types.js').ScreenshotOpts[] = []
+  const captured: import('@hr-automation/runtime/kernel/types').ScreenshotOpts[] = []
   const stepper = new Stepper({
     workflow: 't',
     itemId: '1',
@@ -231,7 +231,7 @@ test('stepper calls screenshotFn on step failure with { kind: "error", label: st
 })
 
 test('stepper does not capture on success when pageAccess is not wired', async () => {
-  const captured: import('../../../src/core/kernel/types.js').ScreenshotOpts[] = []
+  const captured: import('@hr-automation/runtime/kernel/types').ScreenshotOpts[] = []
   const stepper = new Stepper({
     workflow: 't',
     itemId: '1',
@@ -253,7 +253,7 @@ test('stepper does not capture on success when pageAccess is not wired', async (
 // --- End-of-step audit screenshots (success path) ---
 
 function mkCaptureStepper(pageAccess: () => { seq: number; system: string | null }) {
-  const captured: import('../../../src/core/kernel/types.js').ScreenshotOpts[] = []
+  const captured: import('@hr-automation/runtime/kernel/types').ScreenshotOpts[] = []
   const stepper = new Stepper({
     workflow: 't',
     itemId: '1',

@@ -1,32 +1,25 @@
 import { listWorkflows } from "@hr-automation/tracker/jsonl";
+import { buildCancelRunningHandler, buildKillBrowserHandler } from "@hr-automation/runtime/control/cancel";
 import {
-  buildCancelRunningHandler,
   buildDaemonsListHandler,
   buildDaemonsSpawnHandler,
   buildDaemonsStopHandler,
-  buildDeleteEntryHandler,
-  buildApproveEidHandler,
-  buildDismissEidHandler,
-  buildNotThisPersonHandler,
   buildDrainWorkerHandler,
-  buildEntryReEnqueueHandler,
-  buildFindPriorByKeyHandler,
   buildFocusBrowserHandler,
   buildHealthCheckBrowserHandler,
-  buildKillBrowserHandler,
-  buildQueueBumpHandler,
   buildRefreshBrowserHandler,
   buildReopenBrowserHandler,
-  buildSaveDataHandler,
   buildSetAutoRecoveryHandler,
   buildStopWorkerHandler,
   buildStopDaemonInstanceHandler,
-  readQueueDepth,
   resolveBrowserDaemonPort,
-} from "./ops/index.js";
+} from "@hr-automation/runtime/control/worker-control";
+import { buildDeleteEntryHandler } from "@hr-automation/runtime/control/delete";
+import { buildApproveEidHandler, buildDismissEidHandler, buildNotThisPersonHandler, buildEntryReEnqueueHandler } from "./ops/index.js";
+import { buildFindPriorByKeyHandler, buildQueueBumpHandler, buildSaveDataHandler, readQueueDepth } from "@hr-automation/runtime/control/queue";
 import { performWorkflowAction } from "./actions/perform-workflow-action.js";
 import { buildOcrDiscardHandler } from "./ocr/discard.js";
-import { stopWorkflow } from "./ops/stop-workflow.js";
+import { stopWorkflow } from "@hr-automation/runtime/control/stop-workflow";
 
 export function dashboardControl(dir: string, screenshotsDir?: string) {
   return {

@@ -15,11 +15,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 
-import { defineWorkflow, runWorkflow } from "../../../src/core/index.js";
-import {
-  delegateToAllImpl,
-  delegateToImpl,
-} from "../../../src/core/delegate.js";
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
+import { delegateToAllImpl, delegateToImpl } from "@hr-automation/runtime/delegate";
 import { dateLocal } from "@hr-automation/tracker/jsonl";
 import { rowFilePath } from "@hr-automation/tracker/paths";
 import { runIdFragment, tracePrefix } from "@hr-automation/domain/queue-trace-id";

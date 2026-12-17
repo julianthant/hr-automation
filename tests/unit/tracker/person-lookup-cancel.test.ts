@@ -26,19 +26,16 @@ import { join } from "path";
 import { readLogEntries } from "@hr-automation/tracker/jsonl";
 import { rowsDir } from "@hr-automation/tracker/paths";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
-import { openControlDb } from "../../../src/core/control-db.js";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
-import {
-  buildCancelQueuedHandler,
-  buildCancelRunningHandler,
-} from "../../../src/control/ops/index.js";
-import { queueFilePath } from "../../../src/core/daemon/queue.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
+import { createWorkerStore } from "@hr-automation/runtime/daemon/worker-store";
+import { buildCancelQueuedHandler, buildCancelRunningHandler } from "@hr-automation/runtime/control/cancel";
+import { queueFilePath } from "@hr-automation/runtime/daemon/queue";
 import {
   workflowNameFromInstance,
   INSTANCE_LABELS,
 } from "@hr-automation/tracker/session-events";
-import type { QueueEvent } from "../../../src/core/daemon/types.js";
+import type { QueueEvent } from "@hr-automation/contracts/daemon";
 
 let tmp: string;
 beforeEach(() => {

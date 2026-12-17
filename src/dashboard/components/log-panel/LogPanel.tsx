@@ -14,7 +14,7 @@ import { OperationScreenshotsPanel } from "./OperationScreenshotsPanel";
 import { EditDataTab } from "./EditDataTab";
 import { EidApprovalBanner } from "./EidApprovalBanner";
 import { ViewDataPanel } from "./ViewDataPanel";
-import { isDataPointLog } from "../../../domain/data-point.js";
+import { isDataPointLog } from "@hr-automation/domain/data-point";
 import { formatTraceIdRunLabel } from "@hr-automation/domain/queue-trace-id";
 import { useLogs, type CollapsedLogEntry } from "@/components/hooks/useLogs";
 import { useCoordinatorAggregatedLogs } from "@/components/hooks/useCoordinatorAggregatedLogs";

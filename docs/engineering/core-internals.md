@@ -1,6 +1,6 @@
 # Core — File Listing
 
-Full file-by-file reference for `src/core/`. Orientation, design invariants, and lessons live in `src/core/CLAUDE.md`.
+Paths below refer to [the Node runtime](../../packages/runtime/src/) unless qualified. See [runtime boundaries](workspaces.md#workflow-runtime) for adapter ownership and validation.
 
 ## `kernel/` — workflow execution primitives
 
@@ -14,7 +14,7 @@ Full file-by-file reference for `src/core/`. Orientation, design invariants, and
 - `batch-lifecycle.ts` — `withBatchLifecycle(...)` — shared lifecycle shell for every batch runner. Owns instance allocation, one `workflow_start`/`workflow_end` per batch, SIGINT fanout, and auth-failure fanout. Also exports `createBatchObserver`. **`ownSigint: false`** is the daemon-mode opt-out.
 - `run-one-item.ts` — `runOneItem`: per-item `withLogContext` + `withTrackedWorkflow` wrapper; emits synthetic auth `running` entries from `authTimings[]`.
 - `batch-helpers.ts` — shared batch utilities (item queue, worker dispatch).
-- `session.ts` — `Session` class. `Session.launch(systems, opts)` does parallel browser launch → CDP tiling → auth chain (sequential / interleaved / parallel-staggered, all with 3-attempt retry). Exposes `page(id)`, `reset(id)`, `healthCheck(id)`, `killChrome`, `screenshotAll`.
+- `session.ts` declares the session interface. `src/core/kernel/session.ts` implements the concrete browser session. `Session.launch(systems, opts)` does parallel browser launch → CDP tiling → auth chain (sequential / interleaved / parallel-staggered, all with 3-attempt retry). Exposes `page(id)`, `reset(id)`, `healthCheck(id)`, `killChrome`, `screenshotAll`.
 - `stepper.ts` — `Stepper` class. Owns `currentStep`, `data`, `step` (wraps `fn` with emit-start + catch-screenshot-emit-fail + rethrow), `markStep`, `parallel`/`parallelAll`, `updateData`.
 - `ctx.ts` — `makeCtx({ session, stepper, isBatch, runId })` — the only constructor for `Ctx`. Shared across all run modes.
 - `registry.ts` — In-memory `WorkflowMetadata` map. `defineWorkflow` auto-registers; `register` is the escape hatch for direct metadata injection (tests, future non-kernel callers).
@@ -44,10 +44,10 @@ Full file-by-file reference for `src/core/`. Orientation, design invariants, and
 ## Top-level files
 
 - `control-db.ts` / `control-schema.ts` — open/migrate shared SQLite state DB.
-- `workflow-loaders.ts` — lazy-import map for daemon spawn.
-- `find-input.ts`, `task-control.ts`, `task-display.ts` — task lookup and display helpers.
+- `src/core/workflow-loaders.ts` — lazy-import map for daemon spawn.
+- `find-input.ts` recovers inputs. `packages/domain/src/task-control.ts` describes operator actions and dependency completion.
 - `cli-adapter.ts` — shared daemon-mode CLI adapter helpers (`buildCliAdapter`, `runCliEntry`) for validate/enqueue/pre-emit boilerplate.
-- `index.ts` — public barrel.
+- `src/core/index.ts` binds the session launcher, setup and daemon lookup to workflow registration. Import the kernel through named runtime exports.
 
 > **Note (2026-04-23):** `idempotency.ts` and `step-cache.ts` were deleted. No tracker-side idempotency cache or step-cache remains in the kernel. Workflows needing dupe-protection use live-page probes (see separations' `findExistingTerminationTransaction`, oath-signature's existing-oath sentinel).
 

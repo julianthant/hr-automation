@@ -3,8 +3,8 @@ import { GeminiProvider } from "./providers/gemini.js";
 import { readGeminiKeys } from "./env-keys.js";
 import { classifyOcrError } from "./error-classification.js";
 import { DEFAULT_CACHE_DIR } from "@hr-automation/tracker/paths";
-import { numEnv } from "../../utils/env.js";
-import { errorMessage } from "../../utils/errors.js";
+import { numEnv } from "@hr-automation/platform/env";
+import { errorMessage } from "@hr-automation/domain/errors";
 import {
   OcrAllKeysExhaustedError,
   OcrProviderError,

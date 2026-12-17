@@ -27,7 +27,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PNG } from "pngjs";
 import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
-import { buildOperatorSubject, operatorSubjectData } from "../src/domain/operator-subject.js";
+import { buildOperatorSubject, operatorSubjectData } from "@hr-automation/domain/operator-subject";
 import { emitTrackerRow, type StampedData } from "@hr-automation/tracker/jsonl-io";
 import { emitScreenshotEvent } from "@hr-automation/tracker/jsonl";
 import { formatCaptureFilename } from "../src/core/kernel/session.js";

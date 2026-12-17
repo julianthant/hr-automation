@@ -5,11 +5,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow, runWorkflow } from '../../../src/core/kernel/workflow.js'
-import { getAll, getByName, clear } from '../../../src/core/kernel/registry.js'
-import { openControlDb } from '../../../src/core/control-db.js'
-import { createTaskStore } from '../../../src/core/task-store/index.js'
-import { createWorkerStore } from '../../../src/core/daemon/worker-store.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
+import { getByName, clear } from '@hr-automation/runtime/kernel/registry'
+import { openControlDb } from '@hr-automation/runtime/control-db'
+import { createTaskStore } from '@hr-automation/runtime/task-store'
+import { createWorkerStore } from '@hr-automation/runtime/daemon/worker-store'
 
 test('defineWorkflow: registers metadata on construction', () => {
   clear()

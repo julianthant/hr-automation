@@ -7,27 +7,27 @@
  * `/api/run-with-data` edit-and-resume route can reuse it directly.
  */
 import { existsSync } from "fs";
-import { RetryTaskBecameActiveError } from "../../core/task-store/index.js";
+import { RetryTaskBecameActiveError } from "@hr-automation/runtime/task-store";
 import { listRosters, resolveRosterDirs } from "../../services/matching/roster-loader.js";
 import { byTimestampAsc, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { readVisibleEntries } from "@hr-automation/tracker/deletions/visible";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
-import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
-import { taskBrowserMode } from "../../core/worker-browser-mode.js";
-import { ensureDaemonsAvailable } from "../../core/daemon/client.js";
+import { enqueueFromHttp } from "../../core/dispatch.js";
+import { taskBrowserMode } from "@hr-automation/runtime/worker-browser-mode";
+import { ensureDaemonsAvailable } from "@hr-automation/runtime/daemon/client";
 import type { Database } from "@hr-automation/platform/sqlite";
 import {
   findRetryInputFromTaskStore,
   readEntriesForRetryItem,
   selectRetryInputFromEntries,
-} from "../../core/find-input.js";
+} from "@hr-automation/runtime/find-input";
 import {
   openControlStores,
   appendQueueEnqueueAudit,
-} from "./shared.js";
+} from "@hr-automation/runtime/control/shared";
 import { emitInheritedRow, findInheritedPriorEntry } from "@hr-automation/tracker/emit-inherited";
 import { log } from "@hr-automation/tracker/log";
-import { openControlDb } from "../../core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { readOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
 
 /**

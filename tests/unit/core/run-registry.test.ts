@@ -8,11 +8,11 @@ import {
   _resetRunRegistryForTests,
   runRegistry,
   type RunHandle,
-} from '../../../src/core/run-registry.js'
+} from '@hr-automation/runtime/run-registry'
 import type { Session } from '../../../src/core/kernel/session.js'
-import { openControlDb } from '../../../src/core/control-db.js'
-import { createTaskStore } from '../../../src/core/task-store/index.js'
-import { createWorkerStore } from '../../../src/core/daemon/worker-store.js'
+import { openControlDb } from '@hr-automation/runtime/control-db'
+import { createTaskStore } from '@hr-automation/runtime/task-store'
+import { createWorkerStore } from '@hr-automation/runtime/daemon/worker-store'
 
 interface FakeSession {
   killChromeHard: (graceMs?: number) => Promise<number>

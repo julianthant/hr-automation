@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, appendFileSync, readFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildOcrApproveHandler } from "../../../../src/tracker/dashboard/ocr/approve.js";
-import { openControlDb } from "../../../../src/core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 function todayLocal(): string {

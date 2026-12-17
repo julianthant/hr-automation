@@ -12,7 +12,7 @@ import {
 import type { SeparationTimecardData } from "../../../systems/new-kronos/index.js";
 import { fillTimekeeperTasks } from "../../../systems/kuali/index.js";
 import type { KualiSeparationData } from "../../../systems/kuali/index.js";
-import type { Ctx } from "../../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import type { Page } from "playwright";
 
 /** New Kronos branch result: search outcome + parsed separation timecard data. */

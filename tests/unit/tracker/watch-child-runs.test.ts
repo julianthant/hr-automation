@@ -7,9 +7,9 @@ import { mkdirSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
-import { watchChildRuns } from "../../../src/tracker/delegation/watch-child-runs.js";
-import { openControlDb } from "../../../src/core/control-db.js";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
+import { watchChildRuns } from "@hr-automation/runtime/watch-child-runs";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { log } from "@hr-automation/tracker/log";
 

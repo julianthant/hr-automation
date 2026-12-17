@@ -10,7 +10,7 @@ import { buildScreenshotsHandler } from '@hr-automation/tracker/dashboard/screen
 import { openStateDb, closeStateDbForTests } from '@hr-automation/tracker/state/db'
 import { trackEvent, emitScreenshotEvent, dateLocal } from '@hr-automation/tracker/jsonl'
 import { sessionFilePath, sessionsDir } from '@hr-automation/tracker/paths'
-import { buildDeleteEntryHandler } from '../../../src/control/ops/delete.js'
+import { buildDeleteEntryHandler } from '@hr-automation/runtime/control/delete'
 
 test('returns grouped entries only for screenshot session events (ignores orphan disk PNGs)', async () => {
   const trackerDir = await fs.mkdtemp(path.join(os.tmpdir(), 'scr-dash-'))

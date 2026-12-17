@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { buildPendingTrackerData } from "../../../src/core/pending-data.js";
+import { buildPendingTrackerData } from "@hr-automation/runtime/pending-data";
 import { defineWorkflow } from "../../../src/core/index.js";
 
 /**

@@ -18,7 +18,7 @@ import { runOcrPerPage } from "../../services/ocr/per-page.js";
 import { buildVisionPool } from "../../services/ocr/per-page-pool.js";
 import { loadRoster as realLoadRoster } from "../../services/matching/index.js";
 import type { RosterRow as MatchRosterRow } from "../../services/matching/match.js";
-import { type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
+import { type ChildOutcome, type WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { fanOutAndWatch } from "../../services/ocr/fan-out.js";
 import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";

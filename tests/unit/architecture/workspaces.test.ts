@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { gitVisibleFiles } from "./helpers/guard-files.js";
-import { dashboardErrors, violation, workspaceErrors, workspaceRegistry } from "../../../scripts/architecture/workspaces.js";
+import { dashboardErrors, runtimeErrors, violation, workspaceErrors, workspaceRegistry } from "../../../scripts/architecture/workspaces.js";
 
 const files = gitVisibleFiles(["apps", "packages"]);
 const registry = workspaceRegistry(files);
 
 describe("workspace dependencies", () => {
   it("checks each migrated app and package without permitting cycles", () => {
-    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/contracts", "packages/domain", "packages/platform", "packages/tracker"]) {
+    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
       assert.ok(registry.has(path), path);
     }
     assert.deepEqual(workspaceErrors(files), []);
@@ -38,6 +38,17 @@ describe("workspace dependencies", () => {
 
   it("rejects deep imports, cross-app dependencies and browser-incompatible code", () => {
     const from = "apps/worker/src/main.ts";
+    const runtime = "packages/runtime/src/kernel/session.ts";
+    assert.match(violation(from, "../../../src/core/daemon/daemon.js", registry) ?? "", /escapes/);
+    assert.equal(violation(from, "@hr-automation/runtime/daemon/daemon", registry), undefined);
+    assert.match(violation(runtime, "../../../../src/core/kernel/session.js", registry) ?? "", /escapes/);
+    assert.match(violation(runtime, "react", registry) ?? "", /concrete adapters/);
+    assert.deepEqual(runtimeErrors(runtime, 'import type { Page } from "playwright";'), []);
+    assert.equal(runtimeErrors(runtime, 'import { chromium } from "playwright";').length, 1);
+    assert.equal(runtimeErrors(runtime, 'import("playwright");').length, 1);
+    for (const path of ["../packages/runtime/src/internal.js", "@hr-automation/runtime/internal"]) {
+      assert.equal(dashboardErrors(new Map([["src/main.ts", 'import "' + path + '"']]), registry).length, 1);
+    }
     assert.match(violation(from, "@hr-automation/desktop", registry) ?? "", /Applications/);
     assert.match(violation(from, "@hr-automation/domain/src/person-match", registry) ?? "", /exported/);
     assert.match(violation(from, "../../desktop/src/main", registry) ?? "", /escapes/);

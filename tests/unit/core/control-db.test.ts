@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { openControlDb } from '../../../src/core/control-db.js'
+import { openControlDb } from '@hr-automation/runtime/control-db'
 
 test('control db migrates idempotently with WAL and busy timeout', () => {
   const dir = mkdtempSync(join(tmpdir(), 'control-db-'))

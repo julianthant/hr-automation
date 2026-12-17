@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type {
   ChildOutcome,
   WatchChildRunsOpts,
-} from "../../../../src/tracker/delegation/watch-child-runs.js";
+} from "@hr-automation/runtime/watch-child-runs";
 import type { FanOutChild } from "../../../../src/services/ocr/fan-out.js";
 
 // fanOutAndWatch is the shared OCR dispatch→watch→cascade-cancel pipeline (BM-1).
@@ -171,7 +171,7 @@ describe("fanOutAndWatch", () => {
     // delegate path to invoke deriveItemId with a structural CLONE and assert the
     // correct itemIds still come back.
     vi.resetModules();
-    vi.doMock("../../../../src/core/delegate.js", () => ({
+    vi.doMock("@hr-automation/runtime/delegate", () => ({
       delegateToAllImpl: async (opts: {
         inputs: ReadonlyArray<{ name: string }>;
         deriveItemId: (input: { name: string }) => string;
@@ -199,12 +199,12 @@ describe("fanOutAndWatch", () => {
     });
     // If deriveItemId had keyed by object identity, these would be "" (empty).
     assert.deepEqual(dispatchedItemIds.sort(), ["item-a", "item-b"]);
-    vi.doUnmock("../../../../src/core/delegate.js");
+    vi.doUnmock("@hr-automation/runtime/delegate");
   });
 
   it("assigns duplicate logical inputs distinct itemIds in FIFO order", async () => {
     vi.resetModules();
-    vi.doMock("../../../../src/core/delegate.js", () => ({
+    vi.doMock("@hr-automation/runtime/delegate", () => ({
       delegateToAllImpl: async (opts: {
         inputs: ReadonlyArray<{ name: string }>;
         deriveItemId: (input: { name: string }) => string;
@@ -225,6 +225,6 @@ describe("fanOutAndWatch", () => {
       watch: async () => [],
     });
     assert.deepEqual(dispatched, ["duplicate-a", "duplicate-b"]);
-    vi.doUnmock("../../../../src/core/delegate.js");
+    vi.doUnmock("@hr-automation/runtime/delegate");
   });
 });

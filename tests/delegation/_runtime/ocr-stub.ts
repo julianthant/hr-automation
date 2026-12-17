@@ -15,7 +15,7 @@ import {
   type ApprovedPayload,
 } from "../../../src/services/ocr/approval-signal.js";
 import { writeOnePagePdf } from "../../_utils/one-page-pdf.js";
-import type { RegisteredWorkflow } from "../../../src/core/kernel/types.js";
+import type { RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
 
 /**
  * A synthetic OATH OCR record the stub pipeline returns. PII-FREE — tests pass

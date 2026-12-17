@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { parseCsv } from "../../utils/csv.js";
 import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
 import { parseLastFirstName, toLastFirstName } from "@hr-automation/domain/identity/person-name";

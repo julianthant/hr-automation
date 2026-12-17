@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { parentSubjectData, readParentSubject } from "../../../src/domain/operator-subject.js";
+import { parentSubjectData, readParentSubject } from "@hr-automation/domain/operator-subject";
 
 test("parentSubjectData stamps the parentSubject field", () => {
   const stamped = parentSubjectData("Oath Signature · #ab12");

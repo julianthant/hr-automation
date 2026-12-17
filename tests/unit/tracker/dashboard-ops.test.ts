@@ -21,43 +21,34 @@ import {
 } from "@hr-automation/tracker/deletions/visible";
 import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
-import { openControlDb } from "../../../src/core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { persistOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
+import { createWorkerStore } from "@hr-automation/runtime/daemon/worker-store";
 import {
   ensureDaemonsDir,
   invalidateAliveDaemonsCache,
   lockfilePath,
   writeLockfile,
-} from "../../../src/core/daemon/registry.js";
+} from "@hr-automation/runtime/daemon/registry";
+import { buildDeleteBulkHandler, buildDeleteEntryHandler } from "@hr-automation/runtime/control/delete";
+import { findEntryInput, findLatestEntryData, buildRetryBulkHandler, buildRetryHandler } from "../../../src/control/ops/index.js";
+import { buildCancelActiveBulkHandler, buildCancelQueuedHandler, buildCancelRunningHandler, buildKillBrowserHandler } from "@hr-automation/runtime/control/cancel";
 import {
-  buildDeleteBulkHandler,
-  buildDeleteEntryHandler,
-  findEntryInput,
-  findLatestEntryData,
-  buildCancelActiveBulkHandler,
-  buildCancelQueuedHandler,
-  buildCancelRunningHandler,
   buildDrainWorkerHandler,
   buildFocusBrowserHandler,
   buildHealthCheckBrowserHandler,
-  buildKillBrowserHandler,
   buildRefreshBrowserHandler,
   buildReopenBrowserHandler,
   buildSetAutoRecoveryHandler,
-  buildQueueBumpHandler,
-  buildSaveDataHandler,
   buildStopDaemonInstanceHandler,
   shouldSynthesizeStopInstanceEnd,
   buildStopWorkerHandler,
   buildDaemonsListHandler,
-  buildRetryBulkHandler,
-  buildRetryHandler,
-  readQueueDepth,
-} from "../../../src/control/ops/index.js";
+} from "@hr-automation/runtime/control/worker-control";
+import { buildQueueBumpHandler, buildSaveDataHandler, readQueueDepth } from "@hr-automation/runtime/control/queue";
 import { resolveRetryRosterPath } from "../../../src/control/ops/retry.js";
-import { queueFilePath } from "../../../src/core/daemon/queue.js";
+import { queueFilePath } from "@hr-automation/runtime/daemon/queue";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {
   createTaskDependencyBatch,
@@ -65,7 +56,7 @@ import {
   markDependencyTerminal,
   openTaskStore,
 } from "@hr-automation/tracker/tasks/store";
-import type { QueueEvent } from "../../../src/core/daemon/types.js";
+import type { QueueEvent } from "@hr-automation/contracts/daemon";
 import {
   resetDaemonSpawnStubs,
   stubDaemonSpawn,

@@ -1,8 +1,8 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { makeCtx } from '../../../src/core/kernel/ctx.js'
+import { makeCtx } from '@hr-automation/runtime/kernel/ctx'
 import { Session } from '../../../src/core/kernel/session.js'
-import { Stepper } from '../../../src/core/kernel/stepper.js'
+import { Stepper } from '@hr-automation/runtime/kernel/stepper'
 
 test('makeCtx returns a Ctx with page/step/parallel/updateData/session bound', () => {
   const session = Session.forTesting({

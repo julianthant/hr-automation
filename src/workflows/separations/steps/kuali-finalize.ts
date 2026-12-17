@@ -9,7 +9,7 @@ import {
 import { finalTransactions } from "../../../systems/kuali/selectors.js";
 import { buildDateChangeComments, buildSeparationDateChangeComment, getInitials, joinComments } from "../schema.js";
 import type { KualiSeparationData } from "../../../systems/kuali/index.js";
-import type { Ctx } from "../../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 
 export interface KualiFinalizationArgs {
   kualiPage: Page;

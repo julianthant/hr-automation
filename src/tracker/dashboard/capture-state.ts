@@ -14,7 +14,7 @@ import { buildOcrPrepareHandler } from "./ocr/index.js";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { ensurePdfPageCache } from "@hr-automation/tracker/files/pdf-cache";
 import { openStateDb } from "@hr-automation/tracker/state/db";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 
 export const captureStore: CaptureSessionStore = createSessionStore();
 // Keyed off the active tracker root (HRAUTO_TRACKER_DIR via PATHS.trackerDir), NOT a

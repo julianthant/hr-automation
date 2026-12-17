@@ -5,18 +5,18 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow, runOneItem } from '../../../src/core/kernel/workflow.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
 import { Session } from '../../../src/core/kernel/session.js'
 import { dateLocal } from '@hr-automation/tracker/jsonl'
 import { rowFilePath } from '@hr-automation/tracker/paths'
 import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
-import { runRegistry, type RunHandle } from '../../../src/core/run-registry.js'
+import { runRegistry, type RunHandle } from '@hr-automation/runtime/run-registry'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-runone-'))
 
 function readTracker(dir: string, workflow: string): any[] {
-  const today = dateLocal()
-  const p = rowFilePath(workflow, today, dir)
+  const p = rowFilePath(workflow, dateLocal(), dir)
   return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
 }
 
@@ -594,7 +594,7 @@ test('runOneItem: cancel requested during a Playwright failure records cancellat
 // classifies it on the Cancel surface (orange) instead of Failed (red).
 test('runOneItem: a handler-thrown CancelledError with a sentinel step terminalizes on that step (ISS-007)', async () => {
   const dir = TMP()
-  const { CancelledError } = await import('../../../src/core/kernel/types.js')
+  const { CancelledError } = await import('@hr-automation/runtime/kernel/types')
   const wf = defineWorkflow({
     name: 'discard-sentinel-test',
     systems: [{ id: 'ucpath', login: async () => {} }],

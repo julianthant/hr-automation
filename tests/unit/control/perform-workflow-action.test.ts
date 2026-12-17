@@ -14,9 +14,6 @@ import assert from "node:assert/strict";
 // ---------------------------------------------------------------------------
 // Mocks — declared before imports so vi.mock hoisting works.
 //
-// We mock the ops/index module (which re-exports all handler builders) and
-// resolve-targets so that performWorkflowAction routes to our spies instead
-// of real implementations.
 // ---------------------------------------------------------------------------
 
 const mockCancelQueuedFn = vi.fn().mockResolvedValue({ ok: true });
@@ -25,11 +22,17 @@ const mockReEnqueueFn = vi.fn().mockResolvedValue({ ok: true });
 const mockDeleteFn = vi.fn().mockReturnValue({ ok: true });
 const mockBumpFn = vi.fn().mockResolvedValue({ ok: true });
 
-vi.mock("../../../src/control/ops/index.js", () => ({
+vi.mock("@hr-automation/runtime/control/cancel", () => ({
   buildCancelQueuedHandler: () => mockCancelQueuedFn,
   buildCancelRunningHandler: () => mockCancelRunningFn,
+}));
+vi.mock("../../../src/control/ops/index.js", () => ({
   buildEntryReEnqueueHandler: () => mockReEnqueueFn,
+}));
+vi.mock("@hr-automation/runtime/control/delete", () => ({
   buildDeleteEntryHandler: () => mockDeleteFn,
+}));
+vi.mock("@hr-automation/runtime/control/queue", () => ({
   buildQueueBumpHandler: () => mockBumpFn,
 }));
 
@@ -49,7 +52,7 @@ vi.mock("@hr-automation/tracker/emit-inherited", () => ({
   findInheritedPriorEntry: vi.fn().mockReturnValue(null),
 }));
 
-vi.mock("../../../src/control/ops/shared.js", () => ({
+vi.mock("@hr-automation/runtime/control/shared", () => ({
   openControlStores: vi.fn().mockReturnValue({ taskStore: { db: undefined }, workerStore: {} }),
   emitDashboardCancelTrackerRow: vi.fn(),
 }));

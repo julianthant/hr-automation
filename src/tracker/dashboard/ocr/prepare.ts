@@ -7,7 +7,7 @@ import { serializeRunOptionsForData, type RunOptions } from "@hr-automation/cont
 import { log, withLogContext, setLogRunId } from "@hr-automation/tracker/log";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
 import { operationTraceCode, runOcrOrchestrator, type OcrOrchestratorOpts } from "../../../workflows/ocr/orchestrator.js";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { hasSessionLock, acquireSessionLock, releaseSessionLock } from "./lock.js";
 import { OPERATION_COORDINATOR_WORKFLOWS } from "./shared.js";
 import {
@@ -16,8 +16,8 @@ import {
   type I9CheckFanOutSummary,
 } from "./i9-check-results.js";
 import { clearOcrPrepareAbort, isOperatorDiscardAbortError } from "../../ocr-prepare-abort.js";
-import { runRegistry, type RunHandle } from "../../../core/run-registry.js";
-import { openControlDb } from "../../../core/control-db.js";
+import { runRegistry, type RunHandle } from "@hr-automation/runtime/run-registry";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile } from "@hr-automation/tracker/files/files";
 import { findPriorRunsForHash } from "../../../workflows/oath-upload/duplicate-check.js";
 import { persistOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
@@ -628,7 +628,7 @@ function emitOcrCancelledRow(sessionId: string, runId: string, trackerDir: strin
 async function defaultEnqueueOathUploadAtPrepare(
   args: OathUploadPrepareEnqueueArgs,
 ): Promise<{ runId: string; traceId?: string } | undefined> {
-  const { ensureDaemonsAndEnqueue } = await import("../../../core/daemon/client.js");
+  const { ensureDaemonsAndEnqueue } = await import("@hr-automation/runtime/daemon/client");
   const { loadWorkflow } = await import("../../../core/workflow-loaders.js");
   const wf = await loadWorkflow("oath-upload");
   if (!wf) {

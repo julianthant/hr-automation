@@ -1,7 +1,8 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow, runWorkflow } from '../../../src/core/kernel/workflow.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 
 const mockLaunchFn = () =>
   Promise.resolve({

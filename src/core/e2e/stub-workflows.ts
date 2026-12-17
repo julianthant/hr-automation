@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import type { Ctx } from "../kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import type { AnyRegisteredWorkflow } from "../workflow-loaders.js";
 import { log } from "@hr-automation/tracker/log";
 import { awaitGateRelease, consumeFailGate, E2EScriptedFailError, waitWithSignal } from "./gates.js";

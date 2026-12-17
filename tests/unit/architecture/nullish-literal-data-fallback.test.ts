@@ -36,7 +36,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
+const SCAN_DIRS = ["packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
 
 // Data-shaped LHS identifiers, per the task heuristic: property access like
 // data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
@@ -47,7 +47,7 @@ const NULLISH_LITERAL_RE =
 
 /** file (relative to repo root) -> { count, reason } */
 const ALLOWLIST: CountAllowlist = {
-  "src/core/daemon/in-flight-shutdown.ts": {
+  "packages/runtime/src/daemon/in-flight-shutdown.ts": {
     count: 1,
     reason: "`args.settleDependency ?? true` is a declared function-parameter default (caller didn't specify -> default to true), not a failure-recovery fallback on corrupted data.",
   },
@@ -55,7 +55,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 5,
     reason: "`input.reason ?? \"...discarded...\"` fills a human-readable audit message when the operator didn't type one; `opts.trackerDir ?? \".tracker\"` is the standard app-level tracker-dir default used throughout the codebase, not employee data.",
   },
-  "src/control/ops/delete.ts": {
+  "packages/runtime/src/control/delete.ts": {
     count: 1,
     reason: "`item.id ?? \"\"` feeds only an error message ('id is required') for an item that has no id — empty string there is cosmetic, not decision data.",
   },
@@ -87,7 +87,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`e.data.level ?? \"step\"` — a log-event's own default severity level when unspecified; a display/classification default, not fabricated transaction data.",
   },
-  "src/tracker/delegation/watch-child-runs.ts": {
+  "packages/runtime/src/watch-child-runs.ts": {
     count: 3,
     reason: "`row.control_state ?? \"queued\"` is the row's own documented initial-state default (a brand-new row has no control_state yet); `opts.trackerDir ?? \".tracker\"` is the standard default; `entry.runId ?? \"\"` feeds a composite cache key, not a decision.",
   },
@@ -135,7 +135,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`input.reason ?? \"Cancelled by user\"` is the declared default audit reason when the operator/caller doesn't supply one — a UI-facing default string, not fabricated transaction data.",
   },
-  "src/tracker/tracked-workflow.ts": {
+  "packages/runtime/src/tracked-workflow.ts": {
     count: 1,
     reason: "`opts.archetype ?? \"single\"` is a declared function-option default (most workflows are archetype 'single'), not a failure-recovery fallback.",
   },

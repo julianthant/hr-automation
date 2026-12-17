@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runVerifyRelookup } from "../../../../src/workflows/ocr/verify-relookup.js";
 import { dateLocal, rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
-import type { ChildOutcome } from "../../../../src/tracker/delegation/watch-child-runs.js";
+import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import type { VerifyCheck } from "../../../../src/services/ocr/forms/verify.js";
 
 function makeDir(): string {

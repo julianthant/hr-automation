@@ -7,7 +7,7 @@ import {
   isVoluntaryTermination,
 } from "../../../systems/kuali/index.js";
 import { displayPersonName } from "@hr-automation/domain/identity/person-name";
-import type { Ctx } from "../../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 
 /**
  * Body of the `kuali-extraction` step.

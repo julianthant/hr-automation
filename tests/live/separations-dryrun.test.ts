@@ -8,12 +8,12 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 
 import { Session } from "../../src/core/kernel/session.js";
-import { runOneItem } from "../../src/core/kernel/run-one-item.js";
+import { runOneItem } from "@hr-automation/runtime/kernel/run-one-item";
 import { launchBrowser } from "../../src/infra/browser/launch.js";
 import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
 import { rowsDir } from "@hr-automation/tracker/paths";
 import { log } from "@hr-automation/tracker/log";
-import type { SystemConfig } from "../../src/core/kernel/types.js";
+import type { SystemConfig } from "@hr-automation/runtime/kernel/types";
 
 /**
  * LIVE separations DRY-RUN terminal proof — the "Workflow e2e" layer

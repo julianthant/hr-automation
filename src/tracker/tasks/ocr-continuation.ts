@@ -1,6 +1,6 @@
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import type { PendingTaskDependency, TaskStore } from "@hr-automation/tracker/tasks/store";
-import type { ProjectedRun } from "./scheduler.js";
+import type { ProjectedRun } from "@hr-automation/tracker/tasks/projection";
 import {
   computeOcrVerification,
   patchOcrRecordFromActiveCheckOutcome,

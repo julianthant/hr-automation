@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { withTrackedWorkflow } from "../../../src/tracker/tracked-workflow.js";
+import { withTrackedWorkflow } from "@hr-automation/runtime/tracked-workflow";
 import { rowsDir } from "@hr-automation/tracker/paths";
 
 describe("withTrackedWorkflow stamps data.archetype on tracker rows", () => {

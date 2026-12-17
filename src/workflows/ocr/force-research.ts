@@ -4,7 +4,7 @@
  */
 import { emitTrackerRow, dateLocal } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
-import { type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
+import { type ChildOutcome, type WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { fanOutAndWatch } from "../../services/ocr/fan-out.js";
 import { emitOcrReviewSnapshot } from "../../services/ocr/review-snapshot.js";
 import { getFormSpec } from "../../services/ocr/forms/registry.js";

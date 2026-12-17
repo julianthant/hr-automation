@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import { PNG } from 'pngjs'
 import { Session, formatCaptureFilename, computeSliceOffsets, shouldAutoStitchOffsets, CAPTURE } from '../../../src/core/kernel/session.js'
 import { estimateStitchedPixels, shouldStitchComposite, MAX_STITCH_PIXELS } from '../../../src/core/kernel/capture-stitch.js'
-import { makeScreenshotFn } from '../../../src/core/kernel/screenshot.js'
-import type { CaptureFileOpts } from '../../../src/core/kernel/types.js'
+import { makeScreenshotFn } from '@hr-automation/runtime/kernel/screenshot'
+import type { CaptureFileOpts } from '@hr-automation/runtime/kernel/types'
 
 type Shot = { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }
 

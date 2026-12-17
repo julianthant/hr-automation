@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { promises as fsp } from "node:fs";
 import { createHash } from "node:crypto";
-import { openControlDb } from "../../core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { readEntriesForDate, rowsDir, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 export interface PriorRunSummary {

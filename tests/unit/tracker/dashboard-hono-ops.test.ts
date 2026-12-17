@@ -6,10 +6,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { openControlDb } from "../../../src/core/control-db.js";
-import { queueFilePath } from "../../../src/core/daemon/queue.js";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { queueFilePath } from "@hr-automation/runtime/daemon/queue";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
+import { createWorkerStore } from "@hr-automation/runtime/daemon/worker-store";
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import { dateLocal, trackEventForDate } from "@hr-automation/tracker/jsonl";

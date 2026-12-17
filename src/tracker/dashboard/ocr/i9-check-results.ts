@@ -29,11 +29,11 @@ import { appendLogEntry, emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contracts/run-options";
-import type { DaemonFlags } from "../../../core/daemon/types.js";
+import type { DaemonFlags } from "@hr-automation/contracts/daemon";
 import { getTimekeeperName } from "../../../config.js";
 import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import {
   I9PreviewRecordSchema,
   buildI9DisplayName,
@@ -492,7 +492,7 @@ export async function enqueueI9CheckMemberTasks(
       if (!i9Wf) {
         throw new Error("I-9 check fan-out: i9-check workflow could not be loaded");
       }
-      const { ensureDaemonsAndEnqueue } = await import("../../../core/daemon/client.js");
+      const { ensureDaemonsAndEnqueue } = await import("@hr-automation/runtime/daemon/client");
       await ensureDaemonsAndEnqueue(i9Wf, wrappedInputs as never, daemonFlags, enqueueOpts as never);
     }
   }

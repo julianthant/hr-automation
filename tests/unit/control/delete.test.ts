@@ -35,8 +35,8 @@ import {
   buildDeleteEntryHandler,
   buildDeleteBulkHandler,
   deleteDelegatedChildrenForRun,
-} from "../../../src/control/ops/delete.js";
-import { openControlStores } from "../../../src/control/ops/shared.js";
+} from "@hr-automation/runtime/control/delete";
+import { openControlStores } from "@hr-automation/runtime/control/shared";
 
 const TODAY = "2026-06-02";
 

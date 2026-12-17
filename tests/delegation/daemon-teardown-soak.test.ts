@@ -54,10 +54,10 @@ import { dirname } from "node:path";
 import { createDelegationRuntime, type DelegationRuntime } from "./_runtime/index.js";
 import { rowFilePath } from "@hr-automation/tracker/paths";
 import { dateLocal } from "@hr-automation/tracker/jsonl";
-import { isProcessAlive, lockfilePath } from "../../src/core/daemon/registry.js";
-import { openControlDb } from "../../src/core/control-db.js";
-import { createTaskStore, type TaskState } from "../../src/core/task-store/index.js";
-import { isTerminalTaskState } from "../../src/core/task-store/types.js";
+import { isProcessAlive, lockfilePath } from "@hr-automation/runtime/daemon/registry";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore, type TaskState } from "@hr-automation/runtime/task-store";
+import { isTerminalTaskState } from "@hr-automation/runtime/task-store/types";
 
 // ---------------------------------------------------------------------------
 // Soak knob

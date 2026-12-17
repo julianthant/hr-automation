@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { pickI9SignerSearchResult, searchI9Employee } from "./search.js";
 import { search as searchSelectors, summary as summarySelectors } from "./selectors.js";
 import type { I9SearchCriteria } from "./types.js";

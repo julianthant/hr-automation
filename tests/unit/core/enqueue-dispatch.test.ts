@@ -3,7 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { defineWorkflow } from "../../../src/core/index.js";
-import { buildHttpPendingData } from "../../../src/core/daemon/enqueue-dispatch.js";
+import { buildHttpPendingData } from "@hr-automation/runtime/daemon/enqueue-dispatch";
 import { personLookupWorkflow } from "../../../src/workflows/person-lookup/workflow.js";
 import { separationsWorkflow } from "../../../src/workflows/separations/workflow.js";
 import { emergencyContactWorkflow } from "../../../src/workflows/emergency-contact/workflow.js";

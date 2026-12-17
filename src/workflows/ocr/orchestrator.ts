@@ -28,10 +28,10 @@
 import { basename, join } from "node:path";
 import { loadRoster as realLoadRoster, precomputeRoster } from "../../services/matching/index.js";
 import type { RosterRow as MatchRosterRow } from "../../services/matching/match.js";
-import { watchChildRuns as realWatchChildRuns, type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
+import { watchChildRuns as realWatchChildRuns, type ChildOutcome, type WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 import { withTimeout } from "../../utils/with-timeout.js";
 import { createOcrEidLookupDependencyBatch } from "@hr-automation/tracker/tasks/store";
@@ -64,8 +64,8 @@ import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, serializeRunOptionsForData } from "@hr-automation/contracts/run-options";
 import { toLastFirstSearchName } from "@hr-automation/domain/identity/person-name";
-import { buildHttpPendingData } from "../../core/daemon/enqueue-dispatch.js";
-import { openControlDb } from "../../core/control-db.js";
+import { buildHttpPendingData } from "@hr-automation/runtime/daemon/enqueue-dispatch";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { markOcrAwaitingApproval } from "@hr-automation/tracker/state/ocr-approval-store";
 import { isFileAttachmentId } from "@hr-automation/contracts/file-id";
 import {
@@ -1268,7 +1268,7 @@ export async function runOcrOrchestrator(
           //     `watchChildRuns` call below (waitForChildRuns) handles the
           //     await — wrapping a second wait inside delegateToAllImpl
           //     would double-count and re-watch the same children.
-          const { delegateToAllImpl } = await import("../../core/delegate.js");
+          const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
           const { personLookupWorkflow } = await import("../person-lookup/index.js");
           const inputs = eidLookupEnqueueItems.map((e) =>
             e.kind === "name"

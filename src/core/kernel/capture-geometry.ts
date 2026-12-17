@@ -1,4 +1,4 @@
-import { numEnv } from '../../utils/env.js'
+import { numEnv } from '@hr-automation/platform/env'
 
 export function formatCaptureFilename(args: {
   workflow: string

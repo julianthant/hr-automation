@@ -1,4 +1,4 @@
-import type { Ctx } from "../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { searchPerson } from "../../systems/ucpath/navigate.js";
 import type { PersonLookupMatchInput } from "@hr-automation/contracts/inputs/person-lookup";
 

@@ -48,7 +48,7 @@ const legacyImports = new Map<string, string[]>([
   ]],
   ["apps/server/src/server.ts", ["src/dashboard-runtime.js"]],
   ["apps/worker/src/main.ts", [
-    "src/core/daemon/daemon.js", "src/core/workflow-loaders.js",
+    "src/core/workflow-loaders.js",
   ]],
 ]);
 
@@ -85,6 +85,10 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (target?.[0].startsWith("apps/")) return "Applications cannot be imported";
   if (target && !isPublic(target[1], specifier)) return "Use an exported package entry";
   if (name.startsWith("@hr-automation/") && !target) return "Unknown internal workspace";
+  if (root === "packages/runtime" && ![
+    "@hr-automation/contracts", "@hr-automation/domain", "@hr-automation/platform",
+    "@hr-automation/tracker", "playwright", "zod",
+  ].includes(name)) return "Keep concrete adapters outside the runtime";
   const tooling = file === "apps/dashboard/vite.config.ts" ||
     (file === "apps/server/src/dashboard.ts" && specifier === "vite");
   if (tooling && !target && source.devDependencies?.[name]) return;
@@ -98,11 +102,28 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (root === "packages/domain") return "Domain rules must stay independent";
 }
 
+export function runtimeErrors(file: string, source: string): string[] {
+  const errors: string[] = [];
+  const syntax = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  function visit(node: ts.Node): void {
+    if (ts.isStringLiteralLike(node) && /^(playwright|zod)(\/|$)/.test(node.text)) {
+      const parent = node.parent;
+      if (ts.isImportDeclaration(parent) && parent.importClause?.isTypeOnly) return;
+      if (ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent)) return;
+      errors.push(file + " must import only types from " + node.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(syntax);
+  return errors;
+}
+
 export function workspaceErrors(files: string[]): string[] {
   const registry = workspaceRegistry(files);
   const errors: string[] = [];
   for (const file of files.filter(path => /\.[cm]?[jt]sx?$/.test(path))) {
     const source = readFileSync(file, "utf8");
+    if (file.startsWith("packages/runtime/")) errors.push(...runtimeErrors(file, source));
     for (const ref of ts.preProcessFile(source, true, true).importedFiles) {
       const issue = violation(file, ref.fileName, registry);
       if (issue) errors.push(file + " imports " + ref.fileName + " — " + issue);
@@ -144,6 +165,10 @@ export function dashboardErrors(sources: Map<string, string>, registry: Registry
     imports.set(file, refs.map(ref => ref.fileName));
     if (dashboard.test(file)) browser.add(file);
     else for (const { fileName } of refs) {
+      if (localPath(file, fileName)?.startsWith("packages/runtime/") ||
+          (packageName(fileName) === "@hr-automation/runtime" && !isPublic(registry.get("packages/runtime")!, fileName))) {
+        errors.push(file + " must use a public runtime entry for " + fileName);
+      }
       if (dashboard.test(localPath(file, fileName) ?? fileName)) {
         errors.push(file + " imports the dashboard through " + fileName);
       }

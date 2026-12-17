@@ -61,6 +61,7 @@
     "./state/screenshot-sweep": "./src/state/screenshot-sweep.ts",
     "./state/types": "./src/state/types.ts",
     "./tail-incremental": "./src/tail-incremental.ts",
+    "./tasks/projection": "./src/tasks/projection.ts",
     "./tasks/store": "./src/tasks/store.ts",
     "./test-caches": "./src/test-caches.ts"
   },

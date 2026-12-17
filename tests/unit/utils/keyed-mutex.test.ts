@@ -5,7 +5,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { KeyedMutex } from "../../../src/utils/keyed-mutex.js";
+import { KeyedMutex } from "@hr-automation/platform/keyed-mutex";
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;

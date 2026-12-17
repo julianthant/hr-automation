@@ -1,7 +1,7 @@
 import { describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import type { Page } from 'playwright'
-import { wrapPageWithSignal } from '../../../src/core/kernel/page-proxy.js'
+import { wrapPageWithSignal } from '@hr-automation/runtime/kernel/page-proxy'
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (error: unknown) => void } {
   let resolve!: (value: T) => void

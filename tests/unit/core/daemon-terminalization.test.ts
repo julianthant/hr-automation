@@ -1,8 +1,8 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 
-import { terminalizeWithReconciliation } from '../../../src/core/daemon/terminalization.js'
-import type { TaskRow, TaskTransitionOutcome } from '../../../src/core/task-store/index.js'
+import { terminalizeWithReconciliation } from '@hr-automation/runtime/daemon/terminalization'
+import type { TaskRow, TaskTransitionOutcome } from '@hr-automation/runtime/task-store'
 
 const runningTask = (): TaskRow => ({
   taskId: 'task-1',

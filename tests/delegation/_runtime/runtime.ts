@@ -4,21 +4,21 @@ import { join } from "node:path";
 import { randomUUID, type UUID } from "node:crypto";
 
 import { Session } from "../../../src/core/kernel/session.js";
-import { runWorkflowDaemon } from "../../../src/core/daemon/daemon.js";
-import { clear } from "../../../src/core/kernel/registry.js";
+import { runWorkflowDaemon } from "@hr-automation/runtime/daemon/daemon";
+import { clear } from "@hr-automation/runtime/kernel/registry";
 import {
   enqueueItems,
   readQueueStateIncludingTerminals,
-} from "../../../src/core/daemon/queue.js";
-import { findAliveDaemons, invalidateAliveDaemonsCache } from "../../../src/core/daemon/registry.js";
-import { _resetRunRegistryForTests } from "../../../src/core/run-registry.js";
+} from "@hr-automation/runtime/daemon/queue";
+import { findAliveDaemons, invalidateAliveDaemonsCache } from "@hr-automation/runtime/daemon/registry";
+import { _resetRunRegistryForTests } from "@hr-automation/runtime/run-registry";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { buildCancelRunningHandler } from "../../../src/control/ops/cancel.js";
+import { buildCancelRunningHandler } from "@hr-automation/runtime/control/cancel";
 import { logFilePath, rowFilePath, rowsDir, logsDir } from "@hr-automation/tracker/paths";
 import { dateLocal, parseWorkflowDateFilename } from "@hr-automation/tracker/jsonl";
 import { buildOcrApproveHandler } from "../../../src/tracker/dashboard/ocr/approve.js";
 import { _resetApprovalSignalRegistryForTests } from "../../../src/services/ocr/approval-signal.js";
-import type { RegisteredWorkflow } from "../../../src/core/kernel/types.js";
+import type { RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
 import type { OcrInput } from "../../../src/workflows/ocr/schema.js";
 
 import {

@@ -1,17 +1,17 @@
-import type { Ctx } from "../../core/kernel/types.js";
-import { CancelledError } from "../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
+import { CancelledError } from "@hr-automation/runtime/kernel/types";
 import { log } from "@hr-automation/tracker/log";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
-import { watchChildRuns, type ChildOutcome } from "../../tracker/delegation/watch-child-runs.js";
+import { watchChildRuns, type ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import {
   subscribeToApproval,
   OcrDiscardedError,
   OcrApprovalFailedError,
   type ApprovedPayload,
 } from "../../services/ocr/approval-signal.js";
-import { openControlDb } from "../../core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile, hashFile } from "@hr-automation/tracker/files/files";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { loginToServiceNow } from "../../infra/auth/login.js";
 import {
   fillHrInquiryForm,

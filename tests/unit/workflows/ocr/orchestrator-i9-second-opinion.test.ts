@@ -28,7 +28,7 @@ import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 // UCPath search runs post-completion as separations i9-check member tasks. If
 // enrichment ever regresses into dispatching children again, this mock makes
 // the dispatch visible (and prevents a real daemon spawn under vitest).
-vi.mock("../../../../src/core/delegate.js", () => ({
+vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(async () => {
     throw new Error(
       "i9 enrichment must not dispatch children — the UCPath search moved to separations i9-check member tasks",

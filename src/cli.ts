@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "./utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { requireEnv } from "./cli-helpers.js";
 import { launchBrowser } from "./infra/browser/launch.js";
 import { DUO_LOGIN_FLOWS } from "./infra/auth/duo-login-flows.js";
@@ -8,7 +8,7 @@ import { isDuoWebAuthnEnabled } from "./infra/auth/duo-webauthn.js";
 import "./workflows/ocr/index.js";
 import { exportToExcel } from "./tracker/exports/export-excel.js";
 import { startDashboard } from "@hr-automation/server/listener";
-import { stopDaemons } from "./core/index.js";
+import { stopDaemons } from "@hr-automation/runtime/daemon/client";
 import { registerDashboardCommand } from "@hr-automation/server";
 
 const program = new Command();

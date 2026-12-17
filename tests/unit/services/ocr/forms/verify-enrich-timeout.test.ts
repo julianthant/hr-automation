@@ -27,7 +27,7 @@ const watchControl = vi.hoisted(() => ({ failureKind: "timeout" }));
 
 // ─── Mock: delegate (required but not under test here) ──────────────────────
 
-vi.mock("../../../../../src/core/delegate.js", () => ({
+vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(
     async (opts: { inputs: unknown[]; deriveItemId: (i: unknown) => string }) =>
       opts.inputs.map((input, index) => ({
@@ -59,7 +59,7 @@ vi.mock("@hr-automation/tracker/tasks/store", () => ({
 // The person-lookup call throws after calling onProgress for itemId[0] only.
 // The i9-lookup call resolves normally (record 0 has no officerSigned).
 
-vi.mock("../../../../../src/tracker/delegation/watch-child-runs.js", () => {
+vi.mock("@hr-automation/runtime/watch-child-runs", () => {
   class ChildWatchError extends Error {
     constructor(public readonly kind: string, message: string, public readonly pendingItemIds: string[]) {
       super(message);

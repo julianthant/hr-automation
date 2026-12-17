@@ -33,7 +33,7 @@ defineWorkflow({
 })
 ```
 
-The **kernel** (`src/core/`) takes that declaration and handles every piece of infrastructure around it: browser launch, window tiling, authentication retries, Duo MFA sequencing, step tracking, screenshot-on-failure, SIGINT cleanup, live dashboard streaming, batch parallelism.
+The **kernel** (`packages/runtime/src/kernel/`) takes that declaration and handles every piece of infrastructure around it: browser launch, window tiling, authentication retries, Duo MFA sequencing, step tracking, screenshot-on-failure, SIGINT cleanup, live dashboard streaming, batch parallelism.
 
 ```mermaid
 flowchart LR
@@ -129,7 +129,7 @@ flowchart TB
 
 `Ctx` is the **only** object your handler receives at runtime. It's the "remote control" the kernel hands you so you can drive browsers, announce step transitions, update dashboard data, and retry flaky work — without ever touching the kernel internals directly.
 
-### The shape (from `src/core/kernel/types.ts`)
+### The shape (from `packages/runtime/src/kernel/types.ts`)
 
 ```ts
 export interface Ctx<TSteps extends readonly string[], TData> {
@@ -302,7 +302,7 @@ flowchart LR
 
 ### How `Ctx` is built
 
-`Ctx` is not a class — it's a plain object. One factory builds it: `makeCtx` in `src/core/kernel/ctx.ts`. All three run modes (`runWorkflow`, `runWorkflowBatch`, `runWorkflowPool`) call `makeCtx` so the handler receives an identical surface in every mode.
+`Ctx` is not a class — it's a plain object. One factory builds it: `makeCtx` in `packages/runtime/src/kernel/ctx.ts`. All three run modes (`runWorkflow`, `runWorkflowBatch`, `runWorkflowPool`) call `makeCtx` so the handler receives an identical surface in every mode.
 
 ```mermaid
 flowchart LR
@@ -383,7 +383,7 @@ interface SessionState {
 | `killChrome()`          | SIGINT force-kill path                                            |
 | `close()`               | graceful close: each context + browser closed in turn             |
 
-### `Stepper` — the state/emits manager (`src/core/kernel/stepper.ts`)
+### `Stepper` — the state/emits manager (`packages/runtime/src/kernel/stepper.ts`)
 
 **State:**
 
@@ -425,12 +425,12 @@ updateData(patch) {
 
 The emitted data is the _accumulated_ dictionary, so every tracker entry carries the latest full snapshot of whatever `updateData` has been called with so far.
 
-### `registry` — workflow metadata (`src/core/kernel/registry.ts`)
+### `registry` — workflow metadata (`packages/runtime/src/kernel/registry.ts`)
 
 An in-memory `Map<name, WorkflowMetadata>` populated at module-load time when `defineWorkflow` runs. The dashboard reads it via `/api/workflow-definitions`.
 
 ```ts
-// Simplified — see src/core/kernel/types.ts for the full interface
+// Simplified — see packages/runtime/src/kernel/types.ts for the full interface
 interface WorkflowMetadata {
   name: string;        // "onboarding"
   label: string;       // "Onboarding"

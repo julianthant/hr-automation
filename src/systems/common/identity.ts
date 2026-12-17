@@ -1,4 +1,4 @@
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 
 /**
  * Shared pre-submit **identity gate** primitive.

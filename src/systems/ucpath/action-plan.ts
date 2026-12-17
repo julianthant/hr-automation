@@ -1,5 +1,5 @@
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import type { PlannedAction } from "./types.js";
 import { TransactionError } from "./types.js";
 

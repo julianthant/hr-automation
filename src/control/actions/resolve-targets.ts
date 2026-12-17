@@ -14,8 +14,8 @@
  *   is skipped and `tree` degrades to the verbatim set.
  */
 import { isStateDbReady, openStateDb } from "@hr-automation/tracker/state/db";
-import { getTaskByRunId, listTaskTreeByRunIds } from "../../core/task-store/queries.js";
-import { isTerminalTaskState } from "../../core/task-store/types.js";
+import { getTaskByRunId, listTaskTreeByRunIds } from "@hr-automation/runtime/task-store/queries";
+import { isTerminalTaskState } from "@hr-automation/runtime/task-store/types";
 import type { WorkflowActionRequest } from "./types.js";
 
 export interface ResolvedActionTarget {

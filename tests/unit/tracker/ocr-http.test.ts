@@ -17,8 +17,8 @@ import {
 import { buildOcrDiscardHandler } from "../../../src/control/ocr/discard.js";
 import { trackEventForDate } from "@hr-automation/tracker/jsonl";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
-import { openControlDb } from "../../../src/core/control-db.js";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { readVisibleEntriesForDate } from "@hr-automation/tracker/deletions/visible";
 import { verifyOcrFormSpec } from "../../../src/services/ocr/forms/verify.js";
 import {

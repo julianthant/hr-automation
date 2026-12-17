@@ -2,12 +2,12 @@ import { randomUUID, type UUID } from "node:crypto";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { emitInheritedRow } from "@hr-automation/tracker/emit-inherited";
 import { log, withLogContext, setLogRunId } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
-import { openControlDb } from "../../../core/control-db.js";
-import { createTaskStore } from "../../../core/task-store/index.js";
-import { buildHttpPendingData } from "../../../core/daemon/enqueue-dispatch.js";
-import { splitPrefilled } from "../../../core/kernel/workflow.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
+import { buildHttpPendingData } from "@hr-automation/runtime/daemon/enqueue-dispatch";
+import { splitPrefilled } from "@hr-automation/runtime/kernel/workflow";
 import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
 import { findLatestEntryForPredicate, findFrozenTraceId } from "@hr-automation/tracker/find-latest-entry";
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
@@ -26,7 +26,7 @@ import {
   isOperationCoordinatorWorkflow,
 } from "./shared.js";
 import { parseParallelWorkers, runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
-import type { DaemonFlags } from "../../../core/daemon/types.js";
+import type { DaemonFlags } from "@hr-automation/contracts/daemon";
 import type { OcrApproveRecordContext } from "../../../workflows/ocr/types.js";
 import { emitApproved } from "../../../services/ocr/approval-signal.js";
 import {
@@ -554,7 +554,7 @@ export function buildOcrApproveHandler(
             );
             renewLease();
           } else {
-            const { ensureDaemonsAndEnqueue } = await import("../../../core/daemon/client.js");
+            const { ensureDaemonsAndEnqueue } = await import("@hr-automation/runtime/daemon/client");
             const childWf = childWfForArchetype;
             const resolveFanOutItemId = buildFanOutItemIdResolver(
               logicalEnqueueInputs,
@@ -931,7 +931,7 @@ async function dispatchPersistedApprovalManifest(args: {
           },
         );
       } else {
-        const { ensureDaemonsAndEnqueue } = await import("../../../core/daemon/client.js");
+        const { ensureDaemonsAndEnqueue } = await import("@hr-automation/runtime/daemon/client");
         result = await ensureDaemonsAndEnqueue(
           workflow,
           children.map((child) => child.input) as never,
@@ -1115,7 +1115,7 @@ async function enqueueDocFanOut(args: {
       },
     );
   }
-  const { ensureDaemonsAndEnqueue } = await import("../../../core/daemon/client.js");
+  const { ensureDaemonsAndEnqueue } = await import("@hr-automation/runtime/daemon/client");
   return ensureDaemonsAndEnqueue(
     childWf,
     [input] as never,

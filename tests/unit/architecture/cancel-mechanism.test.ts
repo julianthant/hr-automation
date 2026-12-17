@@ -35,7 +35,7 @@ import { listSourceFiles, stripCommentsPreserveLines } from "../../_utils/source
 
 const ROOT = process.cwd();
 const SRC_DIR = join(ROOT, "src");
-const ALL_SRC_FILES = listSourceFiles(SRC_DIR);
+const ALL_SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))];
 
 /**
  * Files allowed to mention legacy identifiers — they're the new module
@@ -46,7 +46,7 @@ const ALL_SRC_FILES = listSourceFiles(SRC_DIR);
  * literal or other live code (e.g. log messages explaining migration).
  */
 const LEGACY_NAME_ALLOWLIST = new Set([
-  "src/core/run-registry.ts",
+  "packages/runtime/src/run-registry.ts",
 ]);
 
 test("no references to legacy `state.cancelTarget` or `state.currentRunController`", () => {
@@ -113,10 +113,10 @@ test("no references to legacy in-process-runs API (`registerInProcessRun` / `unr
  *   - `kernel/session.ts` is the implementation file.
  */
 const KILL_CHROME_HARD_ALLOWLIST = new Set([
-  "src/core/run-registry.ts",
-  "src/core/kernel/run-workflow.ts",
+  "packages/runtime/src/run-registry.ts",
+  "packages/runtime/src/kernel/run-workflow.ts",
   "src/core/kernel/session.ts",
-  "src/core/daemon/shutdown.ts",
+  "packages/runtime/src/daemon/shutdown.ts",
 ]);
 
 test("no direct `session.killChromeHard()` calls outside `runRegistry`/`shutdown` — route cancel through `runRegistry.cancel`", () => {

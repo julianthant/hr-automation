@@ -16,8 +16,8 @@
  */
 import { randomUUID, type UUID } from "node:crypto";
 
-import { ensureDaemonsAndEnqueue } from "../src/core/daemon/client.js";
-import { buildHttpPendingData } from "../src/core/daemon/enqueue-dispatch.js";
+import { ensureDaemonsAndEnqueue } from "@hr-automation/runtime/daemon/client";
+import { buildHttpPendingData } from "@hr-automation/runtime/daemon/enqueue-dispatch";
 import { loadWorkflow } from "../src/core/workflow-loaders.js";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";

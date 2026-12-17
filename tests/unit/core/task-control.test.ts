@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   CONTROL_ACTIONS,
   describeControlAction,
-} from "../../../src/core/task-control.js";
+} from "@hr-automation/domain/task-control";
 
 describe("task control vocabulary", () => {
   it("defines the exact operator controls used by later SQLite phases", () => {

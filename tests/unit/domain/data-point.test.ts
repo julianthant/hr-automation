@@ -8,7 +8,7 @@ import {
   isDataPointLog,
   readDataPointFromLog,
   type DataPointLogLike,
-} from "../../../src/domain/data-point.js";
+} from "@hr-automation/domain/data-point";
 
 describe("coerceDataValue", () => {
   it("stringifies primitives", () => {

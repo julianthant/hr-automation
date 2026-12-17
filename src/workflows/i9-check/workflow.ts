@@ -18,8 +18,8 @@
  */
 import { defineWorkflow } from "../../core/index.js";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
-import type { Ctx } from "../../core/kernel/types.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { i9CheckStatusExtensions } from "../../domain/i9-check-status.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
 import { loginToUCPath } from "../../infra/auth/login.js";

@@ -15,9 +15,9 @@ import {
   readQueueStateIncludingTerminals,
   queueFilePath,
   queueLockDirPath,
-} from '../../../src/core/daemon/queue.js'
-import { openControlDb } from '../../../src/core/control-db.js'
-import { createTaskStore } from '../../../src/core/task-store/index.js'
+} from '@hr-automation/runtime/daemon/queue'
+import { openControlDb } from '@hr-automation/runtime/control-db'
+import { createTaskStore } from '@hr-automation/runtime/task-store'
 import { createOcrEidLookupDependencyBatch } from '@hr-automation/tracker/tasks/store'
 import { emitTrackerRow } from '@hr-automation/tracker/jsonl-io'
 

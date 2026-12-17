@@ -17,8 +17,8 @@ import { join } from "node:path";
 import { performWorkflowAction } from "../../../src/control/actions/perform-workflow-action.js";
 import { resolveActionTargets } from "../../../src/control/actions/resolve-targets.js";
 import type { WorkflowActionRequest } from "../../../src/control/actions/types.js";
-import { openControlDb } from "../../../src/core/control-db.js";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { readEntries, trackEvent } from "@hr-automation/tracker/jsonl";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {

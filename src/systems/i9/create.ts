@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { setTimeout as sleep } from "node:timers/promises";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import type { I9EmployeeInput, I9Result } from "./types.js";
 import { profile, remoteI9, dashboard } from "./selectors.js";
 import {

@@ -1,13 +1,11 @@
-import {
-  defineWorkflow,
-  runWorkflow,
-} from "../../core/index.js";
-import { buildCliAdapter } from "../../core/cli-adapter.js";
+import { defineWorkflow } from "../../core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
+import { buildCliAdapter } from "@hr-automation/runtime/cli-adapter";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
 import { todayMmDdYyyy } from "../../domain/dates.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";

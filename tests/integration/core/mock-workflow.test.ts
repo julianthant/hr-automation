@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow, runWorkflow } from '../../../src/core/kernel/workflow.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 
 test('integration: mock workflow with 2 systems runs end-to-end', async (t) => {
   const trackerDir = mkdtempSync(join(tmpdir(), 'mock-workflow-'))

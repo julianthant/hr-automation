@@ -1,4 +1,4 @@
-import type { WorkflowMetadata } from "../../core/kernel/types.js";
+import type { WorkflowMetadata } from "@hr-automation/runtime/kernel/types";
 import type { NamingConfig, WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
 import { mergePresentation } from "@hr-automation/domain/workflow-presentation/resolve";
 import { readOverride } from "./override-store.js";

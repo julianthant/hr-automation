@@ -49,7 +49,7 @@ const SRC_DIR = join(ROOT, "src");
 const TRACK_EVENT_ALLOWLIST = new Set<string>([
   "packages/tracker/src/jsonl-io.ts",
   "packages/tracker/src/jsonl.ts",
-  "src/tracker/tracked-workflow.ts",
+  "packages/runtime/src/tracked-workflow.ts",
 ]);
 
 /**
@@ -66,14 +66,14 @@ const TRACK_EVENT_ALLOWLIST = new Set<string>([
 const JSONL_WRITE_ALLOWLIST = new Set<string>([
   "packages/tracker/src/jsonl-io.ts",
   "packages/tracker/src/jsonl.ts",
-  "src/tracker/tracked-workflow.ts",
+  "packages/runtime/src/tracked-workflow.ts",
   "packages/tracker/src/session-events.ts",
   "packages/tracker/src/state/jsonl-source.ts",
-  "src/control/ops/shared.ts",
-  "src/core/daemon/queue.ts",
+  "packages/runtime/src/control/shared.ts",
+  "packages/runtime/src/daemon/queue.ts",
 ]);
 
-const SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "packages"))];
+const SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/worker/src")), ...listSourceFiles(join(ROOT, "packages"))];
 
 test("emitTrackerRow is exported from the tracker barrel", () => {
   assert.equal(

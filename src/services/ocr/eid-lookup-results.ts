@@ -1,5 +1,5 @@
 import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
-import type { ChildOutcome } from "../../tracker/delegation/watch-child-runs.js";
+import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import { applyPersonLookupNameToOcrRecord } from "../../domain/identity/ocr-person-name.js";
 
 export type OcrLookupKind = "name" | "verify" | "verify-only";

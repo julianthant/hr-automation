@@ -12,7 +12,7 @@
  */
 import { log } from "@hr-automation/tracker/log";
 import { getTimekeeperName, PATHS } from "../../config.js";
-import type { Ctx } from "../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { searchPerson } from "../../systems/ucpath/navigate.js";
 import { lookupPersonInUcpath } from "../person-lookup/lookup.js";
 import {

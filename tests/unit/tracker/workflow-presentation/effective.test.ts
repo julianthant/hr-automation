@@ -7,7 +7,7 @@ import {
   effectiveMetadata,
   applyOverride,
 } from "../../../../src/tracker/workflow-presentation/effective.js";
-import type { WorkflowMetadata } from "../../../../src/core/kernel/types.js";
+import type { WorkflowMetadata } from "@hr-automation/runtime/kernel/types";
 
 let root: string;
 const base: WorkflowMetadata = {

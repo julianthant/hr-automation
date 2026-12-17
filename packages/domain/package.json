@@ -29,6 +29,12 @@
     "./workflow-presentation/types": "./src/workflow-presentation/types.ts",
     "./workflow-runtime/default-policy": "./src/workflow-runtime/default-policy.ts",
     "./workflow-runtime/registry": "./src/workflow-runtime/registry.ts",
-    "./workflow-runtime/types": "./src/workflow-runtime/types.ts"
+    "./workflow-runtime/types": "./src/workflow-runtime/types.ts",
+    "./data-point": "./src/data-point.ts",
+    "./discard-error": "./src/discard-error.ts",
+    "./errors": "./src/errors.ts",
+    "./operator-subject": "./src/operator-subject.ts",
+    "./task-control": "./src/task-control.ts",
+    "./teardown-transition": "./src/teardown-transition.ts"
   }
 }

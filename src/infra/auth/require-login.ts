@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import type { SystemConfig } from "../../core/kernel/types.js";
+import type { SystemConfig } from "@hr-automation/runtime/kernel/types";
 
 /**
  * Wraps a boolean-returning login function into the `SystemConfig.login`

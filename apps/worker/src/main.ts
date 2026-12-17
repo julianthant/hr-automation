@@ -1,4 +1,4 @@
-import { runWorkflowDaemon } from "../../../src/core/daemon/daemon.js";
+import { runWorkflowDaemon } from "@hr-automation/runtime/daemon/daemon";
 import { log } from "@hr-automation/tracker/log";
 import { loadWorkflow, listWorkflowNames } from "../../../src/core/workflow-loaders.js";
 

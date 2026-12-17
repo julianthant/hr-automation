@@ -3,17 +3,17 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, vi } from "vitest";
-import { openControlDb } from "../../../src/core/control-db.js";
-import { createTaskStore } from "../../../src/core/task-store/index.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { readEntriesForRetryItem } from "../../../src/core/find-input.js";
+import { readEntriesForRetryItem } from "@hr-automation/runtime/find-input";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { dashboardControl } from "../../../src/control/dashboard.js";
 import { createRunLauncher } from "../../../src/tracker/dashboard/run-launch.js";
 import { readRunSource } from "../../../src/tracker/dashboard/run-source.js";
 
-import { __setSpawnDaemonImplForTests } from "../../../src/core/daemon/client.js";
-import { ensureDaemonsDir, lockfilePath, writeLockfile } from "../../../src/core/daemon/registry.js";
+import { __setSpawnDaemonImplForTests } from "@hr-automation/runtime/daemon/client";
+import { ensureDaemonsDir, lockfilePath, writeLockfile } from "@hr-automation/runtime/daemon/registry";
 
 test("a planned run and rerun each commit a distinct task and preserve the source and lineage", async () => {
   const dir = mkdtempSync(join(tmpdir(), "run-queue-"));

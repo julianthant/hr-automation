@@ -8,6 +8,9 @@
     "./output": "./src/output.ts",
     "./profile": "./src/profile.ts",
     "./sqlite": "./src/sqlite.ts",
-    "./web-url": "./src/web-url.ts"
+    "./web-url": "./src/web-url.ts",
+    "./env": "./src/env.ts",
+    "./keyed-mutex": "./src/keyed-mutex.ts",
+    "./process-table": "./src/process-table.ts"
   }
 }

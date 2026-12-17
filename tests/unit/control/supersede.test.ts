@@ -16,12 +16,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { openControlDb } from "../../../src/core/control-db.js";
-import { createTaskStore, type ControlTaskStore } from "../../../src/core/task-store/index.js";
-import { createWorkerStore, type ControlWorkerStore } from "../../../src/core/daemon/worker-store.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore, type ControlTaskStore } from "@hr-automation/runtime/task-store";
+import { createWorkerStore, type ControlWorkerStore } from "@hr-automation/runtime/daemon/worker-store";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
-import { buildSupersedePriorRunsHandler } from "../../../src/control/ops/supersede.js";
-import * as cancelOps from "../../../src/control/ops/cancel.js";
+import { buildSupersedePriorRunsHandler } from "@hr-automation/runtime/control/supersede";
+import * as cancelOps from "@hr-automation/runtime/control/cancel";
 
 const WORKFLOW = "separations";
 

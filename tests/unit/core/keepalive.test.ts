@@ -1,8 +1,8 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { runKeepaliveTick } from '../../../src/core/daemon/keepalive.js'
+import { runKeepaliveTick } from '@hr-automation/runtime/daemon/keepalive'
 import type { Session } from '../../../src/core/kernel/session.js'
-import type { SystemConfig } from '../../../src/core/kernel/types.js'
+import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 
 const systems: SystemConfig[] = [{ id: 'ukg', login: async () => {} }]
 

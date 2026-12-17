@@ -16,8 +16,8 @@ import { __resetPreflightThrottleForTests } from "@hr-automation/tracker/dashboa
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { trackEventForDate, trackEvent, emitScreenshotEvent, dateLocal } from "@hr-automation/tracker/jsonl";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
-import { clear, register } from "../../../src/core/kernel/registry.js";
-import { defineWorkflow } from "../../../src/core/kernel/workflow.js";
+import { clear, register } from "@hr-automation/runtime/kernel/registry";
+import { defineWorkflow } from "../../../src/core/index.js";
 import { defaultPresentationFromMetadata } from "@hr-automation/domain/workflow-presentation/resolve";
 
 test("Hono /api/v2/projection/health returns projection metadata", async () => {

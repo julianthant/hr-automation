@@ -5,12 +5,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { openControlDb } from '../../../src/core/control-db.js'
+import { openControlDb } from '@hr-automation/runtime/control-db'
 import {
   createTaskStore,
   type ControlTaskStore,
-} from '../../../src/core/task-store/index.js'
-import { parseJson } from '../../../src/core/task-store/types.js'
+} from '@hr-automation/runtime/task-store'
+import { parseJson } from '@hr-automation/runtime/task-store/types'
 
 function iso(n: number): string {
   return `2026-05-04T12:00:${String(n).padStart(2, '0')}.000Z`

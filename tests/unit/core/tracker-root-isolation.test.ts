@@ -4,18 +4,18 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
-import { clear } from '../../../src/core/kernel/registry.js'
-import { runWorkflowDaemon } from '../../../src/core/daemon/daemon.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { clear } from '@hr-automation/runtime/kernel/registry'
+import { runWorkflowDaemon } from '@hr-automation/runtime/daemon/daemon'
 import { Session } from '../../../src/core/kernel/session.js'
 import {
   enqueueItems,
   readQueueStateIncludingTerminals,
-} from '../../../src/core/daemon/queue.js'
-import { findAliveDaemons } from '../../../src/core/daemon/registry.js'
+} from '@hr-automation/runtime/daemon/queue'
+import { findAliveDaemons } from '@hr-automation/runtime/daemon/registry'
 import { closeStateDbForTests } from '@hr-automation/tracker/state/db'
 import { rowsDir, screenshotsDir } from '@hr-automation/tracker/paths'
-import type { SystemConfig } from '../../../src/core/kernel/types.js'
+import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 
 // Fake Session with no browsers — the test workflow uses `systems: []`, so
 // nothing calls `page()` / `healthCheck()`. Mirrors `stubLaunch` in daemon.test.ts.

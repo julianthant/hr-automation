@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { Session } from "../../src/core/kernel/session.js";
 import { launchBrowser } from "../../src/infra/browser/launch.js";
 import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
-import type { SystemConfig } from "../../src/core/kernel/types.js";
+import type { SystemConfig } from "@hr-automation/runtime/kernel/types";
 
 /**
  * LIVE multi-system auth (Rung 1, concurrency). Exercises the production

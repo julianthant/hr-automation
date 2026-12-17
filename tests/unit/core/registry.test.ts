@@ -1,8 +1,8 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
-import { getByName, clear } from '../../../src/core/kernel/registry.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { getByName, clear } from '@hr-automation/runtime/kernel/registry'
 
 // Isolate each test by clearing the registry before it runs.
 // getByName returns WorkflowMetadata directly (not RegisteredWorkflow).

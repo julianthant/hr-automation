@@ -6,16 +6,16 @@ import { test, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import ExcelJS from "exceljs";
 
-import { enqueueFromHttp } from "../../../src/core/daemon/enqueue-dispatch.js";
+import { enqueueFromHttp } from "../../../src/core/dispatch.js";
 import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { rowFilePath } from "@hr-automation/tracker/paths";
 
-vi.mock("../../../src/core/daemon/client.js", () => ({
+vi.mock("@hr-automation/runtime/daemon/client", () => ({
   ensureDaemonsAndEnqueue: vi.fn().mockResolvedValue({ enqueued: [], daemons: [] }),
 }));
 
 async function enqueueMock() {
-  const client = await import("../../../src/core/daemon/client.js");
+  const client = await import("@hr-automation/runtime/daemon/client");
   return client.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
 }
 

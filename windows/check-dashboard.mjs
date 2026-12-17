@@ -45,7 +45,7 @@ if (integrated) {
   const { rebuildProjectionForAllDates } = await import("@hr-automation/tracker/state/rebuild");
   const { dateLocal } = await import("@hr-automation/tracker/jsonl");
   const { buildTraceId } = await import("@hr-automation/domain/queue-trace-id");
-  const { buildOperatorSubject, operatorSubjectData } = await import("../src/domain/operator-subject.ts");
+  const { buildOperatorSubject, operatorSubjectData } = await import("@hr-automation/domain/operator-subject");
   mkdirSync(rowsDir(dir), {recursive:true});
   const day = dateLocal();
   const rows = Array.from({length:totalRows}, (_,i) => {

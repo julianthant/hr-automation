@@ -1,4 +1,4 @@
-import { classifyPlaywrightError, errorMessage } from "../../utils/errors.js";
+import { classifyPlaywrightError, errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 
 export function logSettledRejection(

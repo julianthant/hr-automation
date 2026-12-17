@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   watchCalls: [] as unknown[],
 }));
 
-vi.mock("../../../../../src/core/delegate.js", () => ({
+vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(async (opts: {
     inputs: unknown[];
     deriveItemId: (input: unknown) => string;
@@ -20,7 +20,7 @@ vi.mock("../../../../../src/core/delegate.js", () => ({
   }),
 }));
 
-vi.mock("../../../../../src/tracker/delegation/watch-child-runs.js", () => ({
+vi.mock("@hr-automation/runtime/watch-child-runs", () => ({
   watchChildRuns: vi.fn(async (opts: {
     workflow: string;
     expectedItemIds: string[];
@@ -136,7 +136,7 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
 
   it("counts an i9 child that completed-but-errored (i9Status=error) as FAILED, not completed (A5)", async () => {
     vi.resetModules();
-    vi.doMock("../../../../../src/tracker/delegation/watch-child-runs.js", () => ({
+    vi.doMock("@hr-automation/runtime/watch-child-runs", () => ({
       watchChildRuns: vi.fn(async (opts: {
         workflow: string;
         expectedItemIds: string[];
@@ -191,6 +191,6 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
     });
 
     assert.equal(records[0]?.i9LookupStatus, "failed", "i9Status=error → i9LookupStatus failed, not completed");
-    vi.doUnmock("../../../../../src/tracker/delegation/watch-child-runs.js");
+    vi.doUnmock("@hr-automation/runtime/watch-child-runs");
   });
 });

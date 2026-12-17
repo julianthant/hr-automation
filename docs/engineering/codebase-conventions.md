@@ -29,7 +29,8 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 
 ## Module Ownership
 
-- `src/core/`: workflow kernel, run modes, `Ctx`, task/control contracts, and cancellation primitives. Cross-workflow execution behavior starts here.
+- `packages/runtime/` owns the workflow kernel, run modes, queue and claim transitions, scheduling and generic worker control. Use [public runtime entries](workspaces.md#workflow-runtime). Keep concrete browser and workflow services behind the session and loader interfaces.
+- `apps/worker/` owns daemon startup. `src/core/` binds the catalog, setup and concrete session. `src/control/` binds operator actions, workflow-specific retry and approval services.
 - `src/systems/`: browser drivers for external systems. Playwright selectors and navigation helpers belong here, not in workflows.
 - `src/workflows/`: orchestration only. Workflow folders own workflow-local schemas, step composition, CLI adapter, and workflow-specific business decisions.
 - `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types, [typed launch inputs](workspaces.md#typed-workflow-inputs) and validation. Other workflow domain rules remain in `src/domain/`.
@@ -38,7 +39,7 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - `src/services/ocr/forms/`: OCR form specs and shared OCR schemas. OCR orchestration must not import form specs from downstream workflow folders.
 - `src/services/matching/`: roster loading plus name/address/EID matching. Pure matching can be split into `src/domain/matching/` when it no longer depends on IO or LLM disambiguation.
 - `packages/tracker/` owns tracker JSONL, sessions, SQLite, files, dashboard queries, preferences and maintenance. Import [named workspace exports](workspaces.md#tracker-storage).
-- `src/tracker/` owns workflow lifecycle hooks, recovery actions, dependency scheduling, editor services, exports and browser observers.
+- `src/tracker/` owns workflow-specific recovery, OCR continuations, editor services and exports.
 - `apps/server/src/` owns HTTP listeners, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
 - `src/dashboard/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
 - `tests/unit/`: mirrors `src/` and guards pure logic, architecture boundaries, and regression-prone helpers.
@@ -137,7 +138,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 - New workflows use `defineWorkflow`.
 - Every workflow declares `operatorSubject`, `detailFields`, `getName`, and `getId`.
 - Every workflow seeds pending-row display data through `initialData` or `operatorSubject`.
-- Shared fixes belong in `src/core`, `src/domain`, `src/systems`, `src/services`, or `src/infra` before workflow-local helpers.
+- Shared fixes belong in `packages/runtime`, `packages/domain`, `src/domain`, `src/systems`, `src/services`, or `src/infra` before workflow-local helpers.
 - Before adding a workflow-local helper, ask: "Would another workflow need this when it grows?" If yes, promote it now.
 
 ## Errors And Cancellation

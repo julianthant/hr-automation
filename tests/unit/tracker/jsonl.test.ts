@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, existsSync, rmSync, mkdtempSync, writeFileSync, utimesSync, mkdirSync } from "fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { withTrackedWorkflow } from "../../../src/tracker/tracked-workflow.js";
+import { withTrackedWorkflow } from "@hr-automation/runtime/tracked-workflow";
 import {
   trackEvent,
   readEntries,

@@ -4,7 +4,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow, runWorkflowBatch } from '../../../src/core/kernel/workflow.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 import { dateLocal } from '@hr-automation/tracker/jsonl'
 import { readSessionEvents } from '@hr-automation/tracker/session-events'
 import { rowFilePath } from '@hr-automation/tracker/paths'

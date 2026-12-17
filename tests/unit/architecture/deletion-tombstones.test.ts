@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 describe("append-only tracker deletion architecture", () => {
-  const source = readFileSync(join(process.cwd(), "src/control/ops/delete.ts"), "utf8");
+  const source = readFileSync(join(process.cwd(), "packages/runtime/src/control/delete.ts"), "utf8");
 
   it("never rewrites source JSONL during an operator delete", () => {
     expect(source).not.toContain("rewriteJsonlFile");

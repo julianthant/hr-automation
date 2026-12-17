@@ -1,6 +1,6 @@
-import { runWorkflow, runWorkflowBatch } from "../../core/index.js";
-import { buildCliAdapter } from "../../core/cli-adapter.js";
-import { buildBatchPreEmitPending } from "../../core/pre-emit-helpers.js";
+import { runWorkflow, runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
+import { buildCliAdapter } from "@hr-automation/runtime/cli-adapter";
+import { buildBatchPreEmitPending } from "@hr-automation/runtime/pre-emit-helpers";
 import { PATHS } from "../../config.js";
 import { getProcessIsolatedSessionDir } from "../../core/kernel/session.js";
 import { rmSync } from "node:fs";

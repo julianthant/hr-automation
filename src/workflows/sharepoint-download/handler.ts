@@ -18,9 +18,9 @@
 import { resolve } from "node:path";
 import { validRosterUrl } from "@hr-automation/platform/web-url";
 import { PATHS } from "../../config.js";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
-import { runWorkflow } from "../../core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import {
   sharepointDownloadWorkflow,
   _setPendingLandingUrl,

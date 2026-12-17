@@ -7,7 +7,7 @@ import {
   groupDataPointsByStep,
   type DataPointView,
   type DataStepGroup,
-} from "../../../domain/data-point.js";
+} from "@hr-automation/domain/data-point";
 
 interface ViewDataPanelProps {
   /** The run's full (collapsed) log stream — the same source the Logs tab uses.

@@ -16,7 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 
-import { defineWorkflow, runWorkflow } from "../../../src/core/index.js";
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { dateLocal } from "@hr-automation/tracker/jsonl";
 import { logFilePath } from "@hr-automation/tracker/paths";
 import type { LogEntry } from "@hr-automation/tracker/jsonl";

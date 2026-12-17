@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   abortRequested: true,
 }));
 
-vi.mock("../../../../../src/core/delegate.js", () => ({
+vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(async (opts: { inputs: unknown[]; deriveItemId: (i: unknown) => string }) =>
     opts.inputs.map((input, index) => ({ itemId: opts.deriveItemId(input), runId: `child-run-${index + 1}` })),
   ),
@@ -28,7 +28,7 @@ vi.mock("../../../../../src/tracker/ocr-prepare-abort.js", () => ({
 }));
 
 // The watch honors shouldAbort: when set, throw the discard-abort error.
-vi.mock("../../../../../src/tracker/delegation/watch-child-runs.js", () => ({
+vi.mock("@hr-automation/runtime/watch-child-runs", () => ({
   watchChildRuns: vi.fn(async (opts: { shouldAbort?: () => boolean }) => {
     if (opts.shouldAbort?.()) {
       const err = new Error("operator discarded OCR prep");

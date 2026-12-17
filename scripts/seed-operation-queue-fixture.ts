@@ -17,7 +17,7 @@
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
-import { buildOperatorSubject, operatorSubjectData } from "../src/domain/operator-subject.js";
+import { buildOperatorSubject, operatorSubjectData } from "@hr-automation/domain/operator-subject";
 import {
   appendLogEntry,
   emitTrackerRow,

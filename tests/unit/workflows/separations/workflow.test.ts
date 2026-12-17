@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { defineWorkflow, runWorkflowBatch } from "../../../../src/core/index.js";
+import { defineWorkflow } from "../../../../src/core/index.js";
+import { runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 import { DEFAULT_DIR, dateLocal } from "@hr-automation/tracker/jsonl";
 
 /**

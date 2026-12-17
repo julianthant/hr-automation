@@ -24,16 +24,14 @@
  * pattern; other workflows have hardcoded auth URLs.
  */
 import type { Page } from "playwright";
-import {
-  defineWorkflow,
-  runWorkflow,
-  type RegisteredWorkflow,
-} from "../../core/index.js";
+import { defineWorkflow } from "../../core/index.js";
+import { type RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { desktop, prepareFolder } from "@hr-automation/tracker/desktop/workspace";
 import { PATHS } from "../../config.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import {

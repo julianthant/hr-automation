@@ -1,6 +1,6 @@
 import { defineWorkflow } from "../../core/index.js";
-import type { Ctx } from "../../core/kernel/types.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { runOcrOrchestrator } from "./orchestrator.js";
@@ -13,7 +13,7 @@ import {
   OcrApprovalCancelledError,
   type ApprovedPayload,
 } from "../../services/ocr/approval-signal.js";
-import { CancelledError } from "../../core/kernel/types.js";
+import { CancelledError } from "@hr-automation/runtime/kernel/types";
 
 /**
  * OCR runtime policy.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   resolveTeardownTransition,
   type TeardownAction,
-} from '../../../src/core/daemon/teardown-transition.js'
+} from '@hr-automation/domain/teardown-transition'
 
 // Base: a deliberate cancel (neither stop flag set).
 const base = {

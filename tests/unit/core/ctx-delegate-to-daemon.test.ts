@@ -51,11 +51,11 @@ vi.mock("../../../src/core/workflow-loaders.js", () => ({
   WORKFLOW_LOADERS: {},
 }));
 
-vi.mock("../../../src/core/daemon/client.js", () => ({
+vi.mock("@hr-automation/runtime/daemon/client", () => ({
   ensureDaemonsAndEnqueue: vi.fn(),
 }));
 
-vi.mock("../../../src/tracker/delegation/watch-child-runs.js", () => ({
+vi.mock("@hr-automation/runtime/watch-child-runs", () => ({
   watchChildRuns: vi.fn(),
 }));
 
@@ -142,9 +142,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
   test("calls ensureDaemonsAndEnqueue and watchChildRuns; returns results in INPUT order", async () => {
     // Dynamic imports get the freshly-mocked module instances.
     const { defineWorkflow } = await import("../../../src/core/index.js");
-    const { delegateToAllImpl } = await import("../../../src/core/delegate.js");
-    const clientMod = await import("../../../src/core/daemon/client.js");
-    const watchMod = await import("../../../src/tracker/delegation/watch-child-runs.js");
+    const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
+    const clientMod = await import("@hr-automation/runtime/daemon/client");
+    const watchMod = await import("@hr-automation/runtime/watch-child-runs");
 
     const ensureDaemonsAndEnqueue = clientMod.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
     const watchChildRuns = watchMod.watchChildRuns as ReturnType<typeof vi.fn>;
@@ -230,9 +230,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
 
   test("fire-and-forget: ensureDaemonsAndEnqueue is called but watchChildRuns is NOT; results carry daemon runIds", async () => {
     const { defineWorkflow } = await import("../../../src/core/index.js");
-    const { delegateToAllImpl } = await import("../../../src/core/delegate.js");
-    const clientMod = await import("../../../src/core/daemon/client.js");
-    const watchMod = await import("../../../src/tracker/delegation/watch-child-runs.js");
+    const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
+    const clientMod = await import("@hr-automation/runtime/daemon/client");
+    const watchMod = await import("@hr-automation/runtime/watch-child-runs");
 
     const ensureDaemonsAndEnqueue = clientMod.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
     const watchChildRuns = watchMod.watchChildRuns as ReturnType<typeof vi.fn>;
@@ -283,9 +283,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
 
   test("daemon delegation stamps a natural batch child as batch when it has a parent", async () => {
     const { defineWorkflow } = await import("../../../src/core/index.js");
-    const { delegateToAllImpl } = await import("../../../src/core/delegate.js");
-    const clientMod = await import("../../../src/core/daemon/client.js");
-    const watchMod = await import("../../../src/tracker/delegation/watch-child-runs.js");
+    const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
+    const clientMod = await import("@hr-automation/runtime/daemon/client");
+    const watchMod = await import("@hr-automation/runtime/watch-child-runs");
 
     const ensureDaemonsAndEnqueue = clientMod.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
     const watchChildRuns = watchMod.watchChildRuns as ReturnType<typeof vi.fn>;
@@ -336,9 +336,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
 
   test("forwards daemonFlags to ensureDaemonsAndEnqueue (OCR worker-count escape hatch)", async () => {
     const { defineWorkflow } = await import("../../../src/core/index.js");
-    const { delegateToAllImpl } = await import("../../../src/core/delegate.js");
-    const clientMod = await import("../../../src/core/daemon/client.js");
-    const watchMod = await import("../../../src/tracker/delegation/watch-child-runs.js");
+    const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
+    const clientMod = await import("@hr-automation/runtime/daemon/client");
+    const watchMod = await import("@hr-automation/runtime/watch-child-runs");
 
     const ensureDaemonsAndEnqueue = clientMod.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
     const watchChildRuns = watchMod.watchChildRuns as ReturnType<typeof vi.fn>;
@@ -378,9 +378,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
 
   test("omits daemonFlags → ensureDaemonsAndEnqueue gets {} (default reuse-or-spawn-one)", async () => {
     const { defineWorkflow } = await import("../../../src/core/index.js");
-    const { delegateToAllImpl } = await import("../../../src/core/delegate.js");
-    const clientMod = await import("../../../src/core/daemon/client.js");
-    const watchMod = await import("../../../src/tracker/delegation/watch-child-runs.js");
+    const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
+    const clientMod = await import("@hr-automation/runtime/daemon/client");
+    const watchMod = await import("@hr-automation/runtime/watch-child-runs");
 
     const ensureDaemonsAndEnqueue = clientMod.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
     const watchChildRuns = watchMod.watchChildRuns as ReturnType<typeof vi.fn>;
@@ -418,9 +418,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
 
   test("input-order preservation: missing outcome synthesized as failed using expected runId (not empty string)", async () => {
     const { defineWorkflow } = await import("../../../src/core/index.js");
-    const { delegateToAllImpl } = await import("../../../src/core/delegate.js");
-    const clientMod = await import("../../../src/core/daemon/client.js");
-    const watchMod = await import("../../../src/tracker/delegation/watch-child-runs.js");
+    const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
+    const clientMod = await import("@hr-automation/runtime/daemon/client");
+    const watchMod = await import("@hr-automation/runtime/watch-child-runs");
 
     const ensureDaemonsAndEnqueue = clientMod.ensureDaemonsAndEnqueue as ReturnType<typeof vi.fn>;
     const watchChildRuns = watchMod.watchChildRuns as ReturnType<typeof vi.fn>;

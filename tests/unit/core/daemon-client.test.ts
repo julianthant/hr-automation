@@ -4,17 +4,17 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
-import { clear } from '../../../src/core/kernel/registry.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { clear } from '@hr-automation/runtime/kernel/registry'
 import {
   computeSpawnPlan,
   ensureDaemonsAndEnqueue,
   ensureDaemonsAvailable,
   __setSpawnDaemonImplForTests,
   __resetDaemonSpawnLocksForTests,
-} from '../../../src/core/daemon/client.js'
-import { readQueueState } from '../../../src/core/daemon/queue.js'
-import { openControlDb } from '../../../src/core/control-db.js'
+} from '@hr-automation/runtime/daemon/client'
+import { readQueueState } from '@hr-automation/runtime/daemon/queue'
+import { openControlDb } from '@hr-automation/runtime/control-db'
 
 // ---- computeSpawnPlan routing rule ----
 
@@ -132,7 +132,7 @@ test('ensureDaemonsAndEnqueue: 1 live stub daemon → spawnCount=0, items enqueu
     const port = typeof addr === 'object' && addr ? addr.port : 0
 
     // Write a matching lockfile so findAliveDaemons picks the stub up.
-    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('../../../src/core/daemon/registry.js')
+    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
     const lp = lockfilePath('stub-wf', 'stub-01', dir)
     writeLockfile(
@@ -203,7 +203,7 @@ test('ensureDaemonsAndEnqueue: forwards parentRunId opt onto every queued item',
     const addr = server.address()
     const port = typeof addr === 'object' && addr ? addr.port : 0
 
-    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('../../../src/core/daemon/registry.js')
+    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
     const lp = lockfilePath('parent-wf', 'pwf-01', dir)
     writeLockfile(
@@ -268,7 +268,7 @@ test('ensureDaemonsAndEnqueue: omits parentRunId when not in opts (back-compat)'
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
     const addr = server.address()
     const port = typeof addr === 'object' && addr ? addr.port : 0
-    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('../../../src/core/daemon/registry.js')
+    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
     writeLockfile(
       { workflow: 'noparent-wf', instanceId: 'np-01', pid: process.pid, port, startedAt: new Date().toISOString(), hostname: 'host', version: 1 },
@@ -299,7 +299,7 @@ test('ensureDaemonsAndEnqueue: concurrent same-workflow enqueues spawn only ONE 
   try {
     const { createServer } = await import('node:http')
     const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import(
-      '../../../src/core/daemon/registry.js'
+      '@hr-automation/runtime/daemon/registry'
     )
     ensureDaemonsDir(dir)
 
@@ -385,7 +385,7 @@ test('ensureDaemonsAvailable: spawns a fresh daemon when the only alive lockfile
   try {
     const { createServer } = await import('node:http')
     const { writeLockfile, lockfilePath, ensureDaemonsDir, invalidateAliveDaemonsCache } =
-      await import('../../../src/core/daemon/registry.js')
+      await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
 
     // The zombie: /whoami matches its lockfile identity but reports shuttingDown.
@@ -478,7 +478,7 @@ test('ensureDaemonsAndEnqueue: calls onPreparedItems with stable ids and runIds 
     const addr = server.address()
     const port = typeof addr === 'object' && addr ? addr.port : 0
 
-    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('../../../src/core/daemon/registry.js')
+    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
     writeLockfile(
       { workflow: 'prepared-wf', instanceId: 'prep-01', pid: process.pid, port, startedAt: new Date().toISOString(), hostname: 'host', version: 1 },
@@ -549,7 +549,7 @@ test('ensureDaemonsAndEnqueue: post-commit idempotent projection failure preserv
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     const addr = server.address()
     const port = typeof addr === 'object' && addr ? addr.port : 0
-    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('../../../src/core/daemon/registry.js')
+    const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
     writeLockfile(
       { workflow: 'post-commit-wf', instanceId: 'post-01', pid: process.pid, port, startedAt: new Date().toISOString(), hostname: 'host', version: 1 },

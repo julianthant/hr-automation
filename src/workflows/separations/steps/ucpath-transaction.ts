@@ -1,7 +1,7 @@
 import type { SeparationJob } from "../../../domain/separation-job.js";
 import { selectTerminationEmploymentRecord, verifyTerminationJob } from "../../../systems/ucpath/termination-job.js";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { WorkflowError } from "../../../domain/workflow-error.js";
 import {
   navigateToSmartHR,
@@ -20,7 +20,7 @@ import {
 } from "../../../systems/ucpath/index.js";
 import { ssSmartHRTransactions } from "../../../systems/ucpath/selectors.js";
 import type { KualiSeparationData } from "../../../systems/kuali/index.js";
-import type { Ctx } from "../../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 
 export interface UcpathTransactionResult {
   transactionNumber: string;

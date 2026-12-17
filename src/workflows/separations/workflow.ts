@@ -1,12 +1,12 @@
 import { matchesSeparationJob, normalizeSeparationJobCode, type SeparationJob } from "../../domain/separation-job.js";
 import { SeparationInputSchema } from "@hr-automation/contracts/inputs/separations";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { defineWorkflow } from "../../core/index.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
-import type { Ctx } from "../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { isUcpathEmployeeId, normalizeEid } from "@hr-automation/domain/identity/eid";
 import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import {

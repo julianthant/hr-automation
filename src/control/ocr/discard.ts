@@ -3,14 +3,14 @@ import { getFormSpec } from "../../services/ocr/forms/registry.js";
 import {
   requestOcrPrepareAbort,
 } from "../../tracker/ocr-prepare-abort.js";
-import { deleteDelegatedChildrenForRun } from "../ops/delete.js";
+import { deleteDelegatedChildrenForRun } from "@hr-automation/runtime/control/delete";
 import {
   emitInheritedRow,
   findInheritedPriorEntry,
   PriorTrackerRowNotFoundError,
 } from "@hr-automation/tracker/emit-inherited";
-import { openControlStores } from "../ops/shared.js";
-import { isTerminalTaskState } from "../../core/task-store/types.js";
+import { openControlStores } from "@hr-automation/runtime/control/shared";
+import { isTerminalTaskState } from "@hr-automation/runtime/task-store/types";
 import { openTaskStore, cancelQueuedChildTasksForParentRun } from "@hr-automation/tracker/tasks/store";
 import { readFormType, readParentRunId, readOperationWorkflow } from "../../tracker/dashboard/ocr/shared.js";
 import { emitDiscarded } from "../../services/ocr/approval-signal.js";

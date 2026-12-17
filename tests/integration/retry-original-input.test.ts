@@ -27,12 +27,13 @@ import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
-import { defineWorkflow, runOneItem } from "../../src/core/kernel/workflow.js";
+import { defineWorkflow } from "../../src/core/index.js";
+import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
 import { Session } from "../../src/core/kernel/session.js";
 import { readEntries } from "@hr-automation/tracker/jsonl";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { openControlDb } from "../../src/core/control-db.js";
-import { createTaskStore } from "../../src/core/task-store/index.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { createTaskStore } from "@hr-automation/runtime/task-store";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 
 // ─── Workflow under test ──────────────────────────────────────────────────────

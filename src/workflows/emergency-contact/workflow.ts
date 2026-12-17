@@ -1,7 +1,7 @@
 import { log } from "@hr-automation/tracker/log";
 import { defineWorkflow } from "../../core/index.js";
 import { loginToUCPath } from "../../infra/auth/login.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { TransactionError } from "../../systems/ucpath/types.js";

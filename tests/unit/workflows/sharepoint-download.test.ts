@@ -11,7 +11,7 @@ test("sharepoint-download: registers as kernel workflow on import", async () => 
   // into — the statically-imported registry.js would point at a different
   // (cleared) module instance.
   vi.resetModules();
-  const { getByName } = await import("../../../src/core/kernel/registry.js");
+  const { getByName } = await import("@hr-automation/runtime/kernel/registry");
   await import("../../../src/workflows/sharepoint-download/workflow.js");
   const meta = getByName("sharepoint-download");
   assert.ok(meta, "sharepoint-download should be registered");
@@ -46,10 +46,10 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
     // Mock the kernel runner — don't actually launch a browser. We delay
     // to simulate the real run taking time, so the handler's 202 must be
     // returned BEFORE this promise resolves.
-    runWorkflowFn: (async (_wf, input) => {
+    runWorkflowFn: async (_wf, input) => {
       captured.push(input as CapturedInput);
       await new Promise((resolve) => setTimeout(resolve, 50));
-    }) as typeof import("../../../src/core/kernel/workflow.js").runWorkflow,
+    },
   });
 
   const start = Date.now();
@@ -84,9 +84,9 @@ test("buildSharePointRosterDownloadHandler: default outDir is data/rosters (PATH
   const handler = buildSharePointRosterDownloadHandler({
     // NOTE: no `outDir` option → exercises the defaultOutDir resolution.
     getEnv: (name) => (name === "ONBOARDING_ROSTER_URL" ? "https://example.com/file.xlsx" : undefined),
-    runWorkflowFn: (async (_wf, input) => {
+    runWorkflowFn: async (_wf, input) => {
       captured.push(input as { outDir: string });
-    }) as typeof import("../../../src/core/kernel/workflow.js").runWorkflow,
+    },
   });
 
   const res = await handler({ id: "onboarding" });
@@ -112,9 +112,9 @@ test("buildSharePointRosterDownloadHandler: options.outDir overrides the data/ro
   const handler = buildSharePointRosterDownloadHandler({
     outDir: custom,
     getEnv: (name) => (name === "ONBOARDING_ROSTER_URL" ? "https://example.com/file.xlsx" : undefined),
-    runWorkflowFn: (async (_wf, input) => {
+    runWorkflowFn: async (_wf, input) => {
       captured.push(input as { outDir: string });
-    }) as typeof import("../../../src/core/kernel/workflow.js").runWorkflow,
+    },
   });
 
   const res = await handler({ id: "onboarding" });
@@ -164,10 +164,10 @@ test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind
   const handler = buildSharePointRosterDownloadHandler({
     outDir: tmp,
     getEnv: () => "https://example.com/file.xlsx",
-    runWorkflowFn: (async (_wf, input) => {
+    runWorkflowFn: async (_wf, input) => {
       started.push((input as { id: string }).id);
       await new Promise((resolve) => setTimeout(resolve, 100));
-    }) as typeof import("../../../src/core/kernel/workflow.js").runWorkflow,
+    },
   });
 
   const first = handler({ id: "onboarding" });
@@ -216,7 +216,7 @@ test("requestSharePointDownload: wait mode joins the current queued/running job"
   const runner = (async (_wf, input) => {
     started.push((input as { id: string }).id);
     await new Promise((resolve) => setTimeout(resolve, 50));
-  }) as typeof import("../../../src/core/kernel/workflow.js").runWorkflow;
+  }) as typeof import("@hr-automation/runtime/kernel/workflow").runWorkflow;
 
   const first = requestSharePointDownload(
     { id: "onboarding", mode: "fresh" },

@@ -8,7 +8,7 @@
  * test-override dual-path + try/catch + optional lock + error mapping so the
  * three handlers differ only in their validator, run target, and error shape.
  */
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 
 /** A simple `{ status, body }` HTTP response over a JSON body. */
 export interface OcrTriggerResponse<TBody> {

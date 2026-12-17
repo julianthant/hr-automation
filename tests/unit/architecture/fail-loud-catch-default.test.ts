@@ -67,11 +67,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "emitDashboardCancelTrackerRow's catch is commented in place: falls back to the caller's original error rather than claiming success.",
   },
-  "src/control/ops/worker-control.ts": {
+  "packages/runtime/src/control/worker-control.ts": {
     count: 1,
     reason: "POST /stop fetch failure -> false ('did not confirm stop'); caller already treats false as failure, not success.",
   },
-  "src/core/daemon/registry.ts": {
+  "packages/runtime/src/daemon/registry.ts": {
     count: 4,
     reason: "readLockfile/isProcessAlive: documented contract ('Never throws — callers treat null/false as invalid/dead, ignore') — see the function's own doc comment.",
   },
@@ -191,7 +191,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Malformed `records` JSON on a prep row -> undefined record count, used only for a display badge.",
   },
-  "src/tracker/delegation/watch-child-runs.ts": {
+  "packages/runtime/src/watch-child-runs.ts": {
     count: 1,
     reason: "statSync failure reading an abort-sentinel file -> false ('not aborted'); a missing sentinel is the common, valid case already checked by existsSync above it.",
   },
@@ -276,15 +276,11 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`void ensurePdfPageCache(...).catch(() => undefined)` — an explicitly voided, fire-and-forget page-preview cache warm-up; failure is discarded because the call isn't awaited and the cache is a performance nicety, not correctness-bearing.",
   },
-  "src/tracker/dashboard/sweeps.ts": {
-    count: 1,
-    reason: "Inline comment: 'loadWorkflow may return null for in-process workflows (ocr, sharepoint-download) that don't show up in the daemon queue anyway' — a documented, valid null.",
-  },
 };
 
 function scanStatementCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     for (const { start, body } of findCatchBlocks(content)) {
@@ -305,7 +301,7 @@ function scanStatementCatches(): Map<string, string[]> {
 
 function scanArrowCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     CATCH_ARROW_DEFAULT.lastIndex = 0;

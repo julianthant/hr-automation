@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { makeScreenshotFn } from '../../../src/core/kernel/screenshot.js'
+import { makeScreenshotFn } from '@hr-automation/runtime/kernel/screenshot'
 
 test('captures files and emits screenshot event with current step', async () => {
   const emitted: any[] = []

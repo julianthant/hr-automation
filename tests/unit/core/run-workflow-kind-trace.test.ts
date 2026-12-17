@@ -4,9 +4,10 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow, runWorkflow } from '../../../src/core/index.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { emitTrackerRow } from '@hr-automation/tracker/jsonl'
-import type { SystemConfig } from '../../../src/core/kernel/types.js'
+import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 import { rowsDir } from '@hr-automation/tracker/paths'
 import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 

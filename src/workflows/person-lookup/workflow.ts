@@ -11,17 +11,17 @@
  * are single rows; multi-person requests are grouped as batch-member rows by
  * the dashboard enqueue boundary.
  */
-
-import { defineWorkflow, runWorkflow } from "../../core/index.js";
-import { buildCliAdapter } from "../../core/cli-adapter.js";
+import { defineWorkflow } from "../../core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
+import { buildCliAdapter } from "@hr-automation/runtime/cli-adapter";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
-import type { Ctx } from "../../core/kernel/types.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
-import { buildOperatorSubject, operatorSubjectData } from "../../domain/operator-subject.js";
+import { buildOperatorSubject, operatorSubjectData } from "@hr-automation/domain/operator-subject";
 import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
 import { personLookupStatusExtensions } from "../../domain/person-lookup-status.js";
 import {

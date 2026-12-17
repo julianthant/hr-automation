@@ -1,4 +1,4 @@
-import { getAll, getByName } from "../../core/kernel/registry.js";
+import { getAll, getByName } from "@hr-automation/runtime/kernel/registry";
 import { SCHEME_LIBRARY } from "@hr-automation/domain/workflow-presentation/schemes";
 import { resolveNaming } from "@hr-automation/domain/workflow-presentation/resolve";
 import { applyStepDisplay } from "../../domain/workflow-presentation/step-display.js";

@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   delegateCalls: [] as Array<{ rootTracePrefix?: string; parentRunId?: string; inputs: unknown[] }>,
 }));
 
-vi.mock("../../../src/core/delegate.js", () => ({
+vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(async (opts: {
     rootTracePrefix?: string;
     parentRunId?: string;

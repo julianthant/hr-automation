@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runForceResearch } from "../../../../src/workflows/ocr/force-research.js";
 import { dateLocal, rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
-import type { ChildOutcome } from "../../../../src/tracker/delegation/watch-child-runs.js";
+import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 
 function makeDir(): string {
   const dir = join(tmpdir(), `force-research-${Date.now()}-${Math.random().toString(36).slice(2)}`);

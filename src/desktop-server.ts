@@ -1,7 +1,7 @@
 import { paths } from "./desktop-profile.js";
 import { join } from "node:path";
 import { createDashboardServer } from "@hr-automation/server/listener";
-import { resolveWorkerCommand } from "./core/daemon/worker-launch.js";
+import { resolveWorkerCommand } from "@hr-automation/runtime/daemon/worker-launch";
 
 declare const __HRAUTO_DESKTOP_DIR__: string;
 

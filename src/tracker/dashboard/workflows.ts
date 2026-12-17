@@ -1,5 +1,5 @@
-import { getAll as getAllRegisteredWorkflows } from "../../core/kernel/registry.js";
-import type { WorkflowMetadata } from "../../core/kernel/types.js";
+import { getAll as getAllRegisteredWorkflows } from "@hr-automation/runtime/kernel/registry";
+import type { WorkflowMetadata } from "@hr-automation/runtime/kernel/types";
 
 // Dashboard metadata is populated by defineWorkflow() side effects at module
 // load. Daemon-capable workflows are otherwise lazy-loaded only when enqueued,

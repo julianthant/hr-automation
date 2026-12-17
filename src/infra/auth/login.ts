@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 import { continuePastTrainingReminder, pollDuoApproval } from "./duo-poll.js";
 import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";

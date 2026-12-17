@@ -23,11 +23,11 @@
  * instead of being baked into the builder, so onboarding (and future adopters)
  * reuse them by adding the workflow to `EID_APPROVAL_WORKFLOWS`.
  */
-import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
+import { enqueueFromHttp } from "../../core/dispatch.js";
 import { isUcpathEmployeeId, normalizeEid } from "@hr-automation/domain/identity/eid";
 import { findEntryInput } from "./retry.js";
 import { emitInheritedRow, PriorTrackerRowNotFoundError } from "@hr-automation/tracker/emit-inherited";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 
 /**

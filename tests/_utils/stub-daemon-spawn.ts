@@ -7,12 +7,12 @@ import { createServer, type Server } from "node:http";
 import {
   __resetDaemonSpawnLocksForTests,
   __setSpawnDaemonImplForTests,
-} from "../../src/core/daemon/client.js";
+} from "@hr-automation/runtime/daemon/client";
 import {
   ensureDaemonsDir,
   lockfilePath,
   writeLockfile,
-} from "../../src/core/daemon/registry.js";
+} from "@hr-automation/runtime/daemon/registry";
 
 const activeServers: Server[] = [];
 

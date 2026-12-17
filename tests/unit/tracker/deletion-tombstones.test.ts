@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { buildDeleteEntryHandler } from "../../../src/control/ops/delete.js";
+import { buildDeleteEntryHandler } from "@hr-automation/runtime/control/delete";
 import { emitTrackerRowForDate } from "@hr-automation/tracker/jsonl";
 import { deletionFilePath } from "@hr-automation/tracker/paths";
 import { readDeletedRunKeys } from "@hr-automation/tracker/deletions/visible";

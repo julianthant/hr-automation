@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { classifyPlaywrightError } from "../../../src/utils/errors.js";
+import { classifyPlaywrightError } from "@hr-automation/domain/errors";
 
 describe("classifyPlaywrightError", () => {
   it("classifies timeout-disabled when error mentions 'not enabled'", () => {

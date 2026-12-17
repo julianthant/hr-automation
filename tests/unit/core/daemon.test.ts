@@ -15,12 +15,12 @@ import { EventEmitter } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { z } from 'zod'
-import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
-import { clear } from '../../../src/core/kernel/registry.js'
-import { runWorkflowDaemon } from '../../../src/core/daemon/daemon.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { clear } from '@hr-automation/runtime/kernel/registry'
+import { runWorkflowDaemon } from '@hr-automation/runtime/daemon/daemon'
 import { Session } from '../../../src/core/kernel/session.js'
-import { enqueueItems, readQueueStateIncludingTerminals } from '../../../src/core/daemon/queue.js'
-import { ensureDaemonsAndEnqueue } from '../../../src/core/daemon/client.js'
+import { enqueueItems, readQueueStateIncludingTerminals } from '@hr-automation/runtime/daemon/queue'
+import { ensureDaemonsAndEnqueue } from '@hr-automation/runtime/daemon/client'
 import {
   findAliveDaemons,
   ensureDaemonsDir,
@@ -29,17 +29,17 @@ import {
   lockfilePath,
   invalidateAliveDaemonsCache,
   scanAliveDaemonInstanceNames,
-} from '../../../src/core/daemon/registry.js'
+} from '@hr-automation/runtime/daemon/registry'
 import { readSessionEvents } from '@hr-automation/tracker/session-events'
-import { openControlDb } from '../../../src/core/control-db.js'
-import { createTaskStore } from '../../../src/core/task-store/index.js'
-import { createWorkerStore } from '../../../src/core/daemon/worker-store.js'
+import { openControlDb } from '@hr-automation/runtime/control-db'
+import { createTaskStore } from '@hr-automation/runtime/task-store'
+import { createWorkerStore } from '@hr-automation/runtime/daemon/worker-store'
 import { dateLocal } from '@hr-automation/tracker/jsonl'
 import { operatorSettingsFile, rowFilePath } from '@hr-automation/tracker/paths'
-import type { SystemConfig } from '../../../src/core/kernel/types.js'
+import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 import { log } from '@hr-automation/tracker/log'
 
-import * as queueModule from '../../../src/core/daemon/queue.js'
+import * as queueModule from '@hr-automation/runtime/daemon/queue'
 
 // Fake Session that has no browsers — works fine because our test workflow
 // uses `systems: []` so nothing calls `page()` / `healthCheck()`.

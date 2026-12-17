@@ -21,7 +21,8 @@
     "./inputs/process-eid": "./src/inputs/process-eid.ts",
     "./inputs/salary-cost-transfer": "./src/inputs/salary-cost-transfer.ts",
     "./inputs/separations": "./src/inputs/separations.ts",
-    "./inputs/work-study": "./src/inputs/work-study.ts"
+    "./inputs/work-study": "./src/inputs/work-study.ts",
+    "./daemon": "./src/daemon.ts"
   },
   "dependencies": {
     "@hr-automation/domain": "0.1.0",

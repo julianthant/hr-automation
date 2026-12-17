@@ -26,7 +26,7 @@ import {
   patchOcrRecordUnresolved,
 } from "../eid-lookup-results.js";
 import { applyPersonLookupNameToOcrRecord } from "../../../domain/identity/ocr-person-name.js";
-import { isChildWatchError, type ChildOutcome } from "../../../tracker/delegation/watch-child-runs.js";
+import { isChildWatchError, type ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import {
   isOcrPrepareAbortRequested,
   isOperatorDiscardAbortError,

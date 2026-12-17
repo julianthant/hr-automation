@@ -1,7 +1,7 @@
 import { requireSetup } from "../../desktop/setup.js";
 import { randomUUID } from "node:crypto";
-import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
-import { deriveItemId, splitPrefilled } from "../../core/kernel/workflow.js";
+import { enqueueFromHttp } from "../../core/dispatch.js";
+import { deriveItemId, splitPrefilled } from "@hr-automation/runtime/kernel/workflow";
 import { loadWorkflow } from "../../core/workflow-loaders.js";
 import { parseTypedRunInputs } from "@hr-automation/contracts/input-run-registry";
 import type { RunDraft, RunPlan } from "@hr-automation/contracts/run-launch";

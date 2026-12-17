@@ -17,7 +17,7 @@ import {
 } from "../../../src/domain/workflow-runtime/validate.js";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import type { TrackerQueueGroupSurface } from "@hr-automation/domain/queue-surfaces";
-import { getAll } from "../../../src/core/kernel/registry.js";
+import { getAll } from "@hr-automation/runtime/kernel/registry";
 
 // Side-effect imports register every kernel workflow in the metadata registry.
 import "../../../src/workflows/person-lookup/workflow.js";

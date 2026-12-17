@@ -1,3 +1,4 @@
+import { createOperatorDiscardError } from "@hr-automation/domain/discard-error";
 /**
  * In-process cancellation for OCR prepare: `/api/ocr/discard-prepare` fires while
  * `runOcrOrchestrator` is still async in the dashboard process. Dedup-by-latest-
@@ -23,11 +24,7 @@ export function isOcrPrepareAbortRequested(sessionId: string, runId: string): bo
   return abortedKeys.has(key(sessionId, runId));
 }
 
-export function createOperatorDiscardError(): Error {
-  const err = new Error("operator discarded OCR prep");
-  err.name = "OcrPrepareOperatorDiscardAbort";
-  return err;
-}
+export { createOperatorDiscardError } from "@hr-automation/domain/discard-error";
 
 export function isOperatorDiscardAbortError(err: unknown): boolean {
   return err instanceof Error && err.name === "OcrPrepareOperatorDiscardAbort";

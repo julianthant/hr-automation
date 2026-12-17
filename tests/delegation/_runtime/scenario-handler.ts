@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { defineWorkflow } from "../../../src/core/kernel/workflow.js";
+import { defineWorkflow } from "../../../src/core/index.js";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
-import type { OperatorSubjectKind } from "../../../src/domain/operator-subject.js";
-import type { Ctx, RegisteredWorkflow } from "../../../src/core/kernel/types.js";
+import type { OperatorSubjectKind } from "@hr-automation/domain/operator-subject";
+import type { Ctx, RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
 
 /**
  * One beat in a scripted scenario handler. Each beat maps 1:1 to a kernel

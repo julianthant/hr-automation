@@ -5,7 +5,7 @@ import { CRM_SEARCH_URL } from "../../config.js";
 import { search as searchSelectors } from "./selectors.js";
 import { clickIfPresent, safeClick } from "../common/index.js";
 import { pickLatestOnboardingSearchRowIndex, type CrmSearchRowPickInput } from "./pick-latest-search-row.js";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 
 /**
  * Search results page -- accepts email as query param.

@@ -3,7 +3,7 @@ import { sanityCheckRecord, inferRuleSpec, type CheckableRecord } from "./servic
 import { suggestSelectors } from "./services/llm/selector-suggest.js";
 import { summarizeRun } from "./services/llm/summarize-run.js";
 import { buildTextPool, summarizeTextPool } from "./services/llm/text-pool.js";
-import { errorMessage } from "./utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import {
   buildSharePointRosterDownloadHandler,
   buildSharePointListHandler,

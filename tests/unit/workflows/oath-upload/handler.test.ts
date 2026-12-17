@@ -7,7 +7,7 @@ import {
   oathUploadHandler,
   type OathUploadHandlerOpts,
 } from "../../../../src/workflows/oath-upload/handler.js";
-import type { ChildOutcome } from "../../../../src/tracker/delegation/watch-child-runs.js";
+import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import {
   OcrApprovalFailedError,
   OcrDiscardedError,
@@ -351,7 +351,7 @@ test("oathUploadHandler born-at-upload: a discarded OCR prep throws a CancelledE
   try {
     const { ctx, stepCalls } = makeFakeCtx();
     let submitCalled = false;
-    const { CancelledError } = await import("../../../../src/core/kernel/types.js");
+    const { CancelledError } = await import("@hr-automation/runtime/kernel/types");
 
     let thrown: unknown;
     try {
@@ -432,7 +432,7 @@ test("oathUploadHandler born-at-upload: a hard OCR failure THROWS and never file
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { rowFilePath, rowsDir, dateLocal } from "@hr-automation/tracker/jsonl";
-import { CancelledError } from "../../../../src/core/kernel/types.js";
+import { CancelledError } from "@hr-automation/runtime/kernel/types";
 
 function seedOathUploadRow(dir: string, row: object): void {
   mkdirSync(rowsDir(dir), { recursive: true });

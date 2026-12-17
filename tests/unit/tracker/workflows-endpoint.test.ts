@@ -1,8 +1,8 @@
 import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
-import { clear, register } from '../../../src/core/kernel/registry.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { clear, register } from '@hr-automation/runtime/kernel/registry'
 import { buildWorkflowsHandler } from '../../../src/tracker/dashboard/workflows.js'
 import { defaultPresentationFromMetadata } from '@hr-automation/domain/workflow-presentation/resolve'
 

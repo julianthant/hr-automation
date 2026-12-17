@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "vitest";
 
-import { openControlDb } from "../../../../src/core/control-db.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
 import {
   beginOcrApproval,
   completeOcrApproval,

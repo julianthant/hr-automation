@@ -1,11 +1,12 @@
-import { defineWorkflow, runWorkflow } from "../../core/index.js";
-import type { Ctx } from "../../core/kernel/types.js";
+import { defineWorkflow } from "../../core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { processEidStatusExtensions } from "../../domain/process-eid-status.js";
 import {
   buildOperatorSubject,
   operatorSubjectData,
-} from "../../domain/operator-subject.js";
+} from "@hr-automation/domain/operator-subject";
 import { loginToUCPath } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
 import {

@@ -7,10 +7,10 @@
 import { privateValue } from "../../../src/private-data.js";
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { splitPrefilled } from '../../../src/core/kernel/workflow.js'
-import { Stepper } from '../../../src/core/kernel/stepper.js'
+import { splitPrefilled } from "@hr-automation/runtime/kernel/workflow";
+import { Stepper } from '@hr-automation/runtime/kernel/stepper'
 import { Session } from '../../../src/core/kernel/session.js'
-import { makeCtx } from '../../../src/core/kernel/ctx.js'
+import { makeCtx } from '@hr-automation/runtime/kernel/ctx'
 
 test('splitPrefilled: returns input untouched + null prefilled when no channel', () => {
   const input = { docId: '3930' }

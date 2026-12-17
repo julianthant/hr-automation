@@ -4,8 +4,8 @@ import {
   buildOperatorSubject,
   operatorSubjectData,
   resolveOperatorSubjectFromData,
-} from "../../../src/domain/operator-subject.js";
-import { getAll } from "../../../src/core/kernel/registry.js";
+} from "@hr-automation/domain/operator-subject";
+import { getAll } from "@hr-automation/runtime/kernel/registry";
 import "../../../src/workflows/onboarding/index.js";
 import "../../../src/workflows/separations/index.js";
 import "../../../src/workflows/old-kronos-reports/index.js";

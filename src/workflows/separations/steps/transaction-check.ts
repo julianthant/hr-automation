@@ -4,8 +4,8 @@ import {
   findTerminationTransactionStatus,
   deletePendingTransaction,
 } from "../../../systems/ucpath/index.js";
-import type { Ctx } from "../../../core/kernel/types.js";
-import type { DataPoint } from "../../../domain/data-point.js";
+import type { Ctx } from "@hr-automation/runtime/kernel/types";
+import type { DataPoint } from "@hr-automation/domain/data-point";
 
 /**
  * Outcome of the `transaction-check` step. The handler branches on `status`:

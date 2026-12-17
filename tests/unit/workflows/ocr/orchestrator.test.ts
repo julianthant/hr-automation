@@ -5,7 +5,7 @@ import { mkdirSync, rmSync, readFileSync, existsSync, writeFileSync, readdirSync
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
-import type { WatchChildRunsOpts } from "../../../../src/tracker/delegation/watch-child-runs.js";
+import type { WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
@@ -2027,8 +2027,8 @@ test("buildEidLookupItemIdResolver: pinned through the REAL withRootRuntimeOptio
   // to exported for this test) -> REAL `splitPrefilled` -> the resolver pins
   // that exact contract without mocking the daemon dispatch boundary.
   const { buildEidLookupItemIdResolver } = await import("../../../../src/workflows/ocr/orchestrator.js");
-  const { withRootRuntimeOptions } = await import("../../../../src/core/delegate.js");
-  const { splitPrefilled } = await import("../../../../src/core/kernel/workflow.js");
+  const { withRootRuntimeOptions } = await import("@hr-automation/runtime/delegate");
+  const { splitPrefilled } = await import("@hr-automation/runtime/kernel/workflow");
 
   // Two logical inputs sharing an identical extracted name (the real-world
   // collision this fix targets — duplicate signatures on one roster page),

@@ -15,14 +15,14 @@ import { tmpdir } from "os";
 import { join } from "path";
 
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
-import { openControlStores } from "../../../src/control/ops/shared.js";
+import { openControlStores } from "@hr-automation/runtime/control/shared";
 import * as findLatest from "@hr-automation/tracker/find-latest-entry";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import {
   emitInheritedRow,
   PriorTrackerRowNotFoundError,
 } from "@hr-automation/tracker/emit-inherited";
-import { emitDashboardCancelTrackerRow } from "../../../src/control/ops/shared.js";
+import { emitDashboardCancelTrackerRow } from "@hr-automation/runtime/control/shared";
 import { trackEvent, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 let tmp: string;

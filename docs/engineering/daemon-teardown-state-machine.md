@@ -2,7 +2,7 @@
 
 **Status:** decision layer DONE (2026-06-24) — the rest stays analysis/history.
 The `resolveTeardownTransition` pure function (item #1 + #4 below) now exists in
-`src/core/daemon/teardown-transition.ts` and is the single decision authority
+`packages/domain/src/teardown-transition.ts` and is the single decision authority
 shared by the claim loop (`daemon.ts`) and the outer-finally sweep
 (`shutdown.ts`); each site keeps its own BODY (the sweep's `bestEffort`/
 `settleDependency:false`, each site's distinct cancel) and `shutdown.ts`'s
@@ -198,7 +198,7 @@ ONE place:
 
 1. **A single `resolveTeardownTransition(state, intent, peers)` pure function**
    returning a typed `TerminalAction`. **DONE (2026-06-24)** — shipped as
-   `src/core/daemon/teardown-transition.ts` returning `{kind:'reassign'} |
+   `packages/domain/src/teardown-transition.ts` returning `{kind:'reassign'} |
    {kind:'fail', reason:'no-responsive-peer'|'no-daemon'} | {kind:'cancel'}`.
    Inputs are the booleans/peer-counts the two sites already compute
    (`reassignInFlight`, `forceShutdown`, `hasTaskId`, `responsivePeerCount` from

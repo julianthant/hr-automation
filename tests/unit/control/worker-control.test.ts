@@ -28,9 +28,9 @@ import {
   countItemsProcessed,
   discoverLockfileWorkflows,
   workerToDaemonInfo,
-} from "../../../src/control/ops/worker-control.js";
-import type { WorkerRow, BrowserProcessRow } from "../../../src/core/daemon/worker-store.js";
-import type { Daemon } from "../../../src/core/daemon/types.js";
+} from "@hr-automation/runtime/control/worker-control";
+import type { WorkerRow, BrowserProcessRow } from "@hr-automation/runtime/daemon/worker-store";
+import type { Daemon } from "@hr-automation/contracts/daemon";
 
 // ── countItemsProcessed ─────────────────────────────────────────────────────
 

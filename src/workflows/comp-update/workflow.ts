@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PATHS, UCPATH_SMART_HR_URL } from "../../config.js";
 import { defineWorkflow } from "../../core/index.js";
 import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
-import { buildOperatorSubject } from "../../domain/operator-subject.js";
+import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { loginToNewKronos, loginToUCPath } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";

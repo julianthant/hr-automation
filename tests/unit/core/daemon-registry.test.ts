@@ -14,8 +14,8 @@ import {
   ensureDaemonsDir,
   isProcessAlive,
   randomInstanceId,
-} from '../../../src/core/daemon/registry.js'
-import type { Daemon, DaemonLockfile } from '../../../src/core/daemon/types.js'
+} from '@hr-automation/runtime/daemon/registry'
+import type { Daemon, DaemonLockfile } from '@hr-automation/contracts/daemon'
 
 /**
  * Stand up a stub `/whoami` server reporting the given identity + shuttingDown

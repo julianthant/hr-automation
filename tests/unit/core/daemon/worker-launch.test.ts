@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "vitest";
-import { resolveWorkerCommand } from "../../../../src/core/daemon/worker-launch.js";
+import { resolveWorkerCommand } from "@hr-automation/runtime/daemon/worker-launch";
 
 describe("resolveWorkerCommand", () => {
   it("rejects test fixtures before writing a desktop bundle", (t) => {

@@ -4,7 +4,8 @@ import { existsSync, rmSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow, runWorkflow } from '../../../src/core/kernel/workflow.js'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { captureLogWarn, detailFieldNeverPopulatedWarnings } from '../../_utils/capture-warn.js'
 
 function fakeSlot() {

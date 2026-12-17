@@ -13,15 +13,12 @@
  * and daemon stop is rejected outright — it is operational control, not a
  * workflow tree cancel.
  */
-import {
-  buildCancelQueuedHandler,
-  buildCancelRunningHandler,
-  buildEntryReEnqueueHandler,
-  buildDeleteEntryHandler,
-  buildQueueBumpHandler,
-} from "../ops/index.js";
+import { buildCancelQueuedHandler, buildCancelRunningHandler } from "@hr-automation/runtime/control/cancel";
+import { buildEntryReEnqueueHandler } from "../ops/index.js";
+import { buildDeleteEntryHandler } from "@hr-automation/runtime/control/delete";
+import { buildQueueBumpHandler } from "@hr-automation/runtime/control/queue";
 import { findInheritedPriorEntry } from "@hr-automation/tracker/emit-inherited";
-import { openControlStores, emitDashboardCancelTrackerRow } from "../ops/shared.js";
+import { openControlStores, emitDashboardCancelTrackerRow } from "@hr-automation/runtime/control/shared";
 import { buildOcrDiscardHandler } from "../ocr/discard.js";
 import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 import { readOcrPrepCancelContext, type OcrPrepCancelContext } from "../../domain/ocr-prep-cancel.js";

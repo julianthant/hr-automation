@@ -5,24 +5,18 @@ import { promises as fs } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { SystemConfig, SessionObserver, CaptureFileOpts } from './types.js'
-import { workerBrowserMode } from '../worker-browser-mode.js'
+import type { SystemConfig, SessionObserver, CaptureFileOpts } from '@hr-automation/runtime/kernel/types'
+import { workerBrowserMode } from '@hr-automation/runtime/worker-browser-mode'
 import { launchBrowser } from '../../infra/browser/launch.js'
 import { log } from '@hr-automation/tracker/log'
-import { numEnv } from '../../utils/env.js'
-import { classifyPlaywrightError, errorMessage } from '../../utils/errors.js'
+import { numEnv } from '@hr-automation/platform/env'
+import { classifyPlaywrightError, errorMessage } from '@hr-automation/domain/errors'
 import { withTimeout, TimeoutError } from '../../utils/with-timeout.js'
-import { readWindowsProcessTableAsync, listWindowsChildPids, readWindowsProcessTable } from '../../utils/process-table.js'
+import { readWindowsProcessTableAsync, listWindowsChildPids, readWindowsProcessTable } from '@hr-automation/platform/process-table'
 import { PATHS } from '../../config.js'
 import { idleRefreshCadence } from '@hr-automation/domain/idle-refresh'
 import { classifyBrowserHealth, isLoginLikeUrl, type BrowserHealthVerdict } from '../../domain/browser-health.js'
-import {
-  stitchCaptureBands,
-  estimateStitchedPixels,
-  shouldStitchComposite,
-  MAX_STITCH_PIXELS,
-  type CaptureBand,
-} from './capture-stitch.js'
+import { stitchCaptureBands, estimateStitchedPixels, shouldStitchComposite, MAX_STITCH_PIXELS, type CaptureBand } from './capture-stitch.js'
 
 /**
  * Per-system idle-refresh runtime state. One entry per system in this
@@ -278,6 +272,10 @@ export class Session {
    * worker does not own the browser lifetime; use `closeWorkerPages()` in
    * the worker's `finally` block and let the parent close the context/browser.
    */
+  forWorker(): Session {
+    return Session.forWorker(this)
+  }
+
   static forWorker(parent: Session): Session {
     const browsers = new Map<string, SystemSlot>()
     const readyPromises = new Map(parent.state.readyPromises)

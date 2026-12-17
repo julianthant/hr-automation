@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { classifyError, describeLocatorFailure, isBrowserClosedError } from '../../../src/utils/errors.js'
+import { classifyError, describeLocatorFailure, isBrowserClosedError } from '@hr-automation/domain/errors'
 
 test('isBrowserClosedError: matches all three browser-closed Playwright shapes', () => {
   assert.equal(

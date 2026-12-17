@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { log } from "@hr-automation/tracker/log";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { emitTrackerRow, dateLocal, type TrackerRowEmission, type StampedData } from "@hr-automation/tracker/jsonl";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { buildOcrReviewSnapshotData } from "../../../services/ocr/review-snapshot.js";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
-import type { ChildOutcome, WatchChildRunsOpts } from "../../delegation/watch-child-runs.js";
+import type { ChildOutcome, WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { isOcrPrepareAbortRequested, isOperatorDiscardAbortError } from "../../ocr-prepare-abort.js";
 import { openTaskStore, cancelQueuedChildTasksForParentRun } from "@hr-automation/tracker/tasks/store";
 import type { OcrRequest, OcrResult } from "../../../services/ocr/index.js";
@@ -151,7 +151,7 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
           // rootTracePrefix, so re-fanned lookups minted fresh standalone `pl-…`
           // prefixes instead of the OCR operation prefix. `fireAndForget: true`
           // because the background `watchChildRuns` below drives the wait.
-          const { delegateToAllImpl } = await import("../../../core/delegate.js");
+          const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
           const { personLookupWorkflow } = await import("../../../workflows/person-lookup/index.js");
           const inputs = enqueueItems.map((e) =>
             e.kind === "name"
@@ -219,7 +219,7 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
         try {
           let outcomes: ChildOutcome[] = [];
           if (capturedEnqueueItems.length > 0) {
-            const { watchChildRuns: realWatchChildRuns } = await import("../../delegation/watch-child-runs.js");
+            const { watchChildRuns: realWatchChildRuns } = await import("@hr-automation/runtime/watch-child-runs");
             const watchChildren = opts._watchChildRunsOverride ?? realWatchChildRuns;
             // Fail-loud: the prior `.catch(() => [])` silently swallowed every
             // watch failure (timeout, abort, fs error) → records stayed

@@ -6,7 +6,7 @@ import {
   parseWindowsProcessJson,
   selectOrphanedPlaywrightChromium,
   type ProcessRow,
-} from "../../../src/utils/process-table.js";
+} from "@hr-automation/platform/process-table";
 
 const PW = "C:\\Users\\op\\AppData\\Local\\ms-playwright\\chromium-1228\\chrome-win64\\chrome.exe";
 const NODE = "C:\\Users\\op\\AppData\\Local\\Programs\\nodejs\\node.exe";

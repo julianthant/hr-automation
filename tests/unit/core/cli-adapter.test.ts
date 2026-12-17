@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { buildCliAdapter, runCliEntry } from "../../../src/core/cli-adapter.js";
+import { buildCliAdapter, runCliEntry } from "@hr-automation/runtime/cli-adapter";
 import { defineWorkflow } from "../../../src/core/index.js";
 
 test("runCliEntry logs usage errors by setting process.exitCode", () => {

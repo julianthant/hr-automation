@@ -12,11 +12,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { makeCtx } from '../../../src/core/kernel/ctx.js'
+import { makeCtx } from '@hr-automation/runtime/kernel/ctx'
 import { Session } from '../../../src/core/kernel/session.js'
-import { Stepper } from '../../../src/core/kernel/stepper.js'
-import { defineWorkflow, runWorkflow } from '../../../src/core/index.js'
-import { delegateToImpl } from '../../../src/core/delegate.js'
+import { Stepper } from '@hr-automation/runtime/kernel/stepper'
+import { defineWorkflow } from "../../../src/core/index.js";
+import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
+import { delegateToImpl } from '@hr-automation/runtime/delegate'
 import type { Page } from 'playwright'
 
 function buildCtx(controller: AbortController) {

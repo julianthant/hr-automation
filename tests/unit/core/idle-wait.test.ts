@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { parkWorker } from "../../../src/core/daemon/idle-wait.js";
+import { parkWorker } from "@hr-automation/runtime/daemon/idle-wait";
 
 it("does not clear the next wake when an early wait's old deadline passes", () => {
   vi.useFakeTimers();

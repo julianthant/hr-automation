@@ -1,6 +1,6 @@
 import type { FrameLocator, Locator, Page } from "playwright";
 import { z } from "zod/v4";
-import { errorMessage } from "../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 import { dismissPeopleSoftDialog, readPeopleSoftDialogText, waitForPeopleSoftProcessing } from "./navigate.js";
 import { getContentFrame, salaryCostTransfer as sct } from "./selectors.js";

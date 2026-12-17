@@ -25,10 +25,10 @@
  * (`tests/unit/architecture/delegate-to-all-impl-callers.test.ts`): this module
  * is the single dispatch site, plus the orchestrator's own `runFanOutPhase`.
  */
-import type { DaemonFlags } from "../../core/daemon/types.js";
-import type { ChildRunResult, RegisteredWorkflow } from "../../core/kernel/types.js";
-import type { ChildOutcome, WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
-import { isChildWatchError, watchChildRuns as realWatchChildRuns } from "../../tracker/delegation/watch-child-runs.js";
+import type { DaemonFlags } from "@hr-automation/contracts/daemon";
+import type { ChildRunResult, RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
+import type { ChildOutcome, WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
+import { isChildWatchError, watchChildRuns as realWatchChildRuns } from "@hr-automation/runtime/watch-child-runs";
 import { isOcrPrepareAbortRequested, isOperatorDiscardAbortError } from "../../tracker/ocr-prepare-abort.js";
 import {
   openTaskStore,
@@ -39,9 +39,9 @@ import {
 // MEMOIZED so concurrent fanOutAndWatch calls (verify runs its person + i9
 // fan-outs in parallel) share ONE import promise — two racing dynamic imports
 // of the same path can resolve inconsistently under vitest's module mocker.
-let delegateModulePromise: Promise<typeof import("../../core/delegate.js")> | undefined;
-function loadDelegateModule(): Promise<typeof import("../../core/delegate.js")> {
-  delegateModulePromise ??= import("../../core/delegate.js");
+let delegateModulePromise: Promise<typeof import("@hr-automation/runtime/delegate")> | undefined;
+function loadDelegateModule(): Promise<typeof import("@hr-automation/runtime/delegate")> {
+  delegateModulePromise ??= import("@hr-automation/runtime/delegate");
   return delegateModulePromise;
 }
 

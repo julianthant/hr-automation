@@ -40,14 +40,14 @@ const ALLOWED_CALLERS = new Set<string>([
 
 const IGNORED_FILES = new Set<string>([
   // Definition plus public ctx.delegateToAll wrapper internals.
-  "src/core/delegate.ts",
+  "packages/runtime/src/delegate.ts",
 ]);
 
 test("delegateToAllImpl direct production callers stay limited to OCR orchestrator", () => {
   const offenders: Array<{ file: string; line: number; match: string }> = [];
   const callPattern = /\bdelegateToAllImpl(?:\s*<[^;\n]*?>)?\s*\(/;
 
-  for (const file of listSourceFiles(SRC_DIR)) {
+  for (const file of [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))]) {
     const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (IGNORED_FILES.has(rel) || ALLOWED_CALLERS.has(rel)) continue;
 

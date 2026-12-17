@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { emitTrackerRow, readLatestTrackerEntriesByRunKey } from "@hr-automation/tracker/jsonl";
 import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
-import { errorMessage } from "../../../utils/errors.js";
+import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 import {
   findPriorRunsForHash,

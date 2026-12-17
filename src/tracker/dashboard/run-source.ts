@@ -1,10 +1,10 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { z } from "zod/v4";
-import { openControlDb } from "../../core/control-db.js";
-import { readEntriesForRetryItem } from "../../core/find-input.js";
-import { taskBrowserMode } from "../../core/worker-browser-mode.js";
-import { splitPrefilled } from "../../core/kernel/workflow.js";
+import { openControlDb } from "@hr-automation/runtime/control-db";
+import { readEntriesForRetryItem } from "@hr-automation/runtime/find-input";
+import { taskBrowserMode } from "@hr-automation/runtime/worker-browser-mode";
+import { splitPrefilled } from "@hr-automation/runtime/kernel/workflow";
 import { isDashboardInputRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 import type { RunSource, RunTarget } from "@hr-automation/contracts/run-launch";
 import { byTimestampAsc } from "@hr-automation/tracker/jsonl";

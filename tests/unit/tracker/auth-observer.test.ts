@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { makeAuthObserver } from '../../../src/tracker/sessions/auth-observer.js'
+import { makeAuthObserver } from '@hr-automation/runtime/auth-observer'
 
 function collect<T>() {
   const events: T[] = []

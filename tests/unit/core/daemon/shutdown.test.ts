@@ -4,13 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { defineWorkflow } from '../../../../src/core/kernel/workflow.js'
-import { clear } from '../../../../src/core/kernel/registry.js'
+import { defineWorkflow } from "../../../../src/core/index.js";
+import { clear } from '@hr-automation/runtime/kernel/registry'
 import {
   buildShutdownTrackerData,
   shouldFailQueuedItemsOnLastDaemonExit,
-} from '../../../../src/core/daemon/shutdown.js'
-import { buildHttpPendingData } from '../../../../src/core/daemon/enqueue-dispatch.js'
+} from '@hr-automation/runtime/daemon/shutdown'
+import { buildHttpPendingData } from '@hr-automation/runtime/daemon/enqueue-dispatch'
 import { emitTrackerRow } from '@hr-automation/tracker/jsonl'
 import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 

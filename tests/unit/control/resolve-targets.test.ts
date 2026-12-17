@@ -24,7 +24,7 @@ import type { WorkflowActionRequest } from "../../../src/control/actions/types.j
 import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { applyTrackerEntry } from "@hr-automation/tracker/state/apply";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl-io";
-import { openControlStores } from "../../../src/control/ops/shared.js";
+import { openControlStores } from "@hr-automation/runtime/control/shared";
 
 let tmp: string;
 beforeEach(() => {

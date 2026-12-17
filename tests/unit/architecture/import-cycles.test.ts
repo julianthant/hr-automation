@@ -95,7 +95,7 @@ function runtimeImportSpecs(source: string): string[] {
 
 function buildRuntimeGraph(): Map<string, string[]> {
   const graph = new Map<string, string[]>();
-  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]) {
+  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
     const importer = rel(file);
     const targets = new Set<string>();
     for (const spec of runtimeImportSpecs(readFileSync(file, "utf8"))) {
@@ -160,31 +160,7 @@ function groupKey(files: string[]): string {
  * with a one-line justification. Entries must match a found cycle group
  * exactly; a stale entry (cycle broken later) must be removed.
  */
-const ALLOWED_CYCLES: Array<{ files: string[]; reason: string }> = [
-  {
-    // Kernel runtime family: workflow/pool/ctx/delegate are mutually recursive
-    // by design (delegation re-enters the runner; pools wrap the runner that
-    // constructs the ctx that exposes delegation). Breaking it needs a kernel
-    // interface split (a future milestone), not a leaf extraction.
-    files: [
-      "src/core/daemon/client.ts",
-      "src/core/delegate.ts",
-      "src/core/kernel/batch-helpers.ts",
-      "src/core/kernel/batch-lifecycle.ts",
-      "src/core/kernel/ctx.ts",
-      "src/core/kernel/handler-runner.ts",
-      "src/core/kernel/pool-core.ts",
-      "src/core/kernel/pool.ts",
-      "src/core/kernel/run-one-item.ts",
-      "src/core/kernel/run-workflow.ts",
-      "src/core/kernel/shared-context-pool.ts",
-      "src/core/kernel/workflow.ts",
-      "src/core/pending-data.ts",
-    ],
-    reason:
-      "core/kernel execution family — delegation/pool/ctx re-entrancy; needs a kernel interface split, out of scope for the 2026-07-16 tracker leaf pass",
-  },
-];
+const ALLOWED_CYCLES: Array<{ files: string[]; reason: string }> = [];
 
 /** Files that must never participate in ANY cycle (the 2026-07-16 log/tracker leaf split). */
 const FORBIDDEN_IN_CYCLES = [
@@ -221,7 +197,7 @@ describe("runtime import cycles (ratchet)", () => {
       "CLI must reach the server workspace listener",
     );
     assert.ok(
-      graph.get("src/control/ops/queue.ts")
+      graph.get("packages/runtime/src/control/queue.ts")
         ?.includes("packages/tracker/src/state/queries.ts"),
       "../../tracker/state/queries.js must resolve to queries.ts, not the queries directory",
     );

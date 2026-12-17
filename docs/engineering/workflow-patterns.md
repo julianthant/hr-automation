@@ -6,7 +6,7 @@ Extended guides extracted from `src/workflows/CLAUDE.md`. See that file for orie
 
 As of 2026-05-25, operator workflow starts are dashboard-only. Typed starts use the dashboard input-run surface (`InputRunPanel` → `/api/enqueue`), and file/PDF starts use upload runs (`RunModal` → workflow-specific upload endpoints). Do not add new `npm run <workflow>` launch commands or YAML/batch-file launch paths.
 
-The reusable enqueue mechanics still live in `buildCliAdapter` / `ensureDaemonsAndEnqueue`; the public operator entry is now the dashboard. `src/core/daemon/enqueue-dispatch.ts` centralizes the dashboard HTTP path and pre-emits pending tracker rows with operator-subject fields.
+The reusable enqueue mechanics still live in `buildCliAdapter` / `ensureDaemonsAndEnqueue`; the public operator entry is now the dashboard. `packages/runtime/src/daemon/enqueue-dispatch.ts` centralizes the dashboard HTTP path and pre-emits pending tracker rows with operator-subject fields.
 
 - `buildPendingData(input, itemId)` — required pending-row fields.
 - `pendingExtras(input, itemId, runId, parentRunId)` — optional per-row fields such as batch display ordinals.
@@ -66,6 +66,6 @@ The dashboard's "Edit Data" tab + kernel `prefilledData` channel let an operator
 
 4. **Always log the skip reason and the field values used.** Operators reading the dashboard need to confirm the workflow saw the values they typed, not stale data. Use the canonical phrase `SKIPPED — using manual input from edit-data` so cross-workflow logs read consistently.
 
-The kernel automatically: strips the `prefilledData` channel from the input before Zod validation (see `splitPrefilled` in `src/core/workflow.ts`), merges it into `ctx.data` via `updateData(...)` BEFORE the handler runs, and persists the original input (with channel) on the pending tracker row so retry recovers the channel verbatim. Lineage across reduced-data rows (cancel-queued, save-data) is preserved by the merge-across-rows fold in `findLatestEntryData` (`src/tracker/dashboard-ops.ts`).
+The kernel automatically: strips the `prefilledData` channel from the input before Zod validation (see `splitPrefilled` in `packages/runtime/src/kernel/workflow.ts`), merges it into `ctx.data` via `updateData(...)` BEFORE the handler runs, and persists the original input (with channel) on the pending tracker row so retry recovers the channel verbatim. Lineage across reduced-data rows (cancel-queued, save-data) is preserved by the merge-across-rows fold in `findLatestEntryData` (`src/tracker/dashboard-ops.ts`).
 
 **When NOT to opt in:** workflows whose only inputs are already user-supplied (e.g. work-study takes `emplId + effectiveDate` directly, oath-signature takes `emplId`) — there's nothing to extract, so the Edit Data tab adds no value over the existing Retry button. Leave their `detailFields` non-editable.
