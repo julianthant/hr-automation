@@ -5,7 +5,7 @@ import {
   getRunModalConfig,
   resolveTargetWorkflow,
   OCR_PREPARE_SUBMIT_URL,
-} from "../../../src/dashboard/lib/run-modal-registry.js";
+} from "../../../apps/dashboard/src/lib/run-modal-registry.js";
 
 /**
  * `resolveTargetWorkflow` is the declarative replacement for the old

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   createCachedResource,
   createPolledResource,
-} from "../../../src/dashboard/components/hooks/resource-factory.js";
+} from "../../../apps/dashboard/src/components/hooks/resource-factory.js";
 
 /**
  * The React-hook surface (`useResource`) needs a DOM harness, which the

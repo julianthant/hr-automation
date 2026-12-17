@@ -22,7 +22,7 @@ import {
   _resetSessionLockForTests,
 } from "@hr-automation/operations/ocr";
 import { i9CheckResultTag } from "@hr-automation/domain/i9-check-status";
-import { buildWorkflowRunProjection } from "../../../../src/domain/workflow-runtime/projection.js";
+import { buildWorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/projection";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import type { I9PreviewRecord } from "@hr-automation/workflows/forms/i9";
 import type { I9CheckMemberInput } from "@hr-automation/workflows/i9-check/schema";

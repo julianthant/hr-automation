@@ -8,8 +8,8 @@ import {
   replacementInputsForSelection,
   runStartCustomizationSections,
   runStartStages,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-runstart-timeline.js";
-import type { StartTimelineWire } from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-runstart-timeline.js";
+import type { StartTimelineWire } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
 
 const timeline: StartTimelineWire = {
   note: "fixture",

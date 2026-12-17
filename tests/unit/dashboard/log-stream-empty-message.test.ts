@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildLogStreamItemKey, emptyStreamMessage, parseInitialTab } from "../../../src/dashboard/components/log-panel/LogStream.js";
+import { buildLogStreamItemKey, emptyStreamMessage, parseInitialTab } from "../../../apps/dashboard/src/components/log-panel/LogStream.js";
 
 describe("parseInitialTab", () => {
   it("defaults to the Logs surface with the All category", () => {

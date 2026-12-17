@@ -5,8 +5,8 @@ import {
   DEMO_WORKFLOW_LIST,
   resolveMemberOutcome,
   type MemberOutcomeSpec,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
-import { DEMO_ROWS, orderedMemberIds } from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
+import { DEMO_ROWS, orderedMemberIds } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
 /**
  * A member's STATUS answers "did it run"; its OUTCOME answers "what did it

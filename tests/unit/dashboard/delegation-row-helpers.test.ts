@@ -8,8 +8,8 @@ import {
   pickPreviewChildren,
   computeOperationElapsed,
   resolveOperationAccent,
-} from "../../../src/dashboard/components/ocr/delegation-row-helpers.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/ocr/delegation-row-helpers.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function child(over: Partial<TrackerEntry>): TrackerEntry {
   return {

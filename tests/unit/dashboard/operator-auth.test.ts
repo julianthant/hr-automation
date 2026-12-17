@@ -15,7 +15,7 @@ test("getOperatorSession returns session from /api/operator/session", async () =
   );
   vi.stubGlobal("fetch", fetchMock);
 
-  const { getOperatorSession } = await import("../../../src/dashboard/lib/operator-auth.js");
+  const { getOperatorSession } = await import("../../../apps/dashboard/src/lib/operator-auth.js");
   const session = await getOperatorSession();
   assert.equal(session.token, "sess-abc");
   assert.equal(session.header, "x-hr-auto-operator-token");
@@ -34,7 +34,7 @@ test("getOperatorSession fails loud when the session endpoint is unavailable", a
     vi.fn(() => Promise.resolve(new Response("nope", { status: 503 }))),
   );
 
-  const { getOperatorSession } = await import("../../../src/dashboard/lib/operator-auth.js");
+  const { getOperatorSession } = await import("../../../apps/dashboard/src/lib/operator-auth.js");
   await assert.rejects(
     () => getOperatorSession(),
     /Operator session unavailable \(503\)/,

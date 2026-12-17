@@ -20,7 +20,7 @@ try {
 }
 copyRuntime(folder);
 await build({
-  configFile: "vite.dashboard.config.ts",
+  configFile: "apps/dashboard/vite.config.ts",
   define: { __HRAUTO_STAGED__: "true" },
   build: { outDir: join(folder, "dist/dashboard"), emptyOutDir: false, copyPublicDir: false },
 });

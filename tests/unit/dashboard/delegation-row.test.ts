@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { DelegationRow } from "../../../src/dashboard/components/ocr/DelegationRow.js";
-import { buildQueueProjectionRows } from "../../../src/dashboard/components/queue-panel/queue-surface-classifier.js";
-import { TooltipProvider } from "../../../src/dashboard/components/ui/tooltip.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { DelegationRow } from "../../../apps/dashboard/src/components/ocr/DelegationRow.js";
+import { buildQueueProjectionRows } from "../../../apps/dashboard/src/components/queue-panel/queue-surface-classifier.js";
+import { TooltipProvider } from "../../../apps/dashboard/src/components/ui/tooltip.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 

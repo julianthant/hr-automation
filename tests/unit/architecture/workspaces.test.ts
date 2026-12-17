@@ -27,9 +27,9 @@ describe("workspace dependencies", () => {
   });
 
   it("keeps dashboard and runtime imports separate including types and reachable domain helpers", () => {
-    const source = gitVisibleFiles(["src"]);
-    assert.ok(source.includes("src/dashboard/App.tsx"));
-    assert.ok(source.includes("src/dashboard-runtime.ts"));
+    const source = gitVisibleFiles(["src", "apps/dashboard/src", "apps/server/src/dashboard-runtime.ts", "packages/domain/src", "packages/contracts/src"]);
+    assert.ok(source.includes("apps/dashboard/src/App.tsx"));
+    assert.ok(source.includes("apps/server/src/dashboard-runtime.ts"));
     assert.ok(files.includes("packages/operations/src/run-launch.ts"));
     const modules = source.filter(file => /\.[cm]?[jt]sx?$/.test(file));
     assert.deepEqual(dashboardErrors(new Map(modules.map(file => [file, readFileSync(file, "utf8")])), registry), []);
@@ -37,13 +37,13 @@ describe("workspace dependencies", () => {
 
   it("detects type imports, aliases and indirect backend imports across the browser boundary", () => {
     const errors = dashboardErrors(new Map([
-      ["src/dashboard/lib/form.ts", 'import type { Item } from "../../workflows/sample/schema.js"; import "../../domain/sample.js";'],
-      ["src/domain/sample.ts", 'export { run } from "../core/daemon.js";'],
+      ["apps/dashboard/src/lib/form.ts", 'import type { Item } from "../../../../packages/workflows/src/sample/schema.js"; import "@hr-automation/domain/errors";'],
+      ["packages/domain/src/errors.ts", 'export { run } from "../../runtime/src/daemon.js";'],
       ["src/tracker/dashboard/plan.ts", 'type Options = import("@/lib/form").Options;'],
-      ["src/control/plan.ts", 'import("../../src/dashboard/lib/form.js");'],
+      ["src/control/plan.ts", 'import("../../apps/dashboard/src/lib/form.js");'],
     ]), registry);
     assert.equal(errors.length, 4, errors.join("\n"));
-    for (const file of ["src/dashboard/lib/form.ts", "src/domain/sample.ts", "src/tracker/dashboard/plan.ts", "src/control/plan.ts"]) {
+    for (const file of ["apps/dashboard/src/lib/form.ts", "packages/domain/src/errors.ts", "src/tracker/dashboard/plan.ts", "src/control/plan.ts"]) {
       assert.ok(errors.some(error => error.startsWith(file)), file);
     }
   });
@@ -81,13 +81,18 @@ describe("workspace dependencies", () => {
       assert.equal(dashboardErrors(new Map([["src/main.ts", 'import "' + path + '"']]), registry).length, 1);
     }
     for (const path of ["@hr-automation/workflows/catalog", "@hr-automation/operations/run-launch", "@hr-automation/browser/session", "@hr-automation/services/config", "@hr-automation/systems/auth/login"]) {
-      assert.equal(dashboardErrors(new Map([["src/dashboard/entry.ts", 'import type {} from "' + path + '"']]), registry).length, 1);
+      assert.equal(dashboardErrors(new Map([["apps/dashboard/src/entry.ts", 'import type {} from "' + path + '"']]), registry).length, 1);
       assert.match(violation(runtime, path, registry) ?? "", /concrete adapters/);
     }
     assert.match(violation("apps/server/src/dashboard.ts", "../../../src/cli-helpers.js", registry) ?? "", /escapes/);
+    assert.match(violation(main, "../../../src/dashboard/App.js", registry) ?? "", /escapes/);
+    assert.match(violation("apps/server/src/server.ts", "../../../src/dashboard-runtime.js", registry) ?? "", /escapes/);
+    assert.match(violation(main, "@/../../../server/src/server.js", registry) ?? "", /escapes/);
     const route = "apps/server/src/http/routes/ops.ts";
     assert.match(violation(route, "../../../../../src/dashboard-runtime.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/server/src/server.ts", "../../../src/tracker/state/db.js", registry) ?? "", /escapes/);
+    assert.match(violation(route, "@hr-automation/operations/editor", registry) ?? "", /composition/);
+    assert.match(violation("apps/server/src/dashboard-runtime.ts", "@hr-automation/tracker/state/db", registry) ?? "", /outside the HTTP server/);
     assert.match(violation(route, "@hr-automation/tracker/state/db", registry) ?? "", /outside the HTTP server/);
     assert.match(violation(route, "@hr-automation/services/ocr", registry) ?? "", /outside HTTP routes/);
     const tracker = "packages/tracker/src/dashboard/history.ts";

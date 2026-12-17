@@ -38,10 +38,23 @@ export function systemDestination(path: string): string | undefined {
   }
 }
 
+export function dashboardDestination(path: string): string | undefined {
+  if (path === "src/dashboard-runtime.ts") return "apps/server/src/dashboard-runtime.ts";
+  if (path === "src/dashboard/tsconfig.json") return "apps/dashboard/tsconfig.json";
+  if (/^src\/dashboard\/(README|AGENTS)\.md$/.test(path)) return path.replace("src/", "apps/");
+  if (path.startsWith("src/dashboard/")) return path.replace("src/dashboard/", "apps/dashboard/src/");
+  if (path === "src/tracker/dashboard/editor.ts") return "packages/operations/src/editor.ts";
+  if (path === "src/tracker/workflow-presentation/effective.ts") return "packages/operations/src/workflow-presentation/effective.ts";
+  if (/^src\/tracker\/workflow-(design|presentation)\//.test(path)) return path.replace("src/tracker/", "packages/tracker/src/");
+  if (/^src\/domain\/(ocr-steps|operation-status|queue-row-status-index|settings\/reference|workflow-design\/[^/]+|workflow-presentation\/step-display|workflow-runtime\/(projection|validate))\.ts$/.test(path)) {
+    return path.replace("src/domain/", "packages/domain/src/");
+  }
+}
+
 export function sourceMoves(files: string[], deleted: string[]): Map<string, string> {
   const moves = new Map<string, string>();
   for (const original of deleted) {
-    const destination = systemDestination(original) ?? workflowDestination(original);
+    const destination = systemDestination(original) ?? workflowDestination(original) ?? dashboardDestination(original);
     if (destination && files.includes(destination)) moves.set(destination, original);
   }
   return moves;

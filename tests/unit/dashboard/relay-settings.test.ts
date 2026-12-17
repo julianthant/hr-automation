@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { mergeOperatorSettings } from "@hr-automation/domain/settings/types";
-import { settingsOverride } from "../../../src/dashboard/components/settings/settings-forms.js";
+import { settingsOverride } from "../../../apps/dashboard/src/components/settings/settings-forms.js";
 
 test("editing one visible field preserves hidden settings including explicit defaults", () => {
   const previous = { features: { debugScreenshots: false, duoWebAuthn: false } };

@@ -6,9 +6,9 @@ import {
   deriveLookupInProgress,
   deriveOcrRecordLookupTracker,
   deriveRecordWorkflowPhase,
-} from "../../../../src/dashboard/components/ocr/lookup-status.js";
-import type { TaskDependencyChild } from "../../../../src/dashboard/components/hooks/useTaskDependencies.js";
-import type { OathPreviewRecord } from "../../../../src/dashboard/components/ocr/types.js";
+} from "../../../../apps/dashboard/src/components/ocr/lookup-status.js";
+import type { TaskDependencyChild } from "../../../../apps/dashboard/src/components/hooks/useTaskDependencies.js";
+import type { OathPreviewRecord } from "../../../../apps/dashboard/src/components/ocr/types.js";
 
 type TestLookupRecord = OathPreviewRecord & {
   i9LookupStatus?: string;

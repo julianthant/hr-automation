@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { resolveDaemonOperationQueueTitle } from "../../../src/dashboard/components/queue-panel/operation-queue-view.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { resolveDaemonOperationQueueTitle } from "../../../apps/dashboard/src/components/queue-panel/operation-queue-view.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 test("resolveDaemonOperationQueueTitle ignores a non-PDF titleOverride (random/person name → no title)", () => {
   const member: TrackerEntry = {

@@ -6,7 +6,7 @@ import { checkChanges, sourceMoves } from "../../../scripts/architecture/changes
 import { inspect } from "../../../scripts/architecture/inspect.js";
 import { fileBudget, regressions } from "../../../scripts/architecture/limits.js";
 
-const file = "src/dashboard/components/Panel.tsx";
+const file = "apps/dashboard/src/components/Panel.tsx";
 const findings = (source: string) => inspect(file, source);
 const sized = (count: number) => Array.from({ length: count }, () => "work();").join("\n");
 
@@ -26,6 +26,9 @@ describe("source policy", () => {
     const destination = "packages/operations/src/control/ops/retry.ts";
     assert.equal(sourceMoves([destination], []).size, 0);
     assert.equal(sourceMoves([destination], [action]).get(destination), action);
+    const view = "src/dashboard/components/Panel.tsx";
+    assert.equal(sourceMoves([file], []).size, 0);
+    assert.equal(sourceMoves([file], [view]).get(file), view);
     const existing = inspect(original, "// baseline\n" + sized(501));
     const current = inspect(moved, "// baseline\n// extra\n" + sized(502));
     assert.equal(regressions(existing, current).length, 2);
@@ -35,8 +38,8 @@ describe("source policy", () => {
     const map = readFileSync("docs/engineering/frontend-map.md", "utf8");
     const index = map.split("## Component index")[1];
     assert.ok(index, "Missing frontend component index");
-    const mapped = Array.from(index.matchAll(/\]\(\.\.\/\.\.\/((?:src|apps)\/dashboard\/[^)]+\.tsx)\)/g), match => match[1]);
-    const views = gitVisibleFiles(["src/dashboard", "apps/dashboard"]).filter(path => path.endsWith(".tsx"));
+    const mapped = Array.from(index.matchAll(/\]\(\.\.\/\.\.\/(apps\/dashboard\/[^)]+\.tsx)\)/g), match => match[1]);
+    const views = gitVisibleFiles(["apps/dashboard"]).filter(path => path.endsWith(".tsx"));
     assert.ok(views.length > 0);
     assert.deepEqual(mapped.sort(), views.sort());
   });
@@ -69,8 +72,8 @@ describe("source policy", () => {
   });
 
   it("selects budgets by role and rejects growth of an oversized function or file", () => {
-    assert.equal(fileBudget("src/dashboard/components/ui/Box.tsx"), "component");
-    assert.equal(fileBudget("src/dashboard/lib/useData.ts"), "hook");
+    assert.equal(fileBudget("apps/dashboard/src/components/ui/Box.tsx"), "component");
+    assert.equal(fileBudget("apps/dashboard/src/lib/useData.ts"), "hook");
     assert.equal(fileBudget("apps/server/src/http/routes/data.ts"), "route");
     assert.equal(fileBudget("src/workflows/test/run.ts"), "workflow");
     assert.equal(fileBudget("src/services/reports.ts"), "service");

@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { createEntriesStore, isEntriesEnvelope } from "../../../src/dashboard/components/hooks/useEntries.js";
-import { buildEntriesHash, entryRenderHash } from "../../../src/dashboard/lib/entry-list.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { createEntriesStore, isEntriesEnvelope } from "../../../apps/dashboard/src/components/hooks/useEntries.js";
+import { buildEntriesHash, entryRenderHash } from "../../../apps/dashboard/src/lib/entry-list.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function feed(date = "2026-05-07") {
   let receive!: (value: unknown) => void;

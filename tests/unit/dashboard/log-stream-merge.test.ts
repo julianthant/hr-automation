@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { mergeDisplayItems } from "../../../src/dashboard/components/log-panel/LogStream.js";
-import type { LogEntry, RunEvent } from "../../../src/dashboard/components/shared/types.js";
+import { mergeDisplayItems } from "../../../apps/dashboard/src/components/log-panel/LogStream.js";
+import type { LogEntry, RunEvent } from "../../../apps/dashboard/src/components/shared/types.js";
 
 // mergeDisplayItems builds the "all" tab's interleaved log + event stream.
 // `step_change` events are dropped from the merge because every ctx.step

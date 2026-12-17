@@ -35,7 +35,7 @@ import { listSourceFiles, stripCommentsPreserveLines } from "../../_utils/source
 
 const ROOT = process.cwd();
 const SRC_DIR = join(ROOT, "src");
-const ALL_SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))];
+const ALL_SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/dashboard/src")), ...listSourceFiles(join(ROOT, "apps/server/src")), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))];
 
 /**
  * Files allowed to mention legacy identifiers — they're the new module

@@ -13,12 +13,12 @@ import { readFileSync } from "node:fs";
 import {
   deriveWorkflowDryRunDiff,
   type DryRunStepDiff,
-} from "../../../../src/domain/workflow-design/dry-run-diff.js";
+} from "@hr-automation/domain/workflow-design/dry-run-diff";
 import type {
   WorkflowDataBank,
   DataBankOperation,
   DataBankStep,
-} from "../../../../src/domain/workflow-design/data-bank.js";
+} from "@hr-automation/domain/workflow-design/data-bank";
 
 function op(p: Partial<DataBankOperation> & Pick<DataBankOperation, "id" | "kind" | "system" | "label">): DataBankOperation {
   return p;

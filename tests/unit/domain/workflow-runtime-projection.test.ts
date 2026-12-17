@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   buildProjectionFromQueueSurface,
   buildWorkflowRunProjection,
-} from "../../../src/domain/workflow-runtime/projection.js";
+} from "@hr-automation/domain/workflow-runtime/projection";
 import { buildTrackerQueueSurfaces } from "@hr-automation/domain/queue-surfaces";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { OCR_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/workflows/ocr/workflow";

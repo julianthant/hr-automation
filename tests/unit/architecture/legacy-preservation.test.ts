@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import manifest from "../../../config/rebuild/legacy-preservation.json" with { type: "json" };
 import { workflowDestination } from "../../../scripts/architecture/workflow-moves.js";
-import { systemDestination } from "../../../scripts/architecture/changes.js";
+import { dashboardDestination, systemDestination } from "../../../scripts/architecture/changes.js";
 import { REPO_ROOT, gitVisibleFiles } from "./helpers/guard-files.js";
 
 const moved = new Map([
@@ -262,13 +262,13 @@ const relocated = new Map([
 
 function currentSource(path: string) {
   const original = moved.get(path) ?? path.replace(/^src\/tracker\/dashboard\/hono\//, "apps/server/src/http/");
-  return relocated.get(original) ?? systemDestination(original) ?? workflowDestination(original) ?? original;
+  return relocated.get(original) ?? systemDestination(original) ?? workflowDestination(original) ?? dashboardDestination(original) ?? original;
 }
 
 describe("legacy source and test preservation", () => {
   it("preserves every path in the frozen pre-split baseline inventory", () => {
     assert.match(manifest.baselineCommit, /^[a-f0-9]{40}$/);
-    const visible = new Set(gitVisibleFiles(["src", "apps/server", "packages"]));
+    const visible = new Set(gitVisibleFiles(["src", "apps/server", "apps/dashboard", "packages"]));
     const destinations = new Set<string>();
     for (const root of manifest.roots) {
       assert.ok(root.files.length > 0, `${root.root}: non-empty frozen inventory`);

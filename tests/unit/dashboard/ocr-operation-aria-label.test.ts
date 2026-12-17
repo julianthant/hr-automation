@@ -21,9 +21,9 @@ import assert from "node:assert/strict";
 import {
   resolveOperationStatusLabel,
   operationHeaderHasTitle,
-} from "../../../src/dashboard/components/queue-panel/operation-row-variants.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
-import type { OperationOcrLink } from "../../../src/dashboard/components/queue-panel/queue-surface-classifier.js";
+} from "../../../apps/dashboard/src/components/queue-panel/operation-row-variants.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
+import type { OperationOcrLink } from "../../../apps/dashboard/src/components/queue-panel/queue-surface-classifier.js";
 
 const TS = "2026-06-17T10:00:00.000Z";
 

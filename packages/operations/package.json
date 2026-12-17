@@ -28,7 +28,9 @@
     "./run-launch": "./src/run-launch.ts",
     "./run-source": "./src/run-source.ts",
     "./sweeps": "./src/sweeps.ts",
-    "./uploads": "./src/uploads.ts"
+    "./uploads": "./src/uploads.ts",
+    "./editor": "./src/editor.ts",
+    "./workflow-presentation/effective": "./src/workflow-presentation/effective.ts"
   },
   "dependencies": {
     "@hr-automation/contracts": "0.1.0",

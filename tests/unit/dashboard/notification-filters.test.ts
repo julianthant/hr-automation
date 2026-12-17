@@ -11,7 +11,7 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import type { AppNotification } from "../../../src/dashboard/lib/notifications.js";
+import type { AppNotification } from "../../../apps/dashboard/src/lib/notifications.js";
 import {
   ALL_FILTER,
   ERRORS_FILTER,
@@ -20,7 +20,7 @@ import {
   categoryForNotification,
   categoryLabel,
   filterNotifications,
-} from "../../../src/dashboard/components/navigation/notification-filters.js";
+} from "../../../apps/dashboard/src/components/navigation/notification-filters.js";
 
 function n(kind: string, severity: AppNotification["severity"], id: string): AppNotification {
   return { id, kind, severity, title: id, ts: 1 };

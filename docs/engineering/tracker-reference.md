@@ -11,7 +11,7 @@ The [platform adapter](../../packages/platform/src/sqlite.ts) supplies Node SQLi
 - `packages/runtime/src/tracked-workflow.ts` — `withTrackedWorkflow` lifecycle wrapper, `SessionContext`, `WithTrackedWorkflowOpts`, in-process SIGINT/SIGTERM handling. Daemons handle their own signals
 - `jsonl-cleanup.ts` — `cleanOldTrackerFiles`, `cleanOldSessionFiles`, `cleanOldScreenshots`
 - `dashboard/maintenance.ts` owns startup pruning, projection rebuild, recovery sweeps and scheduler shutdown.
-- The [server workspace](../../apps/server/src/server.ts) owns HTTP and SSE. [Runtime composition](../../src/dashboard-runtime.ts) supplies the tracker and control services.
+- The [server workspace](../../apps/server/src/server.ts) owns HTTP and SSE. [Runtime composition](../../apps/server/src/dashboard-runtime.ts) supplies the tracker and control services.
 - `session-events.ts` — `emitWorkflowStart` / `emitWorkflowEnd` / `emitSessionCreate` / `emitBrowserLaunch` / `emitAuthStart` / `emitAuthComplete` / `emitItemStart` / etc. Append `SessionEvent` lines to `.tracker/sessions/{YYYY-MM-DD}.jsonl`. `rebuildSessionState` in `packages/tracker/src/dashboard/session-state.ts` reduces them into a live `SessionState`
 - `src/tracker/sessions/duo-queue.ts` — `requestDuoApproval(page, options)` — wraps `pollDuoApproval` with queue semantics (emit `duo_waiting` browser overlay, register in the global Duo queue, swap to `duo_active` when this request becomes head-of-line). Used by every login flow in `packages/systems/src/auth/login.ts`
 - `packages/runtime/src/auth-observer.ts` — builds a `SessionObserver` that turns kernel auth lifecycle callbacks into tracker step events and failure screenshots.

@@ -2,11 +2,11 @@ import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { overlayServerOwnedPrepFields } from "../../../../src/dashboard/components/ocr/prep-record-overlay.js";
+import { overlayServerOwnedPrepFields } from "../../../../apps/dashboard/src/components/ocr/prep-record-overlay.js";
 import type {
   OathPreviewRecord,
   VerifyPreviewRecord,
-} from "../../../../src/dashboard/components/ocr/types.js";
+} from "../../../../apps/dashboard/src/components/ocr/types.js";
 
 function verifyRecord(overrides: Partial<VerifyPreviewRecord> = {}): VerifyPreviewRecord {
   return {

@@ -12,8 +12,8 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import { bucketDaemonCounts, bucketBrowserHealth } from "../../../src/dashboard/components/terminal-drawer/TerminalDrawer.js";
-import type { WorkflowInstanceState } from "../../../src/dashboard/components/shared/types.js";
+import { bucketDaemonCounts, bucketBrowserHealth } from "../../../apps/dashboard/src/components/terminal-drawer/TerminalDrawer.js";
+import type { WorkflowInstanceState } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function worker(
   overrides: Partial<WorkflowInstanceState>,

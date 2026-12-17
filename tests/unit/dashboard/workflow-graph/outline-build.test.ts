@@ -10,10 +10,10 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildOutlineModel } from "../../../../src/dashboard/components/workflow-modifier/graph/outline-build.js";
-import type { ActionNodeData } from "../../../../src/dashboard/components/workflow-modifier/graph/graph-types.js";
-import type { LaneOpsModel } from "../../../../src/dashboard/components/workflow-modifier/graph/lane-build.js";
-import type { WorkflowMetadata } from "../../../../src/dashboard/lib/workflows-context.js";
+import { buildOutlineModel } from "../../../../apps/dashboard/src/components/workflow-modifier/graph/outline-build.js";
+import type { ActionNodeData } from "../../../../apps/dashboard/src/components/workflow-modifier/graph/graph-types.js";
+import type { LaneOpsModel } from "../../../../apps/dashboard/src/components/workflow-modifier/graph/lane-build.js";
+import type { WorkflowMetadata } from "../../../../apps/dashboard/src/lib/workflows-context.js";
 
 const STEPS = ["auth:ucpath", "search", "verify", "submit"];
 

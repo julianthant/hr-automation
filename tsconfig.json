@@ -6,7 +6,7 @@
     ],
     "paths": {
       "@/*": [
-        "./src/dashboard/*"
+        "./apps/dashboard/src/*"
       ]
     }
   },
@@ -21,9 +21,6 @@
     "apps/dashboard/vite.config.ts",
     "apps/worker/src/**/*.ts",
     "packages/*/src/**/*.ts"
-  ],
-  "exclude": [
-    "src/dashboard/**/*"
   ],
   "extends": "./tsconfig.base.json"
 }

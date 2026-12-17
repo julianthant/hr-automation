@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   derivePreviewApprovalGate,
   type PreviewPageStatus,
-} from "../../../src/dashboard/components/ocr/preview-gate.js";
+} from "../../../apps/dashboard/src/components/ocr/preview-gate.js";
 
 describe("derivePreviewApprovalGate", () => {
   it("hides approval until every required source page preview has loaded", () => {

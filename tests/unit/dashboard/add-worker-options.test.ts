@@ -12,8 +12,8 @@ import assert from "node:assert/strict";
 import {
   buildAddWorkerOptions,
   type AddWorkerOption,
-} from "../../../src/dashboard/components/terminal-drawer/AddWorkerButton.js";
-import type { WorkflowMetadata } from "../../../src/dashboard/lib/workflows-context.js";
+} from "../../../apps/dashboard/src/components/terminal-drawer/AddWorkerButton.js";
+import type { WorkflowMetadata } from "../../../apps/dashboard/src/lib/workflows-context.js";
 
 function wf(name: string, label: string, iconName?: string): WorkflowMetadata {
   return {

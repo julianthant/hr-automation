@@ -6,8 +6,8 @@ import {
   entryMatchesStatusFilter,
   isQueueLikeEntry,
   queueGroupMatchesStatusFilter,
-} from "../../../src/dashboard/components/queue-panel/queue-status.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/queue-panel/queue-status.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function entry(status: TrackerEntry["status"], step?: string): TrackerEntry {
   return {

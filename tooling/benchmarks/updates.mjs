@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { createEntryList } from "../../src/dashboard/lib/entry-list.ts";
+import { createEntryList } from "../../apps/dashboard/src/lib/entry-list.ts";
 import { ttlMemoize } from "@hr-automation/tracker/dashboard/memo";
 import { sseResponse } from "../../apps/server/src/http/sse.ts";
 import { sidebarCountsFromHistory } from "@hr-automation/domain/queue-row-count";

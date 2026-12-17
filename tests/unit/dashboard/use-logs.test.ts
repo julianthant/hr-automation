@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { appendCappedLogs, capLogWindow, RAW_LOGS_CAP } from "../../../src/dashboard/components/hooks/useLogs.js";
-import type { LogEntry } from "../../../src/dashboard/components/shared/types.js";
+import { appendCappedLogs, capLogWindow, RAW_LOGS_CAP } from "../../../apps/dashboard/src/components/hooks/useLogs.js";
+import type { LogEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function logAt(i: number): LogEntry {
   return {

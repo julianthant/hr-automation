@@ -8,8 +8,8 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import { renderDesignBrief } from "../../../../src/domain/workflow-design/brief.js";
-import type { WorkflowDesignSpec } from "../../../../src/domain/workflow-design/types.js";
+import { renderDesignBrief } from "@hr-automation/domain/workflow-design/brief";
+import type { WorkflowDesignSpec } from "@hr-automation/domain/workflow-design/types";
 
 function spec(): WorkflowDesignSpec {
   return {

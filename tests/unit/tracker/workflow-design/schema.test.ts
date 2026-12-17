@@ -7,7 +7,7 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import { WorkflowDesignSchema } from "../../../../src/tracker/workflow-design/schema.js";
+import { WorkflowDesignSchema } from "@hr-automation/tracker/workflow-design/schema";
 
 const valid = {
   schemaVersion: 1,

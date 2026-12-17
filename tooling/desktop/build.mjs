@@ -49,7 +49,7 @@ export async function buildDesktopEntry(entry, out) {
     bundle: true, platform: "node", target: "node26", format: "esm",
     packages: "external", keepNames: true, write: false,
     banner: { js: 'import { fileURLToPath as desktopPath } from "node:url";' },
-    define: { __HRAUTO_DESKTOP_DIR__: "import.meta.dirname" },
+    define: { __HRAUTO_DESKTOP_DIR__: "import.meta.dirname", __HRAUTO_BUNDLED__: "true" },
     plugins: [modulePaths],
   });
   await mkdir(dirname(out), { recursive: true });

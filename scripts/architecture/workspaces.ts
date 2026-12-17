@@ -39,23 +39,19 @@ function isPublic(manifest: Workspace, specifier: string): boolean {
   return typeof entries === "string" ? key === "." : !!entries && Object.hasOwn(entries, key);
 }
 
-const legacyImports = new Map<string, string[]>([
-  ["apps/dashboard/src/main.tsx", [
-    "src/dashboard/App.js", "src/dashboard/lib/operator-auth.js", "src/dashboard/index.css",
-  ]],
-  ["apps/server/src/server.ts", ["src/dashboard-runtime.js"]],
-]);
+const composition = "apps/server/src/dashboard-runtime.ts";
 
 function adapterViolation(root: string, file: string, specifier: string) {
   if (root === "packages/tracker" && /^(?:@hono\/|hono\b|react\b|playwright\b|(?:node:)?(?:child_process|worker_threads|http|https)$)/.test(specifier)) {
     return "Keep HTTP, UI and workflow execution outside tracker persistence";
   }
-  if (root === "apps/server" && specifier.startsWith("@hr-automation/services/") &&
+  if (root === "apps/server" && specifier.startsWith("@hr-automation/services/") && file !== composition &&
       !(file === "apps/server/src/dashboard.ts" && specifier === "@hr-automation/services/cli")) {
     return "Compose operational services outside HTTP routes";
   }
   if (root === "apps/server" && (specifier === "@hr-automation/platform/sqlite" ||
-      (specifier.startsWith("@hr-automation/tracker/") && specifier !== "@hr-automation/tracker/log"))) {
+      (specifier.startsWith("@hr-automation/tracker/") && specifier !== "@hr-automation/tracker/log" &&
+        !(file === composition && /^@hr-automation\/tracker\/(?:dashboard\/|jsonl$)/.test(specifier))))) {
     return "Keep persistence outside the HTTP server";
   }
   if (["packages/operations", "packages/workflows"].includes(root) && /^(?:(?:node:)?https?$|@hono\/|hono\b|react\b)/.test(specifier)) {
@@ -67,10 +63,10 @@ export function violation(file: string, specifier: string, registry: Registry): 
   const root = file.split("/").slice(0, 2).join("/");
   const source = registry.get(root);
   if (!source) return "Missing workspace manifest";
-  if (specifier.startsWith(".")) {
-    const destination = posix.join(posix.dirname(file), specifier);
-    if (destination.startsWith(root + "/")) return;
-    if (legacyImports.get(file)?.includes(destination)) return;
+  const destination = localPath(file, specifier);
+  if (destination) {
+    const boundary = file.startsWith("apps/dashboard/src/") ? "apps/dashboard/src" : root;
+    if (destination.startsWith(boundary + "/")) return;
     return "Relative import escapes the workspace";
   }
   const issue = adapterViolation(root, file, specifier);
@@ -86,6 +82,7 @@ export function violation(file: string, specifier: string, registry: Registry): 
     return;
   }
   if (specifier === "vitest" && file.endsWith(".test.ts")) return;
+  if (root === "apps/dashboard" && /^(?:node:|playwright(?:-core)?\b|@napi-rs\/|better-sqlite3\b)/.test(specifier)) return "Keep Node APIs outside the dashboard";
   const name = packageName(specifier);
   const target = [...registry.entries()].find(([, manifest]) => manifest.name === name);
   if (target?.[0].startsWith("apps/")) return "Applications cannot be imported";
@@ -98,10 +95,10 @@ export function violation(file: string, specifier: string, registry: Registry): 
   if (name === "@hr-automation/systems" && ["packages/browser", "packages/services", "packages/platform", "packages/tracker"].includes(root)) {
     return "Keep concrete system adapters outside shared services";
   }
-  if (name === "@hr-automation/workflows" && !["packages/operations", "apps/worker"].includes(root)) {
+  if (name === "@hr-automation/workflows" && file !== composition && !["packages/operations", "apps/worker"].includes(root)) {
     return "Keep workflow definitions in the worker and operations";
   }
-  if (name === "@hr-automation/operations") return "Keep operations in dashboard composition";
+  if (name === "@hr-automation/operations" && file !== composition) return "Keep operations in dashboard composition";
   if (root === "packages/systems" && name === "@hr-automation/runtime") return "Keep workflow execution outside system adapters";
   const tooling = file === "apps/dashboard/vite.config.ts" ||
     (file === "apps/server/src/dashboard.ts" && specifier === "vite");
@@ -164,7 +161,7 @@ export function workspaceErrors(files: string[]): string[] {
 
 function localPath(file: string, specifier: string): string | undefined {
   const path = specifier.split(/[?#]/)[0].replaceAll("\\", "/");
-  if (path.startsWith("@/")) return posix.join("src/dashboard", path.slice(2));
+  if (path.startsWith("@/")) return posix.join("apps/dashboard/src", path.slice(2));
   if (path.startsWith(".")) return posix.join(posix.dirname(file), path);
 }
 
@@ -172,45 +169,19 @@ const dashboard = /^(?:src\/dashboard|apps\/dashboard|@hr-automation\/dashboard)
 
 export function dashboardErrors(sources: Map<string, string>, registry: Registry): string[] {
   const errors: string[] = [];
-  const imports = new Map<string, string[]>();
-  const browser = new Set<string>();
   for (const [file, source] of sources) {
-    const refs = ts.preProcessFile(source, true, true).importedFiles;
-    imports.set(file, refs.map(ref => ref.fileName));
-    if (dashboard.test(file)) browser.add(file);
-    else for (const { fileName } of refs) {
+    for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
       const local = localPath(file, fileName);
+      if (dashboard.test(file) || /^packages\/(domain|contracts)\//.test(file)) {
+        const issue = violation(file, fileName, registry);
+        if (issue) errors.push(file + " imports " + fileName + " — " + issue);
+        continue;
+      }
       const target = registry.get("packages/" + posix.basename(packageName(fileName)));
       if (local?.startsWith("packages/") || (fileName.startsWith("@hr-automation/") && target && !isPublic(target, fileName))) {
         errors.push(file + " must use a public package entry for " + fileName);
       }
-      if (dashboard.test(localPath(file, fileName) ?? fileName)) {
-        errors.push(file + " imports the dashboard through " + fileName);
-      }
-    }
-  }
-  for (const file of browser) {
-    for (const name of imports.get(file) ?? []) {
-      const local = localPath(file, name);
-      if (local?.startsWith("src/dashboard/")) continue;
-      if (local?.startsWith("src/domain/")) {
-        const module = local.replace(/\.[cm]?[jt]sx?$/, "");
-        const target = [module + ".ts", module + ".tsx", module + ".js", module + "/index.ts"].find(path => imports.has(path));
-        if (target) {
-          browser.add(target);
-          continue;
-        }
-      }
-      if (local || isBuiltin(name) || /^(?:node:|playwright(?:-core)?\b|@napi-rs\/|better-sqlite3\b)/.test(name)) {
-        errors.push(file + " imports " + name + " outside browser code");
-      } else if (name.startsWith("@hr-automation/") && name !== "@hr-automation/dashboard") {
-        const workspace = packageName(name);
-        const target = registry.get("packages/" + posix.basename(workspace));
-        if (!target || !["domain", "contracts"].includes(posix.basename(workspace)) ||
-            !registry.get("apps/dashboard")?.dependencies?.[workspace] || !isPublic(target, name)) {
-          errors.push(file + " must use a portable public entry for " + name);
-        }
-      }
+      if (dashboard.test(local ?? fileName)) errors.push(file + " imports the dashboard through " + fileName);
     }
   }
   return errors;

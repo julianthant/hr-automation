@@ -13,8 +13,8 @@ import {
   serializeOpDrag,
   parseOpDragPayload,
   opToActionData,
-} from "../../../../src/dashboard/components/workflow-modifier/graph/data-bank-dnd.js";
-import type { DataBankOperation } from "../../../../src/domain/workflow-design/data-bank.js";
+} from "../../../../apps/dashboard/src/components/workflow-modifier/graph/data-bank-dnd.js";
+import type { DataBankOperation } from "@hr-automation/domain/workflow-design/data-bank";
 
 const OP: DataBankOperation = {
   id: "kuali.separationForm.eid#fill",

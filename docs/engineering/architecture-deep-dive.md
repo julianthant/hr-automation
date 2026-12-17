@@ -786,7 +786,7 @@ flowchart LR
 | ----- | -------- | ---- |
 | `WorkflowRuntimePolicy` | `packages/domain/src/workflow-runtime/types.ts` | Declares row/group/batch-view action descriptors + delegation/preview/member/prep rules |
 | Policy registry | `packages/domain/src/workflow-runtime/registry.ts` | Populated at workflow load via `defineWorkflow({ runtimePolicy })` |
-| Projections | `src/domain/workflow-runtime/projection.ts` | Turns tracker rows + queue surfaces into `WorkflowRunProjection` (title, subtitle, `rowTypeLabel`, `actions`, `batchMembers`) |
+| Projections | `packages/domain/src/workflow-runtime/projection.ts` | Turns tracker rows + queue surfaces into `WorkflowRunProjection` (title, subtitle, `rowTypeLabel`, `actions`, `batchMembers`) |
 | Action engine | `src/control/actions/perform-workflow-action.ts` | Single dispatcher for cancel / retry / delete / bump; HTTP routes are thin wrappers |
 | React consumers | `QueuePanel`, `EntryItem`, `BatchFooterActions`, shared row action buttons | Read projection `actions` for enablement + scope; POST to legacy-compatible `/api/*` paths |
 
@@ -994,6 +994,6 @@ sequenceDiagram
 - [`CLAUDE.md`](../../CLAUDE.md) — root. Architecture overview + kernel primer + writing-a-new-workflow + gotchas.
 - [`src/core/CLAUDE.md`](../../src/core/CLAUDE.md) — kernel internals.
 - [Tracker storage](workspaces.md#tracker-storage) and [dashboard HTTP services](workspaces.md#dashboard-http-boundary).
-- [`src/dashboard/CLAUDE.md`](../../src/dashboard/CLAUDE.md) — frontend conventions.
+- [`apps/dashboard/AGENTS.md`](../../apps/dashboard/AGENTS.md) — frontend conventions.
 - [`src/workflows/*/CLAUDE.md`](../../src/workflows/) — per-workflow shape + lessons.
 - [`packages/systems/src/*/{LESSONS,SELECTORS}.md`](../../packages/systems/src/) — per-system failure notes + catalog.

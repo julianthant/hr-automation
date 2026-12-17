@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildQueueSurfaces } from "../../../src/dashboard/components/queue-panel/queue-surface-classifier.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { buildQueueSurfaces } from "../../../apps/dashboard/src/components/queue-panel/queue-surface-classifier.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function prepParent(overrides: Partial<TrackerEntry> = {}): TrackerEntry {
   return {

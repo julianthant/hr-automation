@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   computeOcrPipelineView,
   computeStepViews,
-} from "../../../src/dashboard/components/log-panel/StepPipeline";
+} from "../../../apps/dashboard/src/components/log-panel/StepPipeline";
 
 // The real OCR step list (workflow.ts `ocrSteps`). `matching` + `disambiguating`
 // were merged into the single `ocr` step; `verification` was retired earlier

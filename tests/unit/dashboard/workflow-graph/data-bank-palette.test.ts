@@ -17,8 +17,8 @@ import {
   buildPaletteGroups,
   paletteOpCount,
   resolveRecentOps,
-} from "../../../../src/dashboard/components/workflow-modifier/graph/data-bank-palette.js";
-import type { DataBank, DataBankOperation, SystemCatalog } from "../../../../src/domain/workflow-design/data-bank.js";
+} from "../../../../apps/dashboard/src/components/workflow-modifier/graph/data-bank-palette.js";
+import type { DataBank, DataBankOperation, SystemCatalog } from "@hr-automation/domain/workflow-design/data-bank";
 
 function op(id: string, over: Partial<DataBankOperation> = {}): DataBankOperation {
   return { id, kind: "click", system: "ucpath", label: id, ...over };

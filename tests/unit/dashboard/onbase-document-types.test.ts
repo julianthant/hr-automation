@@ -7,7 +7,7 @@ import {
   isOnbaseDocTypeWired,
   onbaseDocTypeFormType,
   onbaseDocTypeLabel,
-} from "../../../src/dashboard/lib/onbase-document-types.js";
+} from "../../../apps/dashboard/src/lib/onbase-document-types.js";
 
 describe("ONBASE_DOCUMENT_TYPES", () => {
   it("catalogs all 24 OnBase HR document types across the two groups", () => {

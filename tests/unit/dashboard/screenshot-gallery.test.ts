@@ -22,8 +22,8 @@ import {
   filterScreenshotGroups,
   systemFilterId,
   type ScreenshotGroup,
-} from "../../../src/dashboard/components/log-panel/screenshot-gallery.js";
-import type { ScreenshotEntry } from "../../../src/dashboard/components/hooks/useRunScreenshots.js";
+} from "../../../apps/dashboard/src/components/log-panel/screenshot-gallery.js";
+import type { ScreenshotEntry } from "../../../apps/dashboard/src/components/hooks/useRunScreenshots.js";
 
 function entry(
   ts: number,

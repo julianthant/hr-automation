@@ -10,11 +10,11 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { buildProjectionFromQueueSurface } from "../../../src/domain/workflow-runtime/projection.js";
+import { buildProjectionFromQueueSurface } from "@hr-automation/domain/workflow-runtime/projection";
 import {
   operationViewActionsWithinMembers,
   validateWorkflowRuntimePolicy,
-} from "../../../src/domain/workflow-runtime/validate.js";
+} from "@hr-automation/domain/workflow-runtime/validate";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import type { TrackerQueueGroupSurface } from "@hr-automation/domain/queue-surfaces";
 import { getAll } from "@hr-automation/runtime/kernel/registry";

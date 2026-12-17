@@ -1,6 +1,6 @@
 # Dashboard API Reference
 
-Full reference companion to `src/dashboard/CLAUDE.md`. Contains the primary API surface (not exhaustive), data types, JSONL format, frontend processing rules, workflow configuration, component hooks, icon/toast/styling conventions, and the frontend file tree.
+Full reference companion to `apps/dashboard/AGENTS.md`. Contains the primary API surface (not exhaustive), data types, JSONL format, frontend processing rules, workflow configuration, component hooks, icon/toast/styling conventions, and the frontend file tree.
 
 ## Request contract (2026-07-17)
 
@@ -81,7 +81,7 @@ buffer (EventSource auto-reconnects into a fresh first-tick payload).
 ## Data Types (shared between backend and frontend)
 
 ```typescript
-// packages/tracker/src/jsonl.ts (backend) and src/dashboard/components/shared/types.ts (frontend)
+// packages/tracker/src/jsonl.ts (backend) and apps/dashboard/src/components/shared/types.ts (frontend)
 
 interface TrackerEntry {
   workflow: string;
@@ -150,7 +150,7 @@ When re-running the same ID (e.g. a failed separation re-run):
 
 ## Workflow-Specific Configuration
 
-All dashboard UI metadata lives on the server-side `WorkflowMetadata` registry (every shipped workflow registers via `defineWorkflow`). Frontend consumes via the `WorkflowsProvider` + `useWorkflow(name)` hook (`src/dashboard/lib/workflows-context.tsx`) backed by `/api/workflow-definitions`. The former `WF_CONFIG` constant was deleted in subsystem D — there is no frontend-side hardcoding of labels, name/id resolvers, or detailField arrays anywhere.
+All dashboard UI metadata lives on the server-side `WorkflowMetadata` registry (every shipped workflow registers via `defineWorkflow`). Frontend consumes via the `WorkflowsProvider` + `useWorkflow(name)` hook (`apps/dashboard/src/lib/workflows-context.tsx`) backed by `/api/workflow-definitions`. The former `WF_CONFIG` constant was deleted in subsystem D — there is no frontend-side hardcoding of labels, name/id resolvers, or detailField arrays anywhere.
 
 Current consumption:
 
@@ -226,9 +226,9 @@ Current consumption:
 [The dashboard workspace](../../apps/dashboard/src/main.tsx) installs operator authentication and mounts the React app. See the [frontend map](frontend-map.md) for component ownership.
 
 ```
-src/dashboard/
+apps/dashboard/src/
   App.tsx                    # Top-level layout (TopBar + QueuePanel + LogPanel + TerminalDrawer)
-  main.tsx                   # Forwards to the dashboard workspace
+  main.tsx                   # Installs authentication and mounts React
   index.css                  # CSS variables, @import "@heroui/styles", Tailwind setup
   index.html                 # Vite entry
   components/
@@ -244,7 +244,7 @@ src/dashboard/
     ui/                      # local shadcn-style primitives + HeroUI Calendar wrapper
   lib/
     ocr-downstream-registry.ts
-    input-run-registry.ts
+    input-run-presentation.ts
     run-modal-registry.ts
     sse-hub.ts
     utils.ts                 # cn() — class merge helper

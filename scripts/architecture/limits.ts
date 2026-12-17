@@ -20,7 +20,7 @@ export function fileBudget(path: string): Budget | undefined {
   if (path.startsWith("tests/") || /\.(test|spec)\.[mc]?[jt]sx?$/.test(name)) return "test";
   if (/(^|\/)generated\//.test(path) || /\.generated\./.test(name)) return;
   if (/^(?:(?:temp_)?src\/systems|packages\/systems\/src)\/[^/]+\/selectors\.ts$/.test(path)) return;
-  if (path === "src/dashboard/components/dev/rebuild-demo/demo-data.ts") return;
+  if (path === "apps/dashboard/src/components/dev/rebuild-demo/demo-data.ts") return;
   if (/^use[A-Z-]/.test(name) || path.includes("/hooks/")) return "hook";
   if (path.includes("/routes/")) return "route";
   if (/\.[jt]sx$/.test(name)) return "component";

@@ -1,14 +1,3 @@
-/**
- * Unit tests for the confidence -> tier/label pure mapping in
- * `src/dashboard/components/ocr/shared/match-confidence.ts`.
- *
- * This is the display half of the audit-verified defect: a low-confidence
- * LLM disambiguation (`applyDisambiguationStd` in
- * `src/services/ocr/forms/shared.ts`) is only ever "low confidence" below the
- * server's own `LLM_HIGH_CONFIDENCE` (0.6) cutoff — pin that boundary here so
- * the badge can never read "high" for a match the server itself flagged for
- * review.
- */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
@@ -16,7 +5,7 @@ import {
   matchConfidenceBadgeClass,
   matchConfidenceTier,
   matchConfidenceTierLabel,
-} from "../../../../src/dashboard/components/ocr/shared/match-confidence.js";
+} from "../../../../apps/dashboard/src/components/ocr/shared/match-confidence.js";
 
 describe("matchConfidenceTier", () => {
   it("buckets >=0.6 as high (mirrors backend LLM_HIGH_CONFIDENCE)", () => {

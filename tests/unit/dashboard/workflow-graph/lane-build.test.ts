@@ -15,10 +15,10 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import { groupLaneOps, buildDataFlowEdges } from "../../../../src/dashboard/components/workflow-modifier/graph/lane-build.js";
-import { opsLaneNodeId, stepNodeId } from "../../../../src/dashboard/components/workflow-modifier/graph/graph-build.js";
-import { EDGE_DATAFLOW } from "../../../../src/dashboard/components/workflow-modifier/graph/graph-types.js";
-import type { WorkflowDataBank, DataBankOperation } from "../../../../src/domain/workflow-design/data-bank.js";
+import { groupLaneOps, buildDataFlowEdges } from "../../../../apps/dashboard/src/components/workflow-modifier/graph/lane-build.js";
+import { opsLaneNodeId, stepNodeId } from "../../../../apps/dashboard/src/components/workflow-modifier/graph/graph-build.js";
+import { EDGE_DATAFLOW } from "../../../../apps/dashboard/src/components/workflow-modifier/graph/graph-types.js";
+import type { WorkflowDataBank, DataBankOperation } from "@hr-automation/domain/workflow-design/data-bank";
 
 const BASE_STEPS = ["navigation", "fill-form", "save"];
 

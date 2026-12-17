@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import { getRequestListener } from "@hono/node-server";
-import { dashboardRuntime } from "../../../src/dashboard-runtime.js";
+import { dashboardRuntime } from "./dashboard-runtime.js";
 import type { DashboardHonoDeps } from "./http/context.js";
 import { createDashboardHonoApp } from "./http/app.js";
 import {
@@ -38,6 +38,7 @@ export interface StartDashboardOptions {
   serveStatic?: boolean;
   host?: string;
   repoRoot?: string;
+  resolveDataBankIndex?: (path: string) => string;
 }
 
 export interface CreateDashboardServerOptions extends StartDashboardOptions {
@@ -71,6 +72,7 @@ export function createDashboardServer(opts: CreateDashboardServerOptions = {}): 
     staticDir,
     screenshotsDir: opts.screenshotsDir,
     repoRoot,
+    resolveDataBankIndex: opts.resolveDataBankIndex,
   });
   const accessPolicy = createDashboardAccessPolicy({ port, bindHost: host });
   const honoApp = createDashboardHonoApp({ ...sharedDeps, accessPolicy });

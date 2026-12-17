@@ -6,7 +6,7 @@ import {
   isTerminal,
   recordCountsFromStream,
   recordStream,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
 /**
  * DEV-ONLY (`?view=rebuild-demo`) — RECORDS ARRIVE ONE AT A TIME.

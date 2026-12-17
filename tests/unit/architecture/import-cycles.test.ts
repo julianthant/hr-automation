@@ -59,7 +59,7 @@ function resolveRelativeImport(fromFile: string, spec: string): string | null {
   if (spec === "@hr-automation/server/listener") return join(ROOT, "apps/server/src/server.ts");
   const withoutJs = spec.replace(/\.js$/, "");
   const base = spec.startsWith("@/")
-    ? resolve(SRC, "dashboard", withoutJs.slice(2))
+    ? resolve(ROOT, "apps/dashboard/src", withoutJs.slice(2))
     : spec.startsWith(".")
       ? resolve(dirname(fromFile), withoutJs)
       : null;
@@ -95,7 +95,7 @@ function runtimeImportSpecs(source: string): string[] {
 
 function buildRuntimeGraph(): Map<string, string[]> {
   const graph = new Map<string, string[]>();
-  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
+  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
     const importer = rel(file);
     const targets = new Set<string>();
     for (const spec of runtimeImportSpecs(readFileSync(file, "utf8"))) {
@@ -184,9 +184,9 @@ describe("runtime import cycles (ratchet)", () => {
 
   it("includes dashboard @/ alias edges in the runtime graph", () => {
     assert.ok(
-      graph.get("src/dashboard/components/shared/RetryButton.tsx")
-        ?.includes("src/dashboard/lib/workflow-action-utils.ts"),
-      "@/lib/workflow-action-utils must resolve through tsconfig's src/dashboard alias",
+      graph.get("apps/dashboard/src/components/shared/RetryButton.tsx")
+        ?.includes("apps/dashboard/src/lib/workflow-action-utils.ts"),
+      "@/lib/workflow-action-utils must resolve through tsconfig's dashboard alias",
     );
   });
 

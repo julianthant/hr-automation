@@ -4,31 +4,30 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 
 | Location | Responsibility |
 | --- | --- |
-| `apps/dashboard` | Browser bootstrap, operator fetch authentication before mount and Vite development and production configuration |
+| `apps/dashboard` | React interface, operator authentication, editor, synthetic demo, HTML, assets, styles and Vite configuration |
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
-| `apps/server` | Dashboard CLI, HTTP listener, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
+| `apps/server` | Dashboard service composition, command, HTTP listener, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
 | `packages/contracts` | Run launch, OCR form types and review schemas, typed workflow schemas and parsers, daemon, task and session types, file IDs and worker count validation |
 | `packages/domain` | Browser health, address normalization, OCR verification, timecard rules, name and ID rules, person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy, teardown decisions, task controls and settings defaults |
 | `packages/platform` | Operator, tracker and project paths, profile validation, safe output publication, URL validation, account and credential access, timeout helpers, process inspection, numeric environment options and the Node SQLite adapter |
-| `src/dashboard` | React features, HTML and assets |
 | `packages/tracker` | Node persistence, tracker paths, logging, projection and history queries, files, preferences and maintenance |
 | `packages/runtime` | Node workflow kernel, queues and claims, delegation, task control, worker lifecycle, recovery, dependency scheduling and execution observers |
 | `packages/browser` | Node Playwright launches, sessions, SSO and Duo helpers, screenshots and page capture |
 | `packages/services` | Node configuration, CLI parsing, OCR, AI, address lookup, roster matching, timecards, archives and workbooks |
 | `packages/systems` | Node drivers, selector registries, shared page operations and system-specific login flows |
 | `packages/workflows` | Workflow definitions, lazy catalog, setup and session binding, OCR forms, scheduler callbacks and source-only synthetic bindings |
-| `packages/operations` | Dispatch, planning, approval, retry, recovery and uploads |
-| `src/tracker` | Editor, Data Bank and presentation services, legacy multipart and workbook helpers |
+| `packages/operations` | Dispatch, planning, approval, retry, recovery, uploads and editor bindings |
+| `src/tracker` | Legacy multipart and workbook helpers |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
 Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker imports the daemon through its public package entry. It resolves the [lazy workflow catalog](../../packages/workflows/src/catalog.ts) by package name.
 
-The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check JavaScript and TypeScript under `apps` and `packages`, plus backend and dashboard imports under `src`, including types and reachable domain modules. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
+The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check JavaScript and TypeScript under `apps` and `packages`, plus the remaining backend imports under `src`, including type references and the dashboard alias. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
 
 ## Task 10 today and at exit
 
-**Today** the four apps and ten packages above exist. The Windows host lives in its app. The dashboard and server still depend on root source. Contracts use domain and Zod. Domain has no package dependencies. The Node runtime depends on contracts, domain, platform and tracker. Its Playwright and Zod imports are type-only. Workflow definitions and system drivers remain outside it.
+**Today** the four apps and ten packages above exist. The Windows host lives in its app. The dashboard and server have no root import exceptions. Contracts use domain and Zod. Domain has no package dependencies. The Node runtime depends on contracts, domain, platform and tracker. Its Playwright and Zod imports are type-only. Workflow definitions and system drivers remain outside it.
 
 **Task 10 exit checks**
 
@@ -39,15 +38,27 @@ The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check Ja
 
 Later work from Step 11 onward is separate. Prebuilt distribution remains deferred to Step 18.
 
+### Task 10H handoff
+
+The dashboard and server use declared workspace imports. The [source checker](../../scripts/architecture/changes.ts) carries budgets from removed originals and the [preservation guard](../../tests/unit/architecture/legacy-preservation.test.ts) resolves reviewed moves against the original paths and hashes. The [capability inventory](../../config/rebuild/legacy-capabilities.json) follows current UI owners. Leave general effect cleanup to Step 11.
+
+Both original dashboard type projects passed with TypeScript 5.9.3. The consolidated project includes every browser TS and TSX file and the Vite configuration. An extra run with `--noUncheckedIndexedAccess` found five diagnostics in RunModal and two in StepPipeline. All seven are resolved. This optional flag still reports 399 diagnostics elsewhere in the project, primarily unchecked array and map access. It is outside the configured strict type gate.
+
+Task 10H verification on Windows with Node 26.1.0 passed 5,015 unit tests, 34 serial tests and 188 standalone architecture tests. A concurrent run hit the 60-second source-policy timeout. The standalone suite and full rerun passed in sequence with the original limits. The Vite proxy and demo loaded, and the production integration exercised the queue, logs, keyboard, search, settings, setup, synthetic Account, notifications and an authenticated multipart upload intercepted before OCR. Screenshots covered 1024 × 720 light and 1366 × 768 dark layouts. The relocated desktop passed the offline profile, browser and restore checks with 254 app files and 308 browser files unchanged.
+
+Task 10I owns the remaining root CLI and daemon shim, desktop entry points and migration helpers, source-only private resolver, multipart and spreadsheet helpers, and scripts under `src/scripts`. Preserve the source-only Data Bank callback and profile-first startup. Recheck tooling separately from `npm run lint`. Running `eslint scripts/architecture tooling` found 20 errors in five files. One unnecessary escape is in `scripts/architecture/inspect.ts` and one repeated-space regex is in `tooling/desktop/runtime.mjs`. The other 18 are undefined globals across both benchmark scripts and both desktop scripts. Keep Node and browser globals scoped to their actual execution contexts.
+
+Task 10J owns the clean checkout and full exit checks above. Step 18 owns distribution.
+
 ## Typed workflow inputs
 
-[Contracts](../../packages/contracts/package.json) exports `@hr-automation/contracts/input-run-registry` for preview, normalization, duplicate handling, modes and option checks. Each `@hr-automation/contracts/inputs/<workflow>` entry owns the corresponding typed schema. Use [domain](../../packages/domain/package.json) for the workflow ID list and pure name and EID rules. The [dashboard](../../src/dashboard/lib/input-run-presentation.ts) supplies labels, hints and mode switching behavior.
+[Contracts](../../packages/contracts/package.json) exports `@hr-automation/contracts/input-run-registry` for preview, normalization, duplicate handling, modes and option checks. Each `@hr-automation/contracts/inputs/<workflow>` entry owns the corresponding typed schema. Use [domain](../../packages/domain/package.json) for the workflow ID list and pure name and EID rules. The [dashboard](../../apps/dashboard/src/lib/input-run-presentation.ts) supplies labels, hints and mode switching behavior.
 
 The [planner](../../packages/operations/src/run-launch.ts) parses the draft again, expands roster inputs and validates against the loaded workflow before checking item IDs and queue availability. Keep upload, setup, dispatch and rerun authorization on the server. A Match preview masks identifiers and replaces invalid input with a numbered error. A dry run must retain its flag through schema validation.
 
 ## Entry points during migration
 
-Run `npm run dev:dashboard` or `npm run build:dashboard` at the root. The [dashboard workspace](../../apps/dashboard/) keeps the Vite root at `src/dashboard` for the existing HTML, public assets, Tailwind scanning and development demo URLs. The HTML entry forwards to the workspace, which imports the existing app, operator authentication and stylesheet. The root Vite config forwards desktop fallback builds and CLI development launches to the workspace.
+Run `npm run dev:dashboard` or `npm run build:dashboard` at the root. The [Vite configuration](../../apps/dashboard/vite.config.ts) uses `apps/dashboard/src` as its root for [HTML](../../apps/dashboard/src/index.html), public assets, the `@/` alias and Tailwind scanning. The HTML loads [main.tsx](../../apps/dashboard/src/main.tsx) directly. It installs operator authentication before mounting React. The CLI, Windows fallback build and staging use the same configuration. The development design system stays at `/components/dev/rebuild-demo/kit.html`.
 
 Keep browser examples synthetic. Vite disables environment-file loading and client environment prefixes and rejects imports of the private helper, private files and operator settings. The dashboard build needs no `private/values.json`. The backend still uses local configuration. Never copy that configuration into the bundle.
 
@@ -59,7 +70,7 @@ Both the source CLI and the [staged bootstrap](../../src/desktop-server.ts) impo
 
 The listener replaces the remote-address header with the socket address before Hono sees a request. The [app](../../apps/server/src/http/app.ts) registers access and configuration checks before route families. The [hub](../../apps/server/src/http/routes/hub.ts) multiplexes subscriptions, with framing, backpressure and cleanup in [sse.ts](../../apps/server/src/http/sse.ts).
 
-The listener's single runtime import is [dashboard-runtime.ts](../../src/dashboard-runtime.ts). It builds services for the selected tracker and profile. The HTTP context exposes commands and queries without a database handle. [Tracker maintenance](../../packages/tracker/src/dashboard/maintenance.ts) rebuilds retained dates, checks configuration before recovery and returns a stop function for timers and the scheduler. [Live queries](../../packages/tracker/src/dashboard/live-queries.ts) handle projection revisions, JSONL fallback and coordinator attribution. [Queue composition](../../packages/operations/src/control/dashboard.ts) binds runtime cancellation and daemon shutdown to the application retry and approval handlers. Plans keep their tokens per app. The server passes request values to these services and translates results to the existing wire format.
+The listener's single runtime import is [dashboard-runtime.ts](../../apps/server/src/dashboard-runtime.ts). It builds services for the selected tracker and profile. The HTTP context exposes commands and queries without a database handle. [Tracker maintenance](../../packages/tracker/src/dashboard/maintenance.ts) rebuilds retained dates, checks configuration before recovery and returns a stop function for timers and the scheduler. [Live queries](../../packages/tracker/src/dashboard/live-queries.ts) handle projection revisions, JSONL fallback and coordinator attribution. [Queue composition](../../packages/operations/src/control/dashboard.ts) binds runtime cancellation and daemon shutdown to the application retry and approval handlers. Plans keep their tokens per app. The server passes request values to these services and translates results to the existing wire format.
 
 ### Tracker storage
 
@@ -69,7 +80,7 @@ Use named entries from [@hr-automation/tracker](../../packages/tracker/package.j
 - `/state/db`, `/state/rebuild` and `/state/queries` share the existing versioned database. Rebuilds replay canonical JSONL paths, generations, offsets and deletion manifests. Task and attempt writes and OCR approval leases remain durable. The [dependency store](../../packages/tracker/src/tasks/store.ts) owns dependency records. The runtime owns claims and cancellation decisions.
 - `/dashboard/scope`, `/dashboard/history` and `/dashboard/live-queries` use the selected root. Projection reads resolve the current file identity. Prepared statements and cached entry payloads distinguish replacement connections. The [inbox](../../packages/tracker/src/dashboard/inbox.ts) opens its own notification database and closes it on each operation.
 - `/dashboard/documents` owns uploads and previews. Attachments have separate owner IDs and immutable content hashes. `/dashboard/preferences` validates profile updates, checks queue activity and accepts a download activity probe. Profile initialization stays in the staged bootstrap before settings load.
-- `/dashboard/maintenance` prunes, rebuilds and starts the existing timers. [Runtime composition](../../src/dashboard-runtime.ts) supplies the scheduler, failure and orphan scans, and OCR and oath recovery. A settings fault pauses workflow mutations. The listener stops maintenance on shutdown and port conflicts.
+- `/dashboard/maintenance` prunes, rebuilds and starts the existing timers. [Runtime composition](../../apps/server/src/dashboard-runtime.ts) supplies the scheduler, failure and orphan scans, and OCR and oath recovery. A settings fault pauses workflow mutations. The listener stops maintenance on shutdown and port conflicts.
 
 [Boundary tests](../../tests/unit/tracker/workspace.test.ts) exercise database replacement with a warm cache, notification persistence through replay and maintenance shutdown.
 
@@ -84,9 +95,9 @@ Use the named entries in [@hr-automation/runtime](../../packages/runtime/package
 
 Exercise these paths with [worker shutdown](../../tests/integration/worker-signals.test.ts), [continuations](../../tests/unit/core/runtime-scheduler.test.ts), [recovery](../../tests/unit/tracker/dashboard/sweeps.test.ts) and the existing queue, daemon and task suites.
 
-### Remaining browser dependencies
+### Browser dependencies
 
-The workspace entry still imports `App`, operator authentication and CSS from `src/dashboard`. The HTML bridge, React features, editor, demo and assets remain there. Direct imports from `src/domain` include OCR steps, operation status, queue status registration, settings reference, workflow design types, Data Bank and dry-run differences, step display and runtime projection. The dashboard uses domain exports for OCR cancellation, SharePoint status, workflow statuses and identity approval. No browser module imports a workflow implementation or planner.
+The dashboard imports shared code through named [domain](../../packages/domain/package.json) and [contracts](../../packages/contracts/package.json) exports. Domain owns OCR steps, operation status, queue status registration, settings reference, workflow design types, Data Bank and dry-run differences, step display and [runtime projection](../../packages/domain/src/workflow-runtime/projection.ts). Keep the editor and demo in the [frontend map](frontend-map.md). Browser modules cannot import workflow implementations, the planner or Node services.
 
 ### Browser sessions and operational services
 
@@ -112,9 +123,9 @@ The [selector tools](../../src/scripts/selectors/) read the nine registries in [
 
 [Operations](../../packages/operations/package.json) depends on workflows. [Control](../../packages/operations/src/control/dashboard.ts) selects retries and approvals and preserves attempt ownership. [Uploads](../../packages/operations/src/uploads.ts) use the OCR preparation path. [HTTP routes](../../apps/server/src/http/routes/) parse requests and [map operation outcomes](../../apps/server/src/http/responses.ts) to response bodies and status codes. The planner keeps its own tickets and rechecks the source and queue at dispatch.
 
-### Remaining runtime dependencies
+### Editor and Data Bank
 
-The server listener still imports [dashboard composition](../../src/dashboard-runtime.ts) for the selected tracker, maintenance, roster listing, metadata and editor services. [Editor](../../src/tracker/dashboard/editor.ts) reads design and presentation files relative to the selected project or profile and uses the root step display module. The [Data Bank store](../../src/tracker/workflow-design/data-bank-store.ts) uses the development private loader. Separate that loader from packaged composition while retaining the missing-index fallback, then replace the listener exception. Source CLI and desktop bootstraps, the legacy multipart and workbook helpers, dashboard features and tooling still need final ownership. Keep profile selection ahead of settings and workflow imports.
+[Server composition](../../apps/server/src/dashboard-runtime.ts) binds the selected tracker and profile to the [editor](../../packages/operations/src/editor.ts) and [effective presentation](../../packages/operations/src/workflow-presentation/effective.ts). Tracker stores [designs](../../packages/tracker/src/workflow-design/store.ts) and [overrides](../../packages/tracker/src/workflow-presentation/override-store.ts). The [Data Bank store](../../packages/tracker/src/workflow-design/data-bank-store.ts) returns null for a missing index before consulting any optional resolver. Only the source CLI supplies the development resolver. Desktop launches read the selected profile directly. Profile initialization still precedes imports of settings and workflows.
 
 ## Desktop worker
 

@@ -35,12 +35,9 @@ export default defineConfig({
       if (resolve(dirname(importer), source) === resolve(__dirname, "src/private-data.js")) return fixture;
     },
   }],
-  // Vite's resolver runs on test files too. The `@/` alias is wired the same
-  // way as in vite.dashboard.config.ts so dashboard source files (and the
-  // tests that exercise them) can `import "@/components/..."` consistently.
   resolve: {
     alias: {
-      "@": resolve(__dirname, "src/dashboard"),
+      "@": resolve(__dirname, "apps/dashboard/src"),
     },
   },
   test: {

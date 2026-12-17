@@ -1,16 +1,3 @@
-/**
- * Unit tests for `buildReadonlyChecks` and `toReadonlyVerifyRecord` in
- * `src/dashboard/components/ocr/readonly-record.ts`.
- *
- * Specifically covers the 2026-06-06 fix: oath-shaped records re-classified as
- * "emergency-contact" or "unknown" by the model inside a standalone oath run must
- * - show the correct doc-kind (NOT "oath")
- * - NOT show oath signature checks / banner
- * - show checks derivable from the oath shape (name, EID, active status)
- * - include the honest hint line in warnings
- *
- * PII-free synthetic data only.
- */
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -18,8 +5,8 @@ import {
   buildReadonlyChecks,
   isOathShapedRecord,
   toReadonlyVerifyRecord,
-} from "../../../../src/dashboard/components/ocr/readonly-record.js";
-import type { OathPreviewRecord, PreviewRecord } from "../../../../src/dashboard/components/ocr/types.js";
+} from "../../../../apps/dashboard/src/components/ocr/readonly-record.js";
+import type { OathPreviewRecord, PreviewRecord } from "../../../../apps/dashboard/src/components/ocr/types.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 

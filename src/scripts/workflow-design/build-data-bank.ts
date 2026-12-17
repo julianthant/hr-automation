@@ -20,7 +20,7 @@ import {
   type DataBank,
   type DataBankOperation,
   type WorkflowDataBank,
-} from "../../domain/workflow-design/data-bank.js";
+} from "@hr-automation/domain/workflow-design/data-bank";
 import { isMainModule } from "../main-module.js";
 
 const DATA_BANK_DIR = "config/workflow-design/data-bank";

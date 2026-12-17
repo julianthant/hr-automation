@@ -6,16 +6,16 @@ import {
   tabsForPanelKind,
   TAB_LABEL,
   type PanelKind,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
-import { DS_STATUS } from "../../../src/dashboard/components/dev/rebuild-demo/ds/primitives-status.js";
-import { PANEL_KINDS, tabNamesForPanelKind } from "../../../src/dashboard/components/dev/rebuild-demo/demo-catalog.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
+import { DS_STATUS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/ds/primitives-status.js";
+import { PANEL_KINDS, tabNamesForPanelKind } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-catalog.js";
 import {
   buildActivityReport,
   outstandingRows,
   REPORT_DAY_SPAN,
   reportSpansForDay,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-report-wire.js";
-import { ALL_DEMO_ROWS, DEMO_DAYS, topLevelRowsForDay } from "../../../src/dashboard/components/dev/rebuild-demo/demo-days.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-report-wire.js";
+import { ALL_DEMO_ROWS, DEMO_DAYS, topLevelRowsForDay } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-days.js";
 
 /**
  * The pinnable half of wave 16 — the three defects whose fix is a DERIVATION

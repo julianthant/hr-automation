@@ -5,7 +5,7 @@ import {
   filterLogsForDebugVisibility,
   formatLogMessageForDisplay,
   isDebugLog,
-} from "../../../src/dashboard/components/log-panel/log-display";
+} from "../../../apps/dashboard/src/components/log-panel/log-display";
 
 describe("dashboard log display filtering", () => {
   it("hides debug logs by default while preserving operator-facing logs", () => {

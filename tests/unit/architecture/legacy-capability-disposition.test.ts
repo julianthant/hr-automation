@@ -29,7 +29,7 @@ function discoveredCapabilityPaths(): string[] {
     ...directTsFiles("packages/services/src/workbooks"),
     ...directTsFiles("apps/server/src/http/routes"),
     "packages/tracker/src/dashboard/entries-payload.ts",
-    ...childDirectories("src/dashboard/components"),
+    ...childDirectories("apps/dashboard/src/components"),
     "src/cli.ts",
     "src/cli-daemon.ts",
     ...gitVisibleFiles(["src/scripts"]).filter((file) => file.endsWith(".ts")),

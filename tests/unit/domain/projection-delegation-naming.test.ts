@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   resolveMemberPresentation,
   resolvePrepPresentation,
-} from "../../../src/domain/workflow-runtime/projection.js";
+} from "@hr-automation/domain/workflow-runtime/projection";
 
 describe("resolveMemberPresentation — delegation naming", () => {
   it("custom member title template wins", () => {

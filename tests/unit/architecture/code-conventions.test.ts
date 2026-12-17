@@ -40,8 +40,8 @@ function isAllowedDashboardBasename(basename: string): boolean {
 
 describe("codebase conventions", () => {
   it("does not add default exports in src", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
-      .filter((file) => !rel(file).startsWith("src/dashboard/"))
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+      .filter((file) => !rel(file).startsWith("apps/dashboard/src/"))
       .filter((file) => /\bexport\s+default\b/.test(readFileSync(file, "utf8")))
       .map(rel)
       .sort();
@@ -49,7 +49,7 @@ describe("codebase conventions", () => {
   });
 
   it("does not call process.removeAllListeners for SIGINT or SIGTERM", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
       .filter((file) => /removeAllListeners\(["']SIG(INT|TERM)["']\)/.test(readFileSync(file, "utf8")))
       .map(rel)
       .sort();
@@ -65,14 +65,14 @@ describe("codebase conventions", () => {
       "/scripts/",
       // Browser-side React SPA — log.* uses Node AsyncLocalStorage and is unavailable
       // in the browser. console.warn/error are the correct idiom for client-side diagnostics.
-      "src/dashboard/",
+      "apps/dashboard/src/",
       // render-pages.ts monkey-patches console.warn to suppress noisy pdfjs "Indexing all
       // PDF objects" warnings — this is intentional and tested in ocr/orchestrator.test.ts.
       "packages/tracker/src/files/render-pages.ts",
     ];
     // Broadened from (log|warn|error|info|debug) to \w+ to catch all console methods:
     // table/dir/trace/group/time/count/assert/clear/groupCollapsed/groupEnd, etc.
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
       .filter((file) => {
         const path = rel(file);
         return !allowed.some((prefix) => path.startsWith(prefix) || path.includes(prefix) || path === prefix);
@@ -95,29 +95,27 @@ describe("codebase conventions", () => {
     assert.deepEqual(violations, []);
   });
 
-  it("does not place .tsx files outside src/dashboard/", () => {
-    // .tsx is React/JSX syntax — it must only appear under src/dashboard/.
-    // Anything outside the dashboard that uses JSX should be refactored to .ts.
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
-      .filter((file) => !rel(file).startsWith("src/dashboard/"))
+  it("does not place .tsx files outside apps/dashboard/src/", () => {
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+      .filter((file) => !rel(file).startsWith("apps/dashboard/src/"))
       .filter((file) => file.endsWith(".tsx"))
       .map(rel)
       .sort();
-    assert.deepEqual(violations, [], "found .tsx files outside src/dashboard/");
+    assert.deepEqual(violations, [], "found .tsx files outside apps/dashboard/src/");
   });
 
   it("keeps src filenames aligned with naming rules (kebab-case outside dashboard; React patterns inside dashboard)", () => {
     const violations: string[] = [];
-    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
+    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
       const path = rel(file);
       const basename = path.split("/").pop() ?? "";
-      const inDashboard = path.startsWith("src/dashboard/");
+      const inDashboard = path.startsWith("apps/dashboard/src/");
       if (inDashboard) {
         if (!isAllowedDashboardBasename(basename)) {
           violations.push(`${path} — use PascalCase.tsx, useHook.ts, or kebab-case`);
         }
       } else if (!KEBAB_TS.test(basename)) {
-        violations.push(`${path} — use kebab-case only under src/ (not inside src/dashboard/)`);
+        violations.push(`${path} — use kebab-case only under src/ (not inside apps/dashboard/src/)`);
       }
     }
     assert.deepEqual(violations.sort(), []);

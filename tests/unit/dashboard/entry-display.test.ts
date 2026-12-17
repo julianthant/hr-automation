@@ -9,8 +9,8 @@ import {
   mergedGroupPeersForLogPanel,
   resolveEntryId,
   resolveEntryName,
-} from "../../../src/dashboard/components/shared/entry-display.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/shared/entry-display.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function entry(id: string, data: Record<string, string>, timestamp = "2026-05-05T12:00:00.000Z"): TrackerEntry {
   return {

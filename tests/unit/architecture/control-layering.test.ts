@@ -59,7 +59,7 @@ describe("control module layering", () => {
 
   it("keeps operations control above workflows and tracker with dashboard composition as the only inward caller", () => {
     const violations: string[] = [];
-    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
+    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
       const source = readFileSync(file, "utf8");
       const importer = rel(file);
       const isTracker = importer.startsWith("src/tracker/") || importer.startsWith("packages/tracker/");
@@ -81,13 +81,13 @@ describe("control module layering", () => {
         if (
           isControl(imported) &&
           !isControl(importer) &&
-          importer !== "src/dashboard-runtime.ts"
+          importer !== "apps/server/src/dashboard-runtime.ts"
         ) {
           violations.push(`${importer} imports ${imported}`);
         }
 
         if (
-          (isControl(importer) && imported.startsWith("src/dashboard/")) ||
+          (isControl(importer) && imported.startsWith("apps/dashboard/src/")) ||
           ((isControl(importer) || isTracker) && imported.startsWith("apps/server/"))
         ) {
           violations.push(`${importer} imports UI/HTTP adapter ${imported}`);

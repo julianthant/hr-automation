@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   buildBulkWorkflowActionRequest,
   buildWorkflowActionRequest,
-} from "../../../src/dashboard/components/hooks/useWorkflowActionDispatcher.js";
+} from "../../../apps/dashboard/src/components/hooks/useWorkflowActionDispatcher.js";
 import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 
 const treeCancelAction: WorkflowActionDescriptor = {

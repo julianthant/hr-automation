@@ -9,7 +9,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildOperationTreeCancelRequest } from "../../../src/dashboard/lib/row-cancel-request.js";
+import { buildOperationTreeCancelRequest } from "../../../apps/dashboard/src/lib/row-cancel-request.js";
 
 describe("buildOperationTreeCancelRequest (E2E-102)", () => {
   it("builds a tree-scoped cancel targeting the coordinator runId", () => {

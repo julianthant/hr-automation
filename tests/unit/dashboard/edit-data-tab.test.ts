@@ -8,8 +8,8 @@ import {
   ymdToMmddyyyy,
   validateEditField,
   groupEditableFields,
-} from "../../../src/dashboard/components/log-panel/EditDataTab.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/log-panel/EditDataTab.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 const editableFields = [
   { key: "employeeName" },

@@ -14,13 +14,13 @@ import {
   visibleFlags,
   type DemoWorkflowId,
   type StartMethodKind,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
 import {
   UPLOAD_FILES,
   deriveStartPlan,
   parseEntries,
   titlePhases,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-runstart-wire.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-runstart-wire.js";
 
 /**
  * Wave 10 moved run-START capability onto the workflow descriptor, the same

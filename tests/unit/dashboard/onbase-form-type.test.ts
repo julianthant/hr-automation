@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { resolveOnbaseModalFormType } from "../../../src/dashboard/components/run-modal/onbase-form-type.js";
-import { ONBASE_EMERGENCY_CONTACT_DOC_TYPE } from "../../../src/dashboard/lib/onbase-document-types.js";
+import { resolveOnbaseModalFormType } from "../../../apps/dashboard/src/components/run-modal/onbase-form-type.js";
+import { ONBASE_EMERGENCY_CONTACT_DOC_TYPE } from "../../../apps/dashboard/src/lib/onbase-document-types.js";
 
 // ISS-001 (2026-06-24, e2e): the OnBase run modal's Run button was a silent
 // no-op — handleSubmit returns early on `!formType`, and the close-reset effect

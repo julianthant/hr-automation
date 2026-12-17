@@ -41,7 +41,7 @@ async function launchDashboard(opts: DashboardOptions, start: typeof startDashbo
     const { createServer } = await import("vite");
     const target = `http://127.0.0.1:${port}`;
     const vite = await createServer({
-      configFile: "vite.dashboard.config.ts",
+      configFile: "apps/dashboard/vite.config.ts",
       server: { open: true, proxy: { "/api": target, "/events": target, "/screenshots": target } },
     });
     await vite.listen();

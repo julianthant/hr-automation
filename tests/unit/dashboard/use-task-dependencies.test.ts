@@ -5,7 +5,7 @@ import {
   applyTaskDependencyPoll,
   INITIAL_TASK_DEPENDENCIES_STATE,
   type TaskDependenciesState,
-} from "../../../src/dashboard/components/hooks/useTaskDependencies.js";
+} from "../../../apps/dashboard/src/components/hooks/useTaskDependencies.js";
 
 test("applyTaskDependencyPoll keeps prior summary/children and marks unknown on error (C8 fix)", () => {
   const prev: TaskDependenciesState = {

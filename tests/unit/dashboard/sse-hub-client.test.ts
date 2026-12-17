@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
-import { SseHub } from "../../../src/dashboard/lib/sse-hub.js";
+import { SseHub } from "../../../apps/dashboard/src/lib/sse-hub.js";
 
 // ---------------------------------------------------------------------------
 // Minimal in-process EventSource mock

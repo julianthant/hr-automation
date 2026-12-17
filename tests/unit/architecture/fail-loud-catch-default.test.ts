@@ -87,51 +87,51 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 3,
     reason: "A failed scroll plan or clip falls back to the viewport. An unavailable centered screenshot has no path.",
   },
-  "src/dashboard/components/dev/rebuild-demo/DemoContextRail.tsx": {
+  "apps/dashboard/src/components/dev/rebuild-demo/DemoContextRail.tsx": {
     count: 1,
     reason: "Dev-only demo, cosmetic UI preference (context rail open/closed) read from localStorage — a blocked store IS the documented 'no stored preference' state, whose defined value is open. No HR data, no transaction. Mirrors the same catch in DemoShell.tsx's readStoredPanelMode.",
   },
-  "src/dashboard/components/hooks/usePostAction.ts": {
+  "apps/dashboard/src/components/hooks/usePostAction.ts": {
     count: 1,
     reason: "Deliberate fail-loud shape: body defaults to undefined so the immediately-following `bodyOk = body && ok === true` check treats a malformed response as failure, never success (see inline 'Fail loud' comment).",
   },
-  "src/dashboard/components/hooks/useTerminalDrawer.tsx": {
+  "apps/dashboard/src/components/hooks/useTerminalDrawer.tsx": {
     count: 1,
     reason: "Client-only UI preference (drawer open/closed) read from localStorage — not HR transaction data; a parse failure safely degrades to the closed default.",
   },
-  "src/dashboard/components/hooks/useWorkflowActionDispatcher.ts": {
+  "apps/dashboard/src/components/hooks/useWorkflowActionDispatcher.ts": {
     count: 1,
     reason: "Same fail-loud shape as usePostAction.ts: body -> undefined so the ok===true check downstream treats a malformed body as failure.",
   },
-  "src/dashboard/components/log-panel/EidApprovalBanner.tsx": {
+  "apps/dashboard/src/components/log-panel/EidApprovalBanner.tsx": {
     count: 1,
     reason: "Same fail-loud shape: json -> null so `res.ok && json?.ok === true` treats an unparseable body as failure on the highest-stakes (wrong-EID) gate — see inline 'Fail loud' comment.",
   },
-  "src/dashboard/components/navigation/NotificationBell.tsx": {
+  "apps/dashboard/src/components/navigation/NotificationBell.tsx": {
     count: 2,
     reason: "Cosmetic UI: localStorage counter read + relative-time formatting. Not transactional data.",
   },
-  "src/dashboard/components/ocr/types.ts": {
+  "apps/dashboard/src/components/ocr/types.ts": {
     count: 1,
     reason: "Malformed `records` JSON on an OCR preview row -> null (the whole preview row fails to render); it is a read-side preview projection, not the authoritative tracker record. The four per-form parsers now share one parseRecordsField helper (2026-07-17 lint burn-down), so the shape occurs once.",
   },
-  "src/dashboard/components/ui/calendar.tsx": {
+  "apps/dashboard/src/components/ui/calendar.tsx": {
     count: 1,
     reason: "Unparseable selected date string for the calendar widget -> undefined (no date highlighted); cosmetic UI state.",
   },
-  "src/dashboard/components/workflow-modifier/graph/data-bank-dnd.ts": {
+  "apps/dashboard/src/components/workflow-modifier/graph/data-bank-dnd.ts": {
     count: 1,
     reason: "Documented in the function's own doc comment: a drag payload that isn't ours yields null so an errant drop is a no-op, not a crash.",
   },
-  "src/dashboard/components/workflow-modifier/graph/useRecentOps.ts": {
+  "apps/dashboard/src/components/workflow-modifier/graph/useRecentOps.ts": {
     count: 1,
     reason: "Cosmetic 'recent operations' localStorage list for the Workflow Editor UI, not live HR data.",
   },
-  "src/dashboard/components/workflow-modifier/useWorkflowDesign.ts": {
+  "apps/dashboard/src/components/workflow-modifier/useWorkflowDesign.ts": {
     count: 2,
     reason: "Workflow Editor design-intent scaffold save/delete (dev tooling, config/workflow-design/*.json) — a network failure degrades to 'not saved', which is a real, surfaced state, not a live HR transaction.",
   },
-  "src/dashboard/components/workflow-modifier/useWorkflowPresentation.ts": {
+  "apps/dashboard/src/components/workflow-modifier/useWorkflowPresentation.ts": {
     count: 2,
     reason: "Same as useWorkflowDesign.ts: presentation-override save/delete for the Workflow Editor UI, not a live HR transaction.",
   },
@@ -272,7 +272,7 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
 
 function scanStatementCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/dashboard/src")), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     for (const { start, body } of findCatchBlocks(content)) {
@@ -293,7 +293,7 @@ function scanStatementCatches(): Map<string, string[]> {
 
 function scanArrowCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/dashboard/src")), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     CATCH_ARROW_DEFAULT.lastIndex = 0;

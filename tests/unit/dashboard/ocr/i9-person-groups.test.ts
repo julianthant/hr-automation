@@ -9,7 +9,7 @@ import {
   buildI9RenderList,
   i9SectionPages,
   type I9GroupableRecord,
-} from "../../../../src/dashboard/components/ocr/i9-person-groups.js";
+} from "../../../../apps/dashboard/src/components/ocr/i9-person-groups.js";
 
 interface Rec extends I9GroupableRecord {
   name?: string;

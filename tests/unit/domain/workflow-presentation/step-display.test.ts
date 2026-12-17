@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyStepDisplay } from "../../../../src/domain/workflow-presentation/step-display.js";
+import { applyStepDisplay } from "@hr-automation/domain/workflow-presentation/step-display";
 
 const steps = ["auth:ucpath", "matching", "disambiguating", "ocr", "awaiting-approval"];
 

@@ -58,6 +58,17 @@
     "./process-eid-status": "./src/process-eid-status.ts",
     "./separations-status": "./src/separations-status.ts",
     "./sharepoint-download-status": "./src/sharepoint-download-status.ts",
-    "./workflow-error": "./src/workflow-error.ts"
+    "./workflow-error": "./src/workflow-error.ts",
+    "./ocr-steps": "./src/ocr-steps.ts",
+    "./operation-status": "./src/operation-status.ts",
+    "./queue-row-status-index": "./src/queue-row-status-index.ts",
+    "./settings/reference": "./src/settings/reference.ts",
+    "./workflow-design/brief": "./src/workflow-design/brief.ts",
+    "./workflow-design/data-bank": "./src/workflow-design/data-bank.ts",
+    "./workflow-design/dry-run-diff": "./src/workflow-design/dry-run-diff.ts",
+    "./workflow-design/types": "./src/workflow-design/types.ts",
+    "./workflow-presentation/step-display": "./src/workflow-presentation/step-display.ts",
+    "./workflow-runtime/projection": "./src/workflow-runtime/projection.ts",
+    "./workflow-runtime/validate": "./src/workflow-runtime/validate.ts"
   }
 }

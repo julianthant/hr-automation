@@ -7,8 +7,8 @@ import {
   promoteManualEidMatch,
   readRecordEid,
   scrubHardBlockedSelection,
-} from "../../../../src/dashboard/components/ocr/approval-selection.js";
-import type { PreviewRecord } from "../../../../src/dashboard/components/ocr/types.js";
+} from "../../../../apps/dashboard/src/components/ocr/approval-selection.js";
+import type { PreviewRecord } from "../../../../apps/dashboard/src/components/ocr/types.js";
 import type { Verification } from "@hr-automation/contracts/ocr/review";
 
 const VERIFIED: Verification = {

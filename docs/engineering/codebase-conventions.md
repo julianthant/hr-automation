@@ -21,7 +21,7 @@ Run `npm run check:architecture` for local edits or `npm run check:architecture 
 
 Targets guide review. The maximum blocks a new violation. A file or named function already over its limit can shrink or stay level. Physical line spans include blank lines inside a body. Test suite containers are exempt from the function budget. Generated paths, system selector catalogs and the demo dataset are exempt from file length. Keep executable helpers short even in those files. See [budget matching](../../scripts/architecture/limits.ts).
 
-- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. The [change checker](../../scripts/architecture/changes.ts) carries these checks and size budgets across the system and workflow moves only when the original is deleted in the same comparison. A compiler directive or marker used by tooling must have a working replacement before removal.
+- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. The [change checker](../../scripts/architecture/changes.ts) carries these checks and size budgets across reviewed system, workflow and dashboard moves only when the original is deleted in the same comparison. A compiler directive or marker used by tooling must have a working replacement before removal.
 - Do not add application-owned `useEffect` calls, imports, aliases or exports. This applies to local UI wrappers and demos too. Installed component library internals remain library-owned. Use derived values, actions, keys and stable subscriptions to external stores. Preserve subscription cleanup and cancellation when migrating old calls. A different effect hook is not a shortcut.
 - The dashboard must keep Node built-ins, Playwright, SQLite and the native keyring on the server. Use type-only imports for shared types. Keep runtime dependencies browser-safe.
 - Do not commit focused tests. Vitest rejects `.only` even during local runs.
@@ -33,14 +33,14 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - `apps/worker/` owns daemon startup. `packages/workflows/` binds the catalog, setup and concrete session. `packages/operations/` binds operator actions, workflow-specific retry, approvals, uploads and run planning.
 - `packages/systems/src/`: browser drivers for external systems. Playwright selectors and navigation helpers belong here, not in workflows.
 - `packages/workflows/src/definitions/`: orchestration only. Workflow folders own workflow-local schemas, step composition, CLI adapter, and workflow-specific business decisions.
-- `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types, [typed launch inputs](workspaces.md#typed-workflow-inputs) and validation. Other workflow domain rules remain in `src/domain/`.
+- `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types, [typed launch inputs](workspaces.md#typed-workflow-inputs) and validation.
 - `packages/browser/` owns Playwright sessions, screenshots, page capture and common SSO and Duo helpers. Keep target-specific login with the system drivers. Use the [system login bindings](workspaces.md#system-adapters).
 - `packages/services/` owns [operational services](workspaces.md#browser-sessions-and-operational-services), including OCR, address lookup, roster loading, matching orchestration and workbooks. Keep pure scoring and verification in domain, shared OCR types and review schemas in contracts and OS credential access in platform.
 - Supply concrete OCR specs from `packages/workflows/src/forms/`. Keep workflow continuation, retry and approval policy at the caller.
 - `packages/tracker/` owns tracker JSONL, sessions, SQLite, files, dashboard queries, preferences and maintenance. Import [named workspace exports](workspaces.md#tracker-storage).
-- `src/tracker/` retains editor design files, the optional Data Bank and presentation overrides.
-- `apps/server/src/` owns the HTTP listener, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
-- `src/dashboard/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
+- `packages/tracker/` stores editor design files, the optional Data Bank and presentation overrides. Operations binds those files to the workflow registry.
+- `apps/server/src/` owns dashboard composition, the HTTP listener, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
+- `apps/dashboard/src/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
 - `tests/unit/`: mirrors `src/` and guards pure logic, architecture boundaries, and regression-prone helpers.
 
 If code is used by two workflows, or one workflow plus tracker/dashboard/core/OCR, promote it out of `packages/workflows/src/definitions/<workflow>/`.
@@ -49,10 +49,10 @@ If code is used by two workflows, or one workflow plus tracker/dashboard/core/OC
 
 ### Paths and directories
 
-- Under `src/` **outside** `src/dashboard/`, all directories and `.ts` files use **kebab-case** only (e.g. `person-org-summary.ts`, `task-control.ts`). `.tsx` under `src/` today lives under `src/dashboard/` only.
+- Outside `apps/dashboard/src/`, all directories and `.ts` files use **kebab-case** only (e.g. `person-org-summary.ts`, `task-control.ts`). `.tsx` lives under `apps/dashboard/src/` only.
 - **Tests** mirror those paths: `tests/unit/<mirrored-path>.test.ts` (see `tests/CLAUDE.md`).
 
-### Dashboard (`src/dashboard/`) file names
+### Dashboard (`apps/dashboard/src/`) file names
 
 The SPA follows typical React patterns; file names may be:
 
@@ -62,7 +62,7 @@ The SPA follows typical React patterns; file names may be:
 | **`use` + PascalCase** + `.ts` / `.tsx` | `useEntries.ts`, `useBatchQueueContext.tsx` | Hooks (no JSX or rare JSX — prefer `.ts` when no JSX) |
 | **kebab-case** + `.ts` / `.tsx` | `batch-queue-view.tsx`, `entry-display.ts`, `workflows-context.tsx` | Multi-export modules, small views, context providers, pure helpers co-located with UI |
 
-Exception: **`src/dashboard/lib/utils.ts`** is the Tailwind/shadcn-style **`cn()`** home and may hold one or two tiny cross-cutting browser helpers (e.g. `dateLocal`) that are not worth splitting. Do not turn it into a junk drawer; domain logic stays in `src/domain/` or feature modules.
+Exception: **`apps/dashboard/src/lib/utils.ts`** is the Tailwind/shadcn-style **`cn()`** home and may hold one or two tiny cross-cutting browser helpers (e.g. `dateLocal`) that are not worth splitting. Do not turn it into a junk drawer; domain logic stays in `packages/domain/` or feature modules.
 
 ### File stems by role (kernel, tracker, workflows)
 
@@ -110,7 +110,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 ### Enforcement
 
 - **Default exports**, **`console.*`** in server workflows, and **workflow import boundaries** are checked in `tests/unit/architecture/`.
-- **Kebab-case paths** under `src/` excluding `src/dashboard/` (and dashboard’s React/hook patterns above) are checked in `tests/unit/architecture/code-conventions.test.ts`.
+- **Kebab-case paths** outside `apps/dashboard/src/` (and dashboard’s React/hook patterns above) are checked in `tests/unit/architecture/code-conventions.test.ts`.
 
 ## Exports And Imports
 
@@ -137,7 +137,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 - New workflows use `defineWorkflow`.
 - Every workflow declares `operatorSubject`, `detailFields`, `getName`, and `getId`.
 - Every workflow seeds pending-row display data through `initialData` or `operatorSubject`.
-- Shared fixes belong in `packages/runtime`, `packages/domain`, `src/domain`, `packages/systems/src`, `packages/services`, or `packages/browser` before workflow-local helpers.
+- Shared fixes belong in `packages/runtime`, `packages/domain`, `packages/systems/src`, `packages/services`, or `packages/browser` before workflow-local helpers.
 - Before adding a workflow-local helper, ask: "Would another workflow need this when it grows?" If yes, promote it now.
 
 ## Errors And Cancellation

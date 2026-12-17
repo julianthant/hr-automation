@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { DEMO_ROWS } from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
+import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
 const rows = Object.values(DEMO_ROWS);
 

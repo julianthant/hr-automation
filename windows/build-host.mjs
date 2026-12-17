@@ -19,7 +19,7 @@ export async function buildHost(app, staged) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const svg = readFileSync("src/dashboard/public/favicon.svg", "utf8");
+    const svg = readFileSync("apps/dashboard/src/public/favicon.svg", "utf8");
     const sizes = [16,24,32,48,64,128,256];
     const header = Buffer.alloc(6 + 16 * sizes.length);
     header.writeUInt16LE(1, 2);

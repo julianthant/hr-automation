@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { writeOverride } from "../../../../src/tracker/workflow-presentation/override-store.js";
+import { writeOverride } from "@hr-automation/tracker/workflow-presentation/override-store";
 import {
   effectiveMetadata,
   applyOverride,
-} from "../../../../src/tracker/workflow-presentation/effective.js";
+} from "@hr-automation/operations/workflow-presentation/effective";
 import type { WorkflowMetadata } from "@hr-automation/runtime/kernel/types";
 
 let root: string;

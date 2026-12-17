@@ -7,14 +7,14 @@ import {
   sessionStateEqual,
   sessionsEqual,
   workflowEqual,
-} from "../../../src/dashboard/components/hooks/session-state-equal.js";
+} from "../../../apps/dashboard/src/components/hooks/session-state-equal.js";
 import type {
   BrowserState,
   DuoQueueEntry,
   SessionInfo,
   SessionState,
   WorkflowInstanceState,
-} from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/shared/types.js";
 
 function makeBrowser(authState: BrowserState["authState"], id = "ucpath"): BrowserState {
   return { browserId: id, system: "ucpath", authState };

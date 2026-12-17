@@ -5,7 +5,7 @@ import {
   isApprovedPrepRow,
   isDiscardedPrepRow,
   isResolvedPrepRow,
-} from "../../../../src/dashboard/components/ocr/types.js";
+} from "../../../../apps/dashboard/src/components/ocr/types.js";
 
 describe("isApprovedPrepRow", () => {
   it("returns true for prep rows with status=done step=approved", () => {

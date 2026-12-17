@@ -7,7 +7,7 @@ import {
   DEMO_WORKFLOWS,
   DEMO_WORKFLOW_LIST,
   type DemoWorkflowRef,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
 
 /**
  * The rail groups by each workflow descriptor's OWN `category`, with only the

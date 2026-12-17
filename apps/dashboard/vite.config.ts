@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 const repo = resolve(import.meta.dirname, "../..");
-const root = resolve(repo, "src/dashboard");
+const root = resolve(import.meta.dirname, "src");
 
 function rejectPrivateData(): Plugin {
   return {
@@ -17,7 +17,7 @@ function rejectPrivateData(): Plugin {
       if (/^(?:data|config)\/|^src\/private-data\.[jt]s$|(?:^|\/)(?:__tests__|tests?|fixtures?|private|\.auth|\.tracker|duo-autopilot|\.env(?:\..*)?|settings\.json)(\/|$)|\.(test|spec)\./i.test(path)) {
         this.error("Private configuration is unavailable to the dashboard");
       }
-      if (/^(?:src\/(?!dashboard\/|domain\/)|apps\/(?!dashboard\/)|packages\/(?!(?:contracts|domain)\/))/.test(path)) {
+      if (/^(?:src\/|apps\/(?!dashboard\/)|packages\/(?!(?:contracts|domain)\/))/.test(path)) {
         this.error("Server modules are unavailable to the dashboard");
       }
     },
@@ -36,7 +36,7 @@ export default defineConfig({
   },
   server: {
     fs: {
-      allow: ["src", "apps/dashboard", "packages", "node_modules"].map(path => resolve(repo, path)),
+      allow: ["apps/dashboard/src", "packages/domain/src", "packages/contracts/src", "node_modules"].map(path => resolve(repo, path)),
     },
     proxy: {
       "/api": "http://127.0.0.1:3838",

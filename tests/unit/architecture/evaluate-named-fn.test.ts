@@ -28,7 +28,7 @@ import { join, relative } from "node:path";
  */
 
 const ROOT = process.cwd();
-const SCAN_DIRS = ["src", "packages", "apps/worker/src"];
+const SCAN_DIRS = ["src", "packages", "apps/worker/src", "apps/dashboard/src", "apps/server/src"];
 
 function walk(dir: string): string[] {
   const out: string[] = [];

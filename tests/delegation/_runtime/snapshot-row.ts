@@ -13,7 +13,7 @@ import {
 import {
   buildWorkflowRunProjection,
   buildProjectionFromQueueSurface,
-} from "../../../src/domain/workflow-runtime/projection.js";
+} from "@hr-automation/domain/workflow-runtime/projection";
 import {
   resolveQueueRowStatus,
   type QueueRowStatusTag,
@@ -25,13 +25,13 @@ import {
 // also registers them server-side when a workflow module is imported, so this is
 // belt-and-suspenders, but it pins the harness to the SAME registration path the
 // React queue panel uses regardless of which workflow modules a test loads.
-import "../../../src/domain/queue-row-status-index.js";
+import "@hr-automation/domain/queue-row-status-index";
 import {
   resolveEntryName,
   resolveEntryId,
   buildDisplayNameMap,
-} from "../../../src/dashboard/components/shared/entry-display.js";
-import type { TrackerEntry as DashboardTrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/shared/entry-display.js";
+import type { TrackerEntry as DashboardTrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 /**
  * Structured "what the dashboard would render" snapshot for a single row.

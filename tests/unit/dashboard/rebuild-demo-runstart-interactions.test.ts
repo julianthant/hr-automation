@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 const source = readFileSync(
-  new URL("../../../src/dashboard/components/dev/rebuild-demo/DemoRunStart.tsx", import.meta.url),
+  new URL("../../../apps/dashboard/src/components/dev/rebuild-demo/DemoRunStart.tsx", import.meta.url),
   "utf8",
 );
 

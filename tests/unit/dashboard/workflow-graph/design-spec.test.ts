@@ -12,7 +12,7 @@ import {
   graphToDesignSpec,
   designSpecToGraph,
   mergeAddedOpsIntoModel,
-} from "../../../../src/dashboard/components/workflow-modifier/graph/design-spec.js";
+} from "../../../../apps/dashboard/src/components/workflow-modifier/graph/design-spec.js";
 import {
   NODE_ROW,
   NODE_STEP,
@@ -26,7 +26,7 @@ import {
   type GraphNode,
   type GraphEdge,
   type AddedLaneOp,
-} from "../../../../src/dashboard/components/workflow-modifier/graph/graph-types.js";
+} from "../../../../apps/dashboard/src/components/workflow-modifier/graph/graph-types.js";
 
 function model(): GraphModel {
   const row: GraphNode = {

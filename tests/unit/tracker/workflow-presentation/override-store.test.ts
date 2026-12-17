@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { readOverride, writeOverride, deleteOverride, listOverrides } from "../../../../src/tracker/workflow-presentation/override-store.js";
-import { WorkflowOverrideSchema } from "../../../../src/tracker/workflow-presentation/schema.js";
+import { readOverride, writeOverride, deleteOverride, listOverrides } from "@hr-automation/tracker/workflow-presentation/override-store";
+import { WorkflowOverrideSchema } from "@hr-automation/tracker/workflow-presentation/schema";
 
 let root: string;
 beforeEach(() => { root = mkdtempSync(path.join(tmpdir(), "wfpres-")); });

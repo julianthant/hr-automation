@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import {
   deriveTrackerFallbackLog,
   describeTrackerPhase,
-} from "../../../src/dashboard/components/log-panel/log-fallback.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/log-panel/log-fallback.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 describe("describeTrackerPhase", () => {
   it("maps internal status/step codes to readable lifecycle phrases", () => {

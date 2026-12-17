@@ -12,6 +12,7 @@ import { getRequestListener } from "@hono/node-server";
 const benchmark = process.argv.includes("--measure-queue");
 const integrated = benchmark || process.argv.includes("--integrated");
 const totalRows = benchmark ? 2500 : 250;
+const shots = process.env.HR_CHECK_SCREENSHOT_DIR ?? (process.env.HR_CHECK_SCREENSHOTS ? ".screenshots" : undefined);
 const html = readFileSync("dist/dashboard/index.html", "utf8");
 assert.ok(html.includes("alex@example.invalid"), "Missing synthetic launch example");
 assert.ok(!/MissingPrivateDataError|private\/values\.json|(?:ucsd|name|id):[a-f0-9]{16}/i.test(html),
@@ -41,24 +42,30 @@ const app = createDashboardHonoApp(createDashboardContext({
 if (integrated) {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { randomUUID } = await import("node:crypto");
-  const { rowFilePath, rowsDir } = await import("@hr-automation/tracker/paths");
+  const { rowFilePath, rowsDir, logsDir, logFilePath } = await import("@hr-automation/tracker/paths");
   const { rebuildProjectionForAllDates } = await import("@hr-automation/tracker/state/rebuild");
   const { dateLocal } = await import("@hr-automation/tracker/jsonl");
   const { buildTraceId } = await import("@hr-automation/domain/queue-trace-id");
   const { buildOperatorSubject, operatorSubjectData } = await import("@hr-automation/domain/operator-subject");
   mkdirSync(rowsDir(dir), {recursive:true});
   const day = dateLocal();
+  const logs = [];
   const rows = Array.from({length:totalRows}, (_,i) => {
     const id = String(5001+i);
     const runId = randomUUID();
     const at = new Date(day + "T12:00:00");
     at.setSeconds(i);
+    if (!benchmark) logs.push(JSON.stringify({workflow:"separations",itemId:id,runId,ts:at.toISOString(),level:"step",message:"Synthetic log entry"}));
     const subject = buildOperatorSubject({kind:"document",value:id,prefix:"Separation"});
     return JSON.stringify({workflow:"separations",timestamp:at.toISOString(),id,runId,status:"done",input:{docId:id},
       data:{archetype:"single",queueRowKind:"person",__id:id,__traceId:buildTraceId({code:"se",runId,at}),
         ...operatorSubjectData(subject),docId:id,employeeName:"Sample " + id}});
   });
   writeFileSync(rowFilePath("separations", day, dir), rows.join("\n") + "\n");
+  if (logs.length) {
+    mkdirSync(logsDir(dir), {recursive:true});
+    writeFileSync(logFilePath("separations", day, dir), logs.join("\n") + "\n");
+  }
   rebuildProjectionForAllDates(openStateDb(dir), {dir});
 }
 const listen = getRequestListener(app.fetch);
@@ -102,9 +109,11 @@ try {
     await page.waitForFunction(id => !document.querySelector('[data-queue-entry-id="' + id + '"]'), first);
     await rows.last().click();
     await page.locator(".relay-detail").waitFor();
-    if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/queue-window.png"});
+    if (shots) await page.screenshot({path:join(shots, "queue-window.png")});
   }
   if (integrated && !benchmark) {
+    await page.getByText("Synthetic log entry").first().waitFor();
+    await checkUpload(page);
     await checkTypedRun(page);
     await checkSetup(page, click, open, dir);
   }
@@ -138,7 +147,7 @@ try {
     assert.equal(await user.inputValue(),"synthetic");
     assert.equal(await password.inputValue(),"");
     assert.equal(await page.locator("#account-autofill").getAttribute("aria-checked"),"false");
-    if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/account-test.png"});
+    if (shots) await page.screenshot({path:join(shots, "account-test.png")});
     await page.keyboard.press("Escape");
     await page.evaluate(async () => {
       const r = await fetch("/api/notifications", {method:"POST",headers:{"content-type":"application/json"},
@@ -162,6 +171,30 @@ try {
   server.close();
   closeStateDb(dir);
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+}
+
+async function checkUpload(page) {
+  const pattern = "**/api/ocr/prepare";
+  await page.route(pattern, route => route.fulfill({
+    status: 400, json: { ok: false, error: "Synthetic upload stopped" },
+  }));
+  await page.getByRole("button", { name: /Start run: I-9 Check/i }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: "synthetic.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF"),
+  });
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  const pending = page.waitForRequest(pattern);
+  await dialog.getByRole("button", { name: "Start run", exact: true }).click();
+  const request = await pending;
+  assert.equal(request.method(), "POST");
+  assert.ok(request.headers()["x-hr-auto-operator-token"]);
+  assert.match(request.headers()["content-type"], /^multipart\/form-data;/);
+  assert.ok(request.postDataBuffer().includes('filename="synthetic.pdf"'));
+  await dialog.getByText("Synthetic upload stopped").waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.unroute(pattern);
 }
 
 async function checkTypedRun(page) {
@@ -223,10 +256,15 @@ async function checkSetup(page, click, open, dir) {
       document.documentElement.classList.toggle("dark", value === "dark");
       document.documentElement.dataset.demoTheme = value;
     }, theme);
+    if (shots) {
+      await page.locator(".relay-log-head").waitFor();
+      await page.screenshot({path:join(shots, "queue-" + theme + ".png"), animations:"disabled"});
+    }
     await setup.focus();
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "operator-timekeeper-name");
     await page.getByText("Workspace folder").waitFor();
+    if (shots) await page.screenshot({path:join(shots, "settings-" + theme + ".png")});
     await click("Change");
     assert.equal(await page.getByRole("button", { name: "Save changes" }).count(), 0);
     assert.ok(await page.locator(".settings-content").evaluate(el => el.scrollWidth <= el.clientWidth));

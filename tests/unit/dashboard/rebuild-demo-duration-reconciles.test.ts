@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { DEMO_ROWS } from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
+import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
 /**
  * DEV-ONLY (`?view=rebuild-demo`) — A TOTAL MAY NOT CONTRADICT ITS PARTS.

@@ -1,6 +1,6 @@
 # Tracker persistence
 
-Use the named exports in [package.json](package.json). Keep HTTP handlers, React, workflow loaders and execution in their callers. [Dashboard composition](../../src/dashboard-runtime.ts) supplies the scheduler and recovery operations. See [workspace ownership](../../docs/engineering/workspaces.md#tracker-storage) for the dependencies.
+Use the named exports in [package.json](package.json). Keep HTTP handlers, React, workflow loaders and execution in their callers. [Dashboard composition](../../apps/server/src/dashboard-runtime.ts) supplies the scheduler and recovery operations. See [workspace ownership](../../docs/engineering/workspaces.md#tracker-storage) for the dependencies.
 
 - Resolve the selected root and all storage paths with [paths.ts](src/paths.ts). Tests use fresh synthetic roots and profiles. Keep operator data, attachments and credentials out of fixtures and diagnostics.
 - Emit stamped rows through [jsonl-io.ts](src/jsonl-io.ts). Preserve partition dates, source generations, offsets and deletion records during replay. Restrict physical rewrites to offline compaction.

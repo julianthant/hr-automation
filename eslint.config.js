@@ -79,9 +79,6 @@ export default ts.config(
   ...ts.configs.recommended,
   ...ts.configs.recommendedTypeChecked,
 
-  // Type-aware parsing: `projectService` routes each file to its nearest
-  // tsconfig (root `tsconfig.json` for the back-end, `src/dashboard/tsconfig.json`
-  // for the browser dashboard).
   {
     languageOptions: {
       parserOptions: {
@@ -91,10 +88,8 @@ export default ts.config(
     },
   },
 
-  // Back-end / Node sources: everything under src EXCEPT the browser dashboard.
   {
     files: ["src/**/*.ts", "packages/*/src/**/*.ts", "apps/server/src/**/*.ts", "apps/dashboard/vite.config.ts"],
-    ignores: ["src/dashboard/**"],
     plugins: { "unused-imports": unusedImports },
     languageOptions: { globals: { ...globals.node } },
     rules: { ...unusedImportsRules, ...typeAwareTuning },
@@ -123,7 +118,7 @@ export default ts.config(
   // the React Hooks rules (rules-of-hooks is an error, exhaustive-deps a warn)
   // and the Vite fast-refresh boundary check.
   {
-    files: ["src/dashboard/**/*.ts", "src/dashboard/**/*.tsx", "apps/dashboard/src/**/*.{ts,tsx}"],
+    files: ["apps/dashboard/src/**/*.{ts,tsx}"],
     plugins: {
       "unused-imports": unusedImports,
       "react-hooks": reactHooks,

@@ -63,7 +63,12 @@
     "./tail-incremental": "./src/tail-incremental.ts",
     "./tasks/projection": "./src/tasks/projection.ts",
     "./tasks/store": "./src/tasks/store.ts",
-    "./test-caches": "./src/test-caches.ts"
+    "./test-caches": "./src/test-caches.ts",
+    "./workflow-design/data-bank-store": "./src/workflow-design/data-bank-store.ts",
+    "./workflow-design/schema": "./src/workflow-design/schema.ts",
+    "./workflow-design/store": "./src/workflow-design/store.ts",
+    "./workflow-presentation/override-store": "./src/workflow-presentation/override-store.ts",
+    "./workflow-presentation/schema": "./src/workflow-presentation/schema.ts"
   },
   "dependencies": {
     "@hr-automation/contracts": "0.1.0",

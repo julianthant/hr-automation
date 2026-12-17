@@ -16,7 +16,7 @@ import {
   mergeSystemOperations,
   type DataBankOperation,
   type WorkflowDataBank,
-} from "../../../../src/domain/workflow-design/data-bank.js";
+} from "@hr-automation/domain/workflow-design/data-bank";
 
 function op(partial: Partial<DataBankOperation> & Pick<DataBankOperation, "id" | "kind" | "system" | "label">): DataBankOperation {
   return partial;

@@ -27,24 +27,24 @@ Queue rows render from `WorkflowRunProjection` plus per-workflow `runtimePolicy`
 
 ## Source Map
 
-- Workflow registry and loader: `src/workflows/*/workflow.ts`, `src/core/workflow-loaders.ts`
-- Upload-run registry: `src/dashboard/lib/run-modal-registry.ts`
-- Input-run registry: `src/dashboard/lib/input-run-registry.ts`
-- Queue surface builder: `src/tracker/queue-surfaces.ts`
-- Rail badge counts: `src/tracker/queue-row-count.ts`, `src/dashboard/lib/workflow-rail-counts.ts`
-- Queue renderer: `src/dashboard/components/queue-panel/QueuePanel.tsx`
-- Flat queue row: `src/dashboard/components/queue-panel/EntryItem.tsx`
-- Group row base UI: `src/dashboard/components/queue-panel/group-row-base.tsx`
-- Approval delegation row: `src/dashboard/components/ocr/DelegationRow.tsx`
-- Daemon/batch group row: `src/dashboard/components/queue-panel/DaemonBatchRow.tsx`
-- Batch view: `src/dashboard/components/queue-panel/batch-queue-view.tsx`
-- Row footer controls: `src/dashboard/components/queue-panel/RowFooter.tsx`, `src/dashboard/components/shared/RowCancelButton.tsx`
-- Operation cancel control: `src/dashboard/components/queue-panel/OperationCancelButton.tsx`
-- Retry/delete group controls: `src/dashboard/components/queue-panel/BatchFooterActions.tsx`
-- Cancel/retry/delete logic: `src/control/ops/cancel.ts`, `src/control/ops/retry.ts`, `src/control/ops/delete.ts`
-- Cancel/retry/delete HTTP routes: `src/tracker/dashboard/hono/routes/ops.ts`
-- OCR prepare/approve/discard: `src/tracker/dashboard/ocr/*`
-- Parent/child dependencies: `src/core/task-store/child-state.ts`, `src/core/task-store/terminal.ts`
+- Workflow registry and loader: `packages/workflows/src/definitions/*/workflow.ts`, `packages/workflows/src/catalog.ts`
+- Upload-run registry: `apps/dashboard/src/lib/run-modal-registry.ts`
+- Input-run registry: `apps/dashboard/src/lib/input-run-presentation.ts`
+- Queue surface builder: `packages/domain/src/queue-surfaces.ts`
+- Rail badge counts: `packages/domain/src/queue-row-count.ts`, `apps/dashboard/src/lib/workflow-rail-counts.ts`
+- Queue renderer: `apps/dashboard/src/components/queue-panel/QueuePanel.tsx`
+- Flat queue row: `apps/dashboard/src/components/queue-panel/EntryItem.tsx`
+- Group row base UI: `apps/dashboard/src/components/queue-panel/group-row-base.tsx`
+- Approval delegation row: `apps/dashboard/src/components/ocr/DelegationRow.tsx`
+- Daemon/batch group row: `apps/dashboard/src/components/queue-panel/OperationRow.tsx`
+- Batch view: `apps/dashboard/src/components/queue-panel/operation-queue-view.tsx`
+- Row footer controls: `apps/dashboard/src/components/queue-panel/RowFooter.tsx`, `apps/dashboard/src/components/shared/RowCancelButton.tsx`
+- Operation cancel control: `apps/dashboard/src/components/queue-panel/OperationCancelButton.tsx`
+- Retry/delete group controls: `apps/dashboard/src/components/queue-panel/OperationFooterActions.tsx`
+- Cancel/retry/delete logic: `packages/operations/src/control/ops/cancel.ts`, `packages/operations/src/control/ops/retry.ts`, `packages/operations/src/control/ops/delete.ts`
+- Cancel/retry/delete HTTP routes: `apps/server/src/http/routes/ops.ts`
+- OCR prepare/approve/discard: `packages/operations/src/ocr/*`
+- Parent/child dependencies: `packages/runtime/src/task-store/child-state.ts`, `packages/runtime/src/task-store/terminal.ts`
 
 ## Row Units
 
@@ -95,7 +95,7 @@ Workflow rail badges use backend `wfCounts` as the source of truth. The selected
 | Kill browser | Session/worker controls. | `/api/browser/kill` | Recorded browser process only. | Sends kill command/SIGTERM for browser process. Does not by itself mark an entire delegation tree cancelled. |
 | Retry one row | Failed/cancelled row footer. | `/api/retry` | One row/task, preserving parent batch context when known. | Re-enqueues from SQLite task when possible. Falls back to latest JSONL input. OCR and SharePoint have special retry handlers. |
 | Retry group | Batch/delegation group footer. | `/api/retry-bulk` | Members passed by the group. | Retries each eligible member. Group retry is member retry, not a special parent transaction. |
-| Delete one row | Terminal row footer. | `/api/delete` (`src/control/ops/delete.ts` logic, `src/tracker/dashboard/hono/routes/ops.ts` route) | One row plus task subtree/projected entry when resolvable. | Rewrites tracker/log JSONL, removes screenshots, deletes task subtree data. |
+| Delete one row | Terminal row footer. | `/api/delete` (`packages/operations/src/control/ops/delete.ts` logic, `src/tracker/dashboard/hono/routes/ops.ts` route) | One row plus task subtree/projected entry when resolvable. | Rewrites tracker/log JSONL, removes screenshots, deletes task subtree data. |
 | Delete group | Batch/delegation group footer or queue toolbar. | `/api/delete-bulk` | Members passed by caller or visible entries. | Bulk version of delete. OCR discard also calls delegated-child cleanup for that run. |
 | Bump queued row | Pending row footer. | `/api/queue/bump` | One queued task. | Moves pending task earlier/later according to queue bump logic. |
 | OCR approve | OCR preview/approval UI. | `/api/ocr/approve-batch` | Selected OCR records. | Enqueues target workflow children, pre-emits child pending rows, writes OCR approved/done, records dependencies when there is an upstream parent. |

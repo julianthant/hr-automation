@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   canViewAllMembers,
   MEMBER_WELL_LINES,
-} from "../../../src/dashboard/components/dev/rebuild-demo/DemoQueue.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/DemoQueue.js";
 import {
   DEMO_ROWS,
   effectiveStatus,
@@ -11,7 +11,7 @@ import {
   isSettledRow,
   orderedMemberIds,
   visibleMemberIds,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
 /**
  * How much a queue row is allowed to say turns on ONE predicate, and it lives

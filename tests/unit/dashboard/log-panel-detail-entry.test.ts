@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { resolveDetailEntry } from "../../../src/dashboard/components/log-panel/LogPanel.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { resolveDetailEntry } from "../../../apps/dashboard/src/components/log-panel/LogPanel.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function entry(overrides: Partial<TrackerEntry> = {}): TrackerEntry {
   return {

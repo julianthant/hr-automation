@@ -22,12 +22,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { buildWorkflowRunProjection } from "../../../../src/domain/workflow-runtime/projection.js";
-import { effectiveMetadata } from "../../../../src/tracker/workflow-presentation/effective.js";
+import { buildWorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/projection";
+import { effectiveMetadata } from "@hr-automation/operations/workflow-presentation/effective";
 import {
   writeOverride,
   deleteOverride,
-} from "../../../../src/tracker/workflow-presentation/override-store.js";
+} from "@hr-automation/tracker/workflow-presentation/override-store";
 import { getAll } from "@hr-automation/runtime/kernel/registry";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 

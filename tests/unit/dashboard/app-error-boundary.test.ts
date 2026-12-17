@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { AppErrorBoundary } from "../../../src/dashboard/components/shared/AppErrorBoundary.js";
+import { AppErrorBoundary } from "../../../apps/dashboard/src/components/shared/AppErrorBoundary.js";
 
 describe("AppErrorBoundary", () => {
   it("renders a dashboard crash fallback for captured render errors", () => {

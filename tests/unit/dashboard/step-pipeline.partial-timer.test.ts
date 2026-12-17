@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { computeAuthGroupDuration } from "../../../src/dashboard/components/log-panel/StepPipeline";
+import { computeAuthGroupDuration } from "../../../apps/dashboard/src/components/log-panel/StepPipeline";
 
 describe("computeAuthGroupDuration", () => {
   it("returns undefined when no children have durations", () => {

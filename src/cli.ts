@@ -11,6 +11,8 @@ import { startDashboard } from "@hr-automation/server/listener";
 import { stopDaemons } from "@hr-automation/runtime/daemon/client";
 import { registerDashboardCommand } from "@hr-automation/server";
 
+declare const __HRAUTO_BUNDLED__: boolean;
+
 const program = new Command();
 
 program
@@ -119,7 +121,12 @@ program
 
 // ─── dashboard ───
 
-registerDashboardCommand(program, startDashboard);
+let resolveDataBankIndex: ((path: string) => string) | undefined;
+if (typeof __HRAUTO_BUNDLED__ === "undefined") {
+  resolveDataBankIndex = (await import("./private-data.js")).readPrivateIfListed;
+}
+registerDashboardCommand(program, (workflow, port, options) =>
+  startDashboard(workflow, port, { ...options, resolveDataBankIndex }));
 
 // ─── export ───
 

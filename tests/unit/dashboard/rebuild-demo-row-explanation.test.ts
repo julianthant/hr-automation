@@ -7,8 +7,8 @@ import {
   rowVariantOf,
   rowsForVariant,
   type RowVariant,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-catalog.js";
-import { DEMO_ROWS } from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-catalog.js";
+import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
 /**
  * The ⓘ on every queue row is DERIVED from the catalog's naming layer, never

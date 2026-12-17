@@ -8,10 +8,10 @@ import {
   fmtClock,
   type ActionDescriptorWire,
   type ActionPolicyContext,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
-import { DEMO_ROWS } from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
-import type { DemoDataPoint, DemoRow, DemoRowSpec } from "../../../src/dashboard/components/dev/rebuild-demo/demo-data.js";
-import { submitDemoCommand } from "../../../src/dashboard/components/dev/rebuild-demo/demo-commands.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
+import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
+import type { DemoDataPoint, DemoRow, DemoRowSpec } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
+import { submitDemoCommand } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-commands.js";
 import {
   appliedCorrectionsFor,
   checkpointAge,
@@ -19,9 +19,9 @@ import {
   checkpointFor,
   editPolicyFor,
   resetAppliedCorrections,
-} from "../../../src/dashboard/components/dev/rebuild-demo/demo-flows-wire.js";
-import type { ProposedStatus } from "../../../src/dashboard/components/dev/rebuild-demo/demo-status.js";
-import { candidateCaptureFor } from "../../../src/dashboard/components/dev/rebuild-demo/demo-evidence-wire.js";
+} from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-flows-wire.js";
+import type { ProposedStatus } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-status.js";
+import { candidateCaptureFor } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-evidence-wire.js";
 
 /**
  * The merged Data surface (D19c) offers exactly two outcomes, and which two

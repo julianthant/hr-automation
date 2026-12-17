@@ -64,7 +64,7 @@ export function copyRuntime(folder) {
   }
   copy(process.execPath, "node.exe");
   copy(join(dirname(process.execPath), "LICENSE"), "Node-LICENSE.txt");
-  copy("src/dashboard/public/favicon.svg", "dist/dashboard/favicon.svg");
+  copy("apps/dashboard/src/public/favicon.svg", "dist/dashboard/favicon.svg");
   writeFileSync(join(folder, "versions.json"), JSON.stringify({ node: process.version, modules }, null, 2));
 }
 

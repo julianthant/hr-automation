@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { computeStepViews } from "../../../src/dashboard/components/log-panel/StepPipeline";
+import { computeStepViews } from "../../../apps/dashboard/src/components/log-panel/StepPipeline";
 
 const OCR_STEPS = [
   "loading-roster",

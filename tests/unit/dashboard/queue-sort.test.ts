@@ -6,8 +6,8 @@ import {
   sortQueueRenderItems,
   isQueueSortMode,
   DEFAULT_QUEUE_SORT_MODE,
-} from "../../../src/dashboard/components/queue-panel/queue-sort.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/queue-panel/queue-sort.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function entry(partial: Partial<TrackerEntry> & Pick<TrackerEntry, "id">): TrackerEntry {
   return {

@@ -1,4 +1,4 @@
-import { getInputRunPresentation } from "../../../src/dashboard/lib/input-run-presentation.js";
+import { getInputRunPresentation } from "../../../apps/dashboard/src/lib/input-run-presentation.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 

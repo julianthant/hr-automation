@@ -146,7 +146,7 @@ class HRApp : Form {
         if(await Ready())return;
         if(!DesktopRuntime.Staged && !File.Exists(Path.Combine(Project,@"dist\dashboard\index.html"))){
             status.UpdateStage("Preparing the dashboard\u2026");
-            using(var build=DesktopRuntime.StartNode("node_modules/vite/bin/vite.js build --config vite.dashboard.config.ts",verify)){
+            using(var build=DesktopRuntime.StartNode("node_modules/vite/bin/vite.js build --config apps/dashboard/vite.config.ts",verify)){
                 await Task.Run(()=>build.WaitForExit());
                 if(build.ExitCode!=0)throw new Exception("Dashboard build failed.");
             }

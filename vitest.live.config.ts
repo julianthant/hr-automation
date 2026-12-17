@@ -16,7 +16,7 @@ import { resolve } from "node:path";
 export default defineConfig({
   resolve: {
     alias: {
-      "@": resolve(__dirname, "src/dashboard"),
+      "@": resolve(__dirname, "apps/dashboard/src"),
     },
   },
   test: {

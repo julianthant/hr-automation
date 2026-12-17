@@ -1,9 +1,9 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { collapseEntriesForStatStrip } from "../../../src/dashboard/components/queue-panel/stat-strip-collapse.js";
-import { countEntriesByQueueStatus } from "../../../src/dashboard/components/queue-panel/queue-status.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { collapseEntriesForStatStrip } from "../../../apps/dashboard/src/components/queue-panel/stat-strip-collapse.js";
+import { countEntriesByQueueStatus } from "../../../apps/dashboard/src/components/queue-panel/queue-status.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function row(
   id: string,

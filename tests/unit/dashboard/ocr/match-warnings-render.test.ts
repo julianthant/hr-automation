@@ -14,14 +14,14 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { OathRecordView } from "../../../../src/dashboard/components/ocr/OathRecordView.js";
-import { EcRecordView } from "../../../../src/dashboard/components/ocr/EcRecordView.js";
-import { VerifyRecordView } from "../../../../src/dashboard/components/ocr/VerifyRecordView.js";
+import { OathRecordView } from "../../../../apps/dashboard/src/components/ocr/OathRecordView.js";
+import { EcRecordView } from "../../../../apps/dashboard/src/components/ocr/EcRecordView.js";
+import { VerifyRecordView } from "../../../../apps/dashboard/src/components/ocr/VerifyRecordView.js";
 import type {
   OathPreviewRecord,
   PreviewRecord,
   VerifyPreviewRecord,
-} from "../../../../src/dashboard/components/ocr/types.js";
+} from "../../../../apps/dashboard/src/components/ocr/types.js";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 

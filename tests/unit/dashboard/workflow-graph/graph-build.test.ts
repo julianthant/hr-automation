@@ -23,8 +23,8 @@ import {
   MEMBER_NODE_ID,
   stepNodeId,
   parseStepNodeId,
-} from "../../../../src/dashboard/components/workflow-modifier/graph/graph-build.js";
-import { prune } from "../../../../src/dashboard/components/workflow-modifier/blueprint-helpers.js";
+} from "../../../../apps/dashboard/src/components/workflow-modifier/graph/graph-build.js";
+import { prune } from "../../../../apps/dashboard/src/components/workflow-modifier/blueprint-helpers.js";
 import {
   NODE_ROW,
   NODE_STEP,
@@ -34,8 +34,8 @@ import {
   EDGE_SEQUENCE,
   EDGE_DELEGATION,
   EDGE_FOLD,
-} from "../../../../src/dashboard/components/workflow-modifier/graph/graph-types.js";
-import type { WorkflowMetadata } from "../../../../src/dashboard/lib/workflows-context.js";
+} from "../../../../apps/dashboard/src/components/workflow-modifier/graph/graph-types.js";
+import type { WorkflowMetadata } from "../../../../apps/dashboard/src/lib/workflows-context.js";
 import type { WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
 
 const STEPS = ["auth:ucpath", "search", "verify", "submit"];

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   candidateDetail,
   isValidEid,
-} from "../../../src/dashboard/components/log-panel/EidApprovalBanner.js";
+} from "../../../apps/dashboard/src/components/log-panel/EidApprovalBanner.js";
 
 describe("candidateDetail", () => {
   it("puts title before dept, joined with ·", () => {

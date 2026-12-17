@@ -1,6 +1,6 @@
 import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { createDisplayClock } from "../../../src/dashboard/components/hooks/useNow.js";
+import { createDisplayClock } from "../../../apps/dashboard/src/components/hooks/useNow.js";
 
 test("display clock shares a timer, sleeps in the tray and stops after the last reader", () => {
   const page = Object.assign(new EventTarget(), { hidden: false });

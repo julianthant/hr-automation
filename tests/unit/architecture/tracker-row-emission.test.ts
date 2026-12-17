@@ -73,7 +73,7 @@ const JSONL_WRITE_ALLOWLIST = new Set<string>([
   "packages/runtime/src/daemon/queue.ts",
 ]);
 
-const SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/worker/src")), ...listSourceFiles(join(ROOT, "packages"))];
+const SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/dashboard/src")), ...listSourceFiles(join(ROOT, "apps/server/src")), ...listSourceFiles(join(ROOT, "apps/worker/src")), ...listSourceFiles(join(ROOT, "packages"))];
 
 test("emitTrackerRow is exported from the tracker barrel", () => {
   assert.equal(

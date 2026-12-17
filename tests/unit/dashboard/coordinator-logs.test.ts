@@ -11,10 +11,10 @@ import {
   operationCoordinatorEffectiveStatus,
   selectKeyOcrLogLines,
   type CoordinatorLogLine,
-} from "../../../src/dashboard/components/log-panel/coordinator-logs.js";
+} from "../../../apps/dashboard/src/components/log-panel/coordinator-logs.js";
 import { OPERATION_COORDINATOR_WORKFLOWS as CANONICAL_OPERATION_COORDINATOR_WORKFLOWS } from "@hr-automation/operations/ocr/shared";
-import type { CollapsedLogEntry, } from "../../../src/dashboard/components/hooks/useLogs.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import type { CollapsedLogEntry, } from "../../../apps/dashboard/src/components/hooks/useLogs.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function log(
   partial: Partial<CollapsedLogEntry> & { ts: string; message: string },

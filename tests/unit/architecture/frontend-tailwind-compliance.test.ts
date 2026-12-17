@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 
 const ROOT = process.cwd();
-const DASHBOARD = join(ROOT, "src/dashboard");
+const DASHBOARD = join(ROOT, "apps/dashboard/src");
 
 function walk(dir: string): string[] {
   const out: string[] = [];

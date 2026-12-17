@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { VerifyRecordView } from "../../../../src/dashboard/components/ocr/VerifyRecordView.js";
-import type { VerifyPreviewRecord } from "../../../../src/dashboard/components/ocr/types.js";
+import { VerifyRecordView } from "../../../../apps/dashboard/src/components/ocr/VerifyRecordView.js";
+import type { VerifyPreviewRecord } from "../../../../apps/dashboard/src/components/ocr/types.js";
 import {
   deriveLookupInProgress,
   deriveOcrRecordLookupTracker,
   type OcrRecordLookupTracker,
-} from "../../../../src/dashboard/components/ocr/lookup-status.js";
-import type { TaskDependencyChild } from "../../../../src/dashboard/components/hooks/useTaskDependencies.js";
+} from "../../../../apps/dashboard/src/components/ocr/lookup-status.js";
+import type { TaskDependencyChild } from "../../../../apps/dashboard/src/components/hooks/useTaskDependencies.js";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 

@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import {
   parseOathPrepareRowData,
   parsePrepareRowData,
-} from "../../../src/dashboard/components/ocr/types.js";
+} from "../../../apps/dashboard/src/components/ocr/types.js";
 import {
   isPreviewNearViewport,
   resolveDashboardApiSrc,
-} from "../../../src/dashboard/components/shared/PdfPagePreview.js";
-import { getOcrDownstream } from "../../../src/dashboard/lib/ocr-downstream-registry.js";
+} from "../../../apps/dashboard/src/components/shared/PdfPagePreview.js";
+import { getOcrDownstream } from "../../../apps/dashboard/src/lib/ocr-downstream-registry.js";
 
 test("parsePrepareRowData preserves pdfFileId for cached page previews", () => {
   const parsed = parsePrepareRowData({

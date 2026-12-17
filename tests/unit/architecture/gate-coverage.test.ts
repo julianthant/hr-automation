@@ -33,21 +33,21 @@ describe("gate coverage", () => {
     assert.match(script, /tsc --noEmit/, "typecheck:all must run the backend program");
     assert.match(
       script,
-      /-p src\/dashboard\/tsconfig\.json/,
-      "typecheck:all must also run the dashboard project — the root tsconfig excludes src/dashboard, so dropping this silently un-gates the frontend",
+      /-p apps\/dashboard\/tsconfig\.json/,
+      "typecheck:all must also run the dashboard project — the root tsconfig excludes apps/dashboard/src, so dropping this silently un-gates the frontend",
     );
   });
 
   it("typecheck:dashboard targets the dashboard project", () => {
     assert.match(
       pkg.scripts["typecheck:dashboard"] ?? "",
-      /-p src\/dashboard\/tsconfig\.json/,
-      "typecheck:dashboard must run tsc against src/dashboard/tsconfig.json",
+      /-p apps\/dashboard\/tsconfig\.json/,
+      "typecheck:dashboard must run tsc against apps/dashboard/tsconfig.json",
     );
   });
 
   it("the dashboard tsconfig the gates point at exists", () => {
-    assert.ok(existsSync(join(root, "src", "dashboard", "tsconfig.json")));
+    assert.ok(existsSync(join(root, "apps", "dashboard", "tsconfig.json")));
   });
 
   it("lint fails on warnings — the zero-warning ratchet stays ratcheted", () => {

@@ -5,8 +5,8 @@ import {
   appendCappedRunEvents,
   capRunEventWindow,
   RAW_EVENTS_CAP,
-} from "../../../src/dashboard/components/hooks/useRunEvents.js";
-import type { RunEvent } from "../../../src/dashboard/components/shared/types.js";
+} from "../../../apps/dashboard/src/components/hooks/useRunEvents.js";
+import type { RunEvent } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function eventAt(i: number): RunEvent {
   return {

@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildRowCancelRequest } from "../../../src/dashboard/lib/row-cancel-request.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { buildRowCancelRequest } from "../../../apps/dashboard/src/lib/row-cancel-request.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 function prepEntry(): TrackerEntry {
   return {

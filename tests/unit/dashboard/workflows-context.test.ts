@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { parseWorkflowDefinitionsResponse } from "../../../src/dashboard/lib/workflows-context.js";
+import { parseWorkflowDefinitionsResponse } from "../../../apps/dashboard/src/lib/workflows-context.js";
 
 describe("parseWorkflowDefinitionsResponse", () => {
   it("throws a clear error when the workflow definitions payload is not an array", () => {

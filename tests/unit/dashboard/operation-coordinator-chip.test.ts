@@ -19,8 +19,8 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildQueueProjectionRows } from "../../../src/dashboard/components/queue-panel/queue-surface-classifier.js";
-import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
+import { buildQueueProjectionRows } from "../../../apps/dashboard/src/components/queue-panel/queue-surface-classifier.js";
+import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
 const TS = "2026-06-16T10:00:00.000Z";
 

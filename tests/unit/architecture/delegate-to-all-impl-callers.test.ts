@@ -47,7 +47,7 @@ test("delegateToAllImpl direct production callers stay limited to OCR orchestrat
   const offenders: Array<{ file: string; line: number; match: string }> = [];
   const callPattern = /\bdelegateToAllImpl(?:\s*<[^;\n]*?>)?\s*\(/;
 
-  for (const file of [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))]) {
+  for (const file of [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/dashboard/src")), ...listSourceFiles(join(ROOT, "apps/server/src")), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))]) {
     const rel = relative(ROOT, file).replaceAll("\\", "/");
     if (IGNORED_FILES.has(rel) || ALLOWED_CALLERS.has(rel)) continue;
 

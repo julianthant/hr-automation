@@ -21,8 +21,8 @@ import {
   OCR_CANONICAL_STEP_ORDER,
   OCR_RETIRED_STEP_FOLD,
   OCR_LIVE_STEPS,
-} from "../../../src/domain/ocr-steps.js";
-import { computeOcrPipelineView } from "../../../src/dashboard/components/log-panel/StepPipeline.js";
+} from "@hr-automation/domain/ocr-steps";
+import { computeOcrPipelineView } from "../../../apps/dashboard/src/components/log-panel/StepPipeline.js";
 
 /** Step strings the orchestrator is known to emit today (static fixture). */
 const ORCHESTRATOR_EMITTED_STEPS = [
@@ -52,7 +52,7 @@ test("every live orchestrator step is in OCR_LIVE_STEPS", () => {
   for (const step of ORCHESTRATOR_EMITTED_STEPS) {
     assert.ok(
       (OCR_LIVE_STEPS as readonly string[]).includes(step),
-      `Live step "${step}" is NOT in OCR_LIVE_STEPS — update src/domain/ocr-steps.ts`,
+      `Live step "${step}" is NOT in OCR_LIVE_STEPS — update packages/domain/src/ocr-steps.ts`,
     );
   }
 });

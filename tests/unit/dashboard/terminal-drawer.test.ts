@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 test("TerminalDrawer renders workflow sessions without the daemon worker strip", () => {
   const source = readFileSync(
-    join(process.cwd(), "src/dashboard/components/terminal-drawer/TerminalDrawer.tsx"),
+    join(process.cwd(), "apps/dashboard/src/components/terminal-drawer/TerminalDrawer.tsx"),
     "utf-8",
   );
 
@@ -17,7 +17,7 @@ test("TerminalDrawer renders workflow sessions without the daemon worker strip",
 
 test("TerminalDrawer card container has bottom padding so the Stop button is not flush at the viewport bottom (E2E-104)", () => {
   const source = readFileSync(
-    join(process.cwd(), "src/dashboard/components/terminal-drawer/TerminalDrawer.tsx"),
+    join(process.cwd(), "apps/dashboard/src/components/terminal-drawer/TerminalDrawer.tsx"),
     "utf-8",
   );
 
@@ -34,11 +34,11 @@ test("TerminalDrawer card container has bottom padding so the Stop button is not
 
 test("WorkflowBox asks before stopping the last daemon with in-flight work", () => {
   const workflowBox = readFileSync(
-    join(process.cwd(), "src/dashboard/components/terminal-drawer/WorkflowBox.tsx"),
+    join(process.cwd(), "apps/dashboard/src/components/terminal-drawer/WorkflowBox.tsx"),
     "utf-8",
   );
   const terminalDrawer = readFileSync(
-    join(process.cwd(), "src/dashboard/components/terminal-drawer/TerminalDrawer.tsx"),
+    join(process.cwd(), "apps/dashboard/src/components/terminal-drawer/TerminalDrawer.tsx"),
     "utf-8",
   );
 

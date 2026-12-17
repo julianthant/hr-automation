@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildWorkflowRailEntryCounts } from "../../../src/dashboard/lib/workflow-rail-counts.js";
+import { buildWorkflowRailEntryCounts } from "../../../apps/dashboard/src/lib/workflow-rail-counts.js";
 
 test("WorkflowRail counts stay backend-authoritative for the active workflow", () => {
   const counts = buildWorkflowRailEntryCounts({
