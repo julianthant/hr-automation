@@ -66,5 +66,5 @@ export {
   type PersonLookupMatchInput,
   type PersonLookupSearchInput,
   type PersonLookupMode,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/person-lookup";
 export { handlePersonMatch } from "./match.js";

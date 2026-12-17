@@ -8,8 +8,8 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
 | `apps/server` | Dashboard CLI, HTTP and Capture listeners, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
-| `packages/contracts` | Run launch, task and session types, file IDs and worker count validation |
-| `packages/domain` | Pure person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy and settings defaults |
+| `packages/contracts` | Run launch, typed workflow schemas and parsers, task and session types, file IDs and worker count validation |
+| `packages/domain` | Pure name and ID rules, person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy and settings defaults |
 | `packages/platform` | Operator, tracker and project paths, profile validation, safe output publication, URL validation and the Node SQLite adapter |
 | `src/dashboard` | React features, HTML and assets |
 | `packages/tracker` | Node persistence, tracker paths, logging, projection and history queries, files, preferences and maintenance |
@@ -18,7 +18,26 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 
 Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker still imports the daemon and workflow loader from the original runtime. Remove those exceptions when the runtime moves.
 
-The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check these rules for JavaScript and TypeScript under `apps` and `packages`. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
+The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check JavaScript and TypeScript under `apps` and `packages`, plus backend and dashboard imports under `src`, including types and reachable domain modules. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
+
+## Task 10 today and at exit
+
+**Today** the four apps and four packages above exist. The Windows host lives in its app. The dashboard, server and worker still depend on root source. Contracts use domain and Zod. Domain has no package dependencies. The runtime, workflow and system boundaries below are proposed interfaces, with no commitment to one package per directory.
+
+**Task 10 exit checks**
+
+- Each app owns its implementation and bootstraps. The dashboard owns React, HTML, styles and assets. The server owns HTTP and service composition. The worker owns daemon startup and execution. The desktop owns Windows startup and staging entry points.
+- Browser and backend share portable types, validation and domain rules through named exports. Platform owns Node and OS access. Tracker owns persistence. Runtime, workflow and system adapters communicate through declared, acyclic interfaces. No app imports another app.
+- Root `src` contains no application logic or forwarding shortcuts. Remove the legacy import list, root aliases across owners and build paths that bypass package exports. Place CLI commands with their app and operational, diagnostic and code generation tools under deliberate tooling entry points.
+- From a clean checkout, run `npm ci`, unit and serial tests, architecture and staged checks, both type projects, lint and the test ratchet. Build the dashboard, server, worker and desktop, run isolated browser integration and verify a freshly relocated stage with synthetic storage.
+
+Later work from Step 11 onward is separate. Prebuilt distribution remains deferred to Step 18.
+
+## Typed workflow inputs
+
+[Contracts](../../packages/contracts/package.json) exports `@hr-automation/contracts/input-run-registry` for preview, normalization, duplicate handling, modes and option checks. Each `@hr-automation/contracts/inputs/<workflow>` entry owns the corresponding typed schema. Use [domain](../../packages/domain/package.json) for the workflow ID list and pure name and EID rules. The [dashboard](../../src/dashboard/lib/input-run-presentation.ts) supplies labels, hints and mode switching behavior.
+
+The [planner](../../src/tracker/dashboard/run-launch.ts) parses the draft again, expands roster inputs and validates against the loaded workflow before checking item IDs and queue availability. Keep upload, setup, dispatch and rerun authorization on the server. A Match preview masks identifiers and replaces invalid input with a numbered error. A dry run must retain its flag through schema validation.
 
 ## Entry points during migration
 
@@ -48,11 +67,15 @@ Use named entries from [@hr-automation/tracker](../../packages/tracker/package.j
 
 [Boundary tests](../../tests/unit/tracker/workspace.test.ts) exercise database replacement with a warm cache, notification persistence through replay and maintenance shutdown.
 
+### Remaining browser dependencies
+
+The workspace entry still imports `App`, operator authentication and CSS from `src/dashboard`. The HTML bridge, React features, editor, demo and assets remain there. Direct imports from `src/domain` include data points, OCR names, cancellation and steps, operation status, queue status registration, settings reference, SharePoint status, workflow design types, Data Bank and dry-run differences, step display and runtime projection. Registration and settings also reach workflow statuses, identity approval and browser health. No browser module imports a workflow implementation or planner.
+
 ### Remaining runtime dependencies
 
 - `src/dashboard-runtime.ts` still composes roster lookup, workflow definitions and presentation overrides with kernel metadata. The editor owns design files and its optional Data Bank depends on the development private loader. Capture sessions, account access and AI helpers depend on runtime services.
 - Dependency scheduling still calls OCR continuations. Orphan recovery loads workflows, reads daemon state, transitions queue tasks and wakes parents. Tracked workflow lifecycle and signal handling, browser observers and workbook exports remain with their callers.
-- Extract the shared typed-input registry from `src/dashboard/lib/input-run-registry.ts` with its workflow schemas. The planner still uses these parsers. Move planner dispatch, OCR and oath upload operations with their control and worker dependencies. Their legacy result objects still carry status and body fields. Translate typed service results in the server routes when removing that coupling.
+- The planner still uses desktop setup, kernel input and item ID helpers, workflow loading, run source queries and daemon enqueue. Move dispatch, OCR and oath upload operations with their control and worker dependencies. Their legacy result objects still carry status and body fields. Translate typed service results in the server routes when removing that coupling.
 - Replace the runtime import once those packages supply the services. Move the parser and Capture tunnel used by the CLI to named exports and remove the two server composition entries in [the workspace guard](../../scripts/architecture/workspaces.ts). Keep desktop profile initialization ahead of settings imports.
 
 ## Desktop worker

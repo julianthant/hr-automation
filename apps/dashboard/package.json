@@ -9,6 +9,8 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@hr-automation/contracts": "0.1.0",
+    "@hr-automation/domain": "0.1.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   },

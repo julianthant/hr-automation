@@ -3,7 +3,7 @@ import { log } from "@hr-automation/tracker/log";
 import { dismissPeopleSoftModalMask } from "../common/modal.js";
 import { clickIfPresent, safeClick, safeFill } from "../common/index.js";
 import { emergencyContact } from "./selectors.js";
-import { normalizePersonNameForCompare } from "../../domain/identity/person-name.js";
+import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 
 /**
  * UCPath standalone Emergency Contact component.

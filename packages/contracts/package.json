@@ -9,9 +9,22 @@
     "./run-launch": "./src/run-launch.ts",
     "./file-id": "./src/file-id.ts",
     "./session-events": "./src/session-events.ts",
-    "./tasks": "./src/tasks.ts"
+    "./tasks": "./src/tasks.ts",
+    "./input-run-registry": "./src/input-run-registry.ts",
+    "./inputs/comp-update": "./src/inputs/comp-update.ts",
+    "./inputs/crm-doc-download": "./src/inputs/crm-doc-download.ts",
+    "./inputs/delegation": "./src/inputs/delegation.ts",
+    "./inputs/kronos-pay-rule": "./src/inputs/kronos-pay-rule.ts",
+    "./inputs/oath-signature": "./src/inputs/oath-signature.ts",
+    "./inputs/onboarding": "./src/inputs/onboarding.ts",
+    "./inputs/person-lookup": "./src/inputs/person-lookup.ts",
+    "./inputs/process-eid": "./src/inputs/process-eid.ts",
+    "./inputs/salary-cost-transfer": "./src/inputs/salary-cost-transfer.ts",
+    "./inputs/separations": "./src/inputs/separations.ts",
+    "./inputs/work-study": "./src/inputs/work-study.ts"
   },
   "dependencies": {
+    "@hr-automation/domain": "0.1.0",
     "zod": "^4.3.6"
   }
 }

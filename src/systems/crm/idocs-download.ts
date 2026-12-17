@@ -9,7 +9,7 @@ import { saveOutput } from "@hr-automation/platform/output";
 import { PATHS } from "../../config.js";
 import { log } from "@hr-automation/tracker/log";
 import { tryRegisterDownloadedFile } from "@hr-automation/tracker/files/register-download";
-import { titleCasePersonToken } from "../../domain/identity/person-name.js";
+import { titleCasePersonToken } from "@hr-automation/domain/identity/person-name";
 import { idocsViewer } from "./selectors.js";
 
 const IDOCS_VIEWER_HOST = "crickportal-ext.bfs.ucsd.edu";

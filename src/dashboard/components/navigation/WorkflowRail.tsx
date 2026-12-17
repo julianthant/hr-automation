@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Clock, ClipboardCheck, FileText, Folder, LayoutDashboard, Plus, Search, UserMinus, UserPlus, Wallet, Wrench, type LucideIcon } from "lucide-react";
-import { getInputRunConfig } from "@/lib/input-run-registry";
+import { getInputRunConfig } from "@hr-automation/contracts/input-run-registry";
 import { isRunModalEnabled } from "@/lib/run-modal-registry";
 import { useWorkflows, autoLabel, type WorkflowMetadata } from "@/lib/workflows-context";
 

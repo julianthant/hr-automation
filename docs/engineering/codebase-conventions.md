@@ -31,8 +31,8 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 
 - `src/core/`: workflow kernel, run modes, `Ctx`, task/control contracts, and cancellation primitives. Cross-workflow execution behavior starts here.
 - `src/systems/`: browser drivers for external systems. Playwright selectors and navigation helpers belong here, not in workflows.
-- `src/workflows/`: orchestration only. Workflow folders own schema, step composition, CLI adapter, and workflow-specific business decisions.
-- `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types and validation. Other workflow domain rules remain in `src/domain/`.
+- `src/workflows/`: orchestration only. Workflow folders own workflow-local schemas, step composition, CLI adapter, and workflow-specific business decisions.
+- `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types, [typed launch inputs](workspaces.md#typed-workflow-inputs) and validation. Other workflow domain rules remain in `src/domain/`.
 - `src/infra/`: runtime infrastructure such as auth, Duo/SSO helpers, and browser launch/session primitives.
 - `src/services/`: reusable stateful or IO-backed capabilities such as capture, OCR, and roster matching.
 - `src/services/ocr/forms/`: OCR form specs and shared OCR schemas. OCR orchestration must not import form specs from downstream workflow folders.

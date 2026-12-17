@@ -104,7 +104,10 @@ try {
     await page.locator(".relay-detail").waitFor();
     if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/queue-window.png"});
   }
-  if (integrated && !benchmark) await checkSetup(page, click, open, dir);
+  if (integrated && !benchmark) {
+    await checkTypedRun(page);
+    await checkSetup(page, click, open, dir);
+  }
   await click("Search history");
   await page.getByRole("combobox",{name:"Search HR Automation"}).fill("settings");
   await page.keyboard.press("Enter");
@@ -159,6 +162,32 @@ try {
   server.close();
   closeStateDb(dir);
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+}
+
+async function checkTypedRun(page) {
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Start run: Person Lookup" }).click();
+  const text = dialog.locator("textarea");
+  const crm = dialog.getByRole("switch", { name: "CRM check" });
+  assert.equal(await crm.getAttribute("aria-checked"), "true");
+  await text.fill("Example, Taylor; 10000001\n10000001");
+  await dialog.getByText("2 runs", { exact: true }).first().waitFor();
+  await dialog.getByRole("button", { name: "Match", exact: true }).click();
+  assert.equal(await text.inputValue(), "");
+  assert.equal(await crm.getAttribute("aria-checked"), "false");
+  await text.fill("Example, Taylor, x, x");
+  await dialog.getByText(/Entry 1: enter Last/).waitFor();
+  await text.fill("Example, Taylor, 01/01/2000, x");
+  await dialog.getByText("Example, Taylor · Masked", { exact: true }).waitFor();
+  assert.ok(!(await dialog.innerText()).includes("01/01/2000"));
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Start run: Onboarding" }).click();
+  await text.fill("sample@example.invalid");
+  await dialog.getByRole("button", { name: "Rehire", exact: true }).click();
+  assert.equal(await text.inputValue(), "sample@example.invalid");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
 }
 
 async function checkSetup(page, click, open, dir) {

@@ -9,13 +9,13 @@ import { z } from "zod/v4";
 import { matchAgainstRoster } from "../../matching/index.js";
 import { log } from "@hr-automation/tracker/log";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
-import { normalizePersonNameForCompare } from "../../../domain/identity/person-name.js";
+import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import { resolveOcrPersonDisplayName } from "../../../domain/identity/ocr-person-name.js";
 import type {
   OcrFormSpec,
   LookupKind,
 } from "../../../workflows/ocr/types.js";
-import type { OathSignerInput } from "../../../workflows/oath-signature/schema.js";
+import type { OathSignerInput } from "@hr-automation/contracts/inputs/oath-signature";
 import type { OathUploadInput } from "../../../workflows/oath-upload/schema.js";
 import {
   DocumentTypeSchema,

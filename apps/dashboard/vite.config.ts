@@ -17,6 +17,9 @@ function rejectPrivateData(): Plugin {
       if (/^(?:data|config)\/|^src\/private-data\.[jt]s$|(?:^|\/)(?:__tests__|tests?|fixtures?|private|\.auth|\.tracker|duo-autopilot|\.env(?:\..*)?|settings\.json)(\/|$)|\.(test|spec)\./i.test(path)) {
         this.error("Private configuration is unavailable to the dashboard");
       }
+      if (/^(?:src\/(?!dashboard\/|domain\/)|apps\/(?!dashboard\/)|packages\/(?!(?:contracts|domain)\/))/.test(path)) {
+        this.error("Server modules are unavailable to the dashboard");
+      }
     },
   };
 }

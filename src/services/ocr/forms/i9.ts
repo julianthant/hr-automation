@@ -24,7 +24,7 @@ import { log } from "@hr-automation/tracker/log";
 import {
   displayPersonName,
   normalizePersonNameForCompare,
-} from "../../../domain/identity/person-name.js";
+} from "@hr-automation/domain/identity/person-name";
 import { levenshteinDistance } from "../../matching/levenshtein.js";
 import type { OcrFormSpec, LookupKind } from "../../../workflows/ocr/types.js";
 import { VerifyCheckSchema, type VerifyCheck } from "./verify.js";

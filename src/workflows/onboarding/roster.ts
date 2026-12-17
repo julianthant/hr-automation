@@ -4,7 +4,7 @@ import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { parseCsv } from "../../utils/csv.js";
 import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
-import { parseLastFirstName, toLastFirstName } from "../../domain/identity/person-name.js";
+import { parseLastFirstName, toLastFirstName } from "@hr-automation/domain/identity/person-name";
 
 const ROSTER_EXTENSIONS = new Set([".xlsx", ".csv"]);
 

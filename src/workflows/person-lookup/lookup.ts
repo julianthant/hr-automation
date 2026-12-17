@@ -11,7 +11,7 @@ import {
   type EidSearchResult,
   type PersonOrgAssignmentTarget,
 } from "../../systems/ucpath/person-org-summary.js";
-import { buildLastFirstSearchNames } from "../../domain/identity/person-name.js";
+import { buildLastFirstSearchNames } from "@hr-automation/domain/identity/person-name";
 
 export interface PersonLookupRunResult {
   input: PersonLookupInput;

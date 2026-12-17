@@ -14,7 +14,7 @@ import {
   determinePayRuleAction,
   payRuleElectionCode,
 } from "./election-logic.js";
-import { KronosPayRuleInputSchema, type KronosPayRuleInput } from "./schema.js";
+import { KronosPayRuleInputSchema, type KronosPayRuleInput } from "@hr-automation/contracts/inputs/kronos-pay-rule";
 import {
   searchEmployee,
   selectEmployeeResult,

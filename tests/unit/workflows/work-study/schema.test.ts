@@ -1,12 +1,6 @@
-/**
- * Unit tests for src/workflows/work-study/schema.ts
- *
- * Covers: WorkStudyInputSchema regex validators for emplId and effectiveDate,
- * including boundary values, empty inputs, and malformed inputs.
- */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { WorkStudyInputSchema } from "../../../../src/workflows/work-study/schema.js";
+import { WorkStudyInputSchema } from "@hr-automation/contracts/inputs/work-study";
 
 describe("WorkStudyInputSchema — emplId regex (^\\d{5,}$)", () => {
   it("accepts a 5-digit employee ID (lower boundary)", () => {

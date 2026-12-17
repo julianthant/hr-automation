@@ -3,22 +3,9 @@ import { randomUUID } from "node:crypto";
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
 import { deriveItemId, splitPrefilled } from "../../core/kernel/workflow.js";
 import { loadWorkflow } from "../../core/workflow-loaders.js";
-import { applyInputRunOptions, getInputRunConfig, parseRunEntries } from "../../dashboard/lib/input-run-registry.js";
-import { isDashboardInputRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
+import { parseTypedRunInputs } from "@hr-automation/contracts/input-run-registry";
 import type { RunDraft, RunPlan } from "@hr-automation/contracts/run-launch";
 import { checkAvailable, fingerprint, readRunSource } from "./run-source.js";
-
-function typedInputs(draft: Extract<RunDraft, { kind: "new" }>) {
-  const { workflow, text, mode, dryRun, crmCheck } = draft;
-  if (!isDashboardInputRunWorkflow(workflow)) throw new Error("This workflow does not accept typed runs.");
-  const config = getInputRunConfig(workflow);
-  if (!config || (dryRun && !config.supportsDryRun) ||
-      Boolean(config.supportsCrmCheck) !== (crmCheck !== undefined)) {
-    throw new Error("These options are unavailable for this workflow.");
-  }
-  const { inputs } = parseRunEntries(workflow, text, mode);
-  return applyInputRunOptions(inputs, { mode, crmCheck, dryRun });
-}
 
 type Retry = (workflow: string, target: { id: string; runId: string }) => Promise<void>;
 
@@ -55,7 +42,7 @@ async function prepare(dir: string, draft: RunDraft, retry: Retry) {
     }
     inputs = [prior.input];
   } else if (draft.kind === "new") {
-    inputs = typedInputs(draft);
+    inputs = parseTypedRunInputs(draft);
     if (wf.config.expandHttpInputs) {
       inputs = [...await wf.config.expandHttpInputs(inputs.map(item => wf.config.schema.parse(item)), { trackerDir: dir })];
     }

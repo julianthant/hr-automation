@@ -3,7 +3,7 @@ import path from "node:path";
 import { log } from "@hr-automation/tracker/log";
 import { parseCsv } from "../../utils/csv.js";
 import { loadRoster, normalizeEid } from "../../services/matching/index.js";
-import { normalizePersonNameForCompare } from "../../domain/identity/person-name.js";
+import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import type { EmergencyContactBatch } from "./schema.js";
 
 export interface RosterMismatch {

@@ -1,5 +1,5 @@
 import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
-import { displayPersonName, toLastFirstName } from "../../domain/identity/person-name.js";
+import { displayPersonName, toLastFirstName } from "@hr-automation/domain/identity/person-name";
 
 export type ActiveCheckStatus =
   | "active"

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { parseRunResponse, type BrowserMode, type RunDraft, type RunResults, type RunTarget } from "@hr-automation/contracts/run-launch";
 import { isDashboardUploadRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
-import { getInputRunConfig, parseRunEntries } from "@/lib/input-run-registry";
+import { getInputRunPresentation } from "@/lib/input-run-presentation";
+import { getInputRunConfig, parseRunEntries } from "@hr-automation/contracts/input-run-registry";
 import { autoLabel, useWorkflow } from "@/lib/workflows-context";
 import { cn } from "@/lib/utils";
 import { formatStepName } from "../shared/types";
@@ -95,7 +96,7 @@ function Notice({ message, retry, close }: { message: string; retry?: () => void
 function ConfigureRun({ layout, target, method }: { layout: LaunchLayoutProps; target?: RunTarget; method: ReactNode }) {
   const { workflow } = layout;
   const definition = useWorkflow(workflow);
-  const config = getInputRunConfig(workflow);
+  const config = getInputRunPresentation(workflow);
   const earlier = useCheck("source", target);
   const source = earlier.data;
   const [index, go] = useState(0);

@@ -1,3 +1,5 @@
+export const NUMERIC_EID = /^\d{5,}$/;
+
 export function normalizeEid(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return "";
   return String(value).replace(/\D+/g, "");

@@ -19,6 +19,7 @@ const modulePaths = {
     builder.onLoad({ filter: /.*/ }, ({ path }) => {
       const name = relative(root, path).replaceAll("\\", "/");
       if (name.startsWith("node_modules/")) return;
+      if (/^(?:apps|src)\/dashboard\//.test(name)) throw new Error("Dashboard source in desktop backend: " + name);
       if (!/^(?:src|apps|packages)\//.test(name) ||
           /(?:^|\/)(?:__tests__|tests?|fixtures?|private|\.auth|\.tracker|duo-autopilot|\.env(?:\..*)?|settings\.json)(\/|$)|\.(test|spec)\./i.test(name)) {
         throw new Error("Test fixtures are unavailable to desktop bundles");

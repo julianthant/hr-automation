@@ -13,7 +13,7 @@ import {
   isMatchInput,
   parsePersonLookupMatchLine,
   resolvePersonLookupCrmCheck,
-} from "../../../../src/workflows/person-lookup/schema.js";
+} from "@hr-automation/contracts/inputs/person-lookup";
 
 describe("normalizeName", () => {
   it("title-cases all-lowercase input", () => {

@@ -6,7 +6,7 @@ import { parseCsv } from "../../utils/csv.js";
 import type {
   ProcessEidPersonInput,
   ProcessEidSheetInput,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/process-eid";
 
 const ONBOARDING_ROSTER_NAME = /onboarding.*\.xlsx$/i;
 const LIVED_NAME_HEADER = /^lived\s*name$/i;

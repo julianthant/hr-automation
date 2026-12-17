@@ -12,7 +12,7 @@ import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runti
 import { NEW_KRONOS_URL, readLastTimecardWorkDate, toIsoDate } from "../../systems/new-kronos/navigate.js";
 import { lookupPersonInUcpath } from "../person-lookup/index.js";
 import { buildWorkStudyPlan, type WorkStudyContext } from "./enter.js";
-import { WorkStudyInputSchema, type WorkStudyInput } from "./schema.js";
+import { WorkStudyInputSchema, type WorkStudyInput } from "@hr-automation/contracts/inputs/work-study";
 
 const workStudySteps = ["ucpath-auth", "active-status", "kronos-clock-in", "transaction"] as const;
 const pacificDate = new Intl.DateTimeFormat("en-US", {

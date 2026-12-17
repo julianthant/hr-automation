@@ -9,7 +9,7 @@ import { Hono } from "hono";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { enqueueFromHttp } from "../../../src/core/daemon/enqueue-dispatch.js";
-import { parseRunEntries } from "../../../src/dashboard/lib/input-run-registry.js";
+import { parseRunEntries } from "@hr-automation/contracts/input-run-registry";
 import { registerRunLaunchRoutes } from "../../../apps/server/src/http/routes/run-launch.js";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
@@ -126,4 +126,18 @@ test("priority is applied before a worker can claim a task", () => {
     assert.equal(task.position, 1);
   }
   assert.equal(store.claimNextTask({ workflow, workerId: "fixture" })?.itemId, "1");
+});
+
+test("a planned work-study batch dispatches unique normalized dates with the requested safety flag", async () => {
+  const batch = { ...draft, workflow: "work-study", preset: "full", text: "10000001 2/9/2028; 10000001 02/09/2028" };
+  const invalid = await request("plan", { ...batch, text: "10000001 2/30/2028" });
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.error, /valid calendar date/);
+  const plan = await request("plan", batch);
+  assert.ok(plan.ok, plan.error);
+  assert.equal(plan.result.count, 1);
+  assert.equal(enqueue.mock.calls.length, 0);
+  const result = await request("start", { draft: batch, token: plan.result.token, acknowledged: false });
+  assert.ok(result.ok, result.error);
+  assert.deepEqual(enqueue.mock.calls[0][1], [{ emplId: "10000001", effectiveDate: "02/09/2028", dryRun: true }]);
 });

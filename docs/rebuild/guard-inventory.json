@@ -36,7 +36,7 @@
       "file": "tests/unit/architecture/workspaces.test.ts",
       "status": "active",
       "owner": "docs/engineering/workspaces.md",
-      "invariant": "Keep application entry points independent and enforce explicit, acyclic package dependencies.",
+      "invariant": "Keep application entry points independent, isolate dashboard and runtime imports including types and enforce explicit, acyclic package dependencies.",
       "replacementRequired": true
     },
     {

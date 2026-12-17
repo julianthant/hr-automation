@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { OathSignatureInputSchema } from "../../../../src/workflows/oath-signature/schema.js";
+import { OathSignatureInputSchema } from "@hr-automation/contracts/inputs/oath-signature";
 import {
   ensurePersonProfilesSearchForm,
   shouldCommitOathSignature,

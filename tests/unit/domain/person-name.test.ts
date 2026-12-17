@@ -10,7 +10,7 @@ import {
   toLastFirstName,
   toLastFirstSearchName,
   buildLastFirstSearchNames,
-} from "../../../src/domain/identity/person-name.js";
+} from "@hr-automation/domain/identity/person-name";
 
 describe("person-name identity helpers", () => {
   it("formats messy Last, First Middle input for operator display", () => {

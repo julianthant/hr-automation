@@ -23,7 +23,7 @@ import {
   processEidSheetLabel,
   type ProcessEidInput,
   type ProcessEidPersonInput,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/process-eid";
 
 const steps = ["lookup-eid"] as const;
 

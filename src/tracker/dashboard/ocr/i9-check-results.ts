@@ -31,7 +31,7 @@ import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contracts/run-options";
 import type { DaemonFlags } from "../../../core/daemon/types.js";
 import { getTimekeeperName } from "../../../config.js";
-import { displayPersonName } from "../../../domain/identity/person-name.js";
+import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../../utils/errors.js";
 import {

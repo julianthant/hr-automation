@@ -1,11 +1,11 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
+import { validateEmployeeData } from "../../../../src/workflows/onboarding/schema.js";
 import {
-  validateEmployeeData,
   OnboardingInputSchema,
   ONBOARDING_HIRE_MODES,
-} from "../../../../src/workflows/onboarding/schema.js";
+} from "@hr-automation/contracts/inputs/onboarding";
 import { ExtractionError } from "../../../../src/systems/crm/types.js";
 
 const VALID_DATA: Record<string, string> = {

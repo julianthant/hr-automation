@@ -1,6 +1,6 @@
 import type { Ctx } from "../../core/kernel/types.js";
 import { searchPerson } from "../../systems/ucpath/navigate.js";
-import type { PersonLookupMatchInput } from "./schema.js";
+import type { PersonLookupMatchInput } from "@hr-automation/contracts/inputs/person-lookup";
 
 type PersonLookupMatchCtx = Pick<
   Ctx<readonly ["searching"], PersonLookupMatchInput>,

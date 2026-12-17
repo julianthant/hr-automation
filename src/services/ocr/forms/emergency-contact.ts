@@ -17,7 +17,7 @@ import {
   inferEmergencyContactSameAddress,
 } from "../../matching/index.js";
 import type { NameSimilarityTier } from "../../matching/match.js";
-import { normalizePersonNameForCompare } from "../../../domain/identity/person-name.js";
+import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import { resolveOcrPersonDisplayName } from "../../../domain/identity/ocr-person-name.js";
 import type { OcrFormSpec, LookupKind } from "../../../workflows/ocr/types.js";
 import type { EmergencyContactRecord } from "../../../workflows/emergency-contact/schema.js";

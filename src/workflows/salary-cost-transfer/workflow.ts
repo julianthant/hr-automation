@@ -14,7 +14,7 @@ import {
   submitSalaryCostTransfer,
 } from "../../systems/ucpath/salary-cost-transfer.js";
 import { runtimeDir, runtimeFilePath } from "@hr-automation/tracker/paths";
-import { SalaryCostTransferInputSchema, salaryCostTransferItemId, toIsoDate } from "./schema.js";
+import { SalaryCostTransferInputSchema, salaryCostTransferItemId, toIsoDate } from "@hr-automation/contracts/inputs/salary-cost-transfer";
 
 export const salaryCostTransferWorkflow = defineWorkflow({
   name: "salary-cost-transfer",

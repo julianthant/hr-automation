@@ -1,14 +1,14 @@
+import { getInputRunPresentation } from "../../../src/dashboard/lib/input-run-presentation.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
 import {
   applyInputRunOptions,
-  getInputRunConfig,
   parseCrmDocDownloadInputs,
   parsePersonLookupInputs,
   parsePersonLookupMatchInputs,
   parseProcessEidSheet,
-} from "../../../src/dashboard/lib/input-run-registry.js";
+} from "@hr-automation/contracts/input-run-registry";
 
 test("person-lookup input run accepts EIDs and names separated by semicolons", () => {
   const parsed = parsePersonLookupInputs("10873698; Battistessa, Johnnie");
@@ -30,7 +30,7 @@ test("person-lookup input run rejects empty input", () => {
 });
 
 test("person-lookup is visible in the dashboard input-run registry", () => {
-  const config = getInputRunConfig("person-lookup");
+  const config = getInputRunPresentation("person-lookup");
 
   assert.ok(config);
   assert.match(config.placeholder, /EIDs or names/);
@@ -86,7 +86,7 @@ test("process-eid input run accepts one exact roster worksheet label", () => {
     inputs: [{ source: "roster-sheet", sheet: "September 14" }],
   });
 
-  const config = getInputRunConfig("process-eid");
+  const config = getInputRunPresentation("process-eid");
   assert.ok(config);
   assert.match(config.placeholder, /worksheet label/i);
 });
@@ -139,7 +139,7 @@ test("input-run options fold the selected mode and explicit CRM state onto every
 });
 
 test("work-study input run accepts EID and effective-date pairs", () => {
-  const config = getInputRunConfig("work-study");
+  const config = getInputRunPresentation("work-study");
 
   assert.ok(config);
   assert.equal(config.supportsDryRun, true);
@@ -153,7 +153,7 @@ test("work-study input run accepts EID and effective-date pairs", () => {
 });
 
 test("work-study input run rejects the entire input if a pair is missing its date or has an impossible date", () => {
-  const config = getInputRunConfig("work-study");
+  const config = getInputRunPresentation("work-study");
 
   assert.ok(config);
   assert.equal(config.parseInput("12345 9/13/2026, 67890").ok, false);
@@ -161,7 +161,7 @@ test("work-study input run rejects the entire input if a pair is missing its dat
 });
 
 test("crm-doc-download input run accepts EIDs separated by commas", () => {
-  const config = getInputRunConfig("crm-doc-download");
+  const config = getInputRunPresentation("crm-doc-download");
 
   assert.ok(config);
   assert.match(config.placeholder, /EIDs/);
@@ -186,7 +186,7 @@ test("crm-doc-download input run accepts emails and EIDs interchangeably", () =>
 });
 
 test("crm-doc-download input run mentions emails in its placeholder", () => {
-  const config = getInputRunConfig("crm-doc-download");
+  const config = getInputRunPresentation("crm-doc-download");
 
   assert.ok(config);
   assert.match(config.placeholder, /emails/);
@@ -211,7 +211,7 @@ test("crm-doc-download input run rejects empty input", () => {
 });
 
 test("onboarding input run accepts comma-separated emails and opts into dry-run", () => {
-  const config = getInputRunConfig("onboarding");
+  const config = getInputRunPresentation("onboarding");
 
   assert.ok(config);
   assert.match(config.placeholder, /emails/);
@@ -224,7 +224,7 @@ test("onboarding input run accepts comma-separated emails and opts into dry-run"
 });
 
 test("onboarding input run rejects a malformed email", () => {
-  const config = getInputRunConfig("onboarding");
+  const config = getInputRunPresentation("onboarding");
 
   assert.ok(config);
   const parsed = config.parseInput("not-an-email");

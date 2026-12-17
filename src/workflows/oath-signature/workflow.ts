@@ -22,7 +22,7 @@ import {
   OathSignatureInputSchema,
   type OathSignatureInput,
   type OathSignerInput,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/oath-signature";
 
 /**
  * Normalize a date value pulled off tracker data / input to MM/DD/YYYY.

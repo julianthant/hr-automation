@@ -1,7 +1,7 @@
 export {
   CrmDocDownloadInputSchema,
   type CrmDocDownloadInput,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/crm-doc-download";
 export {
   crmDocDownloadWorkflow,
   deriveCrmDocDownloadItemId,

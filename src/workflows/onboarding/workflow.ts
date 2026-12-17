@@ -56,7 +56,7 @@ import {
   resolveDefaultCrmDocIndices,
   type CrmIdocsViewerInfo,
 } from "../../systems/crm/idocs-download.js";
-import { OnboardingInputSchema } from "./schema.js";
+import { OnboardingInputSchema } from "@hr-automation/contracts/inputs/onboarding";
 import { maskSsn, ssnForUcpathEntry } from "../../domain/identity/ssn.js";
 
 /**

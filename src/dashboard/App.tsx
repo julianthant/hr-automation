@@ -41,7 +41,7 @@ import type { TrackerEntry, SearchResultRow } from "./components/shared/types";
 import { WorkflowRail } from "./components/navigation/WorkflowRail";
 import { useRunLaunchController } from "./components/run-modal/RunLauncher";
 import { RunLaunchContext } from "./components/run-modal/run-launch-context";
-import { getInputRunConfig } from "./lib/input-run-registry";
+import { getInputRunConfig } from "@hr-automation/contracts/input-run-registry";
 import { RetryAllButton } from "./components/queue-panel/RetryAllButton";
 import { StopAllButton } from "./components/queue-panel/StopAllButton";
 import { DeleteAllButton } from "./components/queue-panel/DeleteAllButton";

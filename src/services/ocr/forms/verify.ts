@@ -17,7 +17,7 @@
 import { z } from "zod/v4";
 import { log } from "@hr-automation/tracker/log";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
-import { normalizePersonNameForCompare } from "../../../domain/identity/person-name.js";
+import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import { runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
 import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import { parsePersonOrgNameInput } from "../../../systems/ucpath/person-org-summary.js";

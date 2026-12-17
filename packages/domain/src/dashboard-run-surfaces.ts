@@ -13,6 +13,8 @@ export const DASHBOARD_INPUT_RUN_WORKFLOWS = [
   "salary-cost-transfer",
 ] as const;
 
+export type DashboardInputRunWorkflow = (typeof DASHBOARD_INPUT_RUN_WORKFLOWS)[number];
+
 export const DASHBOARD_UPLOAD_RUN_WORKFLOWS = [
   "emergency-contact",
   "ocr",
@@ -32,7 +34,7 @@ const DASHBOARD_INPUT_RUN_WORKFLOW_SET = new Set<string>(DASHBOARD_INPUT_RUN_WOR
 const DASHBOARD_UPLOAD_RUN_WORKFLOW_SET = new Set<string>(DASHBOARD_UPLOAD_RUN_WORKFLOWS);
 const RETIRED_DASHBOARD_WORKFLOW_SET = new Set<string>(RETIRED_DASHBOARD_WORKFLOWS);
 
-export function isDashboardInputRunWorkflow(workflow: string): boolean {
+export function isDashboardInputRunWorkflow(workflow: string): workflow is DashboardInputRunWorkflow {
   return DASHBOARD_INPUT_RUN_WORKFLOW_SET.has(workflow);
 }
 

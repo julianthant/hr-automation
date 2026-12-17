@@ -6,7 +6,7 @@ import {
   PersonLookupNameInputSchema as EidLookupNameInputSchema,
   PersonLookupItemSchema as EidLookupItemSchema,
   isEidInput,
-} from "../../../../src/workflows/person-lookup/schema.js";
+} from "@hr-automation/contracts/inputs/person-lookup";
 import { buildPersonOrgNameSearchAttempts } from "../../../../src/systems/ucpath/person-org-summary.js";
 import { buildCrmNameSearchQueries } from "../../../../src/workflows/person-lookup/crm-search.js";
 

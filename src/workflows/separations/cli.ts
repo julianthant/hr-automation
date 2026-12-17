@@ -5,7 +5,7 @@ import { PATHS } from "../../config.js";
 import { getProcessIsolatedSessionDir } from "../../core/kernel/session.js";
 import { rmSync } from "node:fs";
 import { separationsWorkflow } from "./workflow.js";
-import type { SeparationInput } from "./workflow.js";
+import type { SeparationInput } from "@hr-automation/contracts/inputs/separations";
 
 const runSeparationDaemonCli = buildCliAdapter<[string[]], SeparationInput>({
   workflow: separationsWorkflow,

@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 import { test, vi } from "vitest";
 import { log } from "@hr-automation/tracker/log";
 import { buildWorkStudyPlan, parsePayPathJob, parsePayPathReceipt } from "../../../../src/workflows/work-study/enter.js";
-import { WorkStudyInputSchema } from "../../../../src/workflows/work-study/schema.js";
+import { WorkStudyInputSchema } from "@hr-automation/contracts/inputs/work-study";
 
 test("Work Study dry run prepares the PayPath form with no submit action", () => {
   const input = { emplId: "12345", effectiveDate: "09/13/2026" };

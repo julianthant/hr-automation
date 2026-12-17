@@ -1,5 +1,5 @@
 import { displayEid } from "@hr-automation/domain/identity/eid";
-import { displayPersonName } from "./identity/person-name.js";
+import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 
 export type OperatorSubjectKind =
   | "person"

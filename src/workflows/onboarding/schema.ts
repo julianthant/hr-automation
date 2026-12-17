@@ -1,3 +1,4 @@
+import { PostalCodeSchema } from "@hr-automation/contracts/inputs/onboarding";
 import { z } from "zod/v4";
 import { ExtractionError } from "../../systems/crm/types.js";
 
@@ -14,10 +15,7 @@ export const EmployeeDataSchema = z.object({
   addressLine2: z.string().optional(),
   city: z.string().min(1, "City is required"),
   state: z.string().length(2, "State must be a 2-letter code (e.g., CA)"),
-  postalCode: z.string().regex(
-    /^\d{5}(-\d{4})?$/,
-    "Postal code must be XXXXX or XXXXX-XXXX format",
-  ),
+  postalCode: PostalCodeSchema,
   wage: z.string().regex(
     /^\$/,
     "Wage must start with $ (e.g., $17.75 per hour)",
@@ -95,39 +93,3 @@ export function validateEmployeeData(
 
   return result.data;
 }
-
-
-/**
- * Input schema for the onboarding kernel workflow. `email` is the
- * operator-supplied field.
- *
- * - `dryRun` — when true, the workflow completes the read-only CRM extraction
- *   and UCPath identity checks, then stops before the combined I-9
- *   search/create step and before Smart HR. A rehearsal writes to no system of
- *   record. Mirrors the strict no-write meaning of `dryRun` on the other
- *   dashboard-launched workflows that expose it.
- * - `mode` — hire type, see below.
- */
-export const ONBOARDING_HIRE_MODES = ["new-hire", "rehire"] as const;
-export type OnboardingHireMode = (typeof ONBOARDING_HIRE_MODES)[number];
-
-export const OnboardingInputSchema = z.object({
-  email: z.string().email(),
-  dryRun: z.boolean().optional(),
-  /**
-   * Hire type (dashboard input-run mode picker; omitted ⇒ `new-hire`).
-   *
-   * - `new-hire` — the person does NOT exist in UCPath: I-9 profile is created
-   *   (search-first), then the UC_FULL_HIRE Smart HR transaction.
-   * - `rehire` — the person ALREADY exists in UCPath (person-search MUST match;
-   *   a no-match fails loud): the I-9 step is skipped entirely and the hire is
-   *   filed as a UC_CONC_HIRE "Staff Concurrent Hire/Inter Location Transfer"
-   *   on the matched Empl ID (reason "Concurrent Hire - Non Dual Emp").
-   */
-  mode: z.enum(ONBOARDING_HIRE_MODES).optional(),
-  /** Explicit roster path override; when omitted, resolves the newest downloaded roster. */
-  rosterPath: z.string().optional(),
-  /** Operator-confirmed postal code for this run; CRM remains unchanged. */
-  postalCodeOverride: EmployeeDataSchema.shape.postalCode.optional(),
-});
-export type OnboardingInput = z.infer<typeof OnboardingInputSchema>;

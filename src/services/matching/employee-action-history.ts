@@ -13,7 +13,7 @@
  */
 import { actionHistoryFile, readActionHistoryWorkbook } from "./action-history-file.js";
 import type ExcelJS from "exceljs";
-import { normalizePersonNameForCompare } from "../../domain/identity/person-name.js";
+import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 
 export interface ActionHistoryRow {
   name: string;

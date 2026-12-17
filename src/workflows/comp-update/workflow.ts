@@ -14,7 +14,7 @@ import { runtimeDir, runtimeFilePath } from "@hr-automation/tracker/paths";
 import { log } from "@hr-automation/tracker/log";
 import { PREVIOUS_RATE, STDT_3_JOB_CODE, UPDATED_RATE } from "./config.js";
 import { evaluateCompUpdateHistory } from "./eligibility.js";
-import { CompUpdateInputSchema } from "./schema.js";
+import { CompUpdateInputSchema } from "@hr-automation/contracts/inputs/comp-update";
 
 const steps = ["active-hdh-job", "workforce-job-summary", "kronos-hours", "prepare-paypath", "submit-paypath"] as const;
 

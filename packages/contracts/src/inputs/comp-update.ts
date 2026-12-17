@@ -1,7 +1,8 @@
+import { EmployeeIdSchema } from "./fields.js";
 import { z } from "zod/v4";
 
 export const CompUpdateInputSchema = z.object({
-  emplId: z.string().regex(/^\d{5,}$/, "Employee ID must be numeric (5+ digits)"),
+  emplId: EmployeeIdSchema,
   dryRun: z.boolean().optional(),
 });
 

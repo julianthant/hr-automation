@@ -60,6 +60,10 @@ try {
   const draft = { kind: "new", workflow: "separations", text: "50123", dryRun: false, priority: false, preset: "full" };
   assert.match(await request("/api/runs/plan", 400, draft), /timekeeper name/);
   await checkWorkspace(worker, root);
+  const transfer = { ...draft, workflow: "salary-cost-transfer", text: "10000001 02/29/2028 00001234", dryRun: true };
+  const plan = JSON.parse(await request("/api/runs/plan", 200, transfer));
+  assert.equal(plan.result.count, 1);
+  assert.match(await request("/api/runs/plan", 400, { ...transfer, text: "10000001 02/29/2027 00001234" }), /real calendar date/);
   process.env.TIMEKEEPER_NAME = "Deployment";
   process.env.ANNUAL_DATES_END = "6/30/2029";
   process.env.ONBOARDING_ROSTER_URL = "https://example.invalid/HRAUTO_RELEASE_CANARY_LINK";

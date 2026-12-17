@@ -1,5 +1,5 @@
 import { log } from "@hr-automation/tracker/log";
-import { normalizeName } from "./person-name.js";
+import { normalizeName } from "@hr-automation/domain/identity/person-name";
 
 /**
  * Deduplicate an array of already-normalized names, warning on duplicates.

@@ -6,7 +6,7 @@ import { navigateToPayPathActions, parsePayPathJob, parsePayPathReceipt, submitP
 import { payPathActions, smartHR } from "../../systems/ucpath/selectors.js";
 import { log } from "@hr-automation/tracker/log";
 import { TIMEOUTS } from "../../config.js";
-import type { WorkStudyInput } from "./schema.js";
+import type { WorkStudyInput } from "@hr-automation/contracts/inputs/work-study";
 
 export { parsePayPathJob, parsePayPathReceipt };
 

@@ -1,7 +1,7 @@
 import {
   displayPersonName,
   parseLastFirstName,
-} from "./person-name.js";
+} from "@hr-automation/domain/identity/person-name";
 
 export interface OcrNameParts {
   firstName: string;

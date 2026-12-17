@@ -6,7 +6,7 @@ import {
   extractSeparationData,
   isVoluntaryTermination,
 } from "../../../systems/kuali/index.js";
-import { displayPersonName } from "../../../domain/identity/person-name.js";
+import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import type { Ctx } from "../../../core/kernel/types.js";
 
 /**

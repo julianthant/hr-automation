@@ -4,7 +4,7 @@ import { assertDisplayedIdentity } from "../../systems/common/identity.js";
 import { oathSignature, smartHR } from "../../systems/ucpath/selectors.js";
 import { log } from "@hr-automation/tracker/log";
 import { UCPATH_PERSON_PROFILES_URL } from "./config.js";
-import type { OathSignerInput } from "./schema.js";
+import type { OathSignerInput } from "@hr-automation/contracts/inputs/oath-signature";
 
 /** Mutable context populated during plan execution. */
 export interface OathSignatureContext {

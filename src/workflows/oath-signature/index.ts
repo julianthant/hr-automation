@@ -1,5 +1,5 @@
-export { OathSignatureInputSchema } from "./schema.js";
-export type { OathSignatureInput, OathSignerInput } from "./schema.js";
+export { OathSignatureInputSchema } from "@hr-automation/contracts/inputs/oath-signature";
+export type { OathSignatureInput, OathSignerInput } from "@hr-automation/contracts/inputs/oath-signature";
 export { buildOathSignaturePlan } from "./enter.js";
 export type { OathSignatureContext } from "./enter.js";
 export {

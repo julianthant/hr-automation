@@ -123,7 +123,7 @@ vi.mock("../../../../src/systems/kuali/index.js", async (importOriginal) => ({
   readTransactionNumber: mocks.readTransactionNumber,
 }));
 
-import { INPUT_RUN_REGISTRY } from "../../../../src/dashboard/lib/input-run-registry.js";
+import { INPUT_RUN_REGISTRY } from "@hr-automation/contracts/input-run-registry";
 
 // Dynamically loaded AFTER the mocks register (see vi.resetModules above).
 let schema: { parse: (v: unknown) => unknown };

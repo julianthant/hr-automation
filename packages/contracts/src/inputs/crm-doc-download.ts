@@ -1,11 +1,12 @@
+import { NUMERIC_EID } from "@hr-automation/domain/identity/eid";
 import { z } from "zod/v4";
-import { DELEGATION_CONTEXT_FRAGMENT } from "../../domain/delegation-input-fragments.js";
+import { DELEGATION_CONTEXT_FRAGMENT } from "./delegation.js";
 
 declare const __HRAUTO_STAGED__: boolean;
 
 export const CrmDocDownloadInputSchema = z.object({
   email: z.string().email().optional(),
-  emplId: z.string().regex(/^\d{5,}$/, "EID must be numeric (5+ digits)").optional(),
+  emplId: z.string().regex(NUMERIC_EID, "EID must be numeric (5+ digits)").optional(),
   firstName: z.string().min(1).optional(),
   lastName: z.string().min(1).optional(),
   middleName: z.string().optional(),

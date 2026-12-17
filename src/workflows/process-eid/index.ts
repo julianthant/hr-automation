@@ -10,7 +10,7 @@ export {
   ProcessEidPersonInputSchema,
   ProcessEidSheetInputSchema,
   processEidSheetLabel,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/process-eid";
 export {
   processEidNameMismatchMessage,
   verifyUcpathTransactionName,
@@ -20,4 +20,4 @@ export type {
   ProcessEidInput,
   ProcessEidPersonInput,
   ProcessEidSheetInput,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/process-eid";

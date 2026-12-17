@@ -1,10 +1,10 @@
 import type { BrowserMode } from "@hr-automation/contracts/run-launch";
 import { cn } from "@/lib/utils";
-import type { InputRunConfig } from "@/lib/input-run-registry";
+import type { InputRunPresentation } from "@/lib/input-run-presentation";
 import { RunList, Toggle } from "../run-modal/LaunchLayout";
 
 interface RunSettingsProps {
-  config?: InputRunConfig;
+  config?: InputRunPresentation;
   rerun: boolean;
   configurable: boolean;
   custom: boolean;

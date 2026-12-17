@@ -2,10 +2,8 @@ import { privateValue } from "../../../../src/private-data.js";
 import { test, describe, vi } from "vitest";
 import assert from "node:assert/strict";
 import { join, dirname, basename } from "node:path";
-import {
-  CrmDocDownloadInputSchema,
-  crmDocDownloadWorkflow,
-} from "../../../../src/workflows/crm-doc-download/index.js";
+import { CrmDocDownloadInputSchema } from "@hr-automation/contracts/inputs/crm-doc-download";
+import { crmDocDownloadWorkflow } from "../../../../src/workflows/crm-doc-download/index.js";
 import {
   resolveArchivePath,
   emplIdMatchesIdentity,

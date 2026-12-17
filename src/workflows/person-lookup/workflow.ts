@@ -49,7 +49,7 @@ import {
   parseLastFirstName,
   toLastFirstName,
   displayPersonName,
-} from "../../domain/identity/person-name.js";
+} from "@hr-automation/domain/identity/person-name";
 import { prepareNames } from "../../domain/identity/person-name-batch.js";
 import { searchPerson } from "../../systems/ucpath/navigate.js";
 import { handlePersonMatch } from "./match.js";
@@ -63,7 +63,7 @@ import {
   resolvePersonLookupMode,
   type PersonLookupItem,
   type PersonLookupSearchInput,
-} from "./schema.js";
+} from "@hr-automation/contracts/inputs/person-lookup";
 
 export interface LookupResult {
   name: string;

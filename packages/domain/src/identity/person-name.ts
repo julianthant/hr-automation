@@ -20,7 +20,6 @@ function titleCaseTokens(s: string): string {
   return s.split(/\s+/).filter(Boolean).map(titleCasePersonToken).join(" ");
 }
 
-/** Drops a single trailing "." (common after middle initials in OCR/CRM text). */
 function stripTrailingDisplayPeriod(s: string): string {
   return s.replace(/\.\s*$/, "").trim();
 }
@@ -38,12 +37,6 @@ export function displayPersonName(raw: string | null | undefined): string {
   return stripTrailingDisplayPeriod(`${titleCaseTokens(lastRaw)}, ${titleCaseTokens(restRaw)}`);
 }
 
-/**
- * Format a "First [Middle] Last" full name into "Last, First [Middle]" using
- * a known last name as the split anchor. Idempotent on already-comma-formatted
- * input. Falls back to the trimmed full name when the last name doesn't match
- * the trailing tokens.
- */
 export function toLastFirstName(
   fullName: string | null | undefined,
   lastName: string | null | undefined,
@@ -62,13 +55,6 @@ export function toLastFirstName(
   return displayPersonName(`${ln}, ${rest}`);
 }
 
-/**
- * Best-effort formatter for OCR/search text headed into PeopleSoft's Person
- * Org Summary, which expects "Last, First Middle". OCR often returns either
- * extra-comma variants ("Last, First, M") or natural full names
- * ("First M Last Last"). This keeps already-valid comma input stable and
- * applies a conservative full-name heuristic for delegated lookup.
- */
 export function toLastFirstSearchName(raw: string | null | undefined): string {
   const display = displayPersonName(raw);
   if (!display) return "";
@@ -96,12 +82,6 @@ export function toLastFirstSearchName(raw: string | null | undefined): string {
   return displayPersonName(`${parts.slice(-1).join(" ")}, ${parts.slice(0, -1).join(" ")}`);
 }
 
-/**
- * Ordered UCPath Person Org search names for ambiguous OCR/operator input.
- * UCPath requires comma-form `Last, First Middle`, but source text may be
- * natural `First Last` or no-comma `Last First`. Keep the most likely
- * normalization first and include conservative fallbacks for no-comma input.
- */
 export function buildLastFirstSearchNames(raw: string | null | undefined): string[] {
   const display = displayPersonName(raw);
   if (!display) return [];
@@ -167,7 +147,6 @@ export function normalizePersonNameForCompare(
   return cleaned.replace(/\s+/g, " ").trim();
 }
 
-/** Normalize a raw name to title-cased "Last, First Middle" for search/display. */
 export function normalizeName(raw: string): string {
   const display = displayPersonName(raw);
   return display || raw;

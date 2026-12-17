@@ -63,7 +63,7 @@ import {
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, serializeRunOptionsForData } from "@hr-automation/contracts/run-options";
-import { toLastFirstSearchName } from "../../domain/identity/person-name.js";
+import { toLastFirstSearchName } from "@hr-automation/domain/identity/person-name";
 import { buildHttpPendingData } from "../../core/daemon/enqueue-dispatch.js";
 import { openControlDb } from "../../core/control-db.js";
 import { markOcrAwaitingApproval } from "@hr-automation/tracker/state/ocr-approval-store";

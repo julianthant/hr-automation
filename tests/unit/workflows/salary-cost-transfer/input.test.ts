@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { getInputRunConfig } from "../../../../src/dashboard/lib/input-run-registry.js";
+import { getInputRunConfig } from "@hr-automation/contracts/input-run-registry";
 import { buildSctComment } from "../../../../src/systems/ucpath/salary-cost-transfer.js";
 
 it("accepts a batch of SCT triples and preserves leading zeroes", () => {

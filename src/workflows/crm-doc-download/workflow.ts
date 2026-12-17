@@ -23,7 +23,7 @@ import { deriveRowArchetype } from "@hr-automation/domain/row-archetype";
 import { errorMessage } from "../../utils/errors.js";
 import { log } from "@hr-automation/tracker/log";
 import { withFileLock, zipFolderInto } from "../../utils/zip.js";
-import { CrmDocDownloadInputSchema, type CrmDocDownloadInput } from "./schema.js";
+import { CrmDocDownloadInputSchema, type CrmDocDownloadInput } from "@hr-automation/contracts/inputs/crm-doc-download";
 import {
   findOnboardingLegalLivedRosterPath,
   loadOnboardingLegalLivedEntries,

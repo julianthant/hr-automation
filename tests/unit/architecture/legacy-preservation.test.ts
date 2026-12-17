@@ -15,6 +15,15 @@ const moved = new Map([
 ]);
 
 const relocated = new Map([
+  ["src/workflows/crm-doc-download/schema.ts", "packages/contracts/src/inputs/crm-doc-download.ts"],
+  ["src/workflows/kronos-pay-rule/schema.ts", "packages/contracts/src/inputs/kronos-pay-rule.ts"],
+  ["src/workflows/oath-signature/schema.ts", "packages/contracts/src/inputs/oath-signature.ts"],
+  ["src/workflows/person-lookup/schema.ts", "packages/contracts/src/inputs/person-lookup.ts"],
+  ["src/workflows/process-eid/schema.ts", "packages/contracts/src/inputs/process-eid.ts"],
+  ["src/workflows/work-study/schema.ts", "packages/contracts/src/inputs/work-study.ts"],
+  ["src/domain/identity/person-name.ts", "packages/domain/src/identity/person-name.ts"],
+  ["src/domain/delegation-input-fragments.ts", "packages/contracts/src/inputs/delegation.ts"],
+  ["src/dashboard/lib/input-run-registry.ts", "packages/contracts/src/input-run-registry.ts"],
   ["src/tracker/batch-display-ordinal.ts", "packages/tracker/src/batch-display-ordinal.ts"],
   ["src/tracker/compaction.ts", "packages/tracker/src/compaction.ts"],
   ["src/tracker/dashboard/entries-payload.ts", "packages/tracker/src/dashboard/entries-payload.ts"],

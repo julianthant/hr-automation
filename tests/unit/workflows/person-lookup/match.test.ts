@@ -8,7 +8,7 @@ import {
   personLookupWorkflow,
 } from "../../../../src/workflows/person-lookup/workflow.js";
 import { handlePersonMatch } from "../../../../src/workflows/person-lookup/match.js";
-import type { PersonLookupMatchInput } from "../../../../src/workflows/person-lookup/schema.js";
+import type { PersonLookupMatchInput } from "@hr-automation/contracts/inputs/person-lookup";
 
 function makeMatchCtx() {
   const updates: Array<Record<string, unknown>> = [];

@@ -1,5 +1,5 @@
 import { matchesSeparationJob, normalizeSeparationJobCode, type SeparationJob } from "../../domain/separation-job.js";
-import { z } from "zod/v4";
+import { SeparationInputSchema } from "@hr-automation/contracts/inputs/separations";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { defineWorkflow } from "../../core/index.js";
@@ -8,7 +8,7 @@ import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import type { Ctx } from "../../core/kernel/types.js";
 import { isUcpathEmployeeId, normalizeEid } from "@hr-automation/domain/identity/eid";
-import { displayPersonName } from "../../domain/identity/person-name.js";
+import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import {
   classifyNameSimilarity,
   correctNameSpelling,
@@ -81,37 +81,6 @@ import { logSettledRejection } from "./settled.js";
 import { runUcpathJobSummary } from "./steps/ucpath-job-summary.js";
 import { runUcpathTransaction } from "./steps/ucpath-transaction.js";
 import { runKualiFinalize } from "./steps/kuali-finalize.js";
-
-/**
- * Input schema for the separations kernel workflow.
- *
- * `docId` is the Kuali document id (the operator-typed input). `dryRun` is an
- * optional safety flag (mirrors onboarding / oath-signature / emergency-contact):
- * when set, the handler runs the full READ path but halts before BOTH
- * irreversible writes — the UCPath Smart HR submit and the Kuali finalization
- * save. It MUST be declared here: Zod strips unknown keys, so without this
- * field a `dryRun: true` folded on by the dashboard's input-run toggle would be
- * silently dropped and a REAL termination would fire. See the dry-run terminal
- * in the handler below and `CLAUDE.md` → "Dry-run boundary".
- */
-const SeparationTerminationInputSchema = z.object({
-  docId: z.string().min(1),
-  dryRun: z.boolean().optional(),
-  emplRecord: z.string().optional(),
-});
-export type SeparationTerminationInput = z.infer<typeof SeparationTerminationInputSchema>;
-
-/**
- * Separations is the pure Kuali TERMINATION workflow since 2026-07-17: the
- * former `mode: "i9-check"` input variant (the disjoint union member that made
- * an i9-check retry structurally unable to become a termination) moved to its
- * own `i9-check` workflow (`src/workflows/i9-check/`). A legacy queued i9-check
- * payload replayed against this schema now FAILS LOUD at parse (`docId` is
- * required and `mode` is unknown-key-stripped into an invalid object) — re-run
- * the I-9 upload instead.
- */
-const SeparationInputSchema = SeparationTerminationInputSchema;
-export type SeparationInput = z.infer<typeof SeparationInputSchema>;
 
 const separationsSteps = [
   "kuali-extraction",

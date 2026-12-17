@@ -21,7 +21,7 @@ import type { Page, FrameLocator } from "playwright";
 import { setTimeout as delay } from "node:timers/promises";
 import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
 import { normalizeSeparationJobCode, selectWorkforceJobForKuali } from "../../domain/separation-job.js";
-import { displayPersonName, parseLastFirstName } from "../../domain/identity/person-name.js";
+import { displayPersonName, parseLastFirstName } from "@hr-automation/domain/identity/person-name";
 import { log } from "@hr-automation/tracker/log";
 import { collapseSidebar, getContentFrame, waitForPeopleSoftProcessing } from "./navigate.js";
 import { hrTasks, personOrgSummary } from "./selectors.js";

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { RunList } from "../run-modal/LaunchLayout";
-import type { parseRunEntries } from "@/lib/input-run-registry";
+import type { parseRunEntries } from "@hr-automation/contracts/input-run-registry";
 
 interface InputRunPanelProps {
   text: string;

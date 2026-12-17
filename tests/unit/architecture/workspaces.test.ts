@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { gitVisibleFiles } from "./helpers/guard-files.js";
-import { violation, workspaceErrors, workspaceRegistry } from "../../../scripts/architecture/workspaces.js";
+import { dashboardErrors, violation, workspaceErrors, workspaceRegistry } from "../../../scripts/architecture/workspaces.js";
 
 const files = gitVisibleFiles(["apps", "packages"]);
 const registry = workspaceRegistry(files);
@@ -12,6 +13,27 @@ describe("workspace dependencies", () => {
       assert.ok(registry.has(path), path);
     }
     assert.deepEqual(workspaceErrors(files), []);
+  });
+
+  it("keeps dashboard and runtime imports separate including types and reachable domain helpers", () => {
+    const source = gitVisibleFiles(["src"]);
+    assert.ok(source.includes("src/dashboard/App.tsx"));
+    assert.ok(source.includes("src/tracker/dashboard/run-launch.ts"));
+    const modules = source.filter(file => /\.[cm]?[jt]sx?$/.test(file));
+    assert.deepEqual(dashboardErrors(new Map(modules.map(file => [file, readFileSync(file, "utf8")])), registry), []);
+  });
+
+  it("detects type imports, aliases and indirect backend imports across the browser boundary", () => {
+    const errors = dashboardErrors(new Map([
+      ["src/dashboard/lib/form.ts", 'import type { Item } from "../../workflows/sample/schema.js"; import "../../domain/sample.js";'],
+      ["src/domain/sample.ts", 'export { run } from "../core/daemon.js";'],
+      ["src/tracker/dashboard/plan.ts", 'type Options = import("@/lib/form").Options;'],
+      ["src/control/plan.ts", 'import("../../src/dashboard/lib/form.js");'],
+    ]), registry);
+    assert.equal(errors.length, 4, errors.join("\n"));
+    for (const file of ["src/dashboard/lib/form.ts", "src/domain/sample.ts", "src/tracker/dashboard/plan.ts", "src/control/plan.ts"]) {
+      assert.ok(errors.some(error => error.startsWith(file)), file);
+    }
   });
 
   it("rejects deep imports, cross-app dependencies and browser-incompatible code", () => {

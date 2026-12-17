@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { PARENT_SUBJECT_FRAGMENT } from "../../domain/delegation-input-fragments.js";
+import { PARENT_SUBJECT_FRAGMENT } from "@hr-automation/contracts/inputs/delegation";
 
 /**
  * Input schema for the I9 Lookup workflow — **name-based**.

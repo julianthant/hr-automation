@@ -89,6 +89,12 @@ export function violation(file: string, specifier: string, registry: Registry): 
     (file === "apps/server/src/dashboard.ts" && specifier === "vite");
   if (tooling && !target && source.devDependencies?.[name]) return;
   if (!source.dependencies?.[name]) return "Declare the dependency in " + root + "/package.json";
+  if (root === "apps/dashboard" && target && !["packages/domain", "packages/contracts"].includes(target[0])) {
+    return "Keep server dependencies outside the dashboard";
+  }
+  if (root === "packages/contracts" && !["zod", "@hr-automation/domain"].includes(name)) {
+    return "Contracts may only depend on domain and Zod";
+  }
   if (root === "packages/domain") return "Domain rules must stay independent";
 }
 
@@ -118,5 +124,54 @@ export function workspaceErrors(files: string[]): string[] {
     done.add(manifest.name);
   }
   for (const manifest of registry.values()) visit(manifest);
+  return errors;
+}
+
+function localPath(file: string, specifier: string): string | undefined {
+  const path = specifier.split(/[?#]/)[0].replaceAll("\\", "/");
+  if (path.startsWith("@/")) return posix.join("src/dashboard", path.slice(2));
+  if (path.startsWith(".")) return posix.join(posix.dirname(file), path);
+}
+
+const dashboard = /^(?:src\/dashboard|apps\/dashboard|@hr-automation\/dashboard)(?:\/|$)/;
+
+export function dashboardErrors(sources: Map<string, string>, registry: Registry): string[] {
+  const errors: string[] = [];
+  const imports = new Map<string, string[]>();
+  const browser = new Set<string>();
+  for (const [file, source] of sources) {
+    const refs = ts.preProcessFile(source, true, true).importedFiles;
+    imports.set(file, refs.map(ref => ref.fileName));
+    if (dashboard.test(file)) browser.add(file);
+    else for (const { fileName } of refs) {
+      if (dashboard.test(localPath(file, fileName) ?? fileName)) {
+        errors.push(file + " imports the dashboard through " + fileName);
+      }
+    }
+  }
+  for (const file of browser) {
+    for (const name of imports.get(file) ?? []) {
+      const local = localPath(file, name);
+      if (local?.startsWith("src/dashboard/")) continue;
+      if (local?.startsWith("src/domain/")) {
+        const module = local.replace(/\.[cm]?[jt]sx?$/, "");
+        const target = [module + ".ts", module + ".tsx", module + ".js", module + "/index.ts"].find(path => imports.has(path));
+        if (target) {
+          browser.add(target);
+          continue;
+        }
+      }
+      if (local || isBuiltin(name) || /^(?:node:|playwright(?:-core)?\b|@napi-rs\/|better-sqlite3\b)/.test(name)) {
+        errors.push(file + " imports " + name + " outside browser code");
+      } else if (name.startsWith("@hr-automation/") && name !== "@hr-automation/dashboard") {
+        const workspace = packageName(name);
+        const target = registry.get("packages/" + posix.basename(workspace));
+        if (!target || !["domain", "contracts"].includes(posix.basename(workspace)) ||
+            !registry.get("apps/dashboard")?.dependencies?.[workspace] || !isPublic(target, name)) {
+          errors.push(file + " must use a portable public entry for " + name);
+        }
+      }
+    }
+  }
   return errors;
 }
