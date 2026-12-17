@@ -26,7 +26,7 @@
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
 import { isUcpathEmployeeId, normalizeEid } from "../../domain/identity/eid.js";
 import { findEntryInput } from "./retry.js";
-import { emitInheritedRow, PriorTrackerRowNotFoundError } from "./emit-inherited.js";
+import { emitInheritedRow, PriorTrackerRowNotFoundError } from "../../tracker/emit-inherited.js";
 import { errorMessage } from "../../utils/errors.js";
 import { log } from "../../utils/log.js";
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { z } from 'zod'
 import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
 import { clear, register } from '../../../src/core/kernel/registry.js'
-import { buildWorkflowsHandler } from '../../../src/tracker/dashboard.js'
+import { buildWorkflowsHandler } from '../../../src/tracker/dashboard/workflows.js'
 import { defaultPresentationFromMetadata } from '../../../src/domain/workflow-presentation/resolve.js'
 
 test('GET /api/workflow-definitions returns registered metadata', () => {

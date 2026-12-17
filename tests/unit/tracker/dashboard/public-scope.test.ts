@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { isPublicCaptureRequestAllowed } from "../../../../src/tracker/dashboard/hono/public-scope.js";
+import { isPublicCaptureRequestAllowed } from "../../../../apps/server/src/http/public-scope.js";
 
 describe("isPublicCaptureRequestAllowed", () => {
   it("allows exactly the phone-side capture endpoints", () => {

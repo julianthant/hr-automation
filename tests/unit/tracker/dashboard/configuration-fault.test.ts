@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { createDashboardServer } from "../../../../src/tracker/dashboard/server.js";
+import { createDashboardContext, createDashboardServer } from "@hr-automation/server/listener";
 import {
   createDashboardHonoApp,
   createPublicCaptureHonoApp,
-} from "../../../../src/tracker/dashboard/hono/app.js";
+} from "../../../../apps/server/src/http/app.js";
 import { dateLocal, emitTrackerRow } from "../../../../src/tracker/jsonl.js";
 import { operatorSettingsFile, rowFilePath } from "../../../../src/tracker/paths.js";
 import { closeStateDbForTests, openStateDb } from "../../../../src/tracker/state/db.js";
@@ -29,11 +29,11 @@ afterEach(() => {
 
 describe("configuration fault boundary", () => {
   test("GET settings exposes the fault without presenting default settings as valid", async () => {
-    const app = createDashboardHonoApp({
+    const app = createDashboardHonoApp(createDashboardContext({
       dir: trackerDir,
       stateDb: openStateDb(trackerDir),
       repoRoot: root,
-    });
+    }));
     const response = await app.request("/api/settings");
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -44,11 +44,11 @@ describe("configuration fault boundary", () => {
   });
 
   test("workflow mutations are blocked while repair and safety controls remain available", async () => {
-    const app = createDashboardHonoApp({
+    const app = createDashboardHonoApp(createDashboardContext({
       dir: trackerDir,
       stateDb: openStateDb(trackerDir),
       repoRoot: root,
-    });
+    }));
     const enqueue = await app.request("/api/enqueue", { method: "POST" });
     expect(enqueue.status).toBe(503);
     expect(await enqueue.json()).toMatchObject({ configurationFault: true });
@@ -70,11 +70,11 @@ describe("configuration fault boundary", () => {
   });
 
   test("phone Capture blocks finalize but permits pre-finalization photo operations", async () => {
-    const app = createPublicCaptureHonoApp({
+    const app = createPublicCaptureHonoApp(createDashboardContext({
       dir: trackerDir,
       stateDb: openStateDb(trackerDir),
       repoRoot: root,
-    });
+    }));
     const finalize = await app.request("/api/capture/finalize", { method: "POST" });
     expect(finalize.status).toBe(503);
     const upload = await app.request("/api/capture/upload", { method: "POST" });

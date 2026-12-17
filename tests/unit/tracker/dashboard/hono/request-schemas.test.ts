@@ -8,7 +8,7 @@ import {
   retryBody,
   rowCancelBody,
   zodParse,
-} from "../../../../../src/tracker/dashboard/hono/request-schemas.js";
+} from "../../../../../apps/server/src/http/request-schemas.js";
 
 /**
  * Pins the fail-loud request contract for the dashboard's JSON mutation

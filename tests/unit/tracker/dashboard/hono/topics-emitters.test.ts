@@ -1,3 +1,4 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import { privateValue } from "../../../../../src/private-data.js";
 import { test, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ import {
   makeDeltaTopic,
   makeSnapshotTopic,
   runEventsTopic,
-} from "../../../../../src/tracker/dashboard/hono/topics-emitters.js";
+} from "../../../../../apps/server/src/http/topics-emitters.js";
 import { closeStateDbForTests, openStateDb } from "../../../../../src/tracker/state/db.js";
 
 function tmpTracker(): string {
@@ -57,7 +58,7 @@ test("logsTopic uses SQLite projection when ready", async () => {
     const stop = logsTopic(
       { workflow: "work-study", id: privateValue("id:dfa73f9264a72c07"), runId: "run-a", date: "2026-05-04" },
       (data) => firstPayload.resolve(data as LogEntry[]),
-      { dir, stateDb: db, projectionReady: true },
+      createDashboardContext({ dir, stateDb: db, projectionReady: true }),
     );
     try {
       const payload = await Promise.race([
@@ -102,7 +103,7 @@ test("runEventsTopic uses SQLite tracker rows for workflowInstance attribution",
     const stop = runEventsTopic(
       { workflow: "work-study", runId: "run-a", date },
       (data) => firstPayload.resolve(data as SessionEvent[]),
-      { dir, stateDb: db, projectionReady: true },
+      createDashboardContext({ dir, stateDb: db, projectionReady: true }),
     );
     try {
       const payload = await Promise.race([

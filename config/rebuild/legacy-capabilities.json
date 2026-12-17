@@ -729,7 +729,7 @@
     {
       "id": "legacy-route-account",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/account.ts"
+        "apps/server/src/http/routes/account.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -741,14 +741,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/account.ts"
+        "legacy-source-present:apps/server/src/http/routes/account.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-ai-assist",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/ai-assist.ts"
+        "apps/server/src/http/routes/ai-assist.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -760,14 +760,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/ai-assist.ts"
+        "legacy-source-present:apps/server/src/http/routes/ai-assist.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-base",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/base.ts"
+        "apps/server/src/http/routes/base.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -779,14 +779,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/base.ts"
+        "legacy-source-present:apps/server/src/http/routes/base.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-capture",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/capture.ts"
+        "apps/server/src/http/routes/capture.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -798,14 +798,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/capture.ts"
+        "legacy-source-present:apps/server/src/http/routes/capture.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-daemon-stop-instance",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/daemon-stop-instance.ts"
+        "apps/server/src/http/routes/daemon-stop-instance.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -817,14 +817,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/daemon-stop-instance.ts"
+        "legacy-source-present:apps/server/src/http/routes/daemon-stop-instance.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-daemon-stop",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/daemon-stop.ts"
+        "apps/server/src/http/routes/daemon-stop.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -836,15 +836,15 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/daemon-stop.ts"
+        "legacy-source-present:apps/server/src/http/routes/daemon-stop.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-enqueue",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/enqueue.ts",
-        "src/tracker/dashboard/hono/routes/run-launch.ts"
+        "apps/server/src/http/routes/enqueue.ts",
+        "apps/server/src/http/routes/run-launch.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -857,7 +857,7 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/enqueue.ts",
+        "legacy-source-present:apps/server/src/http/routes/enqueue.ts",
         "tests/unit/dashboard/run-launch.test.ts"
       ],
       "status": "open"
@@ -865,7 +865,7 @@
     {
       "id": "legacy-route-entries-payload",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/entries-payload.ts"
+        "src/tracker/dashboard/entries-payload.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -877,14 +877,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/entries-payload.ts"
+        "legacy-source-present:src/tracker/dashboard/entries-payload.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-files",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/files.ts"
+        "apps/server/src/http/routes/files.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -896,14 +896,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/files.ts"
+        "legacy-source-present:apps/server/src/http/routes/files.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-hub",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/hub.ts"
+        "apps/server/src/http/routes/hub.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -915,14 +915,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/hub.ts"
+        "legacy-source-present:apps/server/src/http/routes/hub.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-inbox",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/inbox.ts"
+        "apps/server/src/http/routes/inbox.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -934,14 +934,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/inbox.ts"
+        "legacy-source-present:apps/server/src/http/routes/inbox.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-oath-upload",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/oath-upload.ts"
+        "apps/server/src/http/routes/oath-upload.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -953,14 +953,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/oath-upload.ts"
+        "legacy-source-present:apps/server/src/http/routes/oath-upload.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-ocr",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/ocr.ts"
+        "apps/server/src/http/routes/ocr.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -972,14 +972,15 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/ocr.ts"
+        "legacy-source-present:apps/server/src/http/routes/ocr.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-ops",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/ops.ts"
+        "apps/server/src/http/routes/ops.ts",
+        "apps/server/src/http/routes/workers.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -991,14 +992,15 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/ops.ts"
+        "legacy-source-present:apps/server/src/http/routes/ops.ts",
+        "legacy-source-present:apps/server/src/http/routes/workers.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-projection",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/projection.ts"
+        "apps/server/src/http/routes/projection.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1010,14 +1012,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/projection.ts"
+        "legacy-source-present:apps/server/src/http/routes/projection.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-screenshots",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/screenshots.ts"
+        "apps/server/src/http/routes/screenshots.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1029,14 +1031,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/screenshots.ts"
+        "legacy-source-present:apps/server/src/http/routes/screenshots.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-search",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/search.ts"
+        "apps/server/src/http/routes/search.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1048,15 +1050,15 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/search.ts"
+        "legacy-source-present:apps/server/src/http/routes/search.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-settings",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/settings.ts",
-        "src/tracker/dashboard/hono/routes/workspace.ts"
+        "apps/server/src/http/routes/settings.ts",
+        "apps/server/src/http/routes/workspace.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1069,15 +1071,15 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/settings.ts",
-        "legacy-source-present:src/tracker/dashboard/hono/routes/workspace.ts"
+        "legacy-source-present:apps/server/src/http/routes/settings.ts",
+        "legacy-source-present:apps/server/src/http/routes/workspace.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-sharepoint",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/sharepoint.ts"
+        "apps/server/src/http/routes/sharepoint.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1089,14 +1091,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/sharepoint.ts"
+        "legacy-source-present:apps/server/src/http/routes/sharepoint.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-static",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/static.ts"
+        "apps/server/src/http/routes/static.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1108,14 +1110,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/static.ts"
+        "legacy-source-present:apps/server/src/http/routes/static.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-tasks",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/tasks.ts"
+        "apps/server/src/http/routes/tasks.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1127,14 +1129,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/tasks.ts"
+        "legacy-source-present:apps/server/src/http/routes/tasks.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-workflow-design",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/workflow-design.ts"
+        "apps/server/src/http/routes/workflow-design.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1146,14 +1148,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/workflow-design.ts"
+        "legacy-source-present:apps/server/src/http/routes/workflow-design.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-route-workflow-presentation",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/workflow-presentation.ts"
+        "apps/server/src/http/routes/workflow-presentation.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -1165,7 +1167,7 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/workflow-presentation.ts"
+        "legacy-source-present:apps/server/src/http/routes/workflow-presentation.ts"
       ],
       "status": "open"
     },

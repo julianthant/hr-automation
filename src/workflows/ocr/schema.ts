@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { MAX_PARALLEL_WORKERS, MIN_PARALLEL_WORKERS } from "../../domain/run-options.js";
+import { MAX_PARALLEL_WORKERS, MIN_PARALLEL_WORKERS } from "@hr-automation/contracts/run-options";
 import { FileAttachmentIdSchema } from "../../tracker/files/file-id.js";
 
 export const OcrInputSchema = z.object({

@@ -1,3 +1,4 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +9,7 @@ import { openStateDb, closeStateDb } from "../../../src/tracker/state/db.js";
 import { effectiveSettings } from "../../../src/tracker/settings/general.js";
 import { OperatorSettingsOverrideSchema } from "../../../src/tracker/settings/schema.js";
 import { readOperatorSettingsFileState } from "../../../src/tracker/settings/store.js";
-import { registerSettingsRoutes } from "../../../src/tracker/dashboard/hono/routes/settings.js";
+import { registerSettingsRoutes } from "../../../apps/server/src/http/routes/settings.js";
 import { resolveRosterDirs } from "../../../src/services/matching/roster-loader.js";
 import { resolveI9ActionHistoryPath } from "../../../src/services/matching/employee-action-history.js";
 import { loadElectionsTracker, clearCache } from "../../../src/workflows/kronos-pay-rule/csv-lookup.js";
@@ -72,7 +73,7 @@ test("settings errors omit parser excerpts, unexpected keys and submitted secret
     assert.equal(state.state, "fault");
     assert.ok(!JSON.stringify(state).includes(canary));
     const app = new Hono();
-    registerSettingsRoutes(app, { repoRoot: dir, dir, stateDb: openStateDb(dir) });
+    registerSettingsRoutes(app, createDashboardContext({ repoRoot: dir, dir, stateDb: openStateDb(dir) }));
     const response = await app.request("/api/settings", {
       method: "POST", headers: { "content-type": "application/json" }, body,
     });

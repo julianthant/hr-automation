@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildFailuresHandler,
   type FailuresDeps,
-} from "../../../src/tracker/dashboard.js";
+} from "../../../src/tracker/dashboard/failures.js";
 import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
 
 function entry(p: Partial<TrackerEntry>): TrackerEntry {

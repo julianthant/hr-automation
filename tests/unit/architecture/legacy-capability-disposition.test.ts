@@ -25,7 +25,8 @@ function discoveredCapabilityPaths(): string[] {
   return [
     ...childDirectories("src/workflows"),
     ...childDirectories("src/services"),
-    ...directTsFiles("src/tracker/dashboard/hono/routes"),
+    ...directTsFiles("apps/server/src/http/routes"),
+    "src/tracker/dashboard/entries-payload.ts",
     ...childDirectories("src/dashboard/components"),
     "src/cli.ts",
     "src/cli-daemon.ts",

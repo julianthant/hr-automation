@@ -28,6 +28,12 @@ describe("workspace dependencies", () => {
     assert.match(violation(main, "../../../src/private-data.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/dashboard/src/page.tsx", "../../../src/dashboard/App.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/server/src/dashboard.ts", "../../../src/config.js", registry) ?? "", /escapes/);
+    const route = "apps/server/src/http/routes/ops.ts";
+    assert.match(violation(route, "../../../../../src/dashboard-runtime.js", registry) ?? "", /escapes/);
+    assert.match(violation("apps/server/src/server.ts", "../../../src/tracker/state/db.js", registry) ?? "", /escapes/);
+    for (const module of ["node:sqlite", "node:child_process", "worker_threads"]) {
+      assert.match(violation(route, module, registry) ?? "", /outside the HTTP server/);
+    }
     assert.equal(violation("packages/contracts/src/run-launch.ts", "zod/v4", registry), undefined);
   });
 });

@@ -6,12 +6,12 @@ import { tmpdir } from "node:os";
 import type { Server } from "node:http";
 import { once } from "node:events";
 
-import { createDashboardServer } from "../../../src/tracker/dashboard.js";
-import { createDashboardHonoApp } from "../../../src/tracker/dashboard/hono/app.js";
+import { createDashboardContext, createDashboardServer } from "@hr-automation/server/listener";
+import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import {
   getDashboardHonoRouteManifest,
   type DashboardHonoRouteManifestEntry,
-} from "../../../src/tracker/dashboard/hono/manifest.js";
+} from "../../../apps/server/src/http/manifest.js";
 import { registerLocalFile } from "../../../src/tracker/files/files.js";
 import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
 
@@ -161,13 +161,13 @@ test("Hono manifest covers the dashboard public route inventory", () => {
 
 test("Hono manifest stays in sync with registered app routes", () => {
   const dir = makeTempDir("hono-manifest-");
-  const app = createDashboardHonoApp({
+  const app = createDashboardHonoApp(createDashboardContext({
     workflow: "onboarding",
     port: 0,
     dir,
     stateDb: openStateDb(dir),
     projectionReady: false,
-  });
+  }));
   const manifestRoutes = new Set(
     getDashboardHonoRouteManifest().map((route) => routeKey(route.method, route.path)),
   );
@@ -177,13 +177,13 @@ test("Hono manifest stays in sync with registered app routes", () => {
 
 test("dashboard enqueue accepts only input-run workflows", async () => {
   const dir = makeTempDir("hono-input-runs-");
-  const app = createDashboardHonoApp({
+  const app = createDashboardHonoApp(createDashboardContext({
     workflow: "onboarding",
     port: 0,
     dir,
     stateDb: openStateDb(dir),
     projectionReady: false,
-  });
+  }));
 
   const res = await app.request("/api/enqueue", {
     method: "POST",
@@ -198,7 +198,7 @@ test("dashboard enqueue accepts only input-run workflows", async () => {
 });
 
 test("dashboard server no longer imports the raw route dispatcher or Hono adapter fallback", () => {
-  const source = readFileSync(join(process.cwd(), "src/tracker/dashboard/server.ts"), "utf-8");
+  const source = readFileSync(join(process.cwd(), "apps/server/src/server.ts"), "utf-8");
   assert.equal(source.includes("./routes/"), false);
   assert.equal(source.includes("createDashboardRequestListener"), false);
   assert.equal(source.includes("createHonoDashboardRoute"), false);
@@ -212,7 +212,7 @@ test("retired raw dashboard route wrappers have been removed", () => {
   assert.equal(existsSync(join(process.cwd(), "src/tracker/dashboard/route-types.ts")), false);
   assert.equal(existsSync(join(process.cwd(), "src/tracker/dashboard/http.ts")), false);
   assert.equal(existsSync(join(process.cwd(), "src/tracker/dashboard/static-files.ts")), false);
-  assert.equal(existsSync(join(process.cwd(), "src/tracker/dashboard/hono/adapter.ts")), false);
+  assert.equal(existsSync(join(process.cwd(), "apps/server/src/http/adapter.ts")), false);
 });
 
 test("dashboard server Hono-only listener serves representative routes", async () => {

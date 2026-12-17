@@ -1,6 +1,6 @@
 import type { TrackerEntry } from "../../jsonl.js";
 import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
-import { parseParallelWorkers } from "../../../domain/run-options.js";
+import { parseParallelWorkers } from "@hr-automation/contracts/run-options";
 
 const WORKFLOW = "ocr";
 const SESSION_LOOKBACK_DAYS = 7;

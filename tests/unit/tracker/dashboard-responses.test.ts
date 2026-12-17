@@ -5,8 +5,8 @@ import {
   jsonResponse,
   preflightResponse,
   readJsonRequest,
-} from "../../../src/tracker/dashboard/hono/responses.js";
-import { sseResponse } from "../../../src/tracker/dashboard/hono/sse.js";
+} from "../../../apps/server/src/http/responses.js";
+import { sseResponse } from "../../../apps/server/src/http/sse.js";
 
 test("readJsonRequest parses empty body as an empty object", async () => {
   const parsed = await readJsonRequest(new Request("http://localhost", { method: "POST" }));

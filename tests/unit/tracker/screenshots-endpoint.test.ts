@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import {
   buildScreenshotsHandler,
   resolveScreenshotPath,
-} from "../../../src/tracker/dashboard.js";
+} from "../../../src/tracker/dashboard/screenshots.js";
 
 const TEST_DIR = ".screenshots-test";
 

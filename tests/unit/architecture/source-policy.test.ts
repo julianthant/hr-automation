@@ -56,7 +56,7 @@ describe("source policy", () => {
   it("selects budgets by role and rejects growth of an oversized function or file", () => {
     assert.equal(fileBudget("src/dashboard/components/ui/Box.tsx"), "component");
     assert.equal(fileBudget("src/dashboard/lib/useData.ts"), "hook");
-    assert.equal(fileBudget("src/tracker/dashboard/hono/routes/data.ts"), "route");
+    assert.equal(fileBudget("apps/server/src/http/routes/data.ts"), "route");
     assert.equal(fileBudget("src/workflows/test/run.ts"), "workflow");
     assert.equal(fileBudget("src/services/reports.ts"), "service");
     assert.equal(fileBudget("src/utils/url.ts"), "utility");

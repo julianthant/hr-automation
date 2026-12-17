@@ -3,7 +3,7 @@ import { emitTrackerRow } from "../../jsonl.js";
 import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
 import { resolveRowArchetype } from "../../../domain/row-archetype.js";
 import { buildTraceId, tracePrefix } from "../../../domain/queue-trace-id.js";
-import { serializeRunOptionsForData, type RunOptions } from "../../../domain/run-options.js";
+import { serializeRunOptionsForData, type RunOptions } from "@hr-automation/contracts/run-options";
 import { log, withLogContext, setLogRunId } from "../../../utils/log.js";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
 import { operationTraceCode, runOcrOrchestrator, type OcrOrchestratorOpts } from "../../../workflows/ocr/orchestrator.js";

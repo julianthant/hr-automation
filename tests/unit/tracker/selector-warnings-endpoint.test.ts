@@ -8,7 +8,7 @@ import {
   appendFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { buildSelectorWarningsHandler } from "../../../src/tracker/dashboard.js";
+import { buildSelectorWarningsHandler } from "../../../src/tracker/dashboard/selector-warnings.js";
 import { dateLocal } from "../../../src/tracker/jsonl.js";
 import { logsDir, logFilePath } from "../../../src/tracker/paths.js";
 

@@ -18,17 +18,17 @@ function walk(dir: string): string[] {
 }
 
 function rel(path: string): string {
-  return normalize(relative(ROOT, path));
+  return normalize(relative(ROOT, path)).replaceAll("\\", "/");
 }
 
 function resolveRelativeImport(fromFile: string, spec: string): string | null {
   if (!spec.startsWith(".")) return null;
-  const base = resolve(dirname(fromFile), spec);
+  const base = resolve(dirname(fromFile), spec.replace(/\.js$/, ""));
   const candidates = [
-    base,
     `${base}.ts`,
     `${base}.tsx`,
     join(base, "index.ts"),
+    resolve(dirname(fromFile), spec),
   ];
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
 }
@@ -42,25 +42,29 @@ function importSpecs(source: string): string[] {
   return specs;
 }
 
-function isTrackerHttpAdapter(path: string): boolean {
-  return /^src\/tracker\/dashboard\/hono\/routes\/(ocr|ops|daemon-stop)\.ts$/.test(path);
-}
-
 describe("control module layering", () => {
   it("does not leave workflow action or ops handlers under tracker/dashboard", () => {
     const legacyDirs = [
+      "src/tracker/dashboard/hono",
+      "src/tracker/dashboard/server.ts",
       "src/tracker/dashboard/actions",
       "src/tracker/dashboard/ops",
     ].filter((path) => existsSync(join(ROOT, path)));
     assert.deepEqual(legacyDirs, []);
   });
 
-  it("keeps src/control above core/tracker with tracker HTTP adapters as the only inward callers", () => {
+  it("keeps src/control above core/tracker with dashboard composition as the only inward caller", () => {
     const violations: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]) {
       const source = readFileSync(file, "utf8");
       const importer = rel(file);
       for (const spec of importSpecs(source)) {
+        if (importer.startsWith("src/tracker/") && (spec === "hono" || spec.startsWith("@hono/"))) {
+          violations.push(`${importer} imports HTTP framework ${spec}`);
+        }
+        if ((importer.startsWith("src/control/") || importer.startsWith("src/tracker/")) && spec.startsWith("@hr-automation/server")) {
+          violations.push(`${importer} imports HTTP adapter ${spec}`);
+        }
         const target = resolveRelativeImport(file, spec);
         if (!target) continue;
         const imported = rel(target);
@@ -68,14 +72,14 @@ describe("control module layering", () => {
         if (
           imported.startsWith("src/control/") &&
           !importer.startsWith("src/control/") &&
-          !isTrackerHttpAdapter(importer)
+          importer !== "src/dashboard-runtime.ts"
         ) {
           violations.push(`${importer} imports ${imported}`);
         }
 
         if (
-          importer.startsWith("src/control/") &&
-          (imported.startsWith("src/dashboard/") || imported.startsWith("src/tracker/dashboard/hono/"))
+          (importer.startsWith("src/control/") && imported.startsWith("src/dashboard/")) ||
+          ((importer.startsWith("src/control/") || importer.startsWith("src/tracker/")) && imported.startsWith("apps/server/"))
         ) {
           violations.push(`${importer} imports UI/HTTP adapter ${imported}`);
         }

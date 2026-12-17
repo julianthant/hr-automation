@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import type { Server } from "node:http";
 import { once } from "node:events";
 
-import { parseSubsQuery } from "../../../../src/tracker/dashboard/hono/topics.js";
-import { createDashboardServer } from "../../../../src/tracker/dashboard.js";
+import { parseSubsQuery } from "../../../../apps/server/src/http/topics.js";
+import { createDashboardServer } from "@hr-automation/server/listener";
 import { closeStateDbForTests } from "../../../../src/tracker/state/db.js";
 import { emitSessionEvent } from "../../../../src/tracker/session-events.js";
 import {

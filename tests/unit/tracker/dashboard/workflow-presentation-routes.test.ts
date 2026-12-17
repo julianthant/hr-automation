@@ -1,9 +1,10 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { createDashboardHonoApp } from "../../../../src/tracker/dashboard/hono/app.js";
+import { createDashboardHonoApp } from "../../../../apps/server/src/http/app.js";
 import { closeStateDbForTests, openStateDb } from "../../../../src/tracker/state/db.js";
 
 let dir: string;
@@ -13,7 +14,7 @@ let app: ReturnType<typeof createDashboardHonoApp>;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "wf-pres-dir-"));
   repoRoot = mkdtempSync(join(tmpdir(), "wf-pres-root-"));
-  app = createDashboardHonoApp({ dir, stateDb: openStateDb(dir), repoRoot });
+  app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: openStateDb(dir), repoRoot }));
 });
 
 afterEach(() => {

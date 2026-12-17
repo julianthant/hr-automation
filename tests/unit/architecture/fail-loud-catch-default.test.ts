@@ -276,10 +276,6 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`void ensurePdfPageCache(...).catch(() => undefined)` — an explicitly voided, fire-and-forget page-preview cache warm-up; failure is discarded because the call isn't awaited and the cache is a performance nicety, not correctness-bearing.",
   },
-  "src/tracker/dashboard/hono/routes/ocr.ts": {
-    count: 1,
-    reason: "Same voided fire-and-forget ensurePdfPageCache warm-up as capture-state.ts.",
-  },
   "src/tracker/dashboard/sweeps.ts": {
     count: 1,
     reason: "Inline comment: 'loadWorkflow may return null for in-process workflows (ocr, sharepoint-download) that don't show up in the daemon queue anyway' — a documented, valid null.",
@@ -288,7 +284,7 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
 
 function scanStatementCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of walkFiles(SRC)) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     for (const { start, body } of findCatchBlocks(content)) {
@@ -309,7 +305,7 @@ function scanStatementCatches(): Map<string, string[]> {
 
 function scanArrowCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of walkFiles(SRC)) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     CATCH_ARROW_DEFAULT.lastIndex = 0;

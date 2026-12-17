@@ -28,7 +28,7 @@ import {
 import { log } from "../../utils/log.js";
 import { errorMessage } from "../../utils/errors.js";
 import { openControlStores } from "./shared.js";
-import { emitInheritedRow, PriorTrackerRowNotFoundError } from "./emit-inherited.js";
+import { emitInheritedRow, PriorTrackerRowNotFoundError } from "../../tracker/emit-inherited.js";
 
 export interface WorkerCommandRequest {
   workerId: string;

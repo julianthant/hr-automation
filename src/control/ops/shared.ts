@@ -15,7 +15,7 @@ import { openControlDb } from "../../core/control-db.js";
 import { createTaskStore, type ControlTaskStore, type TaskRow } from "../../core/task-store/index.js";
 import { createWorkerStore, type ControlWorkerStore } from "../../core/daemon/worker-store.js";
 import type { Database } from "../../infra/sqlite/index.js";
-import { emitInheritedRow } from "./emit-inherited.js";
+import { emitInheritedRow } from "../../tracker/emit-inherited.js";
 
 export const DASHBOARD_CANCEL_ERROR = "cancelled by user from dashboard";
 

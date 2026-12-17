@@ -1,3 +1,4 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { enqueueFromHttp } from "../../../src/core/daemon/enqueue-dispatch.js";
 import { parseRunEntries } from "../../../src/dashboard/lib/input-run-registry.js";
-import { registerRunLaunchRoutes } from "../../../src/tracker/dashboard/hono/routes/run-launch.js";
+import { registerRunLaunchRoutes } from "../../../apps/server/src/http/routes/run-launch.js";
 import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
 import { emitTrackerRow } from "../../../src/tracker/jsonl.js";
 
@@ -24,7 +25,7 @@ let app: Hono;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "dashboard-runs-"));
   app = new Hono();
-  registerRunLaunchRoutes(app, { dir, stateDb: openControlDb({ trackerDir: dir }).db });
+  registerRunLaunchRoutes(app, createDashboardContext({ dir, stateDb: openControlDb({ trackerDir: dir }).db }));
   enqueue.mockReset().mockResolvedValue({ ok: true, workflow, enqueued: 1 });
 });
 

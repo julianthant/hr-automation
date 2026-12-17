@@ -1,14 +1,4 @@
-/**
- * Shared run-settings vocabulary for the dashboard's run launchers — the
- * Automation-workers stepper used by both the input-run gear
- * (`RunSettingsMenu`) and the upload modal (`RunModal`), plus the run-mode
- * preset types those surfaces also carry.
- *
- * Backend contract lives in `src/domain/run-options.ts`: Auto (the default)
- * sends no `parallelWorkers`, so the daemon layer reuses an existing worker or
- * spawns one; an explicit N sends `parallelWorkers: N`, raising the
- * alive-daemon target to ≥N for the run's downstream fan-out.
- */
+import { MAX_PARALLEL_WORKERS } from "@hr-automation/contracts/run-options";
 
 /**
  * A workflow-declared run-mode preset (a named set of handler steps to skip).
@@ -29,8 +19,7 @@ export const FULL_PRESET_ID = "full";
 /** Auto = reuse-or-spawn-one (the default). Modeled as worker count 0. */
 export const AUTO_WORKERS = "auto";
 
-/** Max explicit worker count — mirrors `MAX_PARALLEL_WORKERS` in src/domain/run-options.ts. */
-export const MAX_WORKERS = 8;
+export const MAX_WORKERS = MAX_PARALLEL_WORKERS;
 
 export type WorkerChoice =
   | typeof AUTO_WORKERS

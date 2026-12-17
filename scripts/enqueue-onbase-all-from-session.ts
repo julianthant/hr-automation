@@ -22,7 +22,7 @@ import { loadWorkflow } from "../src/core/workflow-loaders.js";
 import { normalizeUcpathEmployeeId } from "../src/domain/identity/eid.js";
 import { tracePrefix } from "../src/domain/queue-trace-id.js";
 import { deriveRowArchetype, resolveArchetype } from "../src/domain/row-archetype.js";
-import { runOptionsToDaemonFlags } from "../src/domain/run-options.js";
+import { runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
 import { PreviewRecordSchema } from "../src/services/ocr/forms/emergency-contact.js";
 import { onbaseEmergencyContactOcrFormSpec } from "../src/services/ocr/forms/onbase-emergency-contact.js";
 import { buildFanOutItemIdResolver } from "../src/tracker/dashboard/ocr/approve.js";

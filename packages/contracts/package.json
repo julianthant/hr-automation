@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./run-options": "./src/run-options.ts",
     "./run-launch": "./src/run-launch.ts"
   },
   "dependencies": {

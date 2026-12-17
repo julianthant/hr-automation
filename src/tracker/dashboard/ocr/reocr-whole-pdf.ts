@@ -17,7 +17,7 @@ import { patchOcrRecordFromEidLookupOutcome } from "../../../services/ocr/eid-lo
 import { extractOcrRecordEid } from "../../../workflows/ocr/record-helpers.js";
 import { readQueueTitle } from "../../../domain/queue-title.js";
 import { tracePrefix } from "../../../domain/queue-trace-id.js";
-import { parseParallelWorkers, type RunOptions } from "../../../domain/run-options.js";
+import { parseParallelWorkers, type RunOptions } from "@hr-automation/contracts/run-options";
 
 const WORKFLOW = "ocr";
 

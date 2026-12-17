@@ -6,12 +6,13 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | --- | --- |
 | `apps/dashboard` | Browser bootstrap, operator fetch authentication before mount and Vite development and production configuration |
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
-| `apps/server` | Dashboard CLI options, local startup, optional Capture tunnel, development proxy and desktop server bundle |
+| `apps/server` | Dashboard CLI, HTTP and Capture listeners, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
-| `packages/contracts` | Shared run launch validation and types |
+| `packages/contracts` | Shared run launch and worker count validation and types |
 | `packages/domain` | Pure person matching rules |
 | `packages/platform` | Resolution of the existing operator, tracker and project paths |
-| `src/dashboard` and `src/tracker/dashboard` | React features, HTML, assets, HTTP listeners and API routes during migration |
+| `src/dashboard` | React features, HTML and assets |
+| `src/tracker/dashboard` | Tracker queries, startup maintenance, profile operations and legacy workflow services |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
 Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker still imports the daemon, workflow loader and logger from the original runtime. Remove those exceptions when the runtime moves.
@@ -24,7 +25,21 @@ Run `npm run dev:dashboard` or `npm run build:dashboard` at the root. The [dashb
 
 Keep browser examples synthetic. Vite disables environment-file loading and client environment prefixes and rejects imports of the private helper, private files and operator settings. The dashboard build needs no `private/values.json`. The backend still uses local configuration. Never copy that configuration into the bundle.
 
-The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the root CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the tracker listener. The command uses the existing argument parser, Capture service and logger. These source launches continue to use tsx for workers even when a desktop build exists. The `--prod` flag selects static dashboard files.
+The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the root CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the [workspace listener](../../apps/server/src/server.ts). The command uses the existing argument parser, Capture service and logger. These source launches continue to use tsx for workers even when a desktop build exists. The `--prod` flag selects static dashboard files.
+
+## Dashboard HTTP boundary
+
+Both the source CLI and the [staged bootstrap](../../src/desktop-server.ts) import `@hr-automation/server/listener`. The CLI supplies the tracker override and starts a second, token-scoped phone listener. The staged entry initializes the profile first, validates the sibling worker and passes a loopback host and module-relative asset directory. It starts only the operator listener.
+
+The listener replaces the remote-address header with the socket address before Hono sees a request. The [app](../../apps/server/src/http/app.ts) registers access and configuration checks before route families. The phone app has a separate route filter and CORS policy. The [hub](../../apps/server/src/http/routes/hub.ts) multiplexes subscriptions, with framing, backpressure and cleanup in [sse.ts](../../apps/server/src/http/sse.ts).
+
+The listener's single runtime import is [dashboard-runtime.ts](../../src/dashboard-runtime.ts). It builds services for the selected tracker and profile. The HTTP context exposes commands and queries without a database handle. [Tracker maintenance](../../src/tracker/dashboard/maintenance.ts) rebuilds retained dates, checks configuration before recovery and returns a stop function for timers and the scheduler. [Live queries](../../src/tracker/dashboard/live-queries.ts) handle projection revisions, JSONL fallback and coordinator attribution. [Queue control](../../src/control/dashboard.ts) owns cancellation, retries and daemon shutdown. Plans keep their tokens per app. The server passes request values to these services and translates results to the existing wire format.
+
+### Remaining runtime dependencies
+
+- Move the tracker scope, projection, files, preferences and maintenance together behind named Node package exports. Preserve per-request projection reopening after database replacement. Keep notification state separate from rebuildable projections.
+- Extract the shared typed-input registry from `src/dashboard/lib/input-run-registry.ts` with its workflow schemas. The planner still uses these parsers. Move planner dispatch, OCR and oath upload operations with their control and worker dependencies. Their legacy result objects still carry status and body fields. Translate typed service results in the server routes when removing that coupling.
+- Replace the runtime import once those packages supply the services. Move the parser, logger and Capture tunnel used by the CLI to named exports and remove the two server composition entries in [the workspace guard](../../scripts/architecture/workspaces.ts). Keep desktop profile initialization ahead of settings imports.
 
 ## Desktop worker
 
@@ -38,7 +53,7 @@ The development host still sets the project working directory and uses system No
 
 Use `npm run stage:browser` to prepare or verify the shared Chromium revision, `npm run stage:desktop` to build a fresh x64 folder and `npm run verify:desktop` to exercise relocated copies. See the [Windows instructions](../../windows/README.md#local-staging) for prerequisites, paths and alternate destinations. The staged host is compiled separately with the same loading screen and tray. It resolves program files beside itself and passes a writable profile working directory, `HRAUTO_DESKTOP_DATA` and `HRAUTO_TRACKER_DIR` to local Node. The worker inherits these paths. Startup settings and API writes share the same profile. Verification uses a fresh temporary data root.
 
-The [production entry](../../src/desktop-server.ts) starts the existing loopback listener with a module-relative static directory and no development proxy or Capture sidecar. The [desktop builder](../../tooling/desktop/build.mjs) bundles JavaScript including ExcelJS, Zod and Google GenAI. It rejects unaccounted external imports and excludes the offline fixture resolver, private loader and scripted workflow handlers. OCR examples use invented values. The [runtime file list](../../tooling/desktop/runtime.mjs) selects lockfile-matched Playwright, PDF, Canvas, keyring and Capture assets. Keep the dynamic keyring load and PDF.js worker, fonts, CMaps and nested Canvas version in view when changing dependencies. Recheck the manifest and relocation after lockfile changes.
+The [production entry](../../src/desktop-server.ts) starts the workspace loopback listener with a module-relative static directory and no development proxy or Capture sidecar. The [desktop builder](../../tooling/desktop/build.mjs) bundles JavaScript including ExcelJS, Zod and Google GenAI. It rejects unaccounted external imports and excludes the offline fixture resolver, private loader and scripted workflow handlers. OCR examples use invented values. The [runtime file list](../../tooling/desktop/runtime.mjs) selects lockfile-matched Playwright, PDF, Canvas, keyring and Capture assets. Keep the dynamic keyring load and PDF.js worker, fonts, CMaps and nested Canvas version in view when changing dependencies. Recheck the manifest and relocation after lockfile changes.
 
 The [runtime input inventory](desktop-inputs.md) lists deployment settings, per-feature requirements, development defaults and isolation checks. Both staged entry points validate the profile and tracker before importing application settings. The Windows-only `Migrate.exe` holds an exclusive read handle for a closed tracker and calls the bundled `dist/desktop/migrate.mjs` entry. [Migration and rollback](../../windows/migration.md) are separate from startup and have no HTTP route.
 

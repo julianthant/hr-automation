@@ -7,7 +7,7 @@ import {
   parseParallelWorkers,
   runOptionsToDaemonFlags,
   serializeRunOptionsForData,
-} from "../../../src/domain/run-options.js";
+} from "@hr-automation/contracts/run-options";
 
 describe("parseParallelWorkers", () => {
   it("treats missing / null as Auto (undefined)", () => {

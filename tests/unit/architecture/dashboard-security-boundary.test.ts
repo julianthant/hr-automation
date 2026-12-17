@@ -9,9 +9,9 @@ function source(path: string): string {
 
 test("dashboard responses never grant wildcard CORS", () => {
   for (const path of [
-    "src/tracker/dashboard/hono/responses.ts",
-    "src/tracker/dashboard/hono/sse.ts",
-    "src/tracker/dashboard/hono/app.ts",
+    "apps/server/src/http/responses.ts",
+    "apps/server/src/http/sse.ts",
+    "apps/server/src/http/app.ts",
   ]) {
     assert.equal(
       source(path).includes('"Access-Control-Allow-Origin": "*"'),
@@ -22,8 +22,8 @@ test("dashboard responses never grant wildcard CORS", () => {
 });
 
 test("operator authentication middleware is registered before dashboard routes", () => {
-  const app = source("src/tracker/dashboard/hono/app.ts");
-  const middleware = app.indexOf("dashboardAccessMiddleware(deps.accessPolicy)");
+  const app = source("apps/server/src/http/app.ts");
+  const middleware = app.indexOf("dashboardAccessMiddleware(deps.accessPolicy, log)");
   const firstRouteFamily = app.indexOf("registerProjectionRoutes(app, deps)");
   assert.ok(middleware >= 0, "dashboard access middleware must be registered");
   assert.ok(firstRouteFamily > middleware, "access middleware must precede every route family");
@@ -36,7 +36,7 @@ test("operator authentication middleware is registered before dashboard routes",
 });
 
 test("real dashboard servers bind explicitly and receive an access policy", () => {
-  const server = source("src/tracker/dashboard/server.ts");
+  const server = source("apps/server/src/server.ts");
   assert.match(server, /createDashboardAccessPolicy\(/);
   assert.match(server, /createDashboardHonoApp\(\{ \.\.\.sharedDeps, accessPolicy \}\)/);
   assert.match(server, /localServer\.listen\(port, host,/);

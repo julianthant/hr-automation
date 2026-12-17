@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { computeFailureCounts } from "../../../src/tracker/dashboard.js";
+import { computeFailureCounts } from "../../../src/tracker/dashboard/failures.js";
 import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
 
 function entry(p: Partial<TrackerEntry>): TrackerEntry {

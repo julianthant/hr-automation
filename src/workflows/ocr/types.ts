@@ -8,7 +8,7 @@
  * each spec — see `src/workflows/ocr/form-registry.ts`.
  */
 import type { ZodType } from "zod/v4";
-import type { RunOptions } from "../../domain/run-options.js";
+import type { RunOptions } from "@hr-automation/contracts/run-options";
 
 /** A single roster row, as loaded by `src/services/matching/`. Shape mirrors RosterRow used today. */
 export interface RosterRow {

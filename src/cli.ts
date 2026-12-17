@@ -7,7 +7,7 @@ import { DUO_LOGIN_FLOWS } from "./infra/auth/duo-login-flows.js";
 import { isDuoWebAuthnEnabled } from "./infra/auth/duo-webauthn.js";
 import "./workflows/ocr/index.js";
 import { exportToExcel } from "./tracker/exports/export-excel.js";
-import { startDashboard } from "./tracker/dashboard.js";
+import { startDashboard } from "@hr-automation/server/listener";
 import { stopDaemons } from "./core/index.js";
 import { registerDashboardCommand } from "@hr-automation/server";
 

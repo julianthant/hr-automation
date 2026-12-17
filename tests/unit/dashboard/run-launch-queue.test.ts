@@ -8,6 +8,7 @@ import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
 import { readEntriesForRetryItem } from "../../../src/core/find-input.js";
 import { emitTrackerRow } from "../../../src/tracker/jsonl.js";
+import { dashboardControl } from "../../../src/control/dashboard.js";
 import { createRunLauncher } from "../../../src/tracker/dashboard/run-launch.js";
 import { readRunSource } from "../../../src/tracker/dashboard/run-source.js";
 
@@ -32,7 +33,7 @@ test("a planned run and rerun each commit a distinct task and preserve the sourc
     writeLockfile({ workflow, instanceId: "hidden", pid: process.pid, version: 1, hostname: "test", port: 2,
       startedAt: new Date().toISOString(), browserMode: "headless" }, lockfilePath(workflow, "hidden", dir));
     const id = "4127";
-    const service = createRunLauncher(dir);
+    const service = createRunLauncher(dir, dashboardControl(dir).retry);
     const control = openControlDb({ trackerDir: dir });
     const store = createTaskStore(control);
     const draft = { kind: "new", workflow, text: id, preset: "full", dryRun: true, priority: false } as const;

@@ -1,6 +1,6 @@
 import { randomUUID, type UUID } from "node:crypto";
 import { emitTrackerRow } from "../../jsonl.js";
-import { emitInheritedRow } from "../../../control/ops/emit-inherited.js";
+import { emitInheritedRow } from "../../emit-inherited.js";
 import { log, withLogContext, setLogRunId } from "../../../utils/log.js";
 import { errorMessage } from "../../../utils/errors.js";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
@@ -25,7 +25,7 @@ import {
   readParallelWorkers,
   isOperationCoordinatorWorkflow,
 } from "./shared.js";
-import { parseParallelWorkers, runOptionsToDaemonFlags } from "../../../domain/run-options.js";
+import { parseParallelWorkers, runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
 import type { DaemonFlags } from "../../../core/daemon/types.js";
 import type { OcrApproveRecordContext } from "../../../workflows/ocr/types.js";
 import { emitApproved } from "../../../services/ocr/approval-signal.js";

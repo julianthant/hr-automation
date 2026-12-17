@@ -20,7 +20,7 @@ import {
   buildDeleteEntryHandler,
   buildQueueBumpHandler,
 } from "../ops/index.js";
-import { findInheritedPriorEntry } from "../ops/emit-inherited.js";
+import { findInheritedPriorEntry } from "../../tracker/emit-inherited.js";
 import { openControlStores, emitDashboardCancelTrackerRow } from "../ops/shared.js";
 import { buildOcrDiscardHandler } from "../ocr/discard.js";
 import { resolveRowArchetype } from "../../domain/row-archetype.js";

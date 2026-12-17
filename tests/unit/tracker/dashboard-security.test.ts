@@ -1,16 +1,17 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, test } from "vitest";
 
-import { createDashboardHonoApp, createPublicCaptureHonoApp } from "../../../src/tracker/dashboard/hono/app.js";
+import { createDashboardHonoApp, createPublicCaptureHonoApp } from "../../../apps/server/src/http/app.js";
 import {
   createDashboardAccessPolicy,
   OPERATOR_TOKEN_HEADER,
   REMOTE_ADDRESS_HEADER,
   resolveDashboardBindHost,
-} from "../../../src/tracker/dashboard/hono/security.js";
+} from "../../../apps/server/src/http/security.js";
 import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
 
 const dirs: string[] = [];
@@ -35,7 +36,7 @@ function makeDeps() {
 
 describe("dashboard access boundary", () => {
   test("issues the operator token only to an approved local Host and Origin", async () => {
-    const app = createDashboardHonoApp(makeDeps());
+    const app = createDashboardHonoApp(createDashboardContext(makeDeps()));
     const response = await app.request("http://localhost:3838/api/operator/session", {
       headers: { Origin: "http://localhost:5173" },
     });
@@ -49,7 +50,7 @@ describe("dashboard access boundary", () => {
   });
 
   test("rejects hostile Host and Origin values before route handling", async () => {
-    const app = createDashboardHonoApp(makeDeps());
+    const app = createDashboardHonoApp(createDashboardContext(makeDeps()));
     const badHost = await app.request("http://evil.example/api/workflow-definitions");
     assert.equal(badHost.status, 403);
 
@@ -60,7 +61,7 @@ describe("dashboard access boundary", () => {
   });
 
   test("requires the per-process token for every mutation method", async () => {
-    const app = createDashboardHonoApp(makeDeps());
+    const app = createDashboardHonoApp(createDashboardContext(makeDeps()));
     for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
       const missing = await app.request("http://localhost:3838/api/not-a-real-route", { method });
       assert.equal(missing.status, 401, method);
@@ -74,7 +75,7 @@ describe("dashboard access boundary", () => {
   });
 
   test("returns origin-specific preflight headers and never wildcard CORS", async () => {
-    const app = createDashboardHonoApp(makeDeps());
+    const app = createDashboardHonoApp(createDashboardContext(makeDeps()));
     const response = await app.request("http://localhost:3838/api/enqueue", {
       method: "OPTIONS",
       headers: { Origin: "http://localhost:5173" },
@@ -86,7 +87,7 @@ describe("dashboard access boundary", () => {
   });
 
   test("rejects malformed workflow, date, and path components at the boundary", async () => {
-    const app = createDashboardHonoApp(makeDeps());
+    const app = createDashboardHonoApp(createDashboardContext(makeDeps()));
     assert.equal((await app.request("http://localhost:3838/api/entries?workflow=%5Bobject%20Object%5D")).status, 400);
     assert.equal((await app.request("http://localhost:3838/api/entries?date=2026-02-30")).status, 400);
     assert.equal((await app.request("http://localhost:3838/api/files/%252e%252e/original")).status, 404);
@@ -103,7 +104,7 @@ describe("dashboard access boundary", () => {
       lanPassword: "a-strong-lan-password",
       extraOrigins: ["http://192.168.1.50:3838"],
     });
-    const app = createDashboardHonoApp({ dir, stateDb: openStateDb(dir), accessPolicy });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: openStateDb(dir), accessPolicy }));
     const baseHeaders = {
       Host: "192.168.1.50:3838",
       Origin: "http://192.168.1.50:3838",
@@ -131,7 +132,7 @@ describe("public phone Capture boundary", () => {
     process.env.CAPTURE_PUBLIC_URL = "https://capture.example.test";
     try {
       const deps = makeDeps();
-      const app = createPublicCaptureHonoApp(deps);
+      const app = createPublicCaptureHonoApp(createDashboardContext(deps));
       const headers = { Origin: "https://capture.example.test" };
 
       assert.equal((await app.request("/api/workflow-definitions", { headers })).status, 404);

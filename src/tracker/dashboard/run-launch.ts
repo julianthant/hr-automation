@@ -1,6 +1,5 @@
 import { requireSetup } from "../../desktop/setup.js";
 import { randomUUID } from "node:crypto";
-import { performWorkflowAction } from "../../control/actions/perform-workflow-action.js";
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
 import { deriveItemId, splitPrefilled } from "../../core/kernel/workflow.js";
 import { loadWorkflow } from "../../core/workflow-loaders.js";
@@ -21,7 +20,9 @@ function typedInputs(draft: Extract<RunDraft, { kind: "new" }>) {
   return applyInputRunOptions(inputs, { mode, crmCheck, dryRun });
 }
 
-async function prepare(dir: string, draft: RunDraft) {
+type Retry = (workflow: string, target: { id: string; runId: string }) => Promise<void>;
+
+async function prepare(dir: string, draft: RunDraft, retry: Retry) {
   const target = draft.kind === "rerun" ? draft.source : undefined;
   const workflow = draft.kind === "new" ? draft.workflow : draft.source.workflow;
   const prior = target && readRunSource(dir, target);
@@ -36,13 +37,7 @@ async function prepare(dir: string, draft: RunDraft) {
     return {
       count: 1, omitted: splitPrefilled(prior.input).runtimeOptions?.skipSteps ?? [],
       confirmRepeat, digest: fingerprint(draft),
-      dispatch: async () => {
-        const result = await performWorkflowAction({
-          action: "retry", scope: "row", source: "queue-panel", workflowId: workflow,
-          targets: [{ workflowId: workflow, id: target.id, runId: target.runId }],
-        }, { dir });
-        if (!result.results[0]?.ok) throw new Error(result.results[0]?.error ?? result.error ?? "Could not rerun this item.");
-      },
+      dispatch: () => retry(workflow, target),
     };
   }
   const wf = await loadWorkflow(workflow);
@@ -119,11 +114,11 @@ interface Ticket {
 
 // Keep only a keyed digest, never a draft containing protected fields.
 // An exact retry after a dropped response observes the same dispatch.
-export function createRunLauncher(dir: string) {
+export function createRunLauncher(dir: string, retry: Retry) {
   const tickets = new Map<string, Ticket>();
   return {
     async plan(draft: RunDraft): Promise<RunPlan> {
-      const { count, omitted, digest, confirmRepeat } = await prepare(dir, draft);
+      const { count, omitted, digest, confirmRepeat } = await prepare(dir, draft, retry);
       const now = Date.now();
       for (const [id, ticket] of tickets) if (ticket.expires <= now) tickets.delete(id);
       const token = randomUUID();
@@ -136,7 +131,7 @@ export function createRunLauncher(dir: string) {
       if (ticket.request !== fingerprint(draft)) throw new Error("Run settings changed. Check again.");
       if (ticket.confirmRepeat && !acknowledged) throw new Error("Confirm the risk of repeating an earlier transaction.");
       ticket.receipt ??= (async () => {
-        const plan = await prepare(dir, draft);
+        const plan = await prepare(dir, draft, retry);
         if (ticket.digest !== plan.digest) throw new Error("Run settings changed. Check again.");
         await plan.dispatch();
       })();

@@ -12,7 +12,7 @@ import {
   getSessionsFilePath,
   workflowNameFromInstance,
 } from "../../../src/tracker/session-events.js";
-import { filterEventsForRun, filterLiveSessionState, rebuildSessionState } from "../../../src/tracker/dashboard.js";
+import { filterEventsForRun, filterLiveSessionState, rebuildSessionState } from "../../../src/tracker/dashboard/session-state.js";
 import { dateLocal, sessionsDir, sessionFilePath } from "../../../src/tracker/jsonl.js";
 
 function tempDir(): string {

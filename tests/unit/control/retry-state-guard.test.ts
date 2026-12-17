@@ -21,7 +21,7 @@ import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
 import { buildRetryHandler, buildRetryBulkHandler } from "../../../src/control/ops/retry.js";
-import * as emitInherited from "../../../src/control/ops/emit-inherited.js";
+import * as emitInherited from "../../../src/tracker/emit-inherited.js";
 import { emitTrackerRow } from "../../../src/tracker/jsonl-io.js";
 import {
   resetDaemonSpawnStubs,

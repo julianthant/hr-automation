@@ -6,8 +6,8 @@ import { join } from "path";
 import { createServer, type Server } from "http";
 import { getRequestListener } from "@hono/node-server";
 import { once } from "node:events";
-import { createDashboardServer } from "../../../src/tracker/dashboard.js";
-import { createDashboardHonoApp } from "../../../src/tracker/dashboard/hono/app.js";
+import { createDashboardContext, createDashboardServer } from "@hr-automation/server/listener";
+import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
 import { emitSessionEvent } from "../../../src/tracker/session-events.js";
 import { dateLocal } from "../../../src/tracker/jsonl.js";
@@ -197,13 +197,13 @@ describe("/events SSE JSONL fallback", () => {
         status: "running",
         step: "extraction",
       }) + "\n");
-      const app = createDashboardHonoApp({
+      const app = createDashboardHonoApp(createDashboardContext({
         workflow: "onboarding",
         port: 0,
         dir: tmp,
         stateDb: openStateDb(tmp),
         projectionReady: false,
-      });
+      }));
       const listener = getRequestListener(app.fetch);
       const server = createServer(listener);
       await new Promise<void>((resolve) => server.listen(0, resolve));

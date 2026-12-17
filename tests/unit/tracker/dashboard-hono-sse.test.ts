@@ -1,11 +1,12 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import { afterEach, beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { createDashboardHonoApp } from "../../../src/tracker/dashboard/hono/app.js";
-import { getActiveHonoCaptureSseSubscriberCountForTests } from "../../../src/tracker/dashboard/hono/sse.js";
+import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
+import { getActiveHonoCaptureSseSubscriberCountForTests } from "../../../apps/server/src/http/sse.js";
 import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
 import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
 import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
@@ -22,12 +23,12 @@ afterEach(() => {
 });
 
 function app() {
-  return createDashboardHonoApp({
+  return createDashboardHonoApp(createDashboardContext({
     dir,
     stateDb: openStateDb(dir),
     workflow: "onboarding",
     projectionReady: false,
-  });
+  }));
 }
 
 function appendSessionEvent(event: Record<string, unknown>): void {

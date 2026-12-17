@@ -8,7 +8,7 @@ import {
   emitInheritedRow,
   findInheritedPriorEntry,
   PriorTrackerRowNotFoundError,
-} from "../ops/emit-inherited.js";
+} from "../../tracker/emit-inherited.js";
 import { openControlStores } from "../ops/shared.js";
 import { isTerminalTaskState } from "../../core/task-store/types.js";
 import { openTaskStore, cancelQueuedChildTasksForParentRun } from "../../tracker/tasks/store.js";

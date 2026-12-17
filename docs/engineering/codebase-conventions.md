@@ -37,7 +37,8 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - `src/services/`: reusable stateful or IO-backed capabilities such as capture, OCR, and roster matching.
 - `src/services/ocr/forms/`: OCR form specs and shared OCR schemas. OCR orchestration must not import form specs from downstream workflow folders.
 - `src/services/matching/`: roster loading plus name/address/EID matching. Pure matching can be split into `src/domain/matching/` when it no longer depends on IO or LLM disambiguation.
-- `src/tracker/`: JSONL/session/event persistence and dashboard backend APIs.
+- `src/tracker/` owns JSONL, session and event persistence, dashboard queries and recovery.
+- `apps/server/src/` owns HTTP listeners, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
 - `src/dashboard/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
 - `tests/unit/`: mirrors `src/` and guards pure logic, architecture boundaries, and regression-prone helpers.
 
@@ -73,11 +74,11 @@ Use consistent stems so imports hint at responsibility:
 | `config.ts` | workflow folder | workflow-local constants / env re-exports |
 | `index.ts` | workflow folder | public exports for composition |
 | `orchestrator.ts`, `prepare.ts`, `approve.ts` | workflow or `tracker/.../ocr/` | multi-step coordinators or HTTP-backed phases |
-| `*-http.ts`, `routes/*.ts` | `src/tracker/` | HTTP handlers, Hono route modules |
+| `routes/*.ts` | `apps/server/src/http/` | HTTP handlers and Hono route registration |
 | `selectors.ts` | `src/systems/<sys>/` | Playwright selector registry |
 | `navigate.ts`, `extract.ts`, `transaction.ts` | `src/systems/<sys>/` | grouped driver verbs (existing convention) |
 | `types.ts` | anywhere | shared interfaces for that folder |
-| `build*Handler` factories | `src/tracker/dashboard/`, `src/workflows/*/handler.ts` | **return** route handlers or `() => Response` closures (see Functions below) |
+| `build*Handler` factories | `apps/server/src/http/`, `src/workflows/*/handler.ts` | **return** route handlers or `() => Response` closures (see Functions below) |
 
 Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or domain noun** in kebab-case (`delegation-row-helpers.ts`, `tracker-terminal-display.ts`).
 

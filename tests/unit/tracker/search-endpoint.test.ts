@@ -5,7 +5,7 @@ import {
   buildSearchHandler,
   buildSearchSummary,
   type SearchDeps,
-} from "../../../src/tracker/dashboard.js";
+} from "../../../src/tracker/dashboard/search.js";
 import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
 
 /** Build a quick TrackerEntry fixture — defaults cover the common shape. */

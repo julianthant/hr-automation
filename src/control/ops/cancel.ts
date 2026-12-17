@@ -32,7 +32,7 @@ import {
   emitDashboardCancelRequestedLog,
   currentAttemptWorker,
 } from "./shared.js";
-import { findInheritedPriorEntry } from "./emit-inherited.js";
+import { findInheritedPriorEntry } from "../../tracker/emit-inherited.js";
 
 export interface CancelQueuedRequest {
   workflow: string;

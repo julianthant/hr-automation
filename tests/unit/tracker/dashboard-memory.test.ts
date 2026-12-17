@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
-import { ttlMemoize } from "../../../src/tracker/dashboard/hono/memo.js";
-import { sseResponse } from "../../../src/tracker/dashboard/hono/sse.js";
+import { ttlMemoize } from "../../../src/tracker/dashboard/memo.js";
+import { sseResponse } from "../../../apps/server/src/http/sse.js";
 
 test("one timer expires idle snapshots without expiring newer keys early", () => {
   vi.useFakeTimers();

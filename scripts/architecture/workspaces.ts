@@ -44,8 +44,9 @@ const legacyImports = new Map<string, string[]>([
     "src/dashboard/App.js", "src/dashboard/lib/operator-auth.js", "src/dashboard/index.css",
   ]],
   ["apps/server/src/dashboard.ts", [
-    "src/cli-helpers.js", "src/services/capture/ngrok.js", "src/tracker/dashboard.js", "src/utils/log.js",
+    "src/cli-helpers.js", "src/services/capture/ngrok.js", "src/utils/log.js",
   ]],
+  ["apps/server/src/server.ts", ["src/dashboard-runtime.js"]],
   ["apps/worker/src/main.ts", [
     "src/core/daemon/daemon.js", "src/core/workflow-loaders.js", "src/utils/log.js",
   ]],
@@ -62,6 +63,9 @@ export function violation(file: string, specifier: string, registry: Registry): 
     return "Relative import escapes the workspace";
   }
   if (isBuiltin(specifier)) {
+    if (root === "apps/server" && ["sqlite", "child_process", "worker_threads"].includes(specifier.replace(/^node:/, ""))) {
+      return "Keep persistence and worker execution outside the HTTP server";
+    }
     if (file === "apps/dashboard/vite.config.ts" && specifier === "node:path") return;
     if (["packages/domain", "packages/contracts", "packages/ui", "apps/dashboard"].includes(root)) {
       return "Node built-in in a portable workspace";

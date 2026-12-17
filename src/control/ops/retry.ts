@@ -25,7 +25,7 @@ import {
   openControlStores,
   appendQueueEnqueueAudit,
 } from "./shared.js";
-import { emitInheritedRow, findInheritedPriorEntry } from "./emit-inherited.js";
+import { emitInheritedRow, findInheritedPriorEntry } from "../../tracker/emit-inherited.js";
 import { log } from "../../utils/log.js";
 import { openControlDb } from "../../core/control-db.js";
 import { readOcrPrepareInput } from "../../tracker/state/ocr-prepare-input-store.js";

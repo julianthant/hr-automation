@@ -725,12 +725,12 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    JSONL[.tracker/*.jsonl] -->|readFileSync cached| SSE[dashboard.ts SSE]
+    JSONL[.tracker/*.jsonl] -->|readFileSync cached| SSE[Server SSE hub]
     SSE -->|EventSource| REACT[React SPA :5173]
     REACT --> UI[QueuePanel / LogPanel /<br/>StepPipeline / SessionPanel]
 ```
 
-- **SSE server** (`src/tracker/dashboard/server.ts`) runs on port 3838. (`src/tracker/dashboard.ts` is a barrel re-export.)
+- The [dashboard listener](../../apps/server/src/server.ts) defaults to port 3838. The [SSE hub](../../apps/server/src/http/routes/hub.ts) reads snapshots and deltas through injected tracker queries.
 - **Vite dev server** (`npm run dashboard`) runs on port 5173 and proxies `/api` + `/events` to 3838.
 - Parsed JSONL is cached keyed by (path, mtime, size) — invalidated on any append.
 

@@ -1,15 +1,3 @@
-/**
- * Unit tests for the 5 SSE hot-path performance fixes (Task 2):
- *
- *   Fix 1 — ttlMemoize keyed LRU (src/tracker/dashboard/hono/memo.ts)
- *   Fix 2 — read-statement WeakMap cache in queries.ts
- *   Fix 3 — bounded sessionEventsCache in session-events.ts
- *   Fix 5 — scanFailurePatterns SQLite-vs-JSONL path selection
- *
- * Fix 4 (sweepInterval.unref()) has no observable runtime behaviour in tests;
- * it is verified by the server.ts source change alone.
- */
-
 import { describe, it, beforeAll, beforeEach, afterAll } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, mkdirSync, appendFileSync } from "node:fs";
@@ -18,7 +6,7 @@ import { tmpdir } from "node:os";
 
 // ── Fix 1: ttlMemoize keyed LRU ───────────────────────────────────────────────
 
-import { ttlMemoize } from "../../../src/tracker/dashboard/hono/memo.js";
+import { ttlMemoize } from "../../../src/tracker/dashboard/memo.js";
 
 describe("ttlMemoize — keyed LRU cache", () => {
   it("hits the cache when the same key is called within TTL", () => {

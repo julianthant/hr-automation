@@ -1,7 +1,7 @@
 import type { Command } from "commander";
 import { parsePositiveInt } from "../../../src/cli-helpers.js";
 import { startNgrokTunnel, type NgrokTunnel } from "../../../src/services/capture/ngrok.js";
-import type { startDashboard } from "../../../src/tracker/dashboard.js";
+import type { startDashboard } from "./server.js";
 import { log } from "../../../src/utils/log.js";
 
 interface DashboardOptions {

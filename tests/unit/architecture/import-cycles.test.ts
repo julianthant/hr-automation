@@ -42,6 +42,8 @@ function rel(path: string): string {
 }
 
 function resolveRelativeImport(fromFile: string, spec: string): string | null {
+  if (spec === "@hr-automation/server") return join(ROOT, "apps/server/src/dashboard.ts");
+  if (spec === "@hr-automation/server/listener") return join(ROOT, "apps/server/src/server.ts");
   const withoutJs = spec.replace(/\.js$/, "");
   const base = spec.startsWith("@/")
     ? resolve(SRC, "dashboard", withoutJs.slice(2))
@@ -80,7 +82,7 @@ function runtimeImportSpecs(source: string): string[] {
 
 function buildRuntimeGraph(): Map<string, string[]> {
   const graph = new Map<string, string[]>();
-  for (const file of walk(SRC)) {
+  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]) {
     const importer = rel(file);
     const targets = new Set<string>();
     for (const spec of runtimeImportSpecs(readFileSync(file, "utf8"))) {
@@ -202,8 +204,8 @@ describe("runtime import cycles (ratchet)", () => {
   it("resolves a same-named module file before a sibling directory", () => {
     assert.ok(
       graph.get("src/cli.ts")
-        ?.includes("src/tracker/dashboard.ts"),
-      "./tracker/dashboard.js must resolve to dashboard.ts, not the dashboard directory",
+        ?.includes("apps/server/src/server.ts"),
+      "CLI must reach the server workspace listener",
     );
     assert.ok(
       graph.get("src/control/ops/queue.ts")

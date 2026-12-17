@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync } from "node:fs";
 import { openDatabase } from "../../../src/infra/sqlite/index.js";
-import { projectionChanged } from "../../../src/tracker/dashboard/hono/topics-emitters.js";
+import { projectionChanged } from "../../../src/tracker/dashboard/live-queries.js";
 
 it("skips idle ticks and sees local writes, external writes and periodic refreshes", () => {
   const dir = mkdtempSync(join(tmpdir(),"projection-check-"));

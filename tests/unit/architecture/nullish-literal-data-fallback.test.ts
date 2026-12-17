@@ -36,7 +36,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
+const SCAN_DIRS = ["apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
 
 // Data-shaped LHS identifiers, per the task heuristic: property access like
 // data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
@@ -59,15 +59,15 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`item.id ?? \"\"` feeds only an error message ('id is required') for an item that has no id — empty string there is cosmetic, not decision data.",
   },
-  "src/tracker/dashboard/hono/routes/capture.ts": {
+  "apps/server/src/http/routes/capture.ts": {
     count: 1,
     reason: "`multipart.parsed.fields.token ?? \"\"` — an absent upload token fails the subsequent token-format check safely (empty string never matches an expected token).",
   },
-  "src/tracker/dashboard/hono/routes/daemon-stop-instance.ts": {
+  "apps/server/src/http/routes/daemon-stop-instance.ts": {
     count: 2,
     reason: "`input.workflow ?? \"\"` / `input.instance ?? \"\"` — empty string fails downstream lookups safely (no such workflow/instance found) rather than being treated as a real name.",
   },
-  "src/tracker/dashboard/hono/routes/entries-payload.ts": {
+  "src/tracker/dashboard/entries-payload.ts": {
     count: 1,
     reason: "`row.n ?? 0` — a SQL aggregate count from a LEFT JOIN with no matching rows; 0 is the semantically correct count, not a fabricated value.",
   },
@@ -79,7 +79,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 4,
     reason: "`entry.workflow/level/message/ts ?? \"\"` — display fields for a selector-warning log entry; an absent field renders as blank, not a fabricated value.",
   },
-  "src/tracker/dashboard/server.ts": {
+  "apps/server/src/server.ts": {
     count: 1,
     reason: "`opts.workflow ?? \"onboarding\"` is a declared CLI/server option default, not a failure-recovery fallback.",
   },

@@ -21,7 +21,7 @@ import { findLatestEntryForPredicate } from "../../../src/tracker/find-latest-en
 import {
   emitInheritedRow,
   PriorTrackerRowNotFoundError,
-} from "../../../src/control/ops/emit-inherited.js";
+} from "../../../src/tracker/emit-inherited.js";
 import { emitDashboardCancelTrackerRow } from "../../../src/control/ops/shared.js";
 import { trackEvent, type TrackerEntry } from "../../../src/tracker/jsonl.js";
 

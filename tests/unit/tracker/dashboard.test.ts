@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { computeStepDurations, buildRunTimelines } from "../../../src/tracker/dashboard.js";
+import { computeStepDurations, buildRunTimelines } from "../../../src/tracker/dashboard/run-timelines.js";
 
 describe("computeStepDurations", () => {
   it("returns empty object for no entries", () => {

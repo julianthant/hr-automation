@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import {
   PARENT_RUN_ID_VALIDATION_HINT,
   parseOptionalParentRunId,
-} from "../../../../../src/tracker/dashboard/hono/parent-run-id.js";
+} from "../../../../../apps/server/src/http/parent-run-id.js";
 
 describe("parseOptionalParentRunId", () => {
   it("accepts valid ids", () => {

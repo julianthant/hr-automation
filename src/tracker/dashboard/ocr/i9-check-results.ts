@@ -28,7 +28,7 @@ import { z } from "zod/v4";
 import { appendLogEntry, emitTrackerRow } from "../../jsonl.js";
 import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
 import { tracePrefix } from "../../../domain/queue-trace-id.js";
-import { runOptionsToDaemonFlags, type RunOptions } from "../../../domain/run-options.js";
+import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contracts/run-options";
 import type { DaemonFlags } from "../../../core/daemon/types.js";
 import { getTimekeeperName } from "../../../config.js";
 import { displayPersonName } from "../../../domain/identity/person-name.js";

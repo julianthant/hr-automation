@@ -62,7 +62,7 @@ import {
 } from "../../services/llm/normalize-contact.js";
 import { normalizeUcpathEmployeeId } from "../../domain/identity/eid.js";
 import { buildTraceId, tracePrefix } from "../../domain/queue-trace-id.js";
-import { runOptionsToDaemonFlags, serializeRunOptionsForData } from "../../domain/run-options.js";
+import { runOptionsToDaemonFlags, serializeRunOptionsForData } from "@hr-automation/contracts/run-options";
 import { toLastFirstSearchName } from "../../domain/identity/person-name.js";
 import { buildHttpPendingData } from "../../core/daemon/enqueue-dispatch.js";
 import { openControlDb } from "../../core/control-db.js";

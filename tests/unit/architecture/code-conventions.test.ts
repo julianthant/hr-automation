@@ -40,7 +40,7 @@ function isAllowedDashboardBasename(basename: string): boolean {
 
 describe("codebase conventions", () => {
   it("does not add default exports in src", () => {
-    const violations = walk(SRC)
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
       .filter((file) => !rel(file).startsWith("src/dashboard/"))
       .filter((file) => /\bexport\s+default\b/.test(readFileSync(file, "utf8")))
       .map(rel)
@@ -49,7 +49,7 @@ describe("codebase conventions", () => {
   });
 
   it("does not call process.removeAllListeners for SIGINT or SIGTERM", () => {
-    const violations = walk(SRC)
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
       .filter((file) => /removeAllListeners\(["']SIG(INT|TERM)["']\)/.test(readFileSync(file, "utf8")))
       .map(rel)
       .sort();
@@ -72,7 +72,7 @@ describe("codebase conventions", () => {
     ];
     // Broadened from (log|warn|error|info|debug) to \w+ to catch all console methods:
     // table/dir/trace/group/time/count/assert/clear/groupCollapsed/groupEnd, etc.
-    const violations = walk(SRC)
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
       .filter((file) => {
         const path = rel(file);
         return !allowed.some((prefix) => path.startsWith(prefix) || path.includes(prefix) || path === prefix);
@@ -98,7 +98,7 @@ describe("codebase conventions", () => {
   it("does not place .tsx files outside src/dashboard/", () => {
     // .tsx is React/JSX syntax — it must only appear under src/dashboard/.
     // Anything outside the dashboard that uses JSX should be refactored to .ts.
-    const violations = walk(SRC)
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
       .filter((file) => !rel(file).startsWith("src/dashboard/"))
       .filter((file) => file.endsWith(".tsx"))
       .map(rel)
@@ -108,7 +108,7 @@ describe("codebase conventions", () => {
 
   it("keeps src filenames aligned with naming rules (kebab-case outside dashboard; React patterns inside dashboard)", () => {
     const violations: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]) {
       const path = rel(file);
       const basename = path.split("/").pop() ?? "";
       const inDashboard = path.startsWith("src/dashboard/");

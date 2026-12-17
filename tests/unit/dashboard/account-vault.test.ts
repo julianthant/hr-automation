@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { readAccount, saveAccount, accountStatus } from "../../../src/utils/account.js";
+import { accountInput, readAccount, saveAccount, accountStatus, windowsVault } from "../../../src/utils/account.js";
 import { Hono } from "hono";
-import { registerAccountRoutes } from "../../../src/tracker/dashboard/hono/routes/account.js";
-import type { DashboardHonoDeps } from "../../../src/tracker/dashboard/hono/context.js";
+import { registerAccountRoutes } from "../../../apps/server/src/http/routes/account.js";
+import { createDashboardAccessPolicy } from "../../../apps/server/src/http/security.js";
 
 it("preserves a password only on the same account, and never sends it back", async () => {
   let record: string | null = null;
@@ -12,7 +12,9 @@ it("preserves a password only on the same account, and never sends it back", asy
     deletePassword: () => { record = null; return true; },
   };
   const app = new Hono();
-  registerAccountRoutes(app, { accessPolicy: {} } as DashboardHonoDeps, () => vault);
+  registerAccountRoutes(app, { accessPolicy: createDashboardAccessPolicy({ port: 3838, bindHost: "127.0.0.1" }) }, {
+    accountInput, readAccount, saveAccount, accountStatus, windowsVault, open: () => vault,
+  });
   const request = (action: string, ip = "127.0.0.1") => app.request("/api/account", {
     method: "POST", headers: {"content-type":"application/json","x-hr-auto-remote-address":ip},
     body: JSON.stringify({action,account:{username:"sample",password:"mock-only",autofill:true}}),

@@ -19,8 +19,9 @@ assert.ok(!/MissingPrivateDataError|private\/values\.json|(?:ucsd|name|id):[a-f0
 const dir = mkdtempSync(join(tmpdir(), "hr-dashboard-check-"));
 process.env.HRAUTO_TRACKER_DIR = dir;
 process.env.HRAUTO_E2E_STUBS = "1";
-const { createDashboardHonoApp } = await import("../src/tracker/dashboard/hono/app.ts");
-const { createDashboardAccessPolicy, REMOTE_ADDRESS_HEADER } = await import("../src/tracker/dashboard/hono/security.ts");
+const { createDashboardContext } = await import("@hr-automation/server/listener");
+const { createDashboardHonoApp } = await import("../apps/server/src/http/app.ts");
+const { createDashboardAccessPolicy, REMOTE_ADDRESS_HEADER } = await import("../apps/server/src/http/security.ts");
 const { openStateDb, closeStateDb } = await import("../src/tracker/state/db.ts");
 const host = "127.0.0.1";
 const server = createServer().listen(0, host);
@@ -28,7 +29,7 @@ await once(server, "listening");
 const {port} = server.address();
 const origin = "http://" + host + ":" + port;
 let savedAccount = null;
-const app = createDashboardHonoApp({
+const app = createDashboardHonoApp(createDashboardContext({
   accountVault: () => ({
     getPassword: () => savedAccount,
     setPassword: value => { savedAccount = value; },
@@ -36,7 +37,7 @@ const app = createDashboardHonoApp({
   }),
   dir, repoRoot:dir, port, stateDb:openStateDb(dir), projectionReady:true,
   staticDir:resolve("dist/dashboard"), accessPolicy:createDashboardAccessPolicy({port,bindHost:host}),
-});
+}));
 if (integrated) {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { randomUUID } = await import("node:crypto");

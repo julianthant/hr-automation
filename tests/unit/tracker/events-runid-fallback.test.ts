@@ -6,12 +6,12 @@ import { join } from "path";
 import { rowFilePath, rowsDir, sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
 import type { Server } from "http";
 import { once } from "node:events";
+import { createDashboardServer } from "@hr-automation/server/listener";
 import {
-  createDashboardServer,
   filterEventsForRun,
   resolveInstanceForRun,
   resolveInstanceForOperationCoordinator,
-} from "../../../src/tracker/dashboard.js";
+} from "../../../src/tracker/dashboard/session-state.js";
 import type { SessionEvent } from "../../../src/tracker/session-events.js";
 import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
 

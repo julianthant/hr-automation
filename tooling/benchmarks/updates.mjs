@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { createEntryList } from "../../src/dashboard/lib/entry-list.ts";
-import { ttlMemoize } from "../../src/tracker/dashboard/hono/memo.ts";
-import { sseResponse } from "../../src/tracker/dashboard/hono/sse.ts";
+import { ttlMemoize } from "../../src/tracker/dashboard/memo.ts";
+import { sseResponse } from "../../apps/server/src/http/sse.ts";
 import { sidebarCountsFromHistory } from "../../src/tracker/queue-row-count.ts";
 
 const rows = Array.from({ length: 2500 }, (_, index) => ({

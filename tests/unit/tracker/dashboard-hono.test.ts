@@ -1,3 +1,4 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import { privateValue } from "../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
@@ -10,8 +11,8 @@ import { openStateDb, closeStateDbForTests, stateDbPath, runMigrations } from ".
 import { openDatabase } from "../../../src/infra/sqlite/index.js";
 import { applyTrackerEntry } from "../../../src/tracker/state/apply.js";
 import { queryProjectionHealth } from "../../../src/tracker/state/queries.js";
-import { createDashboardHonoApp } from "../../../src/tracker/dashboard/hono/app.js";
-import { __resetPreflightThrottleForTests } from "../../../src/tracker/dashboard/hono/routes/base.js";
+import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
+import { __resetPreflightThrottleForTests } from "../../../src/tracker/dashboard/history.js";
 import { registerLocalFile } from "../../../src/tracker/files/files.js";
 import { trackEventForDate, trackEvent, emitScreenshotEvent, dateLocal } from "../../../src/tracker/jsonl.js";
 import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
@@ -23,7 +24,7 @@ test("Hono /api/v2/projection/health returns projection metadata", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hono-state-"));
   try {
     const db = openStateDb(dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const res = await app.request("/api/v2/projection/health");
     assert.equal(res.status, 200);
     const body = await res.json() as ReturnType<typeof queryProjectionHealth>;
@@ -41,12 +42,12 @@ test("Hono projection routes reopen state.db when the file was replaced after se
   let replacementDb: ReturnType<typeof openDatabase> | undefined;
   try {
     const staleDb = openStateDb(dir);
-    const app = createDashboardHonoApp({
+    const app = createDashboardHonoApp(createDashboardContext({
       dir,
       stateDb: staleDb,
       workflow: "oath-signature",
       projectionReady: true,
-    });
+    }));
 
     if (process.platform === "win32") {
       // Windows locks an open SQLite file. Release only the OS handle.
@@ -96,7 +97,7 @@ test("Hono app returns 404 for unknown dashboard paths", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hono-404-"));
   try {
     const db = openStateDb(dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const res = await app.request("/api/definitely-not-a-dashboard-route");
     assert.equal(res.status, 404);
   } finally {
@@ -109,7 +110,7 @@ test("Hono OPTIONS for migrated routes returns dashboard CORS preflight shape", 
   const dir = mkdtempSync(join(tmpdir(), "hono-options-"));
   try {
     const db = openStateDb(dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const res = await app.request("/api/workflow-definitions", { method: "OPTIONS" });
     assert.equal(res.status, 204);
     assert.equal(res.headers.get("access-control-allow-origin"), null);
@@ -145,7 +146,7 @@ test("Hono /api/workflow-definitions returns registered workflow metadata", asyn
       presentation: defaultPresentationFromMetadata({ archetype: "single" }),
     });
     const db = openStateDb(dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const res = await app.request("/api/workflow-definitions");
     assert.equal(res.status, 200);
     const body = await res.json() as Array<{ name: string; steps: string[] }>;
@@ -180,7 +181,7 @@ test("Hono /api/runs uses SQLite projection when ready", async () => {
       step: "transaction",
       data: { email: privateValue("ucsd:d584e8c08670091b") },
     }, date, dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db, workflow: "onboarding", projectionReady: true });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db, workflow: "onboarding", projectionReady: true }));
     const res = await app.request(`/api/runs?workflow=onboarding&id=${encodeURIComponent(privateValue("ucsd:d584e8c08670091b"))}&date=${date}`);
     assert.equal(res.status, 200);
     const body = await res.json() as Array<{ runId: string; status: string; step?: string; runOrdinal?: number }>;
@@ -223,7 +224,7 @@ test("Hono /api/runs falls back to JSONL when projection is not ready", async ()
       }),
       "",
     ].join("\n"));
-    const app = createDashboardHonoApp({ dir, stateDb: db, workflow: "onboarding", projectionReady: false });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db, workflow: "onboarding", projectionReady: false }));
     const res = await app.request(`/api/runs?workflow=onboarding&id=${encodeURIComponent(privateValue("ucsd:d584e8c08670091b"))}&date=${date}`);
     assert.equal(res.status, 200);
     const body = await res.json() as Array<{ runId: string; status: string; step?: string; stepDurations?: Record<string, number> }>;
@@ -256,7 +257,7 @@ test("Hono /api/search returns JSONL search results", async () => {
       status: "done",
       data: { firstName: "Jane", lastName: "Smith", email: privateValue("ucsd:d584e8c08670091b") },
     }) + "\n");
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const res = await app.request("/api/search?q=Jane&workflow=onboarding&limit=5&days=30");
     assert.equal(res.status, 200);
     const body = await res.json() as Array<{ workflow: string; id: string }>;
@@ -303,7 +304,7 @@ test("Hono screenshot routes list grouped screenshots and stream image files", a
       { dir },
     );
 
-    const app = createDashboardHonoApp({ dir, stateDb: db, workflow: "onboarding", screenshotsDir: shotsDir });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db, workflow: "onboarding", screenshotsDir: shotsDir }));
 
     const list = await app.request("/api/screenshots?workflow=onboarding&id=hono-phase1");
     assert.equal(list.status, 200);
@@ -333,12 +334,12 @@ test("Hono /api/preflight does not prune screenshots (use npm run clean:tracker)
     const db = openStateDb(dir);
     mkdirSync(shotsDir, { recursive: true });
     writeFileSync(screenshotPath, Buffer.from("png bytes"));
-    const app = createDashboardHonoApp({
+    const app = createDashboardHonoApp(createDashboardContext({
       dir,
       stateDb: db,
       workflow: "onboarding",
       screenshotsDir: shotsDir,
-    });
+    }));
 
     const res = await app.request("/api/preflight");
 
@@ -359,7 +360,7 @@ test("Hono /api/prep/pdf-page streams legacy prepared page image", async () => {
     const db = openStateDb(dir);
     mkdirSync(pageDir, { recursive: true });
     writeFileSync(join(pageDir, "page-01.png"), Buffer.from("page one"));
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const res = await app.request(`/api/prep/pdf-page?workflow=ocr&parentRunId=${parentRunId}&page=1`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("content-type"), "image/png");
@@ -396,7 +397,7 @@ test("Hono /api/files routes stream registered local files and cached pages", as
       )
     `).run({ fileId: file.fileId, imagePath: pagePath, bytes: statSync(pagePath).size, now });
 
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     const original = await app.request(`/api/files/${file.fileId}/original`);
     assert.equal(original.status, 200);
     assert.equal(original.headers.get("content-type"), "application/pdf");
@@ -417,7 +418,7 @@ test("Hono /api/files page route rejects invalid page params", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hono-file-pages-invalid-"));
   try {
     const db = openStateDb(dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db }));
     for (const page of ["NaN", "0", "-1", "100000"]) {
       const res = await app.request(`/api/files/test-file/pages/${page}`);
       assert.equal(res.status, 400);
@@ -436,7 +437,7 @@ test("Hono static routes serve prod dashboard without swallowing missing API rou
     mkdirSync(staticDir, { recursive: true });
     writeFileSync(join(staticDir, "index.html"), "<!doctype html><title>HR Dashboard</title>");
     const db = openStateDb(dir);
-    const app = createDashboardHonoApp({ dir, stateDb: db, staticDir });
+    const app = createDashboardHonoApp(createDashboardContext({ dir, stateDb: db, staticDir }));
 
     const root = await app.request("/");
     assert.equal(root.status, 200);

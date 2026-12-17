@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { loadWorkflow } from "../workflow-loaders.js";
-import { runOptionsToDaemonFlags, type RunOptions } from "../../domain/run-options.js";
+import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contracts/run-options";
 import type { RegisteredWorkflow } from "../kernel/types.js";
 import { splitPrefilled } from "../kernel/workflow.js";
 import { buildPendingTrackerData } from "../pending-data.js";

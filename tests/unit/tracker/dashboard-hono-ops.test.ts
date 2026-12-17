@@ -1,3 +1,4 @@
+import { createDashboardContext } from "@hr-automation/server/listener";
 import { privateValue } from "../../../src/private-data.js";
 import { afterEach, beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
@@ -9,7 +10,7 @@ import { openControlDb } from "../../../src/core/control-db.js";
 import { queueFilePath } from "../../../src/core/daemon/queue.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
-import { createDashboardHonoApp } from "../../../src/tracker/dashboard/hono/app.js";
+import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
 import { dateLocal, trackEventForDate } from "../../../src/tracker/jsonl.js";
 import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
@@ -31,7 +32,7 @@ afterEach(async () => {
 });
 
 function app() {
-  return createDashboardHonoApp({ dir, stateDb: openStateDb(dir) });
+  return createDashboardHonoApp(createDashboardContext({ dir, stateDb: openStateDb(dir) }));
 }
 
 function jsonRequest(body: unknown): RequestInit {

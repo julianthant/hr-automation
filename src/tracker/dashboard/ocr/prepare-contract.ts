@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import {
   MAX_PARALLEL_WORKERS,
   MIN_PARALLEL_WORKERS,
-} from "../../../domain/run-options.js";
+} from "@hr-automation/contracts/run-options";
 
 /**
  * Complete launch contract for the in-process OCR prepare surface. This is
