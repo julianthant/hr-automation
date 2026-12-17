@@ -30,7 +30,7 @@ import {
   resolvePreviousVisibleTimecardRange,
   runTimecardCheck,
   timecardCheckWindows,
-} from "../../../../src/services/timecard/index.js";
+} from "@hr-automation/services/timecard";
 
 describe("formatTimecardDate", () => {
   // 12/01/2025 – 01/31/2026: the Dec→Jan boundary window.

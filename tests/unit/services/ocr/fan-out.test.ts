@@ -5,7 +5,7 @@ import type {
   ChildOutcome,
   WatchChildRunsOpts,
 } from "@hr-automation/runtime/watch-child-runs";
-import type { FanOutChild } from "../../../../src/services/ocr/fan-out.js";
+import type { FanOutChild } from "@hr-automation/services/ocr/fan-out";
 
 // fanOutAndWatch is the shared OCR dispatch→watch→cascade-cancel pipeline (BM-1).
 // These tests pin its contract independent of the call sites that reuse it: the
@@ -26,7 +26,7 @@ vi.mock("@hr-automation/tracker/tasks/store", () => ({
   ),
 }));
 
-vi.mock("../../../../src/tracker/ocr-prepare-abort.js", () => ({
+vi.mock("@hr-automation/services/ocr/prepare-abort", () => ({
   isOcrPrepareAbortRequested: vi.fn(() => false),
   isOperatorDiscardAbortError: (err: unknown) =>
     err instanceof Error && err.name === "OcrPrepareOperatorDiscardAbort",
@@ -43,7 +43,7 @@ describe("fanOutAndWatch", () => {
   it("dispatches via the override, keys outcomes by itemId, and reports missing itemIds", async () => {
     mocks.cascadeCalls.length = 0;
     vi.resetModules();
-    const { fanOutAndWatch } = await import("../../../../src/services/ocr/fan-out.js");
+    const { fanOutAndWatch } = await import("@hr-automation/services/ocr/fan-out");
 
     let dispatched: ReadonlyArray<FanOutChild<{ name: string }>> | null = null;
     let watchedWorkflow = "";
@@ -78,7 +78,7 @@ describe("fanOutAndWatch", () => {
 
   it("honors an explicit watchWorkflow override (i9-lookup vs the delegated child)", async () => {
     vi.resetModules();
-    const { fanOutAndWatch } = await import("../../../../src/services/ocr/fan-out.js");
+    const { fanOutAndWatch } = await import("@hr-automation/services/ocr/fan-out");
     let watchedWorkflow = "";
     await fanOutAndWatch<{ name: string }>({
       sessionId: "s1",
@@ -102,7 +102,7 @@ describe("fanOutAndWatch", () => {
   it("cascade-cancels queued children on an operator discard-abort, then rethrows", async () => {
     mocks.cascadeCalls.length = 0;
     vi.resetModules();
-    const { fanOutAndWatch } = await import("../../../../src/services/ocr/fan-out.js");
+    const { fanOutAndWatch } = await import("@hr-automation/services/ocr/fan-out");
 
     let threw: unknown;
     try {
@@ -135,7 +135,7 @@ describe("fanOutAndWatch", () => {
   it("does NOT cascade-cancel on a non-abort watch failure (propagates as-is)", async () => {
     mocks.cascadeCalls.length = 0;
     vi.resetModules();
-    const { fanOutAndWatch } = await import("../../../../src/services/ocr/fan-out.js");
+    const { fanOutAndWatch } = await import("@hr-automation/services/ocr/fan-out");
 
     let threw: unknown;
     try {
@@ -182,7 +182,7 @@ describe("fanOutAndWatch", () => {
           return { itemId: opts.deriveItemId(cleaned), runId: `cr-${index}`, workflow: "person-lookup", status: "pending" as const };
         }),
     }));
-    const { fanOutAndWatch } = await import("../../../../src/services/ocr/fan-out.js");
+    const { fanOutAndWatch } = await import("@hr-automation/services/ocr/fan-out");
 
     const dispatchedItemIds: string[] = [];
     await fanOutAndWatch<{ name: string }>({
@@ -213,7 +213,7 @@ describe("fanOutAndWatch", () => {
         runId: `duplicate-${index}`,
       })),
     }));
-    const { fanOutAndWatch } = await import("../../../../src/services/ocr/fan-out.js");
+    const { fanOutAndWatch } = await import("@hr-automation/services/ocr/fan-out");
     const dispatched: string[] = [];
     await fanOutAndWatch({
       sessionId: "s-duplicate", runId: "r-duplicate", parentRunId: "p-duplicate",

@@ -8,7 +8,7 @@
  * Usage:
  *   HR_AUTOMATION_DUO_WEBAUTHN=1 tsx --env-file=.env scripts/verify-kronos-save-state.ts [eid]
  */
-import { launchBrowser } from "../src/infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToNewKronos } from "../src/infra/auth/login.js";
 import {
   NEW_KRONOS_URL,

@@ -6,7 +6,7 @@ import {
   errorToRateLimitInfo,
   parseGoDuration,
   parseRetryAfter,
-} from "../../../../src/services/ocr/rate-limit-headers.js";
+} from "@hr-automation/services/ocr/rate-limit-headers";
 
 describe("parseRetryAfter", () => {
   const now = 1_700_000_000_000;

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
-import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
-import { parseCsv } from "../../utils/csv.js";
+import { resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
+import { parseCsv } from "@hr-automation/services/csv";
 import type { CrmDocDownloadInput } from "@hr-automation/contracts/inputs/crm-doc-download";
 import {
   folderSubjectFromLegalLived,

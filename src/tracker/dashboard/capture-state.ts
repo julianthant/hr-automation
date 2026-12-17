@@ -1,14 +1,14 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
 
 import {
   createSessionStore,
   type CaptureSessionStore,
-} from "../../services/capture/index.js";
-import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
-import type { CaptureSession } from "../../services/capture/sessions.js";
+} from "@hr-automation/services/capture";
+import { resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
+import type { CaptureSession } from "@hr-automation/services/capture/sessions";
 import { log } from "@hr-automation/tracker/log";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { capturesDir, uploadsDir } from "@hr-automation/tracker/paths";
 import { buildOcrPrepareHandler } from "./ocr/index.js";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
@@ -23,33 +23,6 @@ export const captureStore: CaptureSessionStore = createSessionStore();
 // capture->OCR handoff (the bundled PDF lands where OCR prepare can't see it).
 export const CAPTURE_PHOTOS_DIR = capturesDir(PATHS.trackerDir);
 export const CAPTURE_UPLOADS_DIR = uploadsDir(PATHS.trackerDir);
-
-const captureMobileHtmlPath = join(import.meta.dirname ?? ".", "../../services/capture/mobile.html");
-let captureMobileHtmlCache: string | undefined;
-
-export function getCaptureMobileHtml(): string {
-  if (!captureMobileHtmlCache) {
-    try {
-      captureMobileHtmlCache = readFileSync(captureMobileHtmlPath, "utf-8");
-    } catch {
-      captureMobileHtmlCache = "<!doctype html><html><body><h1>Capture client not found</h1></body></html>";
-    }
-  }
-  return captureMobileHtmlCache;
-}
-
-const heic2anyAssetPath = join(import.meta.dirname ?? ".", "../../../node_modules/heic2any/dist/heic2any.min.js");
-let heic2anyAssetCache: Buffer | undefined;
-
-export function getHeic2anyAsset(): Buffer | undefined {
-  if (heic2anyAssetCache) return heic2anyAssetCache;
-  try {
-    heic2anyAssetCache = readFileSync(heic2anyAssetPath);
-    return heic2anyAssetCache;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * One declarative capture registration per workflow. Adding capture to a

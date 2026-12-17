@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { PNG } from "pngjs";
 
-import { Session } from "../../src/core/kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 
 /**
  * REAL-DOM capture regression — the antidote to the bug that broke every prior

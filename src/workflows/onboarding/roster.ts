@@ -2,8 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { parseCsv } from "../../utils/csv.js";
-import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
+import { parseCsv } from "@hr-automation/services/csv";
+import { resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
 import { parseLastFirstName, toLastFirstName } from "@hr-automation/domain/identity/person-name";
 
 const ROSTER_EXTENSIONS = new Set([".xlsx", ".csv"]);

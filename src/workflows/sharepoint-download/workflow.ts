@@ -30,7 +30,7 @@ import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { desktop, prepareFolder } from "@hr-automation/tracker/desktop/workspace";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";

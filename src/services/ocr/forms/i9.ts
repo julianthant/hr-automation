@@ -25,14 +25,14 @@ import {
   displayPersonName,
   normalizePersonNameForCompare,
 } from "@hr-automation/domain/identity/person-name";
-import { levenshteinDistance } from "../../matching/levenshtein.js";
-import type { OcrFormSpec, LookupKind } from "../../../workflows/ocr/types.js";
+import { levenshteinDistance } from "@hr-automation/domain/matching/levenshtein";
+import type { OcrFormSpec, LookupKind } from "@hr-automation/contracts/ocr/form";
 import { VerifyCheckSchema, type VerifyCheck } from "./verify.js";
 import {
   DocumentTypeSchema,
   MatchStateSchema,
   isForceResearchFlagRecord,
-} from "./shared.js";
+} from "@hr-automation/contracts/ocr/review";
 
 // ─── OCR-pass record (one page of the scanned PDF) ──────────
 
@@ -942,7 +942,7 @@ export const i9OcrFormSpec: OcrFormSpec<I9OcrRecord, I9PreviewRecord> = {
     // re-match by the resolved EID). Fail loud if the roster file is
     // missing/unreadable.
     const { loadEmployeeActionHistory, crossRefI9Record, applyActionHistoryToI9Record } =
-      await import("../../../services/matching/employee-action-history.js");
+      await import("@hr-automation/services/matching/employee-action-history");
     const actionHistory = await loadEmployeeActionHistory();
     log.step({
       message: `[i9/action-history] loaded ${actionHistory.byEmplId.size} Empl ID(s)`,

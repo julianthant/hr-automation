@@ -5,7 +5,7 @@ import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { loginToI9 } from "../../systems/i9/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { lookupSection2Signer } from "../../systems/i9/signer.js";
 import { I9LookupInputSchema, type I9LookupInput } from "./schema.js";
 

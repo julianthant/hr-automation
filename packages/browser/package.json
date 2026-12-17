@@ -1,0 +1,28 @@
+{
+  "name": "@hr-automation/browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./auth/duo-poll": "./src/auth/duo-poll.ts",
+    "./auth/duo-queue": "./src/auth/duo-queue.ts",
+    "./auth/duo-webauthn": "./src/auth/duo-webauthn.ts",
+    "./auth/require-login": "./src/auth/require-login.ts",
+    "./auth/sso-fields": "./src/auth/sso-fields.ts",
+    "./auth/voice-cue": "./src/auth/voice-cue.ts",
+    "./capture-stitch": "./src/capture-stitch.ts",
+    "./chromium": "./src/chromium.ts",
+    "./launch": "./src/launch.ts",
+    "./screenshot": "./src/screenshot.ts",
+    "./session": "./src/session.ts"
+  },
+  "dependencies": {
+    "@hr-automation/domain": "0.1.0",
+    "@hr-automation/platform": "0.1.0",
+    "@hr-automation/runtime": "0.1.0",
+    "@hr-automation/services": "0.1.0",
+    "@hr-automation/tracker": "0.1.0",
+    "playwright": "^1.58.2",
+    "pngjs": "^5.0.0"
+  }
+}

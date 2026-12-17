@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   describeOcrRecords,
   summarizeOcrRecordCount,
-} from "../../../../src/services/ocr/per-page-pool.js";
+} from "@hr-automation/services/ocr/per-page-pool";
 
 describe("summarizeOcrRecordCount", () => {
   it("reports 0 records for empty or nullish input", () => {

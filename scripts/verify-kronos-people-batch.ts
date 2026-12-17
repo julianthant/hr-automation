@@ -10,7 +10,7 @@
  * Usage: HR_AUTOMATION_DUO_WEBAUTHN=1 npx tsx --env-file=.env scripts/verify-kronos-people-batch.ts eid1 eid2
  */
 import type { Page } from "playwright";
-import { launchBrowser } from "../src/infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToNewKronos } from "../src/infra/auth/login.js";
 import {
   NEW_KRONOS_URL,

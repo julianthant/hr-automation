@@ -7,10 +7,10 @@ import { z } from "zod/v4";
 import {
   runOcrPerPage,
   __setPerPageCallForTests,
-} from "../../../../src/services/ocr/per-page.js";
-import type { PoolKey } from "../../../../src/services/ocr/per-page-pool.js";
-import { __resetKeyRotationCacheForTests } from "../../../../src/services/ocr/rotation.js";
-import { __resetUsageTrackerForTests } from "../../../../src/services/ocr/usage-tracker.js";
+} from "@hr-automation/services/ocr/per-page";
+import type { PoolKey } from "@hr-automation/services/ocr/per-page-pool";
+import { __resetKeyRotationCacheForTests } from "@hr-automation/services/ocr/rotation";
+import { __resetUsageTrackerForTests } from "@hr-automation/services/ocr/usage-tracker";
 
 const RecordSchema = z.object({ name: z.string() });
 

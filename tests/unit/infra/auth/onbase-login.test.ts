@@ -19,19 +19,19 @@ vi.mock("../../../../src/systems/onbase/selectors.js", () => ({
   },
 }));
 
-vi.mock("../../../../src/infra/auth/sso-fields.js", () => ({
+vi.mock("@hr-automation/browser/auth/sso-fields", () => ({
   clickSsoSubmit: mocks.clickSsoSubmit,
   fillSsoCredentials: mocks.fillSsoCredentials,
   isSsoFormReady: mocks.isSsoFormReady,
   waitForSsoForm: mocks.waitForSsoForm,
 }));
 
-vi.mock("../../../../src/infra/auth/duo-poll.js", async (importOriginal) => ({
-  continuePastTrainingReminder: (await importOriginal<typeof import("../../../../src/infra/auth/duo-poll.js")>()).continuePastTrainingReminder,
+vi.mock("@hr-automation/browser/auth/duo-poll", async (importOriginal) => ({
+  continuePastTrainingReminder: (await importOriginal<typeof import("@hr-automation/browser/auth/duo-poll")>()).continuePastTrainingReminder,
   pollDuoApproval: mocks.pollDuoApproval,
 }));
 
-vi.mock("../../../../src/tracker/sessions/duo-queue.js", () => ({
+vi.mock("@hr-automation/browser/auth/duo-queue", () => ({
   requestDuoApproval: mocks.requestDuoApproval,
 }));
 
@@ -212,16 +212,16 @@ describe("loginToOnBase", () => {
         },
       },
     }));
-    vi.doMock("../../../../src/infra/auth/sso-fields.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/sso-fields", () => ({
       clickSsoSubmit: mocks.clickSsoSubmit,
       fillSsoCredentials: mocks.fillSsoCredentials,
       isSsoFormReady: mocks.isSsoFormReady,
       waitForSsoForm: mocks.waitForSsoForm,
     }));
-    vi.doMock("../../../../src/infra/auth/duo-poll.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-poll", () => ({
       pollDuoApproval: mocks.pollDuoApproval,
     }));
-    vi.doMock("../../../../src/tracker/sessions/duo-queue.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-queue", () => ({
       requestDuoApproval: mocks.requestDuoApproval,
     }));
     const page = fakeOnbasePage();
@@ -245,16 +245,16 @@ describe("loginToOnBase", () => {
         },
       },
     }));
-    vi.doMock("../../../../src/infra/auth/sso-fields.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/sso-fields", () => ({
       clickSsoSubmit: mocks.clickSsoSubmit,
       fillSsoCredentials: mocks.fillSsoCredentials,
       isSsoFormReady: mocks.isSsoFormReady,
       waitForSsoForm: mocks.waitForSsoForm,
     }));
-    vi.doMock("../../../../src/infra/auth/duo-poll.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-poll", () => ({
       pollDuoApproval: mocks.pollDuoApproval,
     }));
-    vi.doMock("../../../../src/tracker/sessions/duo-queue.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-queue", () => ({
       requestDuoApproval: mocks.requestDuoApproval,
     }));
     const page = fakeOnbasePage();
@@ -278,16 +278,16 @@ describe("loginToOnBase", () => {
         },
       },
     }));
-    vi.doMock("../../../../src/infra/auth/sso-fields.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/sso-fields", () => ({
       clickSsoSubmit: mocks.clickSsoSubmit,
       fillSsoCredentials: mocks.fillSsoCredentials,
       isSsoFormReady: mocks.isSsoFormReady,
       waitForSsoForm: mocks.waitForSsoForm,
     }));
-    vi.doMock("../../../../src/infra/auth/duo-poll.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-poll", () => ({
       pollDuoApproval: mocks.pollDuoApproval,
     }));
-    vi.doMock("../../../../src/tracker/sessions/duo-queue.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-queue", () => ({
       requestDuoApproval: mocks.requestDuoApproval,
     }));
     const page = fakeOnbasePage();
@@ -314,16 +314,16 @@ describe("loginToOnBase", () => {
         },
       },
     }));
-    vi.doMock("../../../../src/infra/auth/sso-fields.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/sso-fields", () => ({
       clickSsoSubmit: mocks.clickSsoSubmit,
       fillSsoCredentials: mocks.fillSsoCredentials,
       isSsoFormReady: mocks.isSsoFormReady,
       waitForSsoForm: mocks.waitForSsoForm,
     }));
-    vi.doMock("../../../../src/infra/auth/duo-poll.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-poll", () => ({
       pollDuoApproval: mocks.pollDuoApproval,
     }));
-    vi.doMock("../../../../src/tracker/sessions/duo-queue.js", () => ({
+    vi.doMock("@hr-automation/browser/auth/duo-queue", () => ({
       requestDuoApproval: mocks.requestDuoApproval,
     }));
     const page = fakeOnbasePage();

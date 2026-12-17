@@ -29,7 +29,7 @@ import { z } from "zod";
 
 import { defineWorkflow } from "../../src/core/index.js";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
-import { Session } from "../../src/core/kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 import { readEntries } from "@hr-automation/tracker/jsonl";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { openControlDb } from "@hr-automation/runtime/control-db";

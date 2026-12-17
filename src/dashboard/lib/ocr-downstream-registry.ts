@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { resolveOcrPersonDisplayName } from "../../domain/identity/ocr-person-name.js";
+import { resolveOcrPersonDisplayName } from "@hr-automation/domain/identity/ocr-person-name";
 import type { OcrRecordLookupTracker } from "../components/ocr/lookup-status";
 import {
   parseI9PrepareRowData,

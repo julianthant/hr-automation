@@ -10,8 +10,8 @@ import {
   __setCacheDirForTests,
   type OcrProvider,
   type OcrResult,
-} from "../../../../src/services/ocr/index.js";
-import { OcrProviderError } from "../../../../src/services/ocr/types.js";
+} from "@hr-automation/services/ocr";
+import { OcrProviderError } from "@hr-automation/services/ocr/types";
 
 const Sample = z.array(z.object({ name: z.string(), age: z.number().int() }));
 type SampleT = z.infer<typeof Sample>;

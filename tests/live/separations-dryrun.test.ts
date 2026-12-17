@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 
-import { Session } from "../../src/core/kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 import { runOneItem } from "@hr-automation/runtime/kernel/run-one-item";
-import { launchBrowser } from "../../src/infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
 import { rowsDir } from "@hr-automation/tracker/paths";
 import { log } from "@hr-automation/tracker/log";

@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod/v4";
-import { completeText, completeJson } from "../../../../src/services/llm/complete.js";
-import type { TextPoolKey } from "../../../../src/services/llm/text-pool.js";
-import { OcrHttpError } from "../../../../src/services/ocr/rate-limit-headers.js";
-import { __resetUsageTrackerForTests } from "../../../../src/services/ocr/usage-tracker.js";
+import { completeText, completeJson } from "@hr-automation/services/llm/complete";
+import type { TextPoolKey } from "@hr-automation/services/llm/text-pool";
+import { OcrHttpError } from "@hr-automation/services/ocr/rate-limit-headers";
+import { __resetUsageTrackerForTests } from "@hr-automation/services/ocr/usage-tracker";
 
 const LIMIT = { rpm: 10, tpm: 250_000, rpd: 250, imgTokens: 1000 };
 

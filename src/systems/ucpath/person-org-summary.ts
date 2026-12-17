@@ -19,7 +19,7 @@
 
 import type { Page, FrameLocator } from "playwright";
 import { setTimeout as delay } from "node:timers/promises";
-import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
+import { isAcceptedHdhDepartment } from "@hr-automation/domain/hdh/departments";
 import { normalizeSeparationJobCode, selectWorkforceJobForKuali } from "../../domain/separation-job.js";
 import { displayPersonName, parseLastFirstName } from "@hr-automation/domain/identity/person-name";
 import { log } from "@hr-automation/tracker/log";

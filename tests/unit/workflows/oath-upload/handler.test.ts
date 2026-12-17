@@ -11,7 +11,7 @@ import type { ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import {
   OcrApprovalFailedError,
   OcrDiscardedError,
-} from "../../../../src/services/ocr/approval-signal.js";
+} from "@hr-automation/services/ocr/approval-signal";
 
 function makeFakeCtx() {
   const stepCalls: string[] = [];

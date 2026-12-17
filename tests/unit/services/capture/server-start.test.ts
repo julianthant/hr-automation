@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { handleStart } from "../../../../src/services/capture/server.js";
-import { createSessionStore } from "../../../../src/services/capture/sessions.js";
+import { handleStart } from "@hr-automation/services/capture/server";
+import { createSessionStore } from "@hr-automation/services/capture/sessions";
 
 const onFinalize = async (): Promise<void> => {};
 

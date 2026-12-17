@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert";
 import { emergencyContactOcrFormSpec } from "../../../../src/services/ocr/forms/emergency-contact.js";
-import type { RosterRow } from "../../../../src/workflows/ocr/types.js";
+import type { RosterRow } from "@hr-automation/contracts/ocr/form";
 
 const roster: RosterRow[] = [
   { eid: "10001234", name: "Maria Garcia", street: "123 Main St", city: "San Diego", state: "CA", zip: "92101" },

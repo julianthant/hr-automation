@@ -18,7 +18,7 @@ import {
 } from "@hr-automation/tracker/jsonl";
 import { pruneStateDb } from "@hr-automation/tracker/state/cleanup";
 import { sweepOrphanUploadDirs } from "@hr-automation/tracker/files/upload-sweep";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { log } from "@hr-automation/tracker/log";
 import { isMainModule } from "../main-module.js";
 

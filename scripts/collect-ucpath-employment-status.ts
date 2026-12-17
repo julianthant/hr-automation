@@ -19,8 +19,8 @@
  *   - dob / firstDay: MM/DD/YYYY when known (S1 gives dob; S2 gives firstDay)
  */
 import { readFileSync, writeFileSync } from "fs";
-import { UCPATH_SMART_HR_URL } from "../src/config.js";
-import { launchBrowser } from "../src/infra/browser/launch.js";
+import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToUCPath } from "../src/infra/auth/login.js";
 import { lookupPersonInUcpath } from "../src/workflows/person-lookup/lookup.js";
 import type { PersonLookupResult } from "../src/workflows/person-lookup/outcome.js";

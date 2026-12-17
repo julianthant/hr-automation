@@ -2,7 +2,7 @@ import { privateValue } from "../../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { PATHS } from "../../../../src/config.js";
+import { PATHS } from "@hr-automation/services/config";
 import {
   buildCrmDocumentDownloadPath,
   onboardingDateFolder,

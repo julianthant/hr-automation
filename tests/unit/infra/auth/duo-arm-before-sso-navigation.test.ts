@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { armDuoBeforeSsoNavigation } from "../../../../src/infra/auth/duo-webauthn.js";
+import { armDuoBeforeSsoNavigation } from "@hr-automation/browser/auth/duo-webauthn";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const read = (rel: string): string => readFileSync(join(REPO_ROOT, rel), "utf8");
@@ -47,7 +47,7 @@ test("ADFS submit arms the Duo authenticator BEFORE clicking submit", () => {
 });
 
 test("Shibboleth submit arms the Duo authenticator BEFORE clicking submit", () => {
-  const src = read("src/infra/auth/sso-fields.ts");
+  const src = read("packages/browser/src/auth/sso-fields.ts");
   const body = src.slice(src.indexOf("export async function clickSsoSubmit"));
 
   const armAt = body.indexOf("armDuoBeforeSsoNavigation(");
@@ -63,7 +63,7 @@ test("both SSO front-ends arm through the one shared helper", () => {
   // the arming block the way the ADFS path did. Neither call site may go back
   // to calling armDuoWebAuthn directly.
   for (const rel of [
-    "src/infra/auth/sso-fields.ts",
+    "packages/browser/src/auth/sso-fields.ts",
     "src/workflows/sharepoint-download/download.ts",
   ]) {
     const src = read(rel);

@@ -6,7 +6,7 @@ import { test, type TestContext } from "vitest";
 import { changeWorkspace, packagedFiles, verifyWorkspace } from "@hr-automation/tracker/desktop/workspace";
 import { saveOutput } from "@hr-automation/platform/output";
 import { saveRoster } from "../../../src/workflows/sharepoint-download/download.js";
-import { zipFolderInto } from "../../../src/utils/zip.js";
+import { zipFolderInto } from "@hr-automation/services/zip";
 import JSZip from "jszip";
 
 function fixture(t: TestContext) {

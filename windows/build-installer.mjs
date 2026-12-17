@@ -10,7 +10,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { releaseInventory } from "../tooling/desktop/runtime.mjs";
-import { browserRoot, checkChromiumVersion, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
+import { browserRoot, checkChromiumVersion, chromiumFolder, verifyChromium } from "@hr-automation/browser/chromium";
 
 function local(path) {
   if (!/^[a-z]:\\/i.test(path)) throw Error("Use local Windows build folders.");

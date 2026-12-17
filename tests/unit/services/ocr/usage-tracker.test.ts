@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { UsageTracker, type Candidate } from "../../../../src/services/ocr/usage-tracker.js";
-import type { ModelLimit } from "../../../../src/services/ocr/provider-limits.js";
+import { UsageTracker, type Candidate } from "@hr-automation/services/ocr/usage-tracker";
+import type { ModelLimit } from "@hr-automation/services/ocr/provider-limits";
 
 const LIM = (over: Partial<ModelLimit> = {}): ModelLimit => ({
   rpm: 10,

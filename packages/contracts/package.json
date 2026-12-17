@@ -22,7 +22,9 @@
     "./inputs/salary-cost-transfer": "./src/inputs/salary-cost-transfer.ts",
     "./inputs/separations": "./src/inputs/separations.ts",
     "./inputs/work-study": "./src/inputs/work-study.ts",
-    "./daemon": "./src/daemon.ts"
+    "./daemon": "./src/daemon.ts",
+    "./ocr/form": "./src/ocr/form.ts",
+    "./ocr/review": "./src/ocr/review.ts"
   },
   "dependencies": {
     "@hr-automation/domain": "0.1.0",

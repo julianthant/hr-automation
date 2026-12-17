@@ -18,7 +18,7 @@ import { z } from 'zod'
 import { defineWorkflow } from "../../../src/core/index.js";
 import { clear } from '@hr-automation/runtime/kernel/registry'
 import { runWorkflowDaemon } from '@hr-automation/runtime/daemon/daemon'
-import { Session } from '../../../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 import { enqueueItems, readQueueStateIncludingTerminals } from '@hr-automation/runtime/daemon/queue'
 import { ensureDaemonsAndEnqueue } from '@hr-automation/runtime/daemon/client'
 import {

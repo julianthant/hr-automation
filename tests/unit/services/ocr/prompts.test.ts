@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod/v4";
-import { buildPrompt, computeSchemaJsonHash } from "../../../../src/services/ocr/prompts.js";
+import { buildPrompt, computeSchemaJsonHash } from "@hr-automation/services/ocr/prompts";
 
 const Sample = z.object({
   name: z.string(),

@@ -6,7 +6,7 @@ import {
   patchOcrRecordFromActiveCheckOutcome,
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,
-} from "../../../../src/services/ocr/eid-lookup-results.js";
+} from "@hr-automation/services/ocr/eid-lookup-results";
 
 test("patchOcrRecordFromEidLookupOutcome resolves a name lookup with EID and verification", () => {
   const records: unknown[] = [{

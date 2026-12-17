@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { summarizeRun } from "../../../../src/services/llm/summarize-run.js";
-import type { TextPoolKey } from "../../../../src/services/llm/text-pool.js";
-import { __resetUsageTrackerForTests } from "../../../../src/services/ocr/usage-tracker.js";
+import { summarizeRun } from "@hr-automation/services/llm/summarize-run";
+import type { TextPoolKey } from "@hr-automation/services/llm/text-pool";
+import { __resetUsageTrackerForTests } from "@hr-automation/services/ocr/usage-tracker";
 
 function isolatedDir(): string {
   return mkdtempSync(join(tmpdir(), "summarize-"));

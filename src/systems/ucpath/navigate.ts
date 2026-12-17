@@ -1,8 +1,8 @@
 import type { Page, FrameLocator } from "playwright";
 import { log } from "@hr-automation/tracker/log";
-import { UCPATH_SMART_HR_URL } from "../../config.js";
+import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { debugScreenshot } from "../../utils/screenshot.js";
+import { debugScreenshot } from "@hr-automation/browser/screenshot";
 import { personSearch, hrTasks, smartHR } from "./selectors.js";
 import { safeClick, safeFill } from "../common/index.js";
 

@@ -1,8 +1,8 @@
 import { runWorkflow, runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 import { buildCliAdapter } from "@hr-automation/runtime/cli-adapter";
 import { buildBatchPreEmitPending } from "@hr-automation/runtime/pre-emit-helpers";
-import { PATHS } from "../../config.js";
-import { getProcessIsolatedSessionDir } from "../../core/kernel/session.js";
+import { PATHS } from "@hr-automation/services/config";
+import { getProcessIsolatedSessionDir } from "@hr-automation/browser/session";
 import { rmSync } from "node:fs";
 import { separationsWorkflow } from "./workflow.js";
 import type { SeparationInput } from "@hr-automation/contracts/inputs/separations";

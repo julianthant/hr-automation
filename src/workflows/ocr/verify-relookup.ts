@@ -23,12 +23,12 @@ import { randomUUID } from "node:crypto";
 import { dateLocal } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { type ChildOutcome, type WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
-import { fanOutAndWatch } from "../../services/ocr/fan-out.js";
-import { emitOcrReviewSnapshot } from "../../services/ocr/review-snapshot.js";
+import { fanOutAndWatch } from "@hr-automation/services/ocr/fan-out";
+import { emitOcrReviewSnapshot } from "@hr-automation/services/ocr/review-snapshot";
 import {
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,
-} from "../../services/ocr/eid-lookup-results.js";
+} from "@hr-automation/services/ocr/eid-lookup-results";
 import {
   applyI9ToVerifyRecord,
   applyPersonLookupToVerifyRecord,

@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { log } from "@hr-automation/tracker/log";
-import { parseCsv } from "../../utils/csv.js";
-import { loadRoster, normalizeEid } from "../../services/matching/index.js";
+import { parseCsv } from "@hr-automation/services/csv";
+import { loadRoster, normalizeEid } from "@hr-automation/services/matching";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import type { EmergencyContactBatch } from "./schema.js";
 

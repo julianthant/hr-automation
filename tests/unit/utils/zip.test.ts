@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import JSZip from "jszip";
 
-import { zipFolderInto, withFileLock } from "../../../src/utils/zip.js";
+import { zipFolderInto, withFileLock } from "@hr-automation/services/zip";
 
 function tmp(): string {
   return mkdtempSync(join(tmpdir(), "zip-util-test-"));

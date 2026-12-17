@@ -1,7 +1,7 @@
 import { defineWorkflow as registerWorkflow, runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import type { WorkflowConfig, WorkflowRuntime } from "@hr-automation/runtime/kernel/types";
 import { requireSetup } from "../desktop/setup.js";
-import { Session } from "./kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 import { listWorkflowNames } from "./workflow-loaders.js";
 
 const runtime: WorkflowRuntime = {

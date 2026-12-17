@@ -8,7 +8,7 @@ import { runWorkflowDaemon } from "@hr-automation/runtime/daemon/daemon";
 import { enqueueItems, readQueueStateIncludingTerminals } from "@hr-automation/runtime/daemon/queue";
 import { runRegistry } from "@hr-automation/runtime/run-registry";
 import { defineWorkflow } from "../../src/core/index.js";
-import { Session } from "../../src/core/kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 
 test("a daemon owns SIGTERM throughout an active attempt and settles before releasing its session", async () => {
   const dir = mkdtempSync(join(tmpdir(), "worker-signals-"));

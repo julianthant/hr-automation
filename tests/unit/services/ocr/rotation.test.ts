@@ -7,7 +7,7 @@ import {
   KeyRotation,
   __resetKeyRotationCacheForTests,
   getOrCreateKeyRotation,
-} from "../../../../src/services/ocr/rotation.js";
+} from "@hr-automation/services/ocr/rotation";
 
 describe("KeyRotation", () => {
   let tmp: string;

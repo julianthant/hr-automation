@@ -1,11 +1,11 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { defineWorkflow } from "../../core/index.js";
 import { todayMmDdYyyy } from "../../domain/dates.js";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { loginToUCPath } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   enterSalaryCostTransfer,
   openSalaryCostTransfer,

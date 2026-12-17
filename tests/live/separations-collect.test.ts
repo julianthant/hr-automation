@@ -2,8 +2,8 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 
-import { Session } from "../../src/core/kernel/session.js";
-import { launchBrowser } from "../../src/infra/browser/launch.js";
+import { Session } from "@hr-automation/browser/session";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
 import {
   openActionList,

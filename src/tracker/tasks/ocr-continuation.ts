@@ -7,7 +7,7 @@ import {
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,
   type OcrLookupKind,
-} from "../../services/ocr/eid-lookup-results.js";
+} from "@hr-automation/services/ocr/eid-lookup-results";
 
 interface OcrEidLookupDependencyMetadata {
   recordIndex: number;

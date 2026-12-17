@@ -10,7 +10,7 @@ import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { loginToUKG } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   getGeniesIframe,
   searchEmployee,

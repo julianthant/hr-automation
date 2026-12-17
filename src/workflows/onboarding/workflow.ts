@@ -8,14 +8,14 @@ import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { isUcpathEmployeeId, parseEidList } from "@hr-automation/domain/identity/eid";
-import { classifyNameSimilarity } from "../../services/matching/match.js";
+import { classifyNameSimilarity } from "@hr-automation/domain/matching/match";
 import { resolveOnboardingRosterPerson } from "./roster.js";
 import {
   buildIdentityApprovalPauseData,
   identityApprovalStatusExtensions,
 } from "../../domain/identity-approval.js";
 import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   searchByEmail,
   selectLatestResult,

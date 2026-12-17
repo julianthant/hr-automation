@@ -1,8 +1,8 @@
-import { triageFailure } from "./services/llm/triage.js";
-import { sanityCheckRecord, inferRuleSpec, type CheckableRecord } from "./services/llm/sanity-check.js";
-import { suggestSelectors } from "./services/llm/selector-suggest.js";
-import { summarizeRun } from "./services/llm/summarize-run.js";
-import { buildTextPool, summarizeTextPool } from "./services/llm/text-pool.js";
+import { triageFailure } from "@hr-automation/services/llm/triage";
+import { sanityCheckRecord, inferRuleSpec, type CheckableRecord } from "@hr-automation/services/llm/sanity-check";
+import { suggestSelectors } from "@hr-automation/services/llm/selector-suggest";
+import { summarizeRun } from "@hr-automation/services/llm/summarize-run";
+import { buildTextPool, summarizeTextPool } from "@hr-automation/services/llm/text-pool";
 import { errorMessage } from "@hr-automation/domain/errors";
 import {
   buildSharePointRosterDownloadHandler,
@@ -10,7 +10,7 @@ import {
   getSharePointDownloadStatus,
 } from "./workflows/sharepoint-download/index.js";
 import { log } from "@hr-automation/tracker/log";
-import { type AccountVault, accountInput, accountStatus, readAccount, saveAccount, windowsVault } from "./utils/account.js";
+import { type AccountVault, accountInput, accountStatus, readAccount, saveAccount, windowsVault } from "@hr-automation/platform/account";
 import { dashboardControl } from "./control/dashboard.js";
 import { inputRuns } from "./control/enqueue.js";
 import { setupProblem } from "./desktop/setup.js";
@@ -37,7 +37,7 @@ import { createRunLauncher } from "./tracker/dashboard/run-launch.js";
 import { readRunSource } from "./tracker/dashboard/run-source.js";
 import { uploadServices } from "./tracker/dashboard/uploads.js";
 
-import { listRosters, resolveRosterDirs } from "./services/matching/roster-loader.js";
+import { listRosters, resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
 import { buildWorkflowsHandler } from "./tracker/dashboard/workflows.js";
 import { effectiveMetadata } from "./tracker/workflow-presentation/effective.js";
 

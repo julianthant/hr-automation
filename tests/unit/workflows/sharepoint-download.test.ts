@@ -77,7 +77,7 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
 test("buildSharePointRosterDownloadHandler: default outDir is data/rosters (PATHS.dataRostersDir)", async () => {
   const { buildSharePointRosterDownloadHandler, _resetInFlightForTests } =
     await import("../../../src/workflows/sharepoint-download/handler.js");
-  const { PATHS } = await import("../../../src/config.js");
+  const { PATHS } = await import("@hr-automation/services/config");
   _resetInFlightForTests();
 
   const captured: Array<{ outDir: string }> = [];

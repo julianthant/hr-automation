@@ -33,12 +33,12 @@ import { publishFile } from "@hr-automation/platform/output";
 import path from "node:path";
 import fs from "node:fs";
 import type { Download, Page } from "playwright";
-import { launchBrowser } from "../../infra/browser/launch.js";
-import { fillSsoCredentials, clickSsoSubmit } from "../../infra/auth/sso-fields.js";
-import { armDuoBeforeSsoNavigation } from "../../infra/auth/duo-webauthn.js";
-import { pollDuoApproval } from "../../infra/auth/duo-poll.js";
-import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
-import { validateEnv } from "../../utils/env.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
+import { fillSsoCredentials, clickSsoSubmit } from "@hr-automation/browser/auth/sso-fields";
+import { armDuoBeforeSsoNavigation } from "@hr-automation/browser/auth/duo-webauthn";
+import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
+import { requestDuoApproval } from "@hr-automation/browser/auth/duo-queue";
+import { validateEnv } from "@hr-automation/platform/credentials";
 import { log } from "@hr-automation/tracker/log";
 import {
   microsoft,

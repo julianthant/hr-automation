@@ -5,7 +5,7 @@ import {
   DEFAULT_NAVIGATION_RETRIES,
   duoExtensionSignCount,
   stampCredentialSignCounts,
-} from "../../../../src/infra/browser/launch.js";
+} from "@hr-automation/browser/launch";
 
 /**
  * Minimal fake Page exposing only the surface `gotoWithRetry` touches

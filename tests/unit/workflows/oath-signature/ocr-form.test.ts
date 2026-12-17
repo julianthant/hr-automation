@@ -6,7 +6,7 @@ import {
   normalizeOathDate,
   buildOathSignerInputFromApprovedRecord,
 } from "../../../../src/services/ocr/forms/oath.js";
-import type { RosterRow } from "../../../../src/workflows/ocr/types.js";
+import type { RosterRow } from "@hr-automation/contracts/ocr/form";
 
 const roster: RosterRow[] = [
   { eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" },

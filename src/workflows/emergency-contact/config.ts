@@ -1,5 +1,5 @@
 import path from "node:path";
-import { PATHS, UCPATH_SMART_HR_URL } from "../../config.js";
+import { PATHS, UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 
 /** UCPath HR Tasks landing — same URL used by other UCPath workflows. */
 export const HR_TASKS_URL = UCPATH_SMART_HR_URL;

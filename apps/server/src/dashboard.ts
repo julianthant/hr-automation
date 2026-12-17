@@ -1,6 +1,6 @@
 import type { Command } from "commander";
-import { parsePositiveInt } from "../../../src/cli-helpers.js";
-import { startNgrokTunnel, type NgrokTunnel } from "../../../src/services/capture/ngrok.js";
+import { parsePositiveInt } from "@hr-automation/services/cli";
+import { startNgrokTunnel, type NgrokTunnel } from "@hr-automation/services/capture/ngrok";
 import type { startDashboard } from "./server.js";
 import { log } from "@hr-automation/tracker/log";
 

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { defineWorkflow } from "../../../src/core/index.js";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
-import { Session } from '../../../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-handler-throw-'))
 

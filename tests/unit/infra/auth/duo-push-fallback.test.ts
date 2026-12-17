@@ -1,7 +1,7 @@
 import { describe, it, vi, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
-import { pollDuoApproval } from "../../../../src/infra/auth/duo-poll.js";
+import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
 import { log } from "@hr-automation/tracker/log";
 
 /**

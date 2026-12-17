@@ -8,7 +8,7 @@ import {
   operatorSubjectData,
 } from "@hr-automation/domain/operator-subject";
 import { loginToUCPath } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   findTransactionEidByTransactionId,
   type TransactionEidLookupResult,

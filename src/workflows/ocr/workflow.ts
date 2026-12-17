@@ -12,7 +12,7 @@ import {
   OcrDiscardedError,
   OcrApprovalCancelledError,
   type ApprovedPayload,
-} from "../../services/ocr/approval-signal.js";
+} from "@hr-automation/services/ocr/approval-signal";
 import { CancelledError } from "@hr-automation/runtime/kernel/types";
 
 /**

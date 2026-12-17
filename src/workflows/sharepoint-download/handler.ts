@@ -17,7 +17,7 @@
  */
 import { resolve } from "node:path";
 import { validRosterUrl } from "@hr-automation/platform/web-url";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";

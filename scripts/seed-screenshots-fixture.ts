@@ -30,7 +30,7 @@ import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import { buildOperatorSubject, operatorSubjectData } from "@hr-automation/domain/operator-subject";
 import { emitTrackerRow, type StampedData } from "@hr-automation/tracker/jsonl-io";
 import { emitScreenshotEvent } from "@hr-automation/tracker/jsonl";
-import { formatCaptureFilename } from "../src/core/kernel/session.js";
+import { formatCaptureFilename } from "@hr-automation/browser/session";
 import { rowsDir, logsDir, sessionsDir, screenshotsDir } from "@hr-automation/tracker/paths";
 
 const dir = process.argv[2] ?? "generated/.dashboard-preview/tracker";

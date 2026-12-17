@@ -1,7 +1,7 @@
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
-import { PATHS, SCREEN, ANNUAL_DATES } from "../../config.js";
+import { PATHS, SCREEN, ANNUAL_DATES } from "@hr-automation/services/config";
 import { numEnv } from "@hr-automation/platform/env";
 
 const __filename = fileURLToPath(import.meta.url);

@@ -1,1 +1,1 @@
-export * from "../../tracker/ocr-prepare-abort.js";
+export * from "@hr-automation/services/ocr/prepare-abort";

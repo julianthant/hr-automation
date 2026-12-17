@@ -26,40 +26,40 @@
  * `src/control/ocr/discard.ts`.
  */
 import { basename, join } from "node:path";
-import { loadRoster as realLoadRoster, precomputeRoster } from "../../services/matching/index.js";
-import type { RosterRow as MatchRosterRow } from "../../services/matching/match.js";
+import { loadRoster as realLoadRoster, precomputeRoster } from "@hr-automation/services/matching";
+import type { RosterRow as MatchRosterRow } from "@hr-automation/domain/matching/match";
 import { watchChildRuns as realWatchChildRuns, type ChildOutcome, type WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
-import { withTimeout } from "../../utils/with-timeout.js";
+import { withTimeout } from "@hr-automation/platform/with-timeout";
 import { createOcrEidLookupDependencyBatch } from "@hr-automation/tracker/tasks/store";
 import { runDependencySchedulerTickForTrackerDir } from "../../tracker/tasks/scheduler.js";
 import { getFormSpec } from "../../services/ocr/forms/registry.js";
-import { ocrChildItemIdPrefix } from "../../services/ocr/forms/shared.js";
+import { ocrChildItemIdPrefix } from "@hr-automation/contracts/ocr/review";
 import { applyCarryForward } from "./carry-forward.js";
 import {
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,
   type OcrLookupKind,
-} from "../../services/ocr/eid-lookup-results.js";
-import { flattenForData } from "../../services/ocr/tracker-data.js";
-import { countVerified } from "../../services/ocr/records-stats.js";
-import type { AnyOcrFormSpec, RosterRow as OcrRosterRow } from "./types.js";
+} from "@hr-automation/services/ocr/eid-lookup-results";
+import { flattenForData } from "@hr-automation/services/ocr/tracker-data";
+import { countVerified } from "@hr-automation/services/ocr/records-stats";
+import type { AnyOcrFormSpec, RosterRow as OcrRosterRow } from "@hr-automation/contracts/ocr/form";
 import { extractOcrRecordEid, extractOcrRecordName } from "./record-helpers.js";
 import type { OcrInput } from "./schema.js";
 import type {
   SharePointDownloadRequest,
   SharePointDownloadResult,
 } from "../sharepoint-download/handler.js";
-import { runOcrPipeline, runOcrSecondOpinionPage } from "../../services/ocr/pipeline.js";
-import type { LookupSuggestion } from "../../services/ocr/lookup-suggestions.js";
+import { runOcrPipeline, runOcrSecondOpinionPage } from "@hr-automation/services/ocr/pipeline";
+import type { LookupSuggestion } from "@hr-automation/services/ocr/lookup-suggestions";
 import {
   normalizeEmergencyContactRecord,
   summarizeNormalizationChanges,
   type NormalizableEcRecord,
-} from "../../services/llm/normalize-contact.js";
+} from "@hr-automation/services/llm/normalize-contact";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, serializeRunOptionsForData } from "@hr-automation/contracts/run-options";
@@ -1024,7 +1024,7 @@ export async function runOcrOrchestrator(
       // while disambiguation runs in the background.
       emitSnapshot(records, "ocr", "running", { failedPages, emptyPages, pageStatusSummary });
 
-      const { disambiguateMatch } = await import("../../services/ocr/disambiguate.js");
+      const { disambiguateMatch } = await import("@hr-automation/services/ocr/disambiguate");
       const concurrencyEnv = Number.parseInt(process.env.OCR_DISAMBIG_CONCURRENCY ?? "", 10);
       const concurrency = Number.isFinite(concurrencyEnv) && concurrencyEnv > 0 ? concurrencyEnv : 4;
 
@@ -1083,7 +1083,7 @@ export async function runOcrOrchestrator(
     const lookupSuggestionsByIndex = new Map<number, LookupSuggestion[]>();
     if (suggestionTargets.length > 0) {
       log.step(`[ocr] asking LLM for lookup suggestions for ${suggestionTargets.length} record(s) with no fuzzy roster candidates`);
-      const { suggestLookupCandidates } = await import("../../services/ocr/lookup-suggestions.js");
+      const { suggestLookupCandidates } = await import("@hr-automation/services/ocr/lookup-suggestions");
       const suggestConcurrencyEnv = Number.parseInt(process.env.OCR_SUGGEST_CONCURRENCY ?? "", 10);
       const suggestConcurrency = Number.isFinite(suggestConcurrencyEnv) && suggestConcurrencyEnv > 0
         ? suggestConcurrencyEnv

@@ -20,7 +20,7 @@ import {
   hasBlockingIssue,
   summarizeSanityIssues,
   type CheckableRecord,
-} from "../../services/llm/sanity-check.js";
+} from "@hr-automation/services/llm/sanity-check";
 
 interface ParsedArgs {
   file?: string;

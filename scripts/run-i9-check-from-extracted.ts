@@ -167,7 +167,7 @@ function toPreviewRecords(raw: ExtractedRecord[]): I9PreviewRecord[] {
 
 async function applyRosterEnrichment(records: I9PreviewRecord[]): Promise<void> {
   const { loadEmployeeActionHistory, crossRefI9Record, applyActionHistoryToI9Record } =
-    await import("../src/services/matching/employee-action-history.js");
+    await import("@hr-automation/services/matching/employee-action-history");
   const actionHistory = await loadEmployeeActionHistory();
   log.step(
     `[run-i9-from-extracted] Action History loaded: ${actionHistory.byEmplId.size} Empl ID(s) from ${actionHistory.sourcePath}`,

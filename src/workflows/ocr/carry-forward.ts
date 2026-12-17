@@ -6,8 +6,8 @@
  * Drops carry-forward when v1 record has `forceResearch === true` (set by
  * the operator's per-row ↻ click in the prior version).
  */
-import { levenshteinDistance } from "../../services/matching/index.js";
-import type { AnyOcrFormSpec } from "./types.js";
+import { levenshteinDistance } from "@hr-automation/services/matching";
+import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 
 const FUZZY_THRESHOLD = 2;
 

@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { qrSvgFor } from "../../../../src/services/capture/qr.js";
+import { qrSvgFor } from "@hr-automation/services/capture/qr";
 
 describe("qrSvgFor", () => {
   it("returns an SVG string", async () => {

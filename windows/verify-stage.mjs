@@ -6,7 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, resolve } from "node:path";
 import { releaseInventory } from "../tooling/desktop/runtime.mjs";
 import { verifyMigration } from "./migration-probe.mjs";
-import { browserRoot, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
+import { browserRoot, chromiumFolder, verifyChromium } from "@hr-automation/browser/chromium";
 
 const source = resolve(process.argv[2] ?? "dist/HR Automation");
 const manifest = releaseInventory(source, true).manifest;

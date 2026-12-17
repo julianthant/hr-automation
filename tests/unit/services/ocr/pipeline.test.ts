@@ -4,8 +4,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { z } from "zod/v4";
-import { runOcrPipeline } from "../../../../src/services/ocr/pipeline.js";
-import { __setPerPageCallForTests } from "../../../../src/services/ocr/per-page.js";
+import { runOcrPipeline } from "@hr-automation/services/ocr/pipeline";
+import { __setPerPageCallForTests } from "@hr-automation/services/ocr/per-page";
 
 const RecordSchema = z.object({ name: z.string() });
 

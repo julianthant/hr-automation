@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from "fs";
 import type { Page, Locator } from "playwright";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { log } from "@hr-automation/tracker/log";
-import { debugScreenshot } from "../../utils/screenshot.js";
+import { debugScreenshot } from "@hr-automation/browser/screenshot";
 import {
   searchFrame,
   loadingOverlay,
@@ -17,7 +17,7 @@ import {
   type PeopleRoot,
 } from "./selectors.js";
 import { clickIfPresent, safeClick, safeFill, checkDisplayedIdentity } from "../common/index.js";
-import { gotoWithRetry } from "../../infra/browser/launch.js";
+import { gotoWithRetry } from "@hr-automation/browser/launch";
 import {
   formatTimecardDate,
   runTimecardCheck,
@@ -25,7 +25,7 @@ import {
   type TimecardDateRange,
   type TimecardDriver,
   type VisibleTimecardMonthDays,
-} from "../../services/timecard/index.js";
+} from "@hr-automation/services/timecard";
 
 export const NEW_KRONOS_URL = "https://ucsd-sso.prd.mykronos.com/wfd/home";
 

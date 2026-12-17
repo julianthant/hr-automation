@@ -6,15 +6,15 @@
  * `prepare.ts` (both deleted in Task 25 of this plan).
  */
 import { z } from "zod/v4";
-import { matchAgainstRoster } from "../../matching/index.js";
+import { matchAgainstRoster } from "@hr-automation/services/matching";
 import { log } from "@hr-automation/tracker/log";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
-import { resolveOcrPersonDisplayName } from "../../../domain/identity/ocr-person-name.js";
+import { resolveOcrPersonDisplayName } from "@hr-automation/domain/identity/ocr-person-name";
 import type {
   OcrFormSpec,
   LookupKind,
-} from "../../../workflows/ocr/types.js";
+} from "@hr-automation/contracts/ocr/form";
 import type { OathSignerInput } from "@hr-automation/contracts/inputs/oath-signature";
 import type { OathUploadInput } from "../../../workflows/oath-upload/schema.js";
 import {
@@ -25,7 +25,7 @@ import {
   assertCarryForwardKindCompatible,
   isForceResearchFlagRecord,
   ocrChildItemIdPrefix,
-} from "./shared.js";
+} from "@hr-automation/contracts/ocr/review";
 
 // ─── OCR-pass record (one row of a paper roster) ──────────
 

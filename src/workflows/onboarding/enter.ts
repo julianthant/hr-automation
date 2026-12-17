@@ -1,4 +1,4 @@
-import { getJobEndDate } from "../../config.js";
+import { getJobEndDate } from "@hr-automation/services/config";
 import type { Page } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { log } from "@hr-automation/tracker/log";
@@ -44,7 +44,7 @@ import { comments, smartHR } from "../../systems/ucpath/selectors.js";
 import type { EmployeeData } from "./schema.js";
 import { ssnForUcpathEntry } from "../../domain/identity/ssn.js";
 import { isUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
-import { classifyNameSimilarity } from "../../services/matching/match.js";
+import { classifyNameSimilarity } from "@hr-automation/domain/matching/match";
 
 /**
  * Build an ActionPlan for the full UC_FULL_HIRE Smart HR Transaction.

@@ -1,3 +1,4 @@
+import { createMobileHtmlReader, getHeic2anyAsset } from "@hr-automation/services/capture/assets";
 import { join } from "node:path";
 import {
   handleDeletePhoto,
@@ -9,17 +10,18 @@ import {
   handleStart,
   handleUpload,
   handleValidate,
-} from "../../services/capture/index.js";
+} from "@hr-automation/services/capture";
 import {
   CAPTURE_PHOTOS_DIR,
   CAPTURE_UPLOADS_DIR,
   captureRegistrations,
   captureStore,
-  getCaptureMobileHtml,
-  getHeic2anyAsset,
   makeCaptureFinalize,
   serializeCaptureSession,
 } from "./capture-state.js";
+
+const mobileHtml = createMobileHtmlReader(join(import.meta.dirname, "../../services/capture/mobile.html"));
+
 export function captureService(dir: string) {
   const photos = { store: captureStore, photosDir: CAPTURE_PHOTOS_DIR };
   return {
@@ -42,7 +44,7 @@ export function captureService(dir: string) {
       return photo && { mime: photo.mime, path: join(CAPTURE_PHOTOS_DIR, id, photo.filename) };
     },
     registry: captureRegistrations,
-    mobileHtml: getCaptureMobileHtml,
+    mobileHtml,
     heicAsset: getHeic2anyAsset,
   };
 }

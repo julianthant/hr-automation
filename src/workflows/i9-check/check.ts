@@ -11,7 +11,7 @@
  * `tests/unit/architecture/i9-check-import-guard.test.ts`.
  */
 import { log } from "@hr-automation/tracker/log";
-import { getTimekeeperName, PATHS } from "../../config.js";
+import { getTimekeeperName, PATHS } from "@hr-automation/services/config";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { searchPerson } from "../../systems/ucpath/navigate.js";
 import { lookupPersonInUcpath } from "../person-lookup/lookup.js";
@@ -22,12 +22,12 @@ import {
   lookupActionHistoryRowByPpsId,
   type ActionHistoryIndex,
   type ActionHistoryRow,
-} from "../../services/matching/employee-action-history.js";
+} from "@hr-automation/services/matching/employee-action-history";
 import {
   appendI9CheckTrackerRow,
   decideI9RetentionAction,
   type I9CheckTrackerRow,
-} from "../../tracker/exports/i9-check-tracker.js";
+} from "@hr-automation/services/workbooks/i9-check-tracker";
 import type { I9CheckMemberInput } from "./schema.js";
 import {
   selectPersonLookupByHireDate,

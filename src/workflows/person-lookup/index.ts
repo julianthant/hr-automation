@@ -26,7 +26,7 @@ export {
   type EidResult,
   type EidSearchResult,
 } from "../../systems/ucpath/person-org-summary.js";
-export { isAcceptedHdhDepartment as isAcceptedDept } from "../../domain/hdh/departments.js";
+export { isAcceptedHdhDepartment as isAcceptedDept } from "@hr-automation/domain/hdh/departments";
 
 // CRM cross-verification helpers.
 export { searchCrmByName, datesWithinDays, type CrmRecord } from "./crm-search.js";

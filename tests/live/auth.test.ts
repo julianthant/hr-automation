@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 
-import { launchBrowser } from "../../src/infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { DUO_LOGIN_FLOWS } from "../../src/infra/auth/duo-login-flows.js";
 
 /**

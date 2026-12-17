@@ -6,7 +6,7 @@ import { basename, join } from "node:path";
 import { inspect } from "@hr-automation/platform/profile";
 import { desktop } from "@hr-automation/tracker/desktop/workspace";
 import { saveOutput } from "@hr-automation/platform/output";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { log } from "@hr-automation/tracker/log";
 import { tryRegisterDownloadedFile } from "@hr-automation/tracker/files/register-download";
 import { titleCasePersonToken } from "@hr-automation/domain/identity/person-name";

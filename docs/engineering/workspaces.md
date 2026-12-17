@@ -8,15 +8,17 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
 | `apps/server` | Dashboard CLI, HTTP and Capture listeners, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
-| `packages/contracts` | Run launch, typed workflow schemas and parsers, daemon, task and session types, file IDs and worker count validation |
-| `packages/domain` | Pure name and ID rules, person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy, teardown decisions, task controls and settings defaults |
-| `packages/platform` | Operator, tracker and project paths, profile validation, safe output publication, URL validation process inspection, numeric environment options and the Node SQLite adapter |
+| `packages/contracts` | Run launch, OCR form types and review schemas, typed workflow schemas and parsers, daemon, task and session types, file IDs and worker count validation |
+| `packages/domain` | Browser health, address normalization, OCR verification, timecard rules, name and ID rules, person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy, teardown decisions, task controls and settings defaults |
+| `packages/platform` | Operator, tracker and project paths, profile validation, safe output publication, URL validation, account and credential access, timeout helpers, process inspection, numeric environment options and the Node SQLite adapter |
 | `src/dashboard` | React features, HTML and assets |
 | `packages/tracker` | Node persistence, tracker paths, logging, projection and history queries, files, preferences and maintenance |
 | `packages/runtime` | Node workflow kernel, queues and claims, delegation, task control, worker lifecycle, recovery, dependency scheduling and execution observers |
-| `src/core` | Concrete session and screenshot implementation, setup and workflow catalog bindings, synthetic workflow stubs |
+| `packages/browser` | Node Playwright launches, sessions, SSO and Duo helpers, screenshots and page capture |
+| `packages/services` | Node configuration, CLI parsing, OCR, AI, Capture, address lookup, roster matching, timecards, archives and workbooks |
+| `src/core` | Session, setup and workflow catalog bindings, synthetic workflow stubs |
 | `src/control` | Operator action routing, workflow-aware retry, identity approvals and OCR operations |
-| `src/tracker` | Application recovery and scheduler bindings, editor, exports and upload services |
+| `src/tracker` | Application recovery and scheduler bindings, editor, Capture composition and upload services |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
 Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker imports the daemon through its public package entry. Its only direct root dependency is [the concrete workflow catalog](../../src/core/workflow-loaders.ts).
@@ -25,7 +27,7 @@ The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check Ja
 
 ## Task 10 today and at exit
 
-**Today** the four apps and five packages above exist. The Windows host lives in its app. The dashboard, server and worker still depend on root source. Contracts use domain and Zod. Domain has no package dependencies. The Node runtime depends on contracts, domain, platform and tracker. Its Playwright and Zod imports are type-only. Workflow definitions and system drivers remain outside it.
+**Today** the four apps and seven packages above exist. The Windows host lives in its app. The dashboard, server and worker still depend on root source. Contracts use domain and Zod. Domain has no package dependencies. The Node runtime depends on contracts, domain, platform and tracker. Its Playwright and Zod imports are type-only. Workflow definitions and system drivers remain outside it.
 
 **Task 10 exit checks**
 
@@ -83,15 +85,24 @@ Exercise these paths with [worker shutdown](../../tests/integration/worker-signa
 
 ### Remaining browser dependencies
 
-The workspace entry still imports `App`, operator authentication and CSS from `src/dashboard`. The HTML bridge, React features, editor, demo and assets remain there. Direct imports from `src/domain` include OCR names, cancellation and steps, operation status, queue status registration, settings reference, SharePoint status, workflow design types, Data Bank and dry-run differences, step display and runtime projection. Registration and settings also reach workflow statuses, identity approval and browser health. No browser module imports a workflow implementation or planner.
+The workspace entry still imports `App`, operator authentication and CSS from `src/dashboard`. The HTML bridge, React features, editor, demo and assets remain there. Direct imports from `src/domain` include cancellation and steps, operation status, queue status registration, settings reference, SharePoint status, workflow design types, Data Bank and dry-run differences, step display and runtime projection. Registration and settings also reach workflow statuses and identity approval. No browser module imports a workflow implementation or planner.
+
+### Browser sessions and operational services
+
+Use [browser](../../packages/browser/package.json) from Node. [Session](../../packages/browser/src/session.ts) implements the runtime session interface. The application binds it in [core](../../src/core/index.ts). Keep browser profiles separate, respect cancellation during login and idle waits and release owned pages and processes on teardown. The staged Chromium resolver runs on demand. Login targets and their success conditions belong to system adapters.
+
+[Services](../../packages/services/package.json) depends on contracts, domain, platform, runtime and tracker. The browser package uses services for configuration. Callers supply form specifications and callbacks, keeping browser sessions, the workflow catalog and application control out of services. Use narrow entries such as `@hr-automation/services/ocr/per-page` and `@hr-automation/services/workbooks/spreadsheet`. Load settings only after selecting the desktop profile. Keep provider keys, account access, browser state and service imports out of the dashboard.
+
+The server command uses the CLI parser and Capture tunnel through named exports. [Capture composition](../../src/tracker/dashboard/capture-service.ts) supplies the mobile client path. The reader caches that host's HTML on demand. Keep the existing staged asset location and phone token checks. The desktop bundler resolves package names through the manifests and rejects relative imports into another package.
 
 ### Remaining runtime dependencies
 
-- `src/dashboard-runtime.ts` still composes roster lookup, workflow definitions and presentation overrides with kernel metadata. The editor owns design files and its optional Data Bank depends on the development private loader. Capture sessions, account access and AI helpers depend on runtime services.
-- Move the lazy imports of individual workflows and synthetic wrappers in `src/core/workflow-loaders.ts` to a workflow catalog after extracting the browser and system adapters. The catalog currently needs `src/core/kernel/session.ts`, the capture helpers, `src/infra`, `src/systems` and the desktop setup check via workflow registration. Change the worker entry and the bindings in `src/core/dispatch.ts` and `src/tracker/dashboard/sweeps.ts` to the catalog export, then remove the worker exception.
-- Move the OCR continuation implementations in `src/tracker/tasks/ocr-continuation.ts` and their scheduler binding with the OCR service. The action dispatcher, EID approvals and `src/control/ops/retry.ts` still require application decisions such as OCR retry and SharePoint roster selection. Extract those services and workbook exports with their concrete dependencies.
-- The planner still uses desktop setup, kernel input and item ID helpers, workflow loading, run source queries and daemon enqueue. Move the planner and OCR and oath upload operations with their application services. Their legacy result objects still carry status and body fields. Translate typed service results in the server routes when removing that coupling.
-- Replace the runtime import once those packages supply the services. Move the parser and Capture tunnel used by the CLI to named exports and remove the two server composition entries in [the workspace guard](../../scripts/architecture/workspaces.ts). Keep desktop profile initialization ahead of settings imports.
+- Move `src/infra/auth/login.ts` with ServiceNow navigation and OnBase selectors and page state. Bind `duo-login-flows.ts` once the I-9 login adapter is available. Keep the shared Duo queue and polling in browser.
+- Move the lazy imports and synthetic wrappers in `src/core/workflow-loaders.ts` to a catalog once system adapters and workflow definitions can use the browser and service exports. Supply the desktop setup check at registration. Switch the worker, `src/core/dispatch.ts` and `src/tracker/dashboard/sweeps.ts` to the catalog, then remove the worker exception.
+- Keep the concrete specs in `src/services/ocr/forms` with workflow policy. Move emergency contact and oath with their input schemas. OnBase emergency contact also needs the OnBase adapter. Verify needs UCPath name parsing and lazy person and I-9 lookup workflows. Bind those lookups from the catalog, move I-9 with its shared verification schema and assemble the registry at the consumer.
+- The scheduler binds `src/tracker/tasks/ocr-continuation.ts` to workflow follow-up actions. Move it with OCR preparation, Capture finalization and EID approval once their workflow handlers are available. Keep SharePoint roster selection and OCR retry choices with the action dispatcher. Move the mobile client with its host and update staging and relocation checks together.
+- The planner needs desktop setup, kernel input and item IDs, workflow loading, run queries and daemon enqueue. Move it with OCR and oath uploads and translate typed results to HTTP status and body in the routes.
+- `src/dashboard-runtime.ts` composes roster lookup, workflow metadata and presentation overrides. Editor design files and the optional Data Bank still use application paths and the development private loader. Replace the remaining server composition import once the application can supply these dependencies. Preserve desktop profile initialization before settings and workflow imports.
 
 ## Desktop worker
 
@@ -111,7 +122,7 @@ The [runtime input inventory](desktop-inputs.md) lists deployment settings, per-
 
 The local application measured 258 files totaling 163,914,216 bytes (156.3 MiB), including Node (94.2 MiB) and the Canvas binding and ICU data (36.0 MiB). The separate Chromium revision adds 308 files totaling 435,574,347 bytes (415.4 MiB) once per revision. Together they need 571.7 MiB excluding the shared WebView2 Runtime and writable state.
 
-The [staged worker entry](../../src/desktop-worker.ts) starts the workflow daemon CLI when executed. Importing its browser launcher lets the [relocation check](../../windows/verify-stage.mjs) exercise the same packaged code without queueing a workflow. The [browser resolver](../../src/infra/browser/chromium.ts) runs on demand in staged bundles only. Verify both paths after changing Playwright. The smoke check uses an offline file and disabled extension discovery. It does not establish document processing accuracy, authentication or readiness to run HR jobs.
+The [staged worker entry](../../src/desktop-worker.ts) starts the workflow daemon CLI when executed. Importing its browser launcher lets the [relocation check](../../windows/verify-stage.mjs) exercise the same packaged code without queueing a workflow. The [browser resolver](../../packages/browser/src/chromium.ts) runs on demand in staged bundles only. Verify both paths after changing Playwright. The smoke check uses an offline file and disabled extension discovery. It does not establish document processing accuracy, authentication or readiness to run HR jobs.
 
 On Windows the test runner uses up to four parallel workers. The recovery test starts four child processes to contend for one file lock. Run it with the serial project to isolate it from other test files while preserving the concurrent writes within that test.
 

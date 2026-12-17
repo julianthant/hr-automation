@@ -36,7 +36,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
+const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
 
 // Data-shaped LHS identifiers, per the task heuristic: property access like
 // data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
@@ -91,7 +91,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 3,
     reason: "`row.control_state ?? \"queued\"` is the row's own documented initial-state default (a brand-new row has no control_state yet); `opts.trackerDir ?? \".tracker\"` is the standard default; `entry.runId ?? \"\"` feeds a composite cache key, not a decision.",
   },
-  "src/tracker/exports/export-excel.ts": {
+  "packages/services/src/workbooks/export-excel.ts": {
     count: 2,
     reason: "`entry.step ?? \"\"` / `entry.error ?? \"\"` — spreadsheet export display columns for an entry with no step/error; blank cells, not fabricated values.",
   },
@@ -187,23 +187,23 @@ const ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "`row.textContent ?? \"\"` — same DOM-read-can-be-null case as new-kronos/navigate.ts.",
   },
-  "src/services/address/census.ts": {
+  "packages/services/src/address/census.ts": {
     count: 4,
     reason: "`input.street/city/state/zip ?? \"\"` are immediately `.trim()`'d before being sent to the Census geocoding API, which itself validates the address — an absent field becomes an empty string that the API rejects, not a fabricated street/city/state/zip.",
   },
-  "src/services/address/format.ts": {
+  "packages/domain/src/address/format.ts": {
     count: 3,
     reason: "Same address-formatting shape as census.ts: `input.country/zip/state ?? \"\"` are trimmed/cleaned display inputs, not fabricated address data.",
   },
-  "src/services/address/nominatim.ts": {
+  "packages/services/src/address/nominatim.ts": {
     count: 1,
     reason: "`input.country ?? \"\"` trimmed before geocoding, same shape as census.ts.",
   },
-  "src/services/llm/complete.ts": {
+  "packages/services/src/llm/complete.ts": {
     count: 2,
     reason: "`opts.json ?? true` is a declared function-option default (request-JSON-formatted output unless the caller opts out), not a failure-recovery fallback.",
   },
-  "src/services/ocr/approval-signal.ts": {
+  "packages/services/src/ocr/approval-signal.ts": {
     count: 2,
     reason: "`opts.trackerDir ?? \".tracker\"` is the standard app-level default; `row.error ?? \"operator discarded OCR prep\"` is a discard-reason display string when the operator didn't type one.",
   },

@@ -6,7 +6,7 @@ import {
   extractUnitTokens,
   isSafeStreetReplacement,
   parseHouseNumber,
-} from "../../../../src/services/address/street.js";
+} from "@hr-automation/domain/address/street";
 
 describe("parseHouseNumber", () => {
   test("reads the leading house number", () => {

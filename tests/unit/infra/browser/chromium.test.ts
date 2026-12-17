@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { test, vi } from "vitest";
 import {
   browserRoot, checkChromiumVersion, checkSessionDirectory, stagedChromium, verifyChromium,
-} from "../../../../src/infra/browser/chromium.js";
+} from "@hr-automation/browser/chromium";
 
 test("source launches leave Playwright in charge of browser selection", async () => {
   const executablePath = vi.fn(() => "unused");

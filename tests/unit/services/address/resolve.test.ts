@@ -6,11 +6,11 @@ import {
   hasResolvableStreet,
   isLikelyUsAddress,
   normalizeCountryHint,
-} from "../../../../src/services/address/format.js";
-import { geocodeWithCensus } from "../../../../src/services/address/census.js";
-import { geocodeWithNominatim } from "../../../../src/services/address/nominatim.js";
-import { resolveAddress } from "../../../../src/services/address/index.js";
-import { __resetNominatimRateLimitForTests } from "../../../../src/services/address/rate-limit.js";
+} from "@hr-automation/domain/address/format";
+import { geocodeWithCensus } from "@hr-automation/services/address/census";
+import { geocodeWithNominatim } from "@hr-automation/services/address/nominatim";
+import { resolveAddress } from "@hr-automation/services/address";
+import { __resetNominatimRateLimitForTests } from "@hr-automation/services/address/rate-limit";
 
 test("isLikelyUsAddress detects US hints", () => {
   assert.equal(isLikelyUsAddress({ street: "1 Main", state: "CA" }), true);

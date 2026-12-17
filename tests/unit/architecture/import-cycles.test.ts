@@ -165,7 +165,7 @@ const ALLOWED_CYCLES: Array<{ files: string[]; reason: string }> = [];
 /** Files that must never participate in ANY cycle (the 2026-07-16 log/tracker leaf split). */
 const FORBIDDEN_IN_CYCLES = [
   "packages/tracker/src/log.ts",
-  "src/config.ts",
+  "packages/services/src/config.ts",
   "packages/tracker/src/settings/store.ts",
   "packages/tracker/src/jsonl.ts",
   "packages/tracker/src/jsonl-io.ts",

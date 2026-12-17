@@ -9,7 +9,7 @@ import {
   loginToOnBase,
 } from "./login.js";
 import { loginToI9 } from "../../systems/i9/login.js";
-import { KUALI_SPACE_URL } from "../../config.js";
+import { KUALI_SPACE_URL } from "@hr-automation/services/config";
 
 export interface DuoLoginFlow {
   /** Short stable key for `--systems` selection and test naming. */

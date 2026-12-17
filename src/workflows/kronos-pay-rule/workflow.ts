@@ -3,10 +3,10 @@ import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { loginToNewKronos } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
-import { debugScreenshot } from "../../utils/screenshot.js";
+import { debugScreenshot } from "@hr-automation/browser/screenshot";
 import { lookupEmployee } from "./csv-lookup.js";
 import {
   determinePayRuleAction,

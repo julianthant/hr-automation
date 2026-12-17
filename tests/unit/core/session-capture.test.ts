@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { formatCaptureFilename } from '../../../src/core/kernel/session.js'
+import { formatCaptureFilename } from '@hr-automation/browser/session'
 
 test('formatCaptureFilename round-trips parseable metadata', () => {
   const fn = formatCaptureFilename({

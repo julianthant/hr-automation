@@ -9,7 +9,7 @@ import {
   runRegistry,
   type RunHandle,
 } from '@hr-automation/runtime/run-registry'
-import type { Session } from '../../../src/core/kernel/session.js'
+import type { Session } from '@hr-automation/browser/session'
 import { openControlDb } from '@hr-automation/runtime/control-db'
 import { createTaskStore } from '@hr-automation/runtime/task-store'
 import { createWorkerStore } from '@hr-automation/runtime/daemon/worker-store'

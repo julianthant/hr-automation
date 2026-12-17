@@ -11,9 +11,9 @@ import {
   canonicalizeRelationship,
   normalizeEmergencyContactRecord,
   summarizeNormalizationChanges,
-} from "../../../../src/services/llm/normalize-contact.js";
-import type { TextPoolKey } from "../../../../src/services/llm/text-pool.js";
-import { __resetUsageTrackerForTests } from "../../../../src/services/ocr/usage-tracker.js";
+} from "@hr-automation/services/llm/normalize-contact";
+import type { TextPoolKey } from "@hr-automation/services/llm/text-pool";
+import { __resetUsageTrackerForTests } from "@hr-automation/services/ocr/usage-tracker";
 
 function isolatedDir(): string {
   return mkdtempSync(join(tmpdir(), "normalize-contact-"));

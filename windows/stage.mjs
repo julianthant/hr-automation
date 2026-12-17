@@ -4,7 +4,7 @@ import { build } from "vite";
 import { buildHost } from "./build-host.mjs";
 import { buildStagedBundle } from "../tooling/desktop/build.mjs";
 import { copyRuntime, releaseInventory } from "../tooling/desktop/runtime.mjs";
-import { checkChromiumVersion } from "../src/infra/browser/chromium.ts";
+import { checkChromiumVersion } from "@hr-automation/browser/chromium";
 
 const version = readFileSync(".nvmrc", "utf8").trim();
 if (process.platform !== "win32" || process.arch !== "x64" || process.versions.node !== version) {

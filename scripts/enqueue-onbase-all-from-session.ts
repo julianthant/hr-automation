@@ -34,7 +34,7 @@ import {
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { log } from "@hr-automation/tracker/log";
-import type { OcrApproveRecordContext } from "../src/workflows/ocr/types.js";
+import type { OcrApproveRecordContext } from "@hr-automation/contracts/ocr/form";
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

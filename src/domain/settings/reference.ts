@@ -18,7 +18,7 @@
 
 import { archetypeRowTypeLabel, type RowArchetype, type WorkflowArchetype } from "@hr-automation/domain/row-archetype";
 import type { InputSubject, QueueRowKind } from "@hr-automation/domain/queue-row-kind";
-import { LOGIN_URL_PATTERNS, type BrowserHealthKind } from "../browser-health.js";
+import { LOGIN_URL_PATTERNS, type BrowserHealthKind } from "@hr-automation/domain/browser-health";
 import { OCR_LIVE_STEPS, OCR_RETIRED_STEP_FOLD } from "../ocr-steps.js";
 import { IDLE_REFRESH_SYSTEMS } from "@hr-automation/domain/idle-refresh";
 

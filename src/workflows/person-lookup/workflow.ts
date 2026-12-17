@@ -20,7 +20,7 @@ import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { loginToUCPath, loginToACTCrm } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { buildOperatorSubject, operatorSubjectData } from "@hr-automation/domain/operator-subject";
 import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
 import { personLookupStatusExtensions } from "../../domain/person-lookup-status.js";

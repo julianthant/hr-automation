@@ -9,5 +9,5 @@ export {
   type FormType,
   type FormTypeListing,
 } from "./form-registry.js";
-export type { OcrFormSpec, AnyOcrFormSpec, RosterRow, LookupKind } from "./types.js";
+export type { OcrFormSpec, AnyOcrFormSpec, RosterRow, LookupKind } from "@hr-automation/contracts/ocr/form";
 export { applyCarryForward } from "./carry-forward.js";

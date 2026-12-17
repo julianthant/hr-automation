@@ -6,7 +6,7 @@ import { emergencyContact as emergencyContactSelectors } from "../../systems/ucp
 import { dismissPeopleSoftModalMask } from "../../systems/common/modal.js";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 import { mapRelationship } from "./config.js";
-import { levenshteinDistance } from "../../services/matching/index.js";
+import { levenshteinDistance } from "@hr-automation/services/matching";
 import type { EmergencyContactRecord } from "./schema.js";
 
 export interface EmergencyContactContext {

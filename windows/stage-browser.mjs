@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright";
-import { browserRoot, checkChromiumVersion, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
+import { browserRoot, checkChromiumVersion, chromiumFolder, verifyChromium } from "@hr-automation/browser/chromium";
 import { copyRuntimeFile } from "../tooling/desktop/runtime.mjs";
 
 if (process.platform !== "win32" || process.arch !== "x64") throw Error("Use x64 Windows and x64 Node.");

@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { PNG } from 'pngjs'
-import { stitchCaptureBands, type CaptureBand } from '../../../src/core/kernel/capture-stitch.js'
+import { stitchCaptureBands, type CaptureBand } from '@hr-automation/browser/capture-stitch'
 
 /** A solid-color PNG buffer of the given size — a stand-in for one scroll band. */
 function solidPng(width: number, height: number, r: number, g: number, b: number): Buffer {

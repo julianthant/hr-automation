@@ -2,7 +2,7 @@ import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-import { Session } from '../../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 
 test('real Chromium: closing an abandoned Playwright operation is fast and the next item gets a healthy page', async () => {
   const browser = await chromium.launch({ headless: true })

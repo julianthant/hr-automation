@@ -13,7 +13,7 @@ import {
   buildOathUploadStartHandler,
 } from "./oath-upload/http.js";
 
-import { getOcrKeyStatuses } from "../../services/ocr/key-status.js";
+import { getOcrKeyStatuses } from "@hr-automation/services/ocr/key-status";
 import { runtimeDir } from "@hr-automation/tracker/paths";
 
 export function uploadServices(dir: string) {

@@ -12,7 +12,7 @@
  *     | tsx --env-file=.env src/scripts/ops/summarize-run.ts --workflow separations
  */
 import { readFileSync } from "node:fs";
-import { summarizeRun } from "../../services/llm/summarize-run.js";
+import { summarizeRun } from "@hr-automation/services/llm/summarize-run";
 
 interface ParsedArgs {
   file?: string;

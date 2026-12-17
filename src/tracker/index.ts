@@ -1,2 +1,2 @@
-export { appendRow, parseDepartmentNumber } from "./exports/spreadsheet.js";
-export type { ColumnDef } from "./exports/spreadsheet.js";
+export { appendRow, parseDepartmentNumber } from "@hr-automation/services/workbooks/spreadsheet";
+export type { ColumnDef } from "@hr-automation/services/workbooks/spreadsheet";

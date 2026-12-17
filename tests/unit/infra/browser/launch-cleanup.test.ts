@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { chromium } from "playwright";
 
-import { launchBrowser } from "../../../../src/infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 
 describe("launchBrowser staged cleanup", () => {
   beforeEach(() => {

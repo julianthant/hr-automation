@@ -1,7 +1,7 @@
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { numEnv } from "@hr-automation/platform/env";
-import { validateEnv, EnvValidationError } from "../../../src/utils/env.js";
+import { validateEnv, EnvValidationError } from "@hr-automation/platform/credentials";
 
 // Store original env values for restoration
 let originalUserId: string | undefined;

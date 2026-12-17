@@ -1,5 +1,5 @@
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
-import type { AnyOcrFormSpec } from "./types.js";
+import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 
 /**
  * Extract the UCPath employee ID from an OCR record.

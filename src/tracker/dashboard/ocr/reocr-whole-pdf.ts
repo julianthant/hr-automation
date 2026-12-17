@@ -3,17 +3,17 @@ import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { emitTrackerRow, dateLocal, type TrackerRowEmission, type StampedData } from "@hr-automation/tracker/jsonl";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
-import { buildOcrReviewSnapshotData } from "../../../services/ocr/review-snapshot.js";
+import { buildOcrReviewSnapshotData } from "@hr-automation/services/ocr/review-snapshot";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
 import type { ChildOutcome, WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
-import { isOcrPrepareAbortRequested, isOperatorDiscardAbortError } from "../../ocr-prepare-abort.js";
+import { isOcrPrepareAbortRequested, isOperatorDiscardAbortError } from "@hr-automation/services/ocr/prepare-abort";
 import { openTaskStore, cancelQueuedChildTasksForParentRun } from "@hr-automation/tracker/tasks/store";
-import type { OcrRequest, OcrResult } from "../../../services/ocr/index.js";
+import type { OcrRequest, OcrResult } from "@hr-automation/services/ocr";
 import { rowKey, hasRowLock, acquireRowLock, releaseRowLock } from "./lock.js";
 import { rowFilePath } from "@hr-automation/tracker/paths";
 import { DEFAULT_DIR } from "@hr-automation/tracker/jsonl";
-import type { OcrLookupKind } from "../../../services/ocr/eid-lookup-results.js";
-import { patchOcrRecordFromEidLookupOutcome } from "../../../services/ocr/eid-lookup-results.js";
+import type { OcrLookupKind } from "@hr-automation/services/ocr/eid-lookup-results";
+import { patchOcrRecordFromEidLookupOutcome } from "@hr-automation/services/ocr/eid-lookup-results";
 import { extractOcrRecordEid } from "../../../workflows/ocr/record-helpers.js";
 import { readQueueTitle } from "@hr-automation/domain/queue-title";
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
@@ -95,7 +95,7 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
       if (!pdfPath) return { status: 400, body: { ok: false, error: "Row missing pdfPath" } };
       const rosterPath = capturedRosterPath ?? (row.data?.rosterPath) ?? "";
 
-      const { runOcrWholePdf } = await import("../../../services/ocr/pipeline.js");
+      const { runOcrWholePdf } = await import("@hr-automation/services/ocr/pipeline");
       const ocrResult = await runOcrWholePdf({
         pdfPath,
         arraySchema: spec.ocrArraySchema,
@@ -104,7 +104,7 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
         _override: opts._wholePdfOverride,
       });
 
-      const { loadRoster: realLoadRoster } = await import("../../../services/matching/index.js");
+      const { loadRoster: realLoadRoster } = await import("@hr-automation/services/matching");
       const loadRosterFn = opts._loadRosterOverride ?? realLoadRoster;
       const roster = rosterPath ? (await loadRosterFn(rosterPath) as unknown[]) : [];
 

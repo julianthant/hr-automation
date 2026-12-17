@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { withTimeout, TimeoutError } from "../../../src/utils/with-timeout.js";
+import { withTimeout, TimeoutError } from "@hr-automation/platform/with-timeout";
 
 describe("withTimeout", () => {
   it("resolves with the inner value when it settles before the deadline", async () => {

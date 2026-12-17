@@ -12,8 +12,8 @@ import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import {
   classifyNameSimilarity,
   correctNameSpelling,
-} from "../../services/matching/match.js";
-import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
+} from "@hr-automation/domain/matching/match";
+import { isAcceptedHdhDepartment } from "@hr-automation/domain/hdh/departments";
 import { separationsStatusExtensions } from "../../domain/separations-status.js";
 import { buildIdentityApprovalPauseData } from "../../domain/identity-approval.js";
 import { personLookupWorkflow } from "../person-lookup/index.js";
@@ -21,7 +21,7 @@ import { personLookupWorkflow } from "../person-lookup/index.js";
 // Auth wrappers — split into prepare (nav + fill) + submit (click + Duo)
 // phases so Session.launch can pre-fill every SSO form in parallel before
 // the serial Duo chain begins.
-import { requireLogin, requirePrepareLogin } from "../../infra/auth/require-login.js";
+import { requireLogin, requirePrepareLogin } from "@hr-automation/browser/auth/require-login";
 import {
   kualiNavigateAndFill,
   kualiSubmitAndWaitForDuo,
@@ -30,7 +30,7 @@ import {
   newKronosNavigateAndFill,
   newKronosSubmitAndWaitForDuo,
 } from "../../infra/auth/login.js";
-import { getTimekeeperName } from "../../config.js";
+import { getTimekeeperName } from "@hr-automation/services/config";
 
 // Kuali module
 import {
@@ -71,7 +71,7 @@ import {
   UC_VOL_TERM_TEMPLATE,
   UC_INVOL_TERM_TEMPLATE,
 } from "./config.js";
-import { UCPATH_SMART_HR_URL } from "../../config.js";
+import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 
 // Step functions
 import { runKualiExtract } from "./steps/kuali-extract.js";

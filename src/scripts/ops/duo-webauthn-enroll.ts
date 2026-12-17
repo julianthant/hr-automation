@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { CDPSession, Page } from "playwright";
-import { launchBrowser, gotoWithRetry } from "../../infra/browser/launch.js";
-import { fillSsoCredentials, clickSsoSubmit } from "../../infra/auth/sso-fields.js";
-import { pollDuoApproval } from "../../infra/auth/duo-poll.js";
+import { launchBrowser, gotoWithRetry } from "@hr-automation/browser/launch";
+import { fillSsoCredentials, clickSsoSubmit } from "@hr-automation/browser/auth/sso-fields";
+import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
 import {
   DUO_WEBAUTHN_CREDENTIAL_PATH,
   ctap2SupportShim,
@@ -11,7 +11,7 @@ import {
   parseDuoWebAuthnCredentials,
   type DuoWebAuthnCredential,
   type DuoWebAuthnTransport,
-} from "../../infra/auth/duo-webauthn.js";
+} from "@hr-automation/browser/auth/duo-webauthn";
 import { log } from "@hr-automation/tracker/log";
 import { isMainModule } from "../main-module.js";
 

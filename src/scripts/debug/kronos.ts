@@ -17,9 +17,9 @@
  * Default EID is `10598634` (matches the legacy single-purpose scripts).
  */
 import type { Page } from "playwright";
-import { launchBrowser } from "../../infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToUKG, loginToNewKronos } from "../../infra/auth/login.js";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import {
   getGeniesIframe,
   searchEmployee as searchOldKronos,

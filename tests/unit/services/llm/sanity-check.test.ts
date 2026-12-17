@@ -14,9 +14,9 @@ import {
   sanityCheckRecord,
   hasBlockingIssue,
   summarizeSanityIssues,
-} from "../../../../src/services/llm/sanity-check.js";
-import type { TextPoolKey } from "../../../../src/services/llm/text-pool.js";
-import { __resetUsageTrackerForTests } from "../../../../src/services/ocr/usage-tracker.js";
+} from "@hr-automation/services/llm/sanity-check";
+import type { TextPoolKey } from "@hr-automation/services/llm/text-pool";
+import { __resetUsageTrackerForTests } from "@hr-automation/services/ocr/usage-tracker";
 
 function isolatedDir(): string {
   return mkdtempSync(join(tmpdir(), "sanity-"));

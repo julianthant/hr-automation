@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { makeCtx } from '@hr-automation/runtime/kernel/ctx'
-import { Session } from '../../../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 import { Stepper } from '@hr-automation/runtime/kernel/stepper'
 import { defineWorkflow } from "../../../src/core/index.js";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";

@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./ocr-verification": "./src/ocr-verification.ts",
+    "./contact": "./src/contact.ts",
     "./person-match": "./src/person-match.ts",
     "./dashboard-run-surfaces": "./src/dashboard-run-surfaces.ts",
     "./identity/eid": "./src/identity/eid.ts",
@@ -35,6 +37,15 @@
     "./errors": "./src/errors.ts",
     "./operator-subject": "./src/operator-subject.ts",
     "./task-control": "./src/task-control.ts",
-    "./teardown-transition": "./src/teardown-transition.ts"
+    "./teardown-transition": "./src/teardown-transition.ts",
+    "./address/format": "./src/address/format.ts",
+    "./address/street": "./src/address/street.ts",
+    "./address/types": "./src/address/types.ts",
+    "./browser-health": "./src/browser-health.ts",
+    "./hdh/departments": "./src/hdh/departments.ts",
+    "./identity/ocr-person-name": "./src/identity/ocr-person-name.ts",
+    "./matching/levenshtein": "./src/matching/levenshtein.ts",
+    "./matching/match": "./src/matching/match.ts",
+    "./timecard": "./src/timecard.ts"
   }
 }

@@ -27,8 +27,8 @@ import {
 } from "./shared.js";
 import { parseParallelWorkers, runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
 import type { DaemonFlags } from "@hr-automation/contracts/daemon";
-import type { OcrApproveRecordContext } from "../../../workflows/ocr/types.js";
-import { emitApproved } from "../../../services/ocr/approval-signal.js";
+import type { OcrApproveRecordContext } from "@hr-automation/contracts/ocr/form";
+import { emitApproved } from "@hr-automation/services/ocr/approval-signal";
 import {
   beginOcrApproval,
   completeOcrApproval,

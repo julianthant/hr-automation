@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 
 import { defineWorkflow } from "../../src/core/index.js";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
-import { Session } from "../../src/core/kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 import { readEntries, dateLocal, rowFilePath } from "@hr-automation/tracker/jsonl";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";

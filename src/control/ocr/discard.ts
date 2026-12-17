@@ -2,7 +2,7 @@ import { appendLogEntry } from "@hr-automation/tracker/jsonl";
 import { getFormSpec } from "../../services/ocr/forms/registry.js";
 import {
   requestOcrPrepareAbort,
-} from "../../tracker/ocr-prepare-abort.js";
+} from "@hr-automation/services/ocr/prepare-abort";
 import { deleteDelegatedChildrenForRun } from "@hr-automation/runtime/control/delete";
 import {
   emitInheritedRow,
@@ -13,7 +13,7 @@ import { openControlStores } from "@hr-automation/runtime/control/shared";
 import { isTerminalTaskState } from "@hr-automation/runtime/task-store/types";
 import { openTaskStore, cancelQueuedChildTasksForParentRun } from "@hr-automation/tracker/tasks/store";
 import { readFormType, readParentRunId, readOperationWorkflow } from "../../tracker/dashboard/ocr/shared.js";
-import { emitDiscarded } from "../../services/ocr/approval-signal.js";
+import { emitDiscarded } from "@hr-automation/services/ocr/approval-signal";
 import { discardOcrApproval } from "@hr-automation/tracker/state/ocr-approval-store";
 
 const WORKFLOW = "ocr";

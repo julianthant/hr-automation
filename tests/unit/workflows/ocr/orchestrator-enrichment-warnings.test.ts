@@ -20,7 +20,7 @@ import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 
-vi.mock("../../../../src/services/ocr/disambiguate.js", () => ({
+vi.mock("@hr-automation/services/ocr/disambiguate", () => ({
   disambiguateMatch: vi.fn(async () => {
     throw new Error("LLM pool exhausted (stub)");
   }),

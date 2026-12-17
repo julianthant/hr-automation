@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { matchAgainstRosterAsync } from "../../../../src/services/matching/match.js";
+import { matchAgainstRosterAsync } from "@hr-automation/services/matching/disambiguate";
 
 const fakeRoster = [
   { eid: privateValue("id:dfa73f9264a72c07"), name: privateValue("name:952c7413af9733c9") + " R" },

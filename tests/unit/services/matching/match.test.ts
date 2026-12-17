@@ -12,7 +12,7 @@ import {
   evaluateRosterIdentityTrust,
   shouldSkipPersonLookupForRosterTrust,
   type RosterRow,
-} from "../../../../src/services/matching/match.js";
+} from "@hr-automation/domain/matching/match";
 
 describe("scoreNameMatch", () => {
   it("scores 1.0 for exact match (case + whitespace insensitive)", () => {

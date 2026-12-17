@@ -1,7 +1,7 @@
 import {
   classifyNameSimilarity,
   type NameSimilarityTier,
-} from "../../services/matching/match.js";
+} from "@hr-automation/domain/matching/match";
 
 /** Which roster name UCPath's transaction name was proved against. */
 export type ProcessEidNameSource = "lived" | "legal" | "none";

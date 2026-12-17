@@ -1,5 +1,5 @@
 import type { Page, FrameLocator } from "playwright";
-import { ONBASE_URL } from "../../config.js";
+import { ONBASE_URL } from "@hr-automation/services/config";
 import { log } from "@hr-automation/tracker/log";
 import { safeClick, safeFill } from "../common/index.js";
 import { onbaseSelectors } from "./selectors.js";

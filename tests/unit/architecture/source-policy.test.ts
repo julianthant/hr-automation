@@ -78,6 +78,7 @@ describe("source policy", () => {
     for (const code of [
       'import fs from "fs";', 'import "node:path";', 'export * from "playwright";',
       'import "@hr-automation/tracker/jsonl";', 'import "@hr-automation/platform/sqlite";',
+      'import "@hr-automation/browser/session";', 'import "@hr-automation/services/config";',
       'require("better-sqlite3");', 'import("@napi-rs/keyring");',
       'import "../../private-data.js";', 'import "../../private/values.json?raw";',
     ]) assert.equal(findings(code).length, 1, code);

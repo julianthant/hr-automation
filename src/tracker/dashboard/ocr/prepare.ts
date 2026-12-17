@@ -15,7 +15,7 @@ import {
   type EnqueueI9CheckMemberTasksArgs,
   type I9CheckFanOutSummary,
 } from "./i9-check-results.js";
-import { clearOcrPrepareAbort, isOperatorDiscardAbortError } from "../../ocr-prepare-abort.js";
+import { clearOcrPrepareAbort, isOperatorDiscardAbortError } from "@hr-automation/services/ocr/prepare-abort";
 import { runRegistry, type RunHandle } from "@hr-automation/runtime/run-registry";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile } from "@hr-automation/tracker/files/files";

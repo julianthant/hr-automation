@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
-import { bundlePhotosToPdf } from "../../../../src/services/capture/pdf-bundle.js";
+import { bundlePhotosToPdf } from "@hr-automation/services/capture/pdf-bundle";
 
 // Note on testing scope: pdf-lib's image embedders (UPNG, JpegEmbedder) reject
 // the minimum-viable hex test fixtures we can build inline. Generating real

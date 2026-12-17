@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { log } from "@hr-automation/tracker/log";
 import { ExtractionError } from "./types.js";
-import { CRM_SEARCH_URL } from "../../config.js";
+import { CRM_SEARCH_URL } from "@hr-automation/services/config";
 import { search as searchSelectors } from "./selectors.js";
 import { clickIfPresent, safeClick } from "../common/index.js";
 import { pickLatestOnboardingSearchRowIndex, type CrmSearchRowPickInput } from "./pick-latest-search-row.js";

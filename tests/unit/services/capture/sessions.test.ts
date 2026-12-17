@@ -4,7 +4,7 @@ import {
   createSessionStore,
   type CaptureSession,
   type CaptureSessionEvent,
-} from "../../../../src/services/capture/sessions.js";
+} from "@hr-automation/services/capture/sessions";
 
 const onFinalize = async (): Promise<void> => {};
 

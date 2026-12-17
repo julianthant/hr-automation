@@ -14,7 +14,7 @@
 import { chromium } from 'playwright'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
-import { Session } from '../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 
 const OUT = join(process.cwd(), 'generated', '.screenshot-verify')
 

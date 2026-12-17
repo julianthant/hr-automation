@@ -5,7 +5,7 @@ import {
   ocrChildItemIdPrefix,
   isForceResearchFlagRecord,
   assertCarryForwardKindCompatible,
-} from "../../../../src/services/ocr/forms/shared.js";
+} from "@hr-automation/contracts/ocr/review";
 import { getFormSpec, listFormTypes } from "../../../../src/services/ocr/forms/registry.js";
 
 describe("shared OCR forms", () => {

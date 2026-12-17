@@ -10,11 +10,11 @@ import { effectiveSettings } from "@hr-automation/tracker/settings/general";
 import { OperatorSettingsOverrideSchema } from "@hr-automation/tracker/settings/schema";
 import { readOperatorSettingsFileState } from "@hr-automation/tracker/settings/store";
 import { registerSettingsRoutes } from "../../../apps/server/src/http/routes/settings.js";
-import { resolveRosterDirs } from "../../../src/services/matching/roster-loader.js";
-import { resolveI9ActionHistoryPath } from "../../../src/services/matching/employee-action-history.js";
+import { resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
+import { resolveI9ActionHistoryPath } from "@hr-automation/services/matching/employee-action-history";
 import { loadElectionsTracker, clearCache } from "../../../src/workflows/kronos-pay-rule/csv-lookup.js";
 import { buildSharePointListHandler, buildSharePointRosterDownloadHandler } from "../../../src/workflows/sharepoint-download/index.js";
-import { validateEnv } from "../../../src/utils/env.js";
+import { validateEnv } from "@hr-automation/platform/credentials";
 
 const roots: string[] = [];
 function root() {

@@ -25,8 +25,8 @@ export type {
 export {
   VerificationSchema,
   MatchStateSchema,
-} from "../../services/ocr/forms/shared.js";
+} from "@hr-automation/contracts/ocr/review";
 export type {
   Verification,
   MatchState,
-} from "../../services/ocr/forms/shared.js";
+} from "@hr-automation/contracts/ocr/review";

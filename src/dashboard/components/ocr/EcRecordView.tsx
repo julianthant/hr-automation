@@ -5,7 +5,7 @@ import { MatchWarnings } from "./shared/MatchWarnings";
 import {
   mergeOcrPersonNameParts,
   readOcrPersonNameParts,
-} from "../../../domain/identity/ocr-person-name.js";
+} from "@hr-automation/domain/identity/ocr-person-name";
 
 export interface EcRecordViewProps {
   record: PreviewRecord;

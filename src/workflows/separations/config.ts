@@ -1,4 +1,4 @@
-import { KUALI_SPACE_URL as _KUALI_SPACE_URL, NEW_KRONOS_URL as _NEW_KRONOS_URL, SCREEN } from "../../config.js";
+import { KUALI_SPACE_URL as _KUALI_SPACE_URL, NEW_KRONOS_URL as _NEW_KRONOS_URL, SCREEN } from "@hr-automation/services/config";
 
 // ─── Re-exported from central config ────────────────────────
 

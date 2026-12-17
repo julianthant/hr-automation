@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   extractNgrokError,
   extractNgrokTunnelUrl,
-} from "../../../../src/services/capture/ngrok.js";
+} from "@hr-automation/services/capture/ngrok";
 
 describe("extractNgrokTunnelUrl", () => {
   it("extracts the public URL from ngrok v3 JSON logs", () => {

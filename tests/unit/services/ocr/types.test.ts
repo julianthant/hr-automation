@@ -4,7 +4,7 @@ import {
   OcrAllKeysExhaustedError,
   OcrValidationError,
   OcrProviderError,
-} from "../../../../src/services/ocr/types.js";
+} from "@hr-automation/services/ocr/types";
 
 describe("OCR error classes", () => {
   it("OcrAllKeysExhaustedError carries provider + count", () => {

@@ -12,7 +12,7 @@ import {
   makeCaptureFinalize,
 } from "../../../src/tracker/dashboard/capture-state.js";
 import { rostersDir } from "@hr-automation/tracker/paths";
-import type { CaptureSession } from "../../../src/services/capture/sessions.js";
+import type { CaptureSession } from "@hr-automation/services/capture/sessions";
 
 let dir: string;
 let previousPublicUrl: string | undefined;

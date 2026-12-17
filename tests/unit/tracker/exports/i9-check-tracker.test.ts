@@ -16,7 +16,7 @@ import {
   appendI9CheckTrackerRow,
   decideI9RetentionAction,
   type I9CheckTrackerRow,
-} from "../../../../src/tracker/exports/i9-check-tracker.js";
+} from "@hr-automation/services/workbooks/i9-check-tracker";
 
 const TODAY = new Date(2026, 6, 16); // 7/16/2026 local
 

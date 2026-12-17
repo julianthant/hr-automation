@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildOcrReviewSnapshotData,
   emitOcrReviewSnapshot,
-} from "../../../../src/services/ocr/review-snapshot.js";
+} from "@hr-automation/services/ocr/review-snapshot";
 import type { TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 
 // BM-5: the OCR preview-row re-emit envelope (mode:"prepare"/archetype:"preview"/

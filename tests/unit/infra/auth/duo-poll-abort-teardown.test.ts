@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { pollDuoApproval } from "../../../../src/infra/auth/duo-poll.js";
-import { armDuoWebAuthn, type DuoWebAuthnCredential } from "../../../../src/infra/auth/duo-webauthn.js";
+import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
+import { armDuoWebAuthn, type DuoWebAuthnCredential } from "@hr-automation/browser/auth/duo-webauthn";
 import { log } from "@hr-automation/tracker/log";
 
 /**

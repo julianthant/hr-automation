@@ -23,7 +23,7 @@ import {
   DUO_WEBAUTHN_SIGNCOUNT_RESERVE,
   DUO_WEBAUTHN_SIGNCOUNT_RESYNC,
   type DuoWebAuthnCredential,
-} from "../../../../src/infra/auth/duo-webauthn.js";
+} from "@hr-automation/browser/auth/duo-webauthn";
 import { log } from "@hr-automation/tracker/log";
 
 // All fixture identifiers below are SYNTHETIC placeholders — not real Duo

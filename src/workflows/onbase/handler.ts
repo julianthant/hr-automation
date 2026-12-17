@@ -5,7 +5,7 @@ import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile } from "@hr-automation/tracker/files/files";
 import { loginToOnBase } from "../../infra/auth/login.js";
 import { assertDisplayedIdentity } from "../../systems/common/index.js";
-import { extractPdfPage } from "../../services/ocr/pdf-pages.js";
+import { extractPdfPage } from "@hr-automation/services/ocr/pdf-pages";
 import {
   openImportDocument,
   selectDocumentType,

@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { releaseInventory } from "../tooling/desktop/runtime.mjs";
-import { browserRoot, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
+import { browserRoot, chromiumFolder, verifyChromium } from "@hr-automation/browser/chromium";
 import { buildInstaller } from "./build-installer.mjs";
 
 const source = resolve(process.argv[2] ?? "dist/HR Automation");

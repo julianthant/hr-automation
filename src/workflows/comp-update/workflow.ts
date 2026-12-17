@@ -1,11 +1,11 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { PATHS, UCPATH_SMART_HR_URL } from "../../config.js";
+import { PATHS, UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 import { defineWorkflow } from "../../core/index.js";
-import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
+import { isAcceptedHdhDepartment } from "@hr-automation/domain/hdh/departments";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { loginToNewKronos, loginToUCPath } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { NEW_KRONOS_URL, readLastTimecardWorkDate, toIsoDate } from "../../systems/new-kronos/navigate.js";
 import { readWorkforceJobHistory } from "../../systems/ucpath/job-summary.js";
 import { openPayPathJob, preparePayPathRateChange, submitPayPath } from "../../systems/ucpath/paypath.js";

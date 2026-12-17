@@ -9,7 +9,7 @@ import {
   closeAllKendoWindows,
   snapshotKendoWindows,
 } from "./navigate.js";
-import { I9_APP_URL } from "../../config.js";
+import { I9_APP_URL } from "@hr-automation/services/config";
 import { safeClick, safeFill } from "../common/index.js";
 
 export function classifyI9CreateSignals(

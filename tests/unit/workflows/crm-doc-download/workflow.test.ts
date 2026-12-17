@@ -9,7 +9,7 @@ import {
   emplIdMatchesIdentity,
   emailMatchesIdentity,
 } from "../../../../src/workflows/crm-doc-download/workflow.js";
-import { PATHS } from "../../../../src/config.js";
+import { PATHS } from "@hr-automation/services/config";
 import * as crm from "../../../../src/systems/crm/index.js";
 
 test("crm-doc-download schema accepts email-only utility runs", () => {

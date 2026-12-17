@@ -9,7 +9,7 @@ import {
   scrubHardBlockedSelection,
 } from "../../../../src/dashboard/components/ocr/approval-selection.js";
 import type { PreviewRecord } from "../../../../src/dashboard/components/ocr/types.js";
-import type { Verification } from "../../../../src/services/ocr/forms/shared.js";
+import type { Verification } from "@hr-automation/contracts/ocr/review";
 
 const VERIFIED: Verification = {
   state: "verified",

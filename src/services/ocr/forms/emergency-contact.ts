@@ -15,11 +15,11 @@ import {
   evaluateRosterIdentityTrust,
   shouldSkipPersonLookupForRosterTrust,
   inferEmergencyContactSameAddress,
-} from "../../matching/index.js";
-import type { NameSimilarityTier } from "../../matching/match.js";
+} from "@hr-automation/services/matching";
+import type { NameSimilarityTier } from "@hr-automation/domain/matching/match";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
-import { resolveOcrPersonDisplayName } from "../../../domain/identity/ocr-person-name.js";
-import type { OcrFormSpec, LookupKind } from "../../../workflows/ocr/types.js";
+import { resolveOcrPersonDisplayName } from "@hr-automation/domain/identity/ocr-person-name";
+import type { OcrFormSpec, LookupKind } from "@hr-automation/contracts/ocr/form";
 import type { EmergencyContactRecord } from "../../../workflows/emergency-contact/schema.js";
 import {
   DocumentTypeSchema,
@@ -29,7 +29,7 @@ import {
   assertCarryForwardKindCompatible,
   isForceResearchFlagRecord,
   ocrChildItemIdPrefix,
-} from "./shared.js";
+} from "@hr-automation/contracts/ocr/review";
 
 // ─── Permissive OCR-pass schemas ───────────────────────────
 //

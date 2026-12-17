@@ -75,9 +75,17 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 4,
     reason: "readLockfile/isProcessAlive: documented contract ('Never throws — callers treat null/false as invalid/dead, ignore') — see the function's own doc comment.",
   },
-  "src/core/kernel/session.ts": {
-    count: 11,
-    reason: "Browser-health probes (isClosed/evaluate-liveness/screenshot/scroll-plan) — every one is inline-commented 'best-effort' and a thrown probe already means the browser/page is in a degraded state the caller treats as unhealthy.",
+  "packages/browser/src/session-health.ts": {
+    count: 6,
+    reason: "Failed liveness checks trigger recovery and failed screenshots or URL reads are unavailable.",
+  },
+  "packages/browser/src/browser-process.ts": {
+    count: 1,
+    reason: "pgrep exits unsuccessfully for a process without children during teardown.",
+  },
+  "packages/browser/src/page-capture.ts": {
+    count: 3,
+    reason: "A failed scroll plan or clip falls back to the viewport. An unavailable centered screenshot has no path.",
   },
   "src/dashboard/components/dev/rebuild-demo/DemoContextRail.tsx": {
     count: 1,
@@ -127,11 +135,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "Same as useWorkflowDesign.ts: presentation-override save/delete for the Workflow Editor UI, not a live HR transaction.",
   },
-  "src/infra/auth/duo-webauthn.ts": {
+  "packages/browser/src/auth/duo-credentials.ts": {
     count: 4,
     reason: "isProcessAlive (ESRCH/EPERM -> not-alive) mirrors the documented tracker/session-events.ts isPidAlive contract; isDuoWebAuthnLockStale's mtime-check catch only fires once both owner.json AND the lock dir itself are already gone (a self-correcting race — the subsequent rmSync/mkdirSync no-ops); reserveDuoWebAuthnSignCounts' read/write-failure `false` is THROWN on by its only caller (arm(), 'could not reserve Duo WebAuthn signCount before arming') rather than treated as success.",
   },
-  "src/infra/auth/sso-fields.ts": {
+  "packages/browser/src/auth/sso-fields.ts": {
     count: 2,
     reason: "isSsoFormReady/waitForSsoForm: a thrown Playwright count()/waitFor() means the SSO submit button isn't there/visible yet, which is exactly what returning false communicates to the caller.",
   },
@@ -147,23 +155,23 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Dev-only selector search CLI: tryRead returns null for a missing/unreadable file, which the caller treats as 'nothing to search here'.",
   },
-  "src/services/capture/ngrok.ts": {
+  "packages/services/src/capture/ngrok.ts": {
     count: 1,
     reason: "Parses one line of the locally-spawned ngrok process's own JSON log output; a malformed line is skipped (null), not treated as tunnel data.",
   },
-  "src/services/matching/roster-loader.ts": {
+  "packages/services/src/matching/roster-loader.ts": {
     count: 2,
     reason: "Roster directory listing / per-file stat: a missing dir or a file that vanishes mid-stat is a genuinely valid 'no rosters yet' / 'skip this one' outcome for a listing helper.",
   },
-  "src/services/ocr/approval-signal.ts": {
+  "packages/services/src/ocr/approval-signal.ts": {
     count: 2,
     reason: "Malformed `records`/string-array JSON on an approval-signal row degrades to []/undefined for what is a best-effort read of denormalized OCR status, not the authoritative record.",
   },
-  "src/services/ocr/key-status.ts": {
+  "packages/services/src/ocr/key-status.ts": {
     count: 1,
     reason: "Malformed persisted OCR-key-health JSON -> {} (no cells known yet); self-healing on the next successful write.",
   },
-  "src/services/ocr/lookup-suggestions.ts": {
+  "packages/services/src/ocr/lookup-suggestions.ts": {
     count: 1,
     reason: "Malformed LLM lookup-suggestion JSON -> [] (no suggestions offered); the caller already handles an empty suggestion list as a normal outcome.",
   },
@@ -175,7 +183,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Doc comment: 'a frame detached mid-read degrades to not seen' — a session-contention probe across every frame, best-effort by design.",
   },
-  "src/tracker/dashboard/capture-state.ts": {
+  "packages/services/src/capture/assets.ts": {
     count: 1,
     reason: "Optional bundled heic2any dev asset: missing/unreadable file -> undefined, a real 'asset not available' state the caller already handles.",
   },
@@ -203,7 +211,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "isPidAlive: doc comment explicitly documents treating EPERM as dead 'so stale orphans from other users/containers don't block instance numbering' — a verified, deliberate trade-off.",
   },
-  "src/tracker/sessions/duo-queue.ts": {
+  "packages/browser/src/auth/duo-queue.ts": {
     count: 1,
     reason: "Same isPidAlive shape as session-events.ts / registry.ts — process.kill(pid,0) throwing means not-alive for this queue's purposes.",
   },
@@ -268,10 +276,6 @@ const PLAYWRIGHT_PROBE_RE = new RegExp(`\\.(${PLAYWRIGHT_PROBE_METHODS.join("|")
 const BACKWARD_WINDOW = 2000;
 
 const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
-  "src/infra/auth/duo-poll.ts": {
-    count: 1,
-    reason: "Caller-supplied `successCheck(page)` during the cached-trust pre-check throws -> treated as not-verified (false), which falls through to the normal Duo flow instead of wrongly skipping it — the safe direction.",
-  },
   "src/tracker/dashboard/capture-state.ts": {
     count: 1,
     reason: "`void ensurePdfPageCache(...).catch(() => undefined)` — an explicitly voided, fire-and-forget page-preview cache warm-up; failure is discarded because the call isn't awaited and the cache is a performance nicety, not correctness-bearing.",

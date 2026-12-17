@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow } from "../../../src/core/index.js";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
-import { Session } from '../../../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 import { dateLocal } from '@hr-automation/tracker/jsonl'
 import { rowFilePath } from '@hr-automation/tracker/paths'
 import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'

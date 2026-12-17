@@ -1,12 +1,12 @@
 import { Command } from "commander";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { requireEnv } from "./cli-helpers.js";
-import { launchBrowser } from "./infra/browser/launch.js";
+import { requireEnv } from "@hr-automation/services/cli";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { DUO_LOGIN_FLOWS } from "./infra/auth/duo-login-flows.js";
-import { isDuoWebAuthnEnabled } from "./infra/auth/duo-webauthn.js";
+import { isDuoWebAuthnEnabled } from "@hr-automation/browser/auth/duo-webauthn";
 import "./workflows/ocr/index.js";
-import { exportToExcel } from "./tracker/exports/export-excel.js";
+import { exportToExcel } from "@hr-automation/services/workbooks/export-excel";
 import { startDashboard } from "@hr-automation/server/listener";
 import { stopDaemons } from "@hr-automation/runtime/daemon/client";
 import { registerDashboardCommand } from "@hr-automation/server";

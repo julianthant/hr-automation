@@ -15,11 +15,11 @@ import {
   handleReplacePhoto,
   handleReorder,
   handleValidate,
-} from "../../../../src/services/capture/server.js";
+} from "@hr-automation/services/capture/server";
 import {
   createSessionStore,
   type CapturedPhoto,
-} from "../../../../src/services/capture/sessions.js";
+} from "@hr-automation/services/capture/sessions";
 
 const onFinalize = async (): Promise<void> => {};
 

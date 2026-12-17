@@ -11,8 +11,8 @@ import type { I9CheckMemberInput } from "../../../../src/workflows/i9-check/sche
 import type {
   ActionHistoryIndex,
   ActionHistoryRow,
-} from "../../../../src/services/matching/employee-action-history.js";
-import type { I9CheckTrackerRow } from "../../../../src/tracker/exports/i9-check-tracker.js";
+} from "@hr-automation/services/matching/employee-action-history";
+import type { I9CheckTrackerRow } from "@hr-automation/services/workbooks/i9-check-tracker";
 import type { PersonLookupResult } from "../../../../src/workflows/person-lookup/outcome.js";
 
 const TODAY = new Date(2026, 6, 16);

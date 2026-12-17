@@ -25,6 +25,11 @@ const modulePaths = {
         throw new Error("Test fixtures are unavailable to desktop bundles");
       }
     });
+    builder.onResolve({ filter: /^\./ }, ({ path, importer, resolveDir }) => {
+      const owner = file => relative(root, file).replaceAll("\\", "/").match(/^packages\/[^/]+\//)?.[0];
+      const target = owner(resolve(resolveDir, path));
+      if (target && owner(importer) !== target) throw Error("Use a public workspace export: " + path);
+    });
     builder.onResolve({ filter: /^@hr-automation\// }, ({ path }) => ({
       path: fileURLToPath(import.meta.resolve(path)),
     }));

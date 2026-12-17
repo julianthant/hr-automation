@@ -6,12 +6,12 @@ import { basename, dirname, join } from "node:path";
 import { defineWorkflow } from "../../core/index.js";
 import { runWorkflow } from "@hr-automation/runtime/kernel/workflow";
 import { buildCliAdapter } from "@hr-automation/runtime/cli-adapter";
-import { PATHS } from "../../config.js";
+import { PATHS } from "@hr-automation/services/config";
 import { buildOperatorSubject } from "@hr-automation/domain/operator-subject";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { loginToACTCrm } from "../../infra/auth/login.js";
-import { requireLogin } from "../../infra/auth/require-login.js";
+import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import {
   buildCrmDocumentDownloadPath,
   downloadCrmIdocsDocuments,
@@ -23,7 +23,7 @@ import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { deriveRowArchetype } from "@hr-automation/domain/row-archetype";
 import { errorMessage } from "@hr-automation/domain/errors";
 import { log } from "@hr-automation/tracker/log";
-import { withFileLock, zipFolderInto } from "../../utils/zip.js";
+import { withFileLock, zipFolderInto } from "@hr-automation/services/zip";
 import { CrmDocDownloadInputSchema, type CrmDocDownloadInput } from "@hr-automation/contracts/inputs/crm-doc-download";
 import {
   findOnboardingLegalLivedRosterPath,

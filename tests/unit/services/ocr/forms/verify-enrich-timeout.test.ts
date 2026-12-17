@@ -39,7 +39,7 @@ vi.mock("@hr-automation/runtime/delegate", () => ({
 
 // ─── Mock: no abort flag (not an operator cancel — purely a timeout) ─────────
 
-vi.mock("../../../../../src/tracker/ocr-prepare-abort.js", () => ({
+vi.mock("@hr-automation/services/ocr/prepare-abort", () => ({
   isOcrPrepareAbortRequested: vi.fn(() => false),
   isOperatorDiscardAbortError: (err: unknown) =>
     err instanceof Error && err.name === "OcrPrepareOperatorDiscardAbort",

@@ -615,7 +615,7 @@
     {
       "id": "legacy-service-address",
       "sourcePaths": [
-        "src/services/address"
+        "packages/services/src/address"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -627,14 +627,15 @@
       },
       "ownerMilestone": "2h",
       "verificationEvidence": [
-        "legacy-source-present:src/services/address"
+        "legacy-source-present:packages/services/src/address"
       ],
       "status": "open"
     },
     {
       "id": "legacy-service-capture",
       "sourcePaths": [
-        "src/services/capture"
+        "src/services/capture",
+        "packages/services/src/capture"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -646,14 +647,15 @@
       },
       "ownerMilestone": "2h",
       "verificationEvidence": [
-        "legacy-source-present:src/services/capture"
+        "legacy-source-present:packages/services/src/capture"
       ],
       "status": "open"
     },
     {
       "id": "legacy-service-llm",
       "sourcePaths": [
-        "src/services/llm"
+        "src/services/llm",
+        "packages/services/src/llm"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -665,14 +667,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/services/llm"
+        "legacy-source-present:packages/services/src/llm"
       ],
       "status": "open"
     },
     {
       "id": "legacy-service-matching",
       "sourcePaths": [
-        "src/services/matching"
+        "packages/services/src/matching"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -684,14 +686,15 @@
       },
       "ownerMilestone": "2h",
       "verificationEvidence": [
-        "legacy-source-present:src/services/matching"
+        "legacy-source-present:packages/services/src/matching"
       ],
       "status": "open"
     },
     {
       "id": "legacy-service-ocr",
       "sourcePaths": [
-        "src/services/ocr"
+        "src/services/ocr",
+        "packages/services/src/ocr"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -703,14 +706,15 @@
       },
       "ownerMilestone": "2h",
       "verificationEvidence": [
-        "legacy-source-present:src/services/ocr"
+        "legacy-source-present:packages/services/src/ocr"
       ],
       "status": "open"
     },
     {
       "id": "legacy-service-timecard",
       "sourcePaths": [
-        "src/services/timecard"
+        "src/services/timecard",
+        "packages/services/src/timecard"
       ],
       "kind": "service",
       "knownConsumers": [
@@ -722,7 +726,7 @@
       },
       "ownerMilestone": "1d",
       "verificationEvidence": [
-        "legacy-source-present:src/services/timecard"
+        "legacy-source-present:packages/services/src/timecard"
       ],
       "status": "open"
     },
@@ -1174,7 +1178,7 @@
     {
       "id": "legacy-export-export-excel",
       "sourcePaths": [
-        "src/tracker/exports/export-excel.ts"
+        "packages/services/src/workbooks/export-excel.ts"
       ],
       "kind": "export",
       "knownConsumers": [
@@ -1186,14 +1190,14 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/exports/export-excel.ts"
+        "legacy-source-present:packages/services/src/workbooks/export-excel.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-export-i9-check-tracker",
       "sourcePaths": [
-        "src/tracker/exports/i9-check-tracker.ts"
+        "packages/services/src/workbooks/i9-check-tracker.ts"
       ],
       "kind": "export",
       "knownConsumers": [
@@ -1205,14 +1209,16 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/exports/i9-check-tracker.ts"
+        "legacy-source-present:packages/services/src/workbooks/i9-check-tracker.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-export-spreadsheet",
       "sourcePaths": [
-        "src/tracker/exports/spreadsheet.ts"
+        "packages/services/src/workbooks/spreadsheet.ts",
+        "packages/services/src/workbooks/columns.ts",
+        "packages/services/src/workbooks"
       ],
       "kind": "export",
       "knownConsumers": [
@@ -1224,7 +1230,7 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/exports/spreadsheet.ts"
+        "legacy-source-present:packages/services/src/workbooks/spreadsheet.ts"
       ],
       "status": "open"
     },

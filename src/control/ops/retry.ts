@@ -8,7 +8,7 @@
  */
 import { existsSync } from "fs";
 import { RetryTaskBecameActiveError } from "@hr-automation/runtime/task-store";
-import { listRosters, resolveRosterDirs } from "../../services/matching/roster-loader.js";
+import { listRosters, resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
 import { byTimestampAsc, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { readVisibleEntries } from "@hr-automation/tracker/deletions/visible";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";

@@ -1,7 +1,7 @@
 import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { Session, defaultLaunchOne, walkDescendantPids } from '../../../src/core/kernel/session.js'
+import { Session, defaultLaunchOne, walkDescendantPids } from '@hr-automation/browser/session'
 import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 import { log } from '@hr-automation/tracker/log'
 

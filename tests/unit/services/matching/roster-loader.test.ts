@@ -10,7 +10,7 @@ import {
   listRosters,
   loadRoster,
   resolveRosterDirs,
-} from "../../../../src/services/matching/roster-loader.js";
+} from "@hr-automation/services/matching/roster-loader";
 
 async function writeFakeRoster(
   path: string,

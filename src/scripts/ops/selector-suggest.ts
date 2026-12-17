@@ -16,7 +16,7 @@
  * skill — this only proposes.
  */
 import { readFileSync } from "node:fs";
-import { suggestSelectors } from "../../services/llm/selector-suggest.js";
+import { suggestSelectors } from "@hr-automation/services/llm/selector-suggest";
 
 interface ParsedArgs {
   file?: string;

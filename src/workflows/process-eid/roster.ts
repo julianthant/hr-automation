@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import type ExcelJS from "exceljs";
-import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
-import { parseCsv } from "../../utils/csv.js";
+import { resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
+import { parseCsv } from "@hr-automation/services/csv";
 import type {
   ProcessEidPersonInput,
   ProcessEidSheetInput,

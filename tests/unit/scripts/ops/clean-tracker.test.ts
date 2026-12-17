@@ -29,7 +29,7 @@ import {
   openStateDb,
   closeStateDbForTests,
 } from "@hr-automation/tracker/state/db";
-import { PATHS } from "../../../../src/config.js";
+import { PATHS } from "@hr-automation/services/config";
 
 // Dedicated tmp dir to keep the real .tracker/ untouched.
 const TEST_DIR = ".tracker-clean-test";

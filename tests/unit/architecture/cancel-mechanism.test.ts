@@ -115,7 +115,7 @@ test("no references to legacy in-process-runs API (`registerInProcessRun` / `unr
 const KILL_CHROME_HARD_ALLOWLIST = new Set([
   "packages/runtime/src/run-registry.ts",
   "packages/runtime/src/kernel/run-workflow.ts",
-  "src/core/kernel/session.ts",
+  "packages/browser/src/session.ts",
   "packages/runtime/src/daemon/shutdown.ts",
 ]);
 

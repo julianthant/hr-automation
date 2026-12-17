@@ -24,15 +24,15 @@ import { parsePersonOrgNameInput } from "../../../systems/ucpath/person-org-summ
 import {
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,
-} from "../eid-lookup-results.js";
-import { applyPersonLookupNameToOcrRecord } from "../../../domain/identity/ocr-person-name.js";
+} from "@hr-automation/services/ocr/eid-lookup-results";
+import { applyPersonLookupNameToOcrRecord } from "@hr-automation/domain/identity/ocr-person-name";
 import { isChildWatchError, type ChildOutcome } from "@hr-automation/runtime/watch-child-runs";
 import {
   isOcrPrepareAbortRequested,
   isOperatorDiscardAbortError,
-} from "../../../tracker/ocr-prepare-abort.js";
-import { fanOutAndWatch, type FanOutResult } from "../fan-out.js";
-import type { OcrFormSpec, LookupKind } from "../../../workflows/ocr/types.js";
+} from "@hr-automation/services/ocr/prepare-abort";
+import { fanOutAndWatch, type FanOutResult } from "@hr-automation/services/ocr/fan-out";
+import type { OcrFormSpec, LookupKind } from "@hr-automation/contracts/ocr/form";
 import {
   DocumentTypeSchema,
   MatchStateSchema,
@@ -40,7 +40,7 @@ import {
   assertCarryForwardKindCompatible,
   isForceResearchFlagRecord,
   ocrChildItemIdPrefix,
-} from "./shared.js";
+} from "@hr-automation/contracts/ocr/review";
 
 // ─── OCR-pass record (one page / record of a mixed PDF) ─────
 

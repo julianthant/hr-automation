@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { isAcceptedHdhDepartment } from "../../../../src/domain/hdh/departments.js";
+import { isAcceptedHdhDepartment } from "@hr-automation/domain/hdh/departments";
 import {
   PERSON_ORG_NAME_LABELS,
   resolveSeparationHireDate,

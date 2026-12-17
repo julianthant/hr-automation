@@ -30,7 +30,7 @@ import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-
 import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contracts/run-options";
 import type { DaemonFlags } from "@hr-automation/contracts/daemon";
-import { getTimekeeperName } from "../../../config.js";
+import { getTimekeeperName } from "@hr-automation/services/config";
 import { displayPersonName } from "@hr-automation/domain/identity/person-name";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";

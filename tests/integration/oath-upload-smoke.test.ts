@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 
 import { defineWorkflow } from "../../src/core/index.js";
 import { runOneItem } from "@hr-automation/runtime/kernel/workflow";
-import { Session } from "../../src/core/kernel/session.js";
+import { Session } from "@hr-automation/browser/session";
 import { dateLocal, rowFilePath } from "@hr-automation/tracker/jsonl";
 import { oathUploadHandler, oathUploadSteps } from "../../src/workflows/oath-upload/handler.js";
 import { OathUploadInputSchema } from "../../src/workflows/oath-upload/schema.js";

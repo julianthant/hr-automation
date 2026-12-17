@@ -11,8 +11,8 @@ import {
   handleFinalize,
   handleDiscard,
   handleUpload,
-} from "../../../../src/services/capture/server.js";
-import { createSessionStore } from "../../../../src/services/capture/sessions.js";
+} from "@hr-automation/services/capture/server";
+import { createSessionStore } from "@hr-automation/services/capture/sessions";
 
 function mkTmp(): string {
   const dir = join(os.tmpdir(), `capture-fin-${Date.now()}-${Math.random()}`);

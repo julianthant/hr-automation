@@ -10,8 +10,8 @@ import {
   disambiguateMatch,
   __setDisambiguateCallForTests,
   __setDisambiguateCacheDirForTests,
-} from "../../../../src/services/ocr/disambiguate.js";
-import { __resetKeyRotationCacheForTests } from "../../../../src/services/ocr/rotation.js";
+} from "@hr-automation/services/ocr/disambiguate";
+import { __resetKeyRotationCacheForTests } from "@hr-automation/services/ocr/rotation";
 
 test("buildDisambiguationPrompt includes query and candidate names", () => {
   const prompt = buildDisambiguationPrompt({

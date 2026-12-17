@@ -21,5 +21,5 @@ export type {
   OcrOutput,
   PreviewRecord,
 } from "../../services/ocr/forms/emergency-contact.js";
-export { MatchStateSchema, VerificationSchema } from "../../services/ocr/forms/shared.js";
-export type { MatchState, Verification } from "../../services/ocr/forms/shared.js";
+export { MatchStateSchema, VerificationSchema } from "@hr-automation/contracts/ocr/review";
+export type { MatchState, Verification } from "@hr-automation/contracts/ocr/review";

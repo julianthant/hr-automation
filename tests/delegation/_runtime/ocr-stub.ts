@@ -13,7 +13,7 @@ import {
   subscribeToApproval,
   emitApproved,
   type ApprovedPayload,
-} from "../../../src/services/ocr/approval-signal.js";
+} from "@hr-automation/services/ocr/approval-signal";
 import { writeOnePagePdf } from "../../_utils/one-page-pdf.js";
 import type { RegisteredWorkflow } from "@hr-automation/runtime/kernel/types";
 

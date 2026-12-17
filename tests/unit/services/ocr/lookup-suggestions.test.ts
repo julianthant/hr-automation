@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildLookupSuggestionPrompt,
   parseLookupSuggestionResponse,
-} from "../../../../src/services/ocr/lookup-suggestions.js";
+} from "@hr-automation/services/ocr/lookup-suggestions";
 
 test("buildLookupSuggestionPrompt asks for two to three lookup candidates", () => {
   const prompt = buildLookupSuggestionPrompt({

@@ -43,9 +43,6 @@ const legacyImports = new Map<string, string[]>([
   ["apps/dashboard/src/main.tsx", [
     "src/dashboard/App.js", "src/dashboard/lib/operator-auth.js", "src/dashboard/index.css",
   ]],
-  ["apps/server/src/dashboard.ts", [
-    "src/cli-helpers.js", "src/services/capture/ngrok.js",
-  ]],
   ["apps/server/src/server.ts", ["src/dashboard-runtime.js"]],
   ["apps/worker/src/main.ts", [
     "src/core/workflow-loaders.js",
@@ -64,6 +61,10 @@ export function violation(file: string, specifier: string, registry: Registry): 
   }
   if (root === "packages/tracker" && /^(?:@hono\/|hono\b|react\b|playwright\b|(?:node:)?(?:child_process|worker_threads|http|https)$)/.test(specifier)) {
     return "Keep HTTP, UI and workflow execution outside tracker persistence";
+  }
+  if (root === "apps/server" && specifier.startsWith("@hr-automation/services/") &&
+      !(file === "apps/server/src/dashboard.ts" && ["@hr-automation/services/cli", "@hr-automation/services/capture/ngrok"].includes(specifier))) {
+    return "Compose operational services outside HTTP routes";
   }
   if (root === "apps/server" && (specifier === "@hr-automation/platform/sqlite" ||
       (specifier.startsWith("@hr-automation/tracker/") && specifier !== "@hr-automation/tracker/log"))) {
@@ -165,9 +166,10 @@ export function dashboardErrors(sources: Map<string, string>, registry: Registry
     imports.set(file, refs.map(ref => ref.fileName));
     if (dashboard.test(file)) browser.add(file);
     else for (const { fileName } of refs) {
-      if (localPath(file, fileName)?.startsWith("packages/runtime/") ||
-          (packageName(fileName) === "@hr-automation/runtime" && !isPublic(registry.get("packages/runtime")!, fileName))) {
-        errors.push(file + " must use a public runtime entry for " + fileName);
+      const local = localPath(file, fileName);
+      const target = registry.get("packages/" + posix.basename(packageName(fileName)));
+      if (local?.startsWith("packages/") || (fileName.startsWith("@hr-automation/") && target && !isPublic(target, fileName))) {
+        errors.push(file + " must use a public package entry for " + fileName);
       }
       if (dashboard.test(localPath(file, fileName) ?? fileName)) {
         errors.push(file + " imports the dashboard through " + fileName);

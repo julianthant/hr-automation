@@ -2,7 +2,7 @@
 // Constants specific to the UC_FULL_HIRE onboarding transaction.
 // Other workflows (offboarding, pay change) will have their own config.ts.
 
-import { ANNUAL_DATES } from "../../config.js";
+import { ANNUAL_DATES } from "@hr-automation/services/config";
 
 /** Template ID for full hire transaction. */
 export const TEMPLATE_ID = "UC_FULL_HIRE";

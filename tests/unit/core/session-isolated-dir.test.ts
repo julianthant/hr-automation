@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { getProcessIsolatedSessionDir } from "../../../src/core/kernel/session.js";
+import { getProcessIsolatedSessionDir } from "@hr-automation/browser/session";
 
 describe("getProcessIsolatedSessionDir", () => {
   it("appends _pid<PID> to the base path", () => {

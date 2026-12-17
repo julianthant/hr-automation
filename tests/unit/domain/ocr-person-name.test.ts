@@ -7,7 +7,7 @@ import {
   readOcrPersonNameParts,
   resolveOcrPersonDisplayName,
   splitOcrPersonName,
-} from "../../../src/domain/identity/ocr-person-name.js";
+} from "@hr-automation/domain/identity/ocr-person-name";
 
 describe("splitOcrPersonName", () => {
   it("splits Last, First into parts", () => {

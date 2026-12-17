@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { classifyOcrError } from "../../../../src/services/ocr/error-classification.js";
-import { OcrProviderError } from "../../../../src/services/ocr/types.js";
+import { classifyOcrError } from "@hr-automation/services/ocr/error-classification";
+import { OcrProviderError } from "@hr-automation/services/ocr/types";
 
 describe("classifyOcrError", () => {
   it("maps provider error kinds to shared classes", () => {

@@ -74,12 +74,14 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@hr-automation/browser": "0.1.0",
     "@hr-automation/contracts": "0.1.0",
     "@hr-automation/dashboard": "0.1.0",
     "@hr-automation/domain": "0.1.0",
     "@hr-automation/platform": "0.1.0",
     "@hr-automation/runtime": "0.1.0",
     "@hr-automation/server": "0.1.0",
+    "@hr-automation/services": "0.1.0",
     "@hr-automation/tracker": "0.1.0",
     "@hr-automation/worker": "0.1.0",
     "@base-ui/react": "1.9.0",

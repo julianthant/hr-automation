@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { levenshteinDistance } from "../../../../src/services/matching/levenshtein.js";
+import { levenshteinDistance } from "@hr-automation/domain/matching/levenshtein";
 
 describe("levenshteinDistance", () => {
   it("returns 0 for identical strings", () => {

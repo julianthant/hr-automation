@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "@hr-automation/domain/errors";
-import { I9_URL } from "../../config.js";
+import { I9_URL } from "@hr-automation/services/config";
 import { login as loginSelectors } from "./selectors.js";
 import { safeClick } from "../common/index.js";
 import {
@@ -9,9 +9,9 @@ import {
   clickSsoSubmit,
   isSsoFormReady,
   waitForSsoForm,
-} from "../../infra/auth/sso-fields.js";
-import { pollDuoApproval } from "../../infra/auth/duo-poll.js";
-import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
+} from "@hr-automation/browser/auth/sso-fields";
+import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
+import { requestDuoApproval } from "@hr-automation/browser/auth/duo-queue";
 
 /**
  * Authenticate to I-9 Complete (Tracker I-9 by Mitratech) through the UCOP

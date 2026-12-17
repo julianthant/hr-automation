@@ -7,7 +7,7 @@ import {
   isBlankUrl,
   isRefreshable,
   isReopenable,
-} from "../../../src/domain/browser-health.js";
+} from "@hr-automation/domain/browser-health";
 
 test("classifyBrowserHealth: a closed page is `closed` (reopenable, not fatal)", () => {
   const v = classifyBrowserHealth({ closed: true, url: "", probed: false });

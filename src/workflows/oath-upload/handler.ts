@@ -8,7 +8,7 @@ import {
   OcrDiscardedError,
   OcrApprovalFailedError,
   type ApprovedPayload,
-} from "../../services/ocr/approval-signal.js";
+} from "@hr-automation/services/ocr/approval-signal";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { getRegisteredFile, hashFile } from "@hr-automation/tracker/files/files";
 import { errorMessage } from "@hr-automation/domain/errors";

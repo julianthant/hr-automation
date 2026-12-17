@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { createCueDuo } from "../../../../src/infra/auth/voice-cue.js";
+import { createCueDuo } from "@hr-automation/browser/auth/voice-cue";
 
 // We never invoke the real `say` binary from tests. Instead we pass an
 // injected `execFn` that records invocations in an array. The factory's

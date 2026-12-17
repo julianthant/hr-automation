@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
-import { mergePdfs, extractPdfPage } from "../../../../src/services/ocr/pdf-pages.js";
+import { mergePdfs, extractPdfPage } from "@hr-automation/services/ocr/pdf-pages";
 
 async function makePdf(path: string, pageCount: number): Promise<void> {
   const doc = await PDFDocument.create();

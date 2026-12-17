@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { FrameLocator, Locator, Page } from "playwright";
-import { UCPATH_SMART_HR_URL, TIMEOUTS } from "../../config.js";
-import { gotoWithRetry } from "../../infra/browser/launch.js";
+import { UCPATH_SMART_HR_URL, TIMEOUTS } from "@hr-automation/services/config";
+import { gotoWithRetry } from "@hr-automation/browser/launch";
 import { log } from "@hr-automation/tracker/log";
 import { dismissPeopleSoftModalMask, safeClick, safeFill } from "../common/index.js";
 import { collapseSidebar, getContentFrame, readPeopleSoftDialogText, waitForPeopleSoftProcessing } from "./navigate.js";

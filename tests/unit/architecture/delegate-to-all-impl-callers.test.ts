@@ -26,7 +26,7 @@ const ALLOWED_CALLERS = new Set<string>([
   // orchestrator: `fireAndForget: true` (its own watchChildRuns drives the wait)
   // + `deriveItemId` (stable per-record item ids so outcome patching can
   // correlate child results back to OCR records).
-  "src/services/ocr/fan-out.ts",
+  "packages/services/src/ocr/fan-out.ts",
   // `reocr-whole-pdf` is the operator-driven whole-PDF re-OCR HTTP entrypoint.
   // Its dispatch and watch are split across the 202-early-return boundary (the
   // watch runs in a detached background task and emits a terminal failed/cancelled

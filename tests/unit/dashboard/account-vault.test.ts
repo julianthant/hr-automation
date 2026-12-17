@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { accountInput, readAccount, saveAccount, accountStatus, windowsVault } from "../../../src/utils/account.js";
+import { accountInput, readAccount, saveAccount, accountStatus, windowsVault } from "@hr-automation/platform/account";
 import { Hono } from "hono";
 import { registerAccountRoutes } from "../../../apps/server/src/http/routes/account.js";
 import { createDashboardAccessPolicy } from "../../../apps/server/src/http/security.js";

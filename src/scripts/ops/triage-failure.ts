@@ -16,7 +16,7 @@
  * Requires at least one provider key (GEMINI_API_KEY*, GROQ_API_KEY*, …); with
  * none configured it prints a clear "no LLM keys" note and exits non-zero.
  */
-import { triageFailure, summarizeTriage } from "../../services/llm/triage.js";
+import { triageFailure, summarizeTriage } from "@hr-automation/services/llm/triage";
 
 interface ParsedArgs {
   error: string;

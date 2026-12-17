@@ -3,7 +3,7 @@ import { emergencyContactOcrFormSpec } from "./emergency-contact.js";
 import { onbaseEmergencyContactOcrFormSpec } from "./onbase-emergency-contact.js";
 import { verifyOcrFormSpec } from "./verify.js";
 import { i9OcrFormSpec } from "./i9.js";
-import type { AnyOcrFormSpec } from "../../../workflows/ocr/types.js";
+import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 
 export const FORM_SPECS = {
   oath: oathOcrFormSpec,

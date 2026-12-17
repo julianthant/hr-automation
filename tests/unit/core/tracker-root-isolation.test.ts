@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { defineWorkflow } from "../../../src/core/index.js";
 import { clear } from '@hr-automation/runtime/kernel/registry'
 import { runWorkflowDaemon } from '@hr-automation/runtime/daemon/daemon'
-import { Session } from '../../../src/core/kernel/session.js'
+import { Session } from '@hr-automation/browser/session'
 import {
   enqueueItems,
   readQueueStateIncludingTerminals,
@@ -195,7 +195,7 @@ test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not
       `screenshot path ${paths[0]} must sit under the launch-supplied dir`,
     )
     // And NOT under the real PATHS.screenshotDir.
-    const { PATHS } = await import('../../../src/config.js')
+    const { PATHS } = await import('@hr-automation/services/config')
     assert.equal(
       paths[0].startsWith(`${PATHS.screenshotDir}/`),
       false,
@@ -217,7 +217,7 @@ test('HRAUTO_TRACKER_DIR steers PATHS.trackerDir/screenshotDir; unset → .track
     // ── Env SET → PATHS follow it ──
     vi.resetModules()
     process.env.HRAUTO_TRACKER_DIR = root
-    const setMod = await import('../../../src/config.js')
+    const setMod = await import('@hr-automation/services/config')
     assert.equal(setMod.PATHS.trackerDir, root, 'PATHS.trackerDir follows env')
     assert.equal(
       setMod.PATHS.screenshotDir,
@@ -228,7 +228,7 @@ test('HRAUTO_TRACKER_DIR steers PATHS.trackerDir/screenshotDir; unset → .track
     // ── Env UNSET → back to `.tracker` (backward compat) ──
     vi.resetModules()
     delete process.env.HRAUTO_TRACKER_DIR
-    const unsetMod = await import('../../../src/config.js')
+    const unsetMod = await import('@hr-automation/services/config')
     assert.equal(unsetMod.PATHS.trackerDir, '.tracker', 'unset → .tracker')
     assert.equal(
       unsetMod.PATHS.screenshotDir,

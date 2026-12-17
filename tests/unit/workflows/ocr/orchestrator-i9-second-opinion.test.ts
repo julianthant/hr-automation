@@ -36,8 +36,8 @@ vi.mock("@hr-automation/runtime/delegate", () => ({
   }),
 }));
 
-vi.mock("../../../../src/services/matching/employee-action-history.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../src/services/matching/employee-action-history.js")>();
+vi.mock("@hr-automation/services/matching/employee-action-history", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@hr-automation/services/matching/employee-action-history")>();
   return {
     ...actual,
     loadEmployeeActionHistory: vi.fn(async () => ({

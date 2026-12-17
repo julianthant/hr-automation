@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { parseEnrollArgs } from "../../../../src/scripts/ops/duo-webauthn-enroll.js";
-import { DUO_WEBAUTHN_CREDENTIAL_PATH } from "../../../../src/infra/auth/duo-webauthn.js";
+import { DUO_WEBAUTHN_CREDENTIAL_PATH } from "@hr-automation/browser/auth/duo-webauthn";
 
 describe("parseEnrollArgs", () => {
   it("defaults to an internal (Touch ID) authenticator and the .auth path", () => {

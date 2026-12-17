@@ -1,9 +1,9 @@
 import type { Page, Frame } from "playwright";
 import { log } from "@hr-automation/tracker/log";
 import { UKGError } from "./types.js";
-import { debugScreenshot } from "../../utils/screenshot.js";
+import { debugScreenshot } from "@hr-automation/browser/screenshot";
 import { loginToUKG } from "../../infra/auth/login.js";
-import { UKG_URL } from "../../config.js";
+import { UKG_URL } from "@hr-automation/services/config";
 import {
   ssoProbe,
   employeeGrid,
@@ -21,7 +21,7 @@ import {
   type TimecardDateRange,
   type TimecardDriver,
   type VisibleTimecardMonthDays,
-} from "../../services/timecard/index.js";
+} from "@hr-automation/services/timecard";
 
 /** Parse visible Old Kronos date-cell text; non-timecard frames return null. */
 export function parseOldKronosVisibleDateTexts(

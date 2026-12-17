@@ -3,7 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert";
 import { applyCarryForward } from "../../../../src/workflows/ocr/carry-forward.js";
 import { oathOcrFormSpec } from "../../../../src/services/ocr/forms/oath.js";
-import type { AnyOcrFormSpec } from "../../../../src/workflows/ocr/types.js";
+import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 
 // Cast helpers: tests mix v1 ("resolved") and v2 ("lookup-pending") record
 // shapes that have incompatible literal matchState types; the runtime behavior

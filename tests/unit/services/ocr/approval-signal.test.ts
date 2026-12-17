@@ -12,7 +12,7 @@ import {
   OcrApprovalCancelledError,
   OcrApprovalFailedError,
   _resetApprovalSignalRegistryForTests,
-} from "../../../../src/services/ocr/approval-signal.js";
+} from "@hr-automation/services/ocr/approval-signal";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 
 function freshKey() {

@@ -4,7 +4,7 @@ import {
   providerConfig,
   resolveModelChain,
   visionProviderConfigs,
-} from "../../../../src/services/ocr/provider-limits.js";
+} from "@hr-automation/services/ocr/provider-limits";
 
 describe("visionProviderConfigs", () => {
   it("orders providers by priority with Gemini first", () => {

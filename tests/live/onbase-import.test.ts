@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { launchBrowser } from "../../src/infra/browser/launch.js";
+import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToOnBase } from "../../src/infra/auth/login.js";
 import {
   openImportDocument,

@@ -11,7 +11,7 @@ import {
   pollDuoApproval,
   readDuoVerificationCodeWhenVisible,
   type DuoPollOptions,
-} from "../../../../src/infra/auth/duo-poll.js";
+} from "@hr-automation/browser/auth/duo-poll";
 
 describe("DuoPollOptions interface", () => {
   it("accepts string successUrlMatch", () => {

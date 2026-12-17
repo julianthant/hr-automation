@@ -24,8 +24,8 @@ import {
   splitPersonNameParts,
   type ActionHistoryIndex,
   type ActionHistoryRow,
-} from "../../../../src/services/matching/employee-action-history.js";
-import { PATHS } from "../../../../src/config.js";
+} from "@hr-automation/services/matching/employee-action-history";
+import { PATHS } from "@hr-automation/services/config";
 
 function row(over: Partial<ActionHistoryRow>): ActionHistoryRow {
   return {
