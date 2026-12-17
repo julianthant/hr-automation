@@ -100,9 +100,6 @@ static class DesktopRuntime {
             env["HRAUTO_TRACKER_DIR"] = Path.Combine(Project, "generated", ".desktop-bench", Guid.NewGuid().ToString());
         }
         if (verify) {
-            env["CAPTURE_NGROK"] = "0";
-            env["CAPTURE_NGROK_URL"] = "";
-            env["CAPTURE_PUBLIC_URL"] = "";
         }
         return Process.Start(info);
     }

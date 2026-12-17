@@ -8,13 +8,6 @@
     "./address": "./src/address/index.ts",
     "./address/nominatim": "./src/address/nominatim.ts",
     "./address/rate-limit": "./src/address/rate-limit.ts",
-    "./capture/assets": "./src/capture/assets.ts",
-    "./capture": "./src/capture/index.ts",
-    "./capture/ngrok": "./src/capture/ngrok.ts",
-    "./capture/pdf-bundle": "./src/capture/pdf-bundle.ts",
-    "./capture/qr": "./src/capture/qr.ts",
-    "./capture/server": "./src/capture/server.ts",
-    "./capture/sessions": "./src/capture/sessions.ts",
     "./cli": "./src/cli.ts",
     "./config": "./src/config.ts",
     "./csv": "./src/csv.ts",
@@ -65,11 +58,9 @@
     "@hr-automation/runtime": "0.1.0",
     "@hr-automation/tracker": "0.1.0",
     "exceljs": "^4.4.0",
-    "heic2any": "^0.0.4",
     "jszip": "^3.10.1",
     "pdf-lib": "^1.17.1",
     "playwright": "^1.58.2",
-    "qrcode": "^1.5.4",
     "zod": "^4.3.6"
   }
 }

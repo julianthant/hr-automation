@@ -47,7 +47,7 @@ import {
   effectiveChoiceValues,
   launcherStartMethods,
   requireStartCapability,
-  requireLauncherStartMethod,
+  requireStartMethod,
   startContractToken,
   startWorkflowGroups,
   startableWorkflows,
@@ -57,8 +57,8 @@ import {
   workflowVersionTag,
   type DemoWorkflowId,
   type DemoWorkflowRef,
-  type LauncherStartMethodKind,
-  type LauncherStartMethodWire,
+  type StartMethodKind,
+  type StartMethodWire,
   type StartReplacementInputWire,
   type StartTimelineWire,
 } from "./demo-wire";
@@ -96,35 +96,6 @@ import {
 } from "./demo-runstart-timeline";
 import { DemoIntakeDialog } from "./DemoIntake";
 import { SOURCE_SHEETS } from "./demo-data-intake";
-
-/**
- * DEV-ONLY — **the** Run Modal. One surface, every workflow.
- *
- * Production splits run-starting across two surfaces by HOW you start: a
- * file-upload `RunModal` and a typed `InputRunPanel`. That is an implementation
- * detail wearing a UI, and it leaks: `oath-signature` lives in both, so its
- * typed box has to open the *other* modal when you press Run on an empty line.
- *
- * This modal splits by WHAT you are running instead. Pick a workflow → it
- * declares what it accepts → you get its inputs, its sub-selections, its
- * settings, and a plan of exactly what will exist afterwards.
- *
- * Four things are deliberate:
- *
- *  - **Nothing here knows a workflow.** Every input kind, sub-selection, flag
- *    and coordinator shape is read off `DemoWorkflowRef.start` (`demo-wire.ts`).
- *    There is no `workflow === "onbase"` anywhere in this file, so a workflow
- *    registered tomorrow gets a correct modal for free — and one that declares
- *    no start capability is not offered rather than offered and broken.
- *  - **More than one input kind is a PEER CHOICE.** `oath-signature` takes typed
- *    EIDs or an uploaded packet; they are peer tabs. Phone capture has its own
- *    intake surface and is not a launcher mode.
- *  - **The ordinary path is Input → Options → Confirm.** Step customization is
- *    a plain option; enabling it reveals Steps, and skipped-step values appear
- *    only when required. Only Confirm carries the consequential command.
- *  - **Starting is a COMMAND**, so it returns `applied | conflict | rejected`.
- *    All three are reachable by clicking.
- */
 
 // ---------------------------------------------------------------------------
 // The launcher
@@ -268,7 +239,7 @@ function WorkflowPicker({ value, onChange }: { value: DemoWorkflowId; onChange: 
 // The peer methods — how you are starting it
 // ---------------------------------------------------------------------------
 
-const METHOD_ICON: Record<LauncherStartMethodKind, ReactNode> = {
+const METHOD_ICON: Record<StartMethodKind, ReactNode> = {
   typed: <Keyboard aria-hidden className={dsIcon.sm} />,
   upload: <Upload aria-hidden className={dsIcon.sm} />,
   spreadsheet: <FileSpreadsheet aria-hidden className={dsIcon.sm} />,
@@ -280,9 +251,9 @@ function MethodTabs({
   value,
   onChange,
 }: {
-  methods: LauncherStartMethodWire[];
-  value: LauncherStartMethodKind;
-  onChange: (next: LauncherStartMethodKind) => void;
+  methods: StartMethodWire[];
+  value: StartMethodKind;
+  onChange: (next: StartMethodKind) => void;
 }) {
   const peerMethods = methods.filter(
     (method, index) => methods.findIndex((candidate) => candidate.kind === method.kind) === index,
@@ -421,7 +392,7 @@ function TypedInput({
   problems,
   validCount,
 }: {
-  method: Extract<LauncherStartMethodWire, { kind: "typed" }>;
+  method: Extract<StartMethodWire, { kind: "typed" }>;
   workflowId: DemoWorkflowId;
   text: string;
   onText: (next: string) => void;
@@ -598,7 +569,7 @@ export function DemoRunModal({
   const initialCapability = requireStartCapability(DEMO_WORKFLOWS[initialWorkflowId]);
   const initialMethod = launcherStartMethods(initialCapability)[0];
   const [workflowId, setWorkflowId] = useState<DemoWorkflowId>(() => firstStartableId(panelWorkflowLabel));
-  const [method, setMethod] = useState<LauncherStartMethodKind>(() => initialMethod.kind);
+  const [method, setMethod] = useState<StartMethodKind>(() => initialMethod.kind);
   const [choiceValues, setChoiceValues] = useState<Record<string, string>>(() => defaultChoiceValues(initialCapability));
   const [flagValues, setFlagValues] = useState<Record<string, boolean>>(() =>
     defaultFlagValues(initialCapability, defaultChoiceValues(initialCapability)),
@@ -651,7 +622,7 @@ export function DemoRunModal({
 
   const workflow = DEMO_WORKFLOWS[workflowId];
   const capability = requireStartCapability(workflow);
-  const methodWire = requireLauncherStartMethod(capability, method, choiceValues);
+  const methodWire = requireStartMethod(capability, method, choiceValues);
   const builtContract = formContract[workflowId] ?? startContractToken(workflow);
 
   const choices = visibleChoices(capability, method, choiceValues).filter(

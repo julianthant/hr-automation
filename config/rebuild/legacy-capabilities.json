@@ -44,22 +44,21 @@
     },
     {
       "id": "legacy-dashboard-capture",
-      "sourcePaths": [
-        "src/dashboard/components/capture"
-      ],
+      "sourcePaths": [],
       "kind": "dashboard",
       "knownConsumers": [
         "dashboard-family:capture"
       ],
       "disposition": {
-        "kind": "open",
-        "milestone": "2i"
+        "kind": "retired",
+        "milestone": "pre-10H"
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/dashboard/components/capture"
+        "config/rebuild/legacy-preservation.json",
+        "tests/unit/architecture/legacy-preservation.test.ts"
       ],
-      "status": "open"
+      "status": "retired"
     },
     {
       "id": "legacy-dashboard-dev",
@@ -633,23 +632,21 @@
     },
     {
       "id": "legacy-service-capture",
-      "sourcePaths": [
-        "src/services/capture",
-        "packages/services/src/capture"
-      ],
+      "sourcePaths": [],
       "kind": "service",
       "knownConsumers": [
         "service:capture"
       ],
       "disposition": {
-        "kind": "open",
-        "milestone": "2h"
+        "kind": "retired",
+        "milestone": "pre-10H"
       },
       "ownerMilestone": "2h",
       "verificationEvidence": [
-        "legacy-source-present:packages/services/src/capture"
+        "config/rebuild/legacy-preservation.json",
+        "tests/unit/architecture/legacy-preservation.test.ts"
       ],
-      "status": "open"
+      "status": "retired"
     },
     {
       "id": "legacy-service-llm",
@@ -789,22 +786,21 @@
     },
     {
       "id": "legacy-route-capture",
-      "sourcePaths": [
-        "apps/server/src/http/routes/capture.ts"
-      ],
+      "sourcePaths": [],
       "kind": "route",
       "knownConsumers": [
         "dashboard-route:capture"
       ],
       "disposition": {
-        "kind": "open",
-        "milestone": "2i"
+        "kind": "retired",
+        "milestone": "pre-10H"
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:apps/server/src/http/routes/capture.ts"
+        "config/rebuild/legacy-preservation.json",
+        "tests/unit/architecture/legacy-preservation.test.ts"
       ],
-      "status": "open"
+      "status": "retired"
     },
     {
       "id": "legacy-route-daemon-stop-instance",

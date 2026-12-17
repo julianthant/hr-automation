@@ -166,23 +166,23 @@ function checkMissing(path) {
 }
 
 function checkReleaseInputs() {
-  const mobile = join(folder, "packages/operations/src/capture/mobile.html");
-  const original = readFileSync(mobile);
-  const held = join(root, "held mobile");
-  renameSync(mobile, held);
+  const dashboard = join(folder, "dist/dashboard/index.html");
+  const original = readFileSync(dashboard);
+  const held = join(root, "held dashboard");
+  renameSync(dashboard, held);
   try {
-    assert.throws(() => releaseInventory(folder, true), /Missing staged files: packages\/operations\/src\/capture\/mobile.html/);
+    assert.throws(() => releaseInventory(folder, true), /Missing staged files: dist\/dashboard\/index\.html/);
   } finally {
-    renameSync(held, mobile);
+    renameSync(held, dashboard);
   }
   try {
-    writeFileSync(mobile, "HRAUTO_RELEASE_CANARY_MOBILE");
+    writeFileSync(dashboard, "HRAUTO_RELEASE_CANARY_DASHBOARD");
     assert.throws(() => releaseInventory(folder, true), /Private or test content/);
   } finally {
-    writeFileSync(mobile, original);
+    writeFileSync(dashboard, original);
   }
   assert.ok(releaseInventory(folder, true).manifest === manifest);
-  console.log("Missing Capture asset and embedded canary refused independently of the manifest");
+  console.log("Missing dashboard entry and embedded canary refused independently of the manifest");
 }
 
 checkReleaseInputs();

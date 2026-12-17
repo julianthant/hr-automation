@@ -5,7 +5,6 @@ import {
   DEMO_WORKFLOW_LIST,
   effectiveChoiceValues,
   defaultFlagValues,
-  launcherStartMethods,
   requireStartCapability,
   requireStartMethod,
   startWorkflowGroups,
@@ -18,7 +17,6 @@ import {
 } from "../../../src/dashboard/components/dev/rebuild-demo/demo-wire.js";
 import {
   UPLOAD_FILES,
-  captureSessionFor,
   deriveStartPlan,
   parseEntries,
   titlePhases,
@@ -122,8 +120,8 @@ test("every workflow declares the input kinds production actually accepts", () =
     "kronos-pay-rule": ["typed"],
     "crm-doc-download": ["typed"],
     "work-study": ["typed", "spreadsheet"],
-    "oath-signature": ["typed", "upload", "capture"],
-    "emergency-contact": ["upload", "capture"],
+    "oath-signature": ["typed", "upload"],
+    "emergency-contact": ["upload"],
     ocr: ["upload"],
     "oath-upload": ["upload"],
     onbase: ["upload"],
@@ -135,14 +133,6 @@ test("every workflow declares the input kinds production actually accepts", () =
     assert.deepEqual(methodKinds(id as DemoWorkflowId), kinds, `${id} accepts the wrong input kinds`);
   }
   assert.equal(Object.keys(expected).length, startableWorkflows().length, "a startable workflow was added without an input-kind assertion");
-});
-
-test("the launcher excludes phone capture from both its defaults and offered methods", () => {
-  assert.deepEqual(launcherStartMethods(capabilityOf("oath-signature")).map((method) => method.kind), ["typed", "upload"]);
-  assert.deepEqual(launcherStartMethods(capabilityOf("emergency-contact")).map((method) => method.kind), ["upload"]);
-  for (const workflow of startableWorkflows()) {
-    assert.notEqual(launcherStartMethods(requireStartCapability(workflow))[0]?.kind, "capture");
-  }
 });
 
 test("the typed values and separators match production, not the demo's old guesses", () => {
@@ -216,7 +206,6 @@ test("a sub-selection scoped to a method is absent on the others", () => {
   // A typed EID has no packet, so it has no form type and no roster.
   assert.deepEqual(choiceKeys("oath-signature", "typed"), ["workers"]);
   assert.deepEqual(choiceKeys("oath-signature", "upload"), ["formType", "rosterSource", "rosterFile", "workers"]);
-  assert.deepEqual(choiceKeys("oath-signature", "capture"), ["formType", "rosterSource", "rosterFile", "workers"]);
 });
 
 test("oath-upload's upload-only mode hides the roster and the workers, because it reads nothing", () => {
@@ -411,17 +400,6 @@ test("OnBase merges N files into one document; everything else makes N runs", ()
   });
   assert.equal(separate.rows.filter((r) => r.role === "group").length, 2);
   assert.match(separate.headline, /2 independent starts/);
-});
-
-test("a capture start plans off the page count the phone already pushed", () => {
-  const session = captureSessionFor("emergency-contact");
-  assert.ok(session);
-  const plan = deriveStartPlan({
-    workflow: DEMO_WORKFLOWS["emergency-contact"],
-    method: requireStartMethod(capabilityOf("emergency-contact"), "capture"),
-    capture: session,
-  });
-  assert.equal(plan.headline, `1 Group Row · ${session.photos.length} pages`);
 });
 
 test("one typed value mints a Run Row; more than one mints a Group Row", () => {

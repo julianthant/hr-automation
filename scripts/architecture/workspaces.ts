@@ -51,7 +51,7 @@ function adapterViolation(root: string, file: string, specifier: string) {
     return "Keep HTTP, UI and workflow execution outside tracker persistence";
   }
   if (root === "apps/server" && specifier.startsWith("@hr-automation/services/") &&
-      !(file === "apps/server/src/dashboard.ts" && ["@hr-automation/services/cli", "@hr-automation/services/capture/ngrok"].includes(specifier))) {
+      !(file === "apps/server/src/dashboard.ts" && specifier === "@hr-automation/services/cli")) {
     return "Compose operational services outside HTTP routes";
   }
   if (root === "apps/server" && (specifier === "@hr-automation/platform/sqlite" ||

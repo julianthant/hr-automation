@@ -10,9 +10,6 @@ afterEach(() => {
 test("desktop startup serves the compiled dashboard on the requested host and isolated tracker", async () => {
   vi.stubEnv("HRAUTO_TRACKER_DIR", "temporary-tracker");
   vi.stubEnv("HR_AUTOMATION_DUO_WEBAUTHN", "0");
-  vi.stubEnv("CAPTURE_NGROK", undefined);
-  vi.stubEnv("CAPTURE_NGROK_URL", undefined);
-  vi.stubEnv("CAPTURE_PUBLIC_URL", undefined);
   const program = new Command();
   const start = vi.fn();
   registerDashboardCommand(program, start);

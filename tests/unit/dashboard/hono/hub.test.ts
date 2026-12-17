@@ -151,7 +151,7 @@ describe("/events/hub integration", () => {
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), "hub-test-"));
     // sessions dir is the tracker dir itself
-    server = createDashboardServer({ port: 0, dir, noClean: true, uploadPort: null });
+    server = createDashboardServer({ port: 0, dir, noClean: true });
     port = await listeningPort(server);
   });
 
@@ -204,7 +204,7 @@ describe("/events/hub entries + sessions topics", () => {
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), "hub-entries-test-"));
     mkdirSync(dir, { recursive: true });
-    server = createDashboardServer({ port: 0, dir, noClean: true, uploadPort: null });
+    server = createDashboardServer({ port: 0, dir, noClean: true });
     port = await listeningPort(server);
   });
 
@@ -374,7 +374,7 @@ describe("/events/hub logs + runEvents topics", () => {
       }) + "\n",
     );
 
-    server = createDashboardServer({ port: 0, dir, noClean: true, uploadPort: null });
+    server = createDashboardServer({ port: 0, dir, noClean: true });
     port = await listeningPort(server);
   });
 
@@ -588,52 +588,6 @@ describe("/events/hub logs + runEvents topics", () => {
     const res = await fetch(`http://localhost:${port}/events/run-events?${params}`);
     assert.equal(res.status, 404, "legacy endpoint should return 404 after removal");
   });
-});
-
-// ── captureSessions topic integration tests ───────────────────────────────────
-// Note: daemonLog topic removed 2026-05-08 — no frontend consumer exists.
-// DaemonLogTail component was deleted in c5df7639; the topic was unused backend-only code.
-
-describe("/events/hub captureSessions topic", () => {
-  let dir: string;
-  let server: Server;
-  let port: number;
-
-  beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "hub-capture-test-"));
-    mkdirSync(dir, { recursive: true });
-    server = createDashboardServer({ port: 0, dir, noClean: true, uploadPort: null });
-    port = await listeningPort(server);
-  });
-
-  afterEach(async () => {
-    server.closeAllConnections?.();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-    closeStateDbForTests(dir);
-    if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
-  });
-
-  test("hub captureSessions subscription — first envelope has event: session-list with sessions array", async () => {
-    const subs = encodeURIComponent(
-      JSON.stringify([{ id: "c1", topic: "captureSessions", params: {} }]),
-    );
-    const envelopes = await collectHubEnvelopes(
-      `http://localhost:${port}/events/hub?subs=${subs}`,
-      { stopAfter: 1, timeoutMs: 2500 },
-    );
-
-    assert.ok(envelopes.length >= 1, "expected at least 1 envelope");
-    const first = envelopes[0];
-    assert.equal(first.sub, "c1");
-    assert.equal(first.event, "session-list", "first envelope event should be 'session-list'");
-    const data = first.data as Record<string, unknown>;
-    assert.ok(Array.isArray(data.sessions), "data.sessions must be an array");
-  });
-
-  test("legacy /api/capture/sessions/stream returns 404 (removed — use /events/hub)", async () => {
-    const res = await fetch(`http://localhost:${port}/api/capture/sessions/stream`);
-    assert.equal(res.status, 404, "legacy endpoint should return 404 after removal");
-  });
 
   test("legacy /events/daemon-log with invalid pid returns 404 (removed — use /events/hub)", async () => {
     const res = await fetch(`http://localhost:${port}/events/daemon-log?pid=not-a-number`);
@@ -650,7 +604,7 @@ describe("/events/hub captureSessions topic", () => {
 
 test("/events/hub is registered in the Hono app", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hub-manifest-"));
-  const server = createDashboardServer({ port: 0, dir, noClean: true, uploadPort: null });
+  const server = createDashboardServer({ port: 0, dir, noClean: true });
   const port = await listeningPort(server);
 
   try {

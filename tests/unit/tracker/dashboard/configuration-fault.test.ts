@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createDashboardContext, createDashboardServer } from "@hr-automation/server/listener";
 import {
   createDashboardHonoApp,
-  createPublicCaptureHonoApp,
 } from "../../../../apps/server/src/http/app.js";
 import { dateLocal, emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { operatorSettingsFile, rowFilePath } from "@hr-automation/tracker/paths";
@@ -69,18 +68,6 @@ describe("configuration fault boundary", () => {
     expect(reset.status).toBe(200);
   });
 
-  test("phone Capture blocks finalize but permits pre-finalization photo operations", async () => {
-    const app = createPublicCaptureHonoApp(createDashboardContext({
-      dir: trackerDir,
-      stateDb: openStateDb(trackerDir),
-      repoRoot: root,
-    }));
-    const finalize = await app.request("/api/capture/finalize", { method: "POST" });
-    expect(finalize.status).toBe(503);
-    const upload = await app.request("/api/capture/upload", { method: "POST" });
-    expect(upload.status).not.toBe(503);
-  });
-
   test("dashboard startup leaves stuck workflow rows untouched while settings are corrupt", async () => {
     emitTrackerRow({
       workflow: "ocr",
@@ -95,7 +82,6 @@ describe("configuration fault boundary", () => {
     const server = createDashboardServer({
       port: 0,
       dir: trackerDir,
-      uploadPort: null,
       repoRoot: root,
     });
     await new Promise<void>((resolve) => server.once("listening", resolve));

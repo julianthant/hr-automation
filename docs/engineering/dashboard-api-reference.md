@@ -232,10 +232,9 @@ src/dashboard/
   index.css                  # CSS variables, @import "@heroui/styles", Tailwind setup
   index.html                 # Vite entry
   components/
-    capture/                 # capture lightbox, photo tiles, modal chrome/state
     hooks/                   # useEntries (topic `entries`), useLogs / useRunEvents → useSseHistoryStream (`logs`, `runEvents`), useSessions, useDaemons, …
     log-panel/               # LogPanel, LogStream/LogLine, RunSelector, StepPipeline, screenshots, edit-data tab
-    navigation/              # TopBar, WorkflowRail, SearchBar/SearchResults, NotificationBell, input-run/capture buttons
+    navigation/              # TopBar, WorkflowRail, SearchBar/SearchResults, NotificationBell, input and run controls
     oath-upload/             # duplicate-banner helpers
     ocr/                     # OCR review pane, record views, preview pairs, delegation rows
     queue-panel/             # QueuePanel, EntryItem, daemon/operation rows, bulk controls, sort/status/surface helpers

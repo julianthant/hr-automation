@@ -30,8 +30,8 @@ const feed: AppNotification[] = [
   n("run.completed", "success", "a"),
   n("run.failed", "error", "b"),
   n("ocr.awaiting_review", "info", "c"),
-  n("capture.failed", "error", "d"),
-  n("capture.photo_added", "info", "e"),
+  n("file.failed", "error", "d"),
+  n("file.saved", "info", "e"),
 ];
 
 describe("categoryForNotification / categoryLabel", () => {
@@ -45,7 +45,6 @@ describe("categoryForNotification / categoryLabel", () => {
   test("labels known domains, capitalizes unknown ones", () => {
     assert.equal(categoryLabel("run"), "Runs");
     assert.equal(categoryLabel("ocr"), "OCR");
-    assert.equal(categoryLabel("capture"), "Capture");
     assert.equal(categoryLabel("billing"), "Billing");
   });
 });
@@ -58,10 +57,9 @@ describe("buildNotificationFilters", () => {
     assert.equal(chips[1]!.id, ERRORS_FILTER);
     assert.equal(chips[1]!.count, 2);
     assert.equal(chips[1]!.tone, "error");
-    // capture(2) and run(2) tie → alpha (capture before run); ocr(1) last.
     const catIds = chips.slice(2).map((c) => c.id);
     assert.deepEqual(catIds, [
-      categoryFilterId("capture"),
+      categoryFilterId("file"),
       categoryFilterId("run"),
       categoryFilterId("ocr"),
     ]);
@@ -89,7 +87,7 @@ describe("filterNotifications", () => {
   });
 
   test("a category id → only that domain", () => {
-    const ids = filterNotifications(feed, categoryFilterId("capture")).map((x) => x.id);
+    const ids = filterNotifications(feed, categoryFilterId("file")).map((x) => x.id);
     assert.deepEqual(ids.sort(), ["d", "e"]);
   });
 

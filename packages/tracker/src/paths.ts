@@ -8,7 +8,6 @@ export const SCREENSHOTS_SUBDIR = "screenshots";
 export const SHAREPOINT_SUBDIR = "sharepoint";
 export const ROSTERS_SUBDIR = "rosters";
 export const E2E_GATES_SUBDIR = "e2e-gates";
-export const CAPTURES_SUBDIR = "captures";
 export const UPLOADS_SUBDIR = "uploads";
 export const DELETIONS_SUBDIR = "deletions";
 export const BLOBS_SUBDIR = "blobs";
@@ -53,10 +52,6 @@ export function rostersDir(dir: string): string {
 
 export function e2eGatesDir(dir: string): string {
   return join(dir, E2E_GATES_SUBDIR);
-}
-
-export function capturesDir(dir: string): string {
-  return join(dir, CAPTURES_SUBDIR);
 }
 
 export function uploadsDir(dir: string): string {

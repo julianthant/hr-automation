@@ -25,7 +25,6 @@ interface MaintenanceServices {
   resumeRecoverableOcrApprovals(dir: string): Promise<number>;
   scanFailurePatterns(db: ReturnType<typeof openStateDb>, ready: boolean, dir: string): Promise<void>;
   scanOrphanedQueueItems(dir: string): Promise<void>;
-  sweepExpired(): void;
   startDependencyScheduler(options: {
     trackerDir: string; intervalMs: number; canRun(): boolean; onError(error: unknown): void;
   }): { stop(): void };
@@ -130,7 +129,6 @@ function startMaintenance(
         log.error(`Durable OCR approval recovery sweep failed: ${services.errorMessage(error)}`);
       });
     }
-    services.sweepExpired();
   }, 15_000);
   sweepInterval.unref();
   const screenshotSweepInterval = setInterval(() => {

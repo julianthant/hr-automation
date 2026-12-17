@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { getRequestListener } from "@hono/node-server";
 import { dashboardRuntime } from "../../../src/dashboard-runtime.js";
 import type { DashboardHonoDeps } from "./http/context.js";
-import { createDashboardHonoApp, createPublicCaptureHonoApp } from "./http/app.js";
+import { createDashboardHonoApp } from "./http/app.js";
 import {
   createDashboardAccessPolicy,
   REMOTE_ADDRESS_HEADER,
@@ -35,10 +35,8 @@ export interface StartDashboardOptions {
   cleanMaxAgeDays?: number;
   dir?: string;
   screenshotsDir?: string;
-  uploadPort?: number | null;
   serveStatic?: boolean;
   host?: string;
-  captureHost?: string;
   repoRoot?: string;
 }
 
@@ -54,9 +52,7 @@ export function startDashboard(
   opts: StartDashboardOptions = {},
 ): void {
   if (server) return;
-  const uploadPort =
-    opts.uploadPort === undefined ? port + 1 : opts.uploadPort;
-  server = createDashboardServer({ ...opts, workflow, port, uploadPort });
+  server = createDashboardServer({ ...opts, workflow, port });
 }
 
 export function createDashboardServer(opts: CreateDashboardServerOptions = {}): Server {
@@ -100,35 +96,7 @@ export function createDashboardServer(opts: CreateDashboardServerOptions = {}): 
     }
   });
 
-  startCaptureListener(localServer, sharedDeps, opts, host);
   return localServer;
-}
-
-function startCaptureListener(localServer: Server, sharedDeps: DashboardHonoDeps, opts: CreateDashboardServerOptions, host: string) {
-  if (opts.uploadPort != null) {
-    const captureApp = createPublicCaptureHonoApp(sharedDeps);
-    const uploadServer: Server = createServer(getRequestListener(captureApp.fetch));
-    uploadServer.on("error", (err: NodeJS.ErrnoException) => {
-      if (err.code === "EADDRINUSE") {
-        log.step(
-          `Capture port ${opts.uploadPort} in use — phone Capture is unavailable until the port is free`,
-        );
-      }
-    });
-    const captureHost = resolveDashboardBindHost(opts.captureHost ?? host);
-    uploadServer.listen(opts.uploadPort, captureHost, () => {
-      if (opts.uploadPort !== 0) {
-        log.step(`Token-scoped phone Capture: http://${captureHost}:${opts.uploadPort}`);
-      }
-    });
-    localServer.on("close", () => {
-      try {
-        uploadServer.close();
-      } catch (error) {
-        log.warn("Capture listener shutdown failed: " + String(error));
-      }
-    });
-  }
 }
 
 export function stopDashboard(): void {

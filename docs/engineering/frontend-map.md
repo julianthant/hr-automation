@@ -8,14 +8,14 @@ Use this page before changing the dashboard. Find the surface below, follow its 
 
 | Change | Start here | Reuse and behavior |
 | --- | --- | --- |
-| Shell and workflow rail | [TopBar](../../src/dashboard/components/navigation/TopBar.tsx) and [WorkflowRail](../../src/dashboard/components/navigation/WorkflowRail.tsx) | `WorkspaceRail` owns the collapsed state and tools. Keep the workflow list on the left. The timeline opens downwards. Keep the sample user, keyboard icon, phone connector and explorer out of the rail. |
+| Shell and workflow rail | [TopBar](../../src/dashboard/components/navigation/TopBar.tsx) and [WorkflowRail](../../src/dashboard/components/navigation/WorkflowRail.tsx) | `WorkspaceRail` owns the collapsed state and tools. Keep the workflow list on the left. The timeline opens downwards. Keep the sample user, keyboard icon and explorer out of the rail. |
 | Search and inbox | [SearchBar](../../src/dashboard/components/navigation/SearchBar.tsx) and [NotificationBell](../../src/dashboard/components/navigation/NotificationBell.tsx) | Use SearchResults for grouped matches and the shared notification feed for read and dismissed state. Preserve keyboard navigation, Escape and focus return. |
 | Overview | [OverviewPanel](../../src/dashboard/components/overview/OverviewPanel.tsx) | Display actual queue counts. Keep an unknown count distinct from zero. |
 | Queue | [QueuePanel](../../src/dashboard/components/queue-panel/QueuePanel.tsx) and [QueueRows](../../src/dashboard/components/queue-panel/QueueRows.tsx) | Keep sorting, group membership and status filtering in their existing owners. Reuse QueueRowCard, EntryItem and OperationRow. Preserve scrolling and row selection with long queues. |
 | Run and rerun | [RunLauncher](../../src/dashboard/components/run-modal/RunLauncher.tsx) | Use run-launch-context for a shared entry point. LaunchLayout owns the frame. RetryButton retains the selected attempt. |
 | Run details | [LogPanel](../../src/dashboard/components/log-panel/LogPanel.tsx) | RunSelector determines the attempt. StepPipeline and LogStream share the panel. Use existing header spacing, icon actions, status placement and tab order. |
 | Document evidence | [ScreenshotsPanel](../../src/dashboard/components/log-panel/ScreenshotsPanel.tsx) and [MediaLightbox](../../src/dashboard/components/shared/MediaLightbox.tsx) | Keep evidence tied to the selected run. Reuse the lightbox controls and label every page. |
-| OCR and capture | [OcrReviewPane](../../src/dashboard/components/ocr/OcrReviewPane.tsx) and [capture](../../src/dashboard/components/capture/) | Preserve source-page proof, validation and explicit review. Use workflow-specific banners beside the affected record. |
+| OCR and uploads | [OcrReviewPane](../../src/dashboard/components/ocr/OcrReviewPane.tsx) and [RunModal](../../src/dashboard/components/run-modal/RunModal.tsx) | Preserve source-page proof, validation and explicit review. Use workflow-specific banners beside the affected record. |
 | Settings | [SettingsDialog](../../src/dashboard/components/settings/SettingsDialog.tsx) | The packaged rail shows one Finish setup action until both the effective timekeeper and workspace are available. [WorkspaceField](../../src/dashboard/components/settings/WorkspaceField.tsx) links affected launches to General and uses the existing draft, save and discard controls. General holds common preferences. Account owns UCPath and Duo. Keyboard lists shortcuts. Keep configuration faults visible. Do not add AI or explorer tabs. |
 | Sessions | [TerminalDrawer](../../src/dashboard/components/terminal-drawer/TerminalDrawer.tsx) | Use WorkflowBox and BrowserChip to present worker and browser status. Keep drawer controls distinct from per-run actions. |
 | Transient feedback | [notify](../../src/dashboard/lib/notify.ts) and [Toaster](../../src/dashboard/relay/Toaster.tsx) | Use the shared top-center toast viewport. Use the inbox for persistent notices. Preserve alert semantics for errors. |
@@ -42,18 +42,6 @@ The index lists TSX files by ownership. Open [components](../../src/dashboard/co
 - [relay/Toaster](../../src/dashboard/relay/Toaster.tsx)
 - [relay/base-toast](../../src/dashboard/relay/base-toast.tsx)
 
-### capture
-
-- [CapturePhotoLightbox](../../src/dashboard/components/capture/CapturePhotoLightbox.tsx)
-- [CapturePhotoTile](../../src/dashboard/components/capture/CapturePhotoTile.tsx)
-- [modal/ActionRow](../../src/dashboard/components/capture/modal/ActionRow.tsx)
-- [modal/CaptureStatusBlock](../../src/dashboard/components/capture/modal/CaptureStatusBlock.tsx)
-- [modal/CtaButton](../../src/dashboard/components/capture/modal/CtaButton.tsx)
-- [modal/LeftColumn](../../src/dashboard/components/capture/modal/LeftColumn.tsx)
-- [modal/RightColumn](../../src/dashboard/components/capture/modal/RightColumn.tsx)
-- [modal/ValidationBanner](../../src/dashboard/components/capture/modal/ValidationBanner.tsx)
-- [modal/index](../../src/dashboard/components/capture/modal/index.tsx)
-
 ### dev
 
 - [UiGallery](../../src/dashboard/components/dev/UiGallery.tsx)
@@ -61,7 +49,6 @@ The index lists TSX files by ownership. Open [components](../../src/dashboard/co
 - [rebuild-demo/DemoActivityReport](../../src/dashboard/components/dev/rebuild-demo/DemoActivityReport.tsx)
 - [rebuild-demo/DemoArchive](../../src/dashboard/components/dev/rebuild-demo/DemoArchive.tsx)
 - [rebuild-demo/DemoBulkBar](../../src/dashboard/components/dev/rebuild-demo/DemoBulkBar.tsx)
-- [rebuild-demo/DemoCapture](../../src/dashboard/components/dev/rebuild-demo/DemoCapture.tsx)
 - [rebuild-demo/DemoCatalogView](../../src/dashboard/components/dev/rebuild-demo/DemoCatalogView.tsx)
 - [rebuild-demo/DemoContextRail](../../src/dashboard/components/dev/rebuild-demo/DemoContextRail.tsx)
 - [rebuild-demo/DemoEvidence](../../src/dashboard/components/dev/rebuild-demo/DemoEvidence.tsx)

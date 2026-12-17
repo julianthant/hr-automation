@@ -127,13 +127,6 @@ export function MediaLightbox<T>({
       />
     ) : undefined;
 
-  // Portal to <body> so the fullscreen overlay escapes any transformed / clipped
-  // ancestor. Critical when the lightbox is opened from inside a Radix Dialog
-  // (e.g. the capture panel in the Run modal): DialogContent centers itself with
-  // a CSS transform, which makes it the containing block for `position: fixed`
-  // descendants — so an un-portaled overlay would be trapped inside the dialog
-  // ("inside the capture") instead of covering the viewport. No-op for callers
-  // already at the body level (e.g. the Screenshots tab).
   if (typeof document === "undefined") return null;
   return createPortal(
     <ScreenshotOverlay onClose={onClose} ariaLabel={ariaLabel}>

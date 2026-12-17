@@ -49,7 +49,13 @@ describe("D58 legacy capability disposition", () => {
     const ids = inventory.entries.map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length, "capability ids must be unique");
     assert.equal(inventory.proxyDispositionAllowed, false);
+    const retired = inventory.entries.filter((entry) => entry.status === "retired");
+    assert.deepEqual(retired.map(({ id }) => id).sort(), [
+      "legacy-dashboard-capture", "legacy-route-capture", "legacy-service-capture",
+    ]);
     for (const entry of inventory.entries) {
+      assert.equal(entry.sourcePaths.length === 0, entry.status === "retired", entry.id);
+      assert.equal(entry.disposition.kind === "retired", entry.status === "retired", entry.id);
       assert.ok(entry.knownConsumers.length > 0, `${entry.id}: knownConsumers`);
       assert.ok(entry.ownerMilestone.trim(), `${entry.id}: ownerMilestone`);
       assert.ok(entry.verificationEvidence.length > 0, `${entry.id}: verificationEvidence`);

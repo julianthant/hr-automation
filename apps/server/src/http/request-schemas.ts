@@ -285,33 +285,6 @@ export const ocrRetryPageBody = z.object({
 
 export const ocrSessionBody = z.object(ocrSession);
 
-const photoIndex = z.number({ error: () => "must be a number" }).int("must be an integer").min(0);
-
-export const captureStartBody = z.object({
-  workflow: requiredString,
-  contextHint: optionalString,
-});
-
-export const captureTokenBody = z.object({ token: requiredString });
-
-export const captureDeletePhotoBody = z.object({
-  token: requiredString,
-  index: photoIndex,
-});
-
-export const captureDiscardBody = z.object({
-  sessionId: requiredString,
-  reason: optionalString,
-});
-
-export const captureReorderBody = z.object({
-  token: requiredString,
-  fromIndex: photoIndex,
-  toIndex: photoIndex,
-});
-
-export const captureValidateBody = z.object({ sessionId: requiredString });
-
 export const oathUploadCancelBody = z.object({
   sessionId: requiredString,
   runId: optionalString,

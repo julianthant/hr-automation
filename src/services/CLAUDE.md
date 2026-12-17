@@ -4,7 +4,6 @@ Reusable stateful or IO-backed capabilities used by workflows and the dashboard 
 
 ## Modules
 
-- `capture/` — mobile photo upload sessions, QR/mobile client support, and PDF bundling.
 - `matching/` — roster loading, name/address/EID matching, and optional LLM disambiguation.
 - `address/` — free geocoding enrichment (US Census + global Nominatim) for OCR/contact address fix-up.
 - `ocr/` — PDF/page rendering, OCR provider calls, key rotation/cache, and OCR form specs.

@@ -158,25 +158,3 @@ export const runEventsTopic: TopicEmitter<{
 };
 
 registerTopic("runEvents", runEventsTopic);
-
-export let activeCaptureSseSubscribers = 0;
-
-export const captureSessionsTopic: TopicEmitter<Record<string, never>> = (
-  _params,
-  send,
-  deps,
-) => {
-  const { capture } = deps.services;
-  send({ sessions: capture.sessions() }, "session-list");
-  const unsubscribe = capture.subscribe((event) => send(event, "session-event"));
-  activeCaptureSseSubscribers += 1;
-  const heartbeat = setInterval(() => send({ ts: Date.now() }, "heartbeat"), 15_000);
-  heartbeat.unref?.();
-  return () => {
-    clearInterval(heartbeat);
-    unsubscribe();
-    activeCaptureSseSubscribers = Math.max(0, activeCaptureSseSubscribers - 1);
-  };
-};
-
-registerTopic("captureSessions", captureSessionsTopic);

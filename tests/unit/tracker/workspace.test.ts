@@ -71,7 +71,6 @@ it("gates recovery and scheduling on current profile validity and stops all time
     async resumeRecoverableOcrApprovals() { calls.push("resume"); return 0; },
     async scanFailurePatterns() { calls.push("scan"); },
     async scanOrphanedQueueItems() { calls.push("queue"); },
-    sweepExpired() { calls.push("expire"); },
     startDependencyScheduler(options) {
       assert.equal(options.trackerDir, dir);
       allowed = () => options.canRun();
@@ -85,12 +84,12 @@ it("gates recovery and scheduling on current profile validity and stops all time
   writeFileSync(operatorSettingsFile(dir), "{");
   assert.equal(allowed?.(), false);
   vi.advanceTimersByTime(15_000);
-  assert.deepEqual(calls, ["resume", "scan", "expire"]);
+  assert.deepEqual(calls, ["resume", "scan"]);
   writeFileSync(operatorSettingsFile(dir), "{}");
   assert.equal(allowed?.(), true);
   vi.advanceTimersByTime(15_000);
   stop();
   stop();
   assert.equal(vi.getTimerCount(), 0);
-  assert.deepEqual(calls, ["resume", "scan", "expire", "scan", "queue", "resume", "expire", "stop"]);
+  assert.deepEqual(calls, ["resume", "scan", "scan", "queue", "resume", "stop"]);
 });

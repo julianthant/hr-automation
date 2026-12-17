@@ -20,8 +20,6 @@ const SAFE_CONTROL_MUTATIONS = new Set([
   "POST /api/ocr/discard-prepare",
   "POST /api/oath-upload/cancel",
   "POST /api/eid-approval/dismiss",
-  "POST /api/capture/delete-photo",
-  "POST /api/capture/discard",
 ]);
 
 function isMutation(method: string): boolean {
@@ -30,15 +28,11 @@ function isMutation(method: string): boolean {
 
 export function configurationFaultMiddleware(
   readSettings: () => { state: string },
-  options: { publicCapture?: boolean } = {},
 ): MiddlewareHandler {
   return async (c, next) => {
     if (!isMutation(c.req.method)) return next();
-    if (options.publicCapture && c.req.path !== "/api/capture/finalize") {
-      return next();
-    }
     const key = `${c.req.method} ${c.req.path}`;
-    if (!options.publicCapture && SAFE_CONTROL_MUTATIONS.has(key)) return next();
+    if (SAFE_CONTROL_MUTATIONS.has(key)) return next();
 
     const state = readSettings();
     if (state.state !== "fault") return next();

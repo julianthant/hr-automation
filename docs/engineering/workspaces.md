@@ -6,7 +6,7 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | --- | --- |
 | `apps/dashboard` | Browser bootstrap, operator fetch authentication before mount and Vite development and production configuration |
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
-| `apps/server` | Dashboard CLI, HTTP and Capture listeners, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
+| `apps/server` | Dashboard CLI, HTTP listener, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
 | `packages/contracts` | Run launch, OCR form types and review schemas, typed workflow schemas and parsers, daemon, task and session types, file IDs and worker count validation |
 | `packages/domain` | Browser health, address normalization, OCR verification, timecard rules, name and ID rules, person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy, teardown decisions, task controls and settings defaults |
@@ -15,10 +15,10 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | `packages/tracker` | Node persistence, tracker paths, logging, projection and history queries, files, preferences and maintenance |
 | `packages/runtime` | Node workflow kernel, queues and claims, delegation, task control, worker lifecycle, recovery, dependency scheduling and execution observers |
 | `packages/browser` | Node Playwright launches, sessions, SSO and Duo helpers, screenshots and page capture |
-| `packages/services` | Node configuration, CLI parsing, OCR, AI, Capture, address lookup, roster matching, timecards, archives and workbooks |
+| `packages/services` | Node configuration, CLI parsing, OCR, AI, address lookup, roster matching, timecards, archives and workbooks |
 | `packages/systems` | Node drivers, selector registries, shared page operations and system-specific login flows |
 | `packages/workflows` | Workflow definitions, lazy catalog, setup and session binding, OCR forms, scheduler callbacks and source-only synthetic bindings |
-| `packages/operations` | Dispatch, planning, approval, retry, recovery, uploads and Capture composition |
+| `packages/operations` | Dispatch, planning, approval, retry, recovery and uploads |
 | `src/tracker` | Editor, Data Bank and presentation services, legacy multipart and workbook helpers |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
@@ -51,13 +51,13 @@ Run `npm run dev:dashboard` or `npm run build:dashboard` at the root. The [dashb
 
 Keep browser examples synthetic. Vite disables environment-file loading and client environment prefixes and rejects imports of the private helper, private files and operator settings. The dashboard build needs no `private/values.json`. The backend still uses local configuration. Never copy that configuration into the bundle.
 
-The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the root CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the [workspace listener](../../apps/server/src/server.ts). The command uses the existing argument parser, Capture service and logger. These source launches continue to use tsx for workers even when a desktop build exists. The `--prod` flag selects static dashboard files.
+The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the root CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the [workspace listener](../../apps/server/src/server.ts). The command uses the existing argument parser and logger. These source launches continue to use tsx for workers even when a desktop build exists. The `--prod` flag selects static dashboard files.
 
 ## Dashboard HTTP boundary
 
-Both the source CLI and the [staged bootstrap](../../src/desktop-server.ts) import `@hr-automation/server/listener`. The CLI supplies the tracker override and starts a second, token-scoped phone listener. The staged entry initializes the profile first, validates the sibling worker and passes a loopback host and module-relative asset directory. It starts only the operator listener.
+Both the source CLI and the [staged bootstrap](../../src/desktop-server.ts) import `@hr-automation/server/listener`. The CLI supplies the tracker override. The staged entry initializes the profile first, validates the sibling worker and passes a loopback host and module-relative asset directory. It starts only the operator listener.
 
-The listener replaces the remote-address header with the socket address before Hono sees a request. The [app](../../apps/server/src/http/app.ts) registers access and configuration checks before route families. The phone app has a separate route filter and CORS policy. The [hub](../../apps/server/src/http/routes/hub.ts) multiplexes subscriptions, with framing, backpressure and cleanup in [sse.ts](../../apps/server/src/http/sse.ts).
+The listener replaces the remote-address header with the socket address before Hono sees a request. The [app](../../apps/server/src/http/app.ts) registers access and configuration checks before route families. The [hub](../../apps/server/src/http/routes/hub.ts) multiplexes subscriptions, with framing, backpressure and cleanup in [sse.ts](../../apps/server/src/http/sse.ts).
 
 The listener's single runtime import is [dashboard-runtime.ts](../../src/dashboard-runtime.ts). It builds services for the selected tracker and profile. The HTTP context exposes commands and queries without a database handle. [Tracker maintenance](../../packages/tracker/src/dashboard/maintenance.ts) rebuilds retained dates, checks configuration before recovery and returns a stop function for timers and the scheduler. [Live queries](../../packages/tracker/src/dashboard/live-queries.ts) handle projection revisions, JSONL fallback and coordinator attribution. [Queue composition](../../packages/operations/src/control/dashboard.ts) binds runtime cancellation and daemon shutdown to the application retry and approval handlers. Plans keep their tokens per app. The server passes request values to these services and translates results to the existing wire format.
 
@@ -69,7 +69,7 @@ Use named entries from [@hr-automation/tracker](../../packages/tracker/package.j
 - `/state/db`, `/state/rebuild` and `/state/queries` share the existing versioned database. Rebuilds replay canonical JSONL paths, generations, offsets and deletion manifests. Task and attempt writes and OCR approval leases remain durable. The [dependency store](../../packages/tracker/src/tasks/store.ts) owns dependency records. The runtime owns claims and cancellation decisions.
 - `/dashboard/scope`, `/dashboard/history` and `/dashboard/live-queries` use the selected root. Projection reads resolve the current file identity. Prepared statements and cached entry payloads distinguish replacement connections. The [inbox](../../packages/tracker/src/dashboard/inbox.ts) opens its own notification database and closes it on each operation.
 - `/dashboard/documents` owns uploads and previews. Attachments have separate owner IDs and immutable content hashes. `/dashboard/preferences` validates profile updates, checks queue activity and accepts a download activity probe. Profile initialization stays in the staged bootstrap before settings load.
-- `/dashboard/maintenance` prunes, rebuilds and starts the existing timers. [Runtime composition](../../src/dashboard-runtime.ts) supplies the scheduler, failure and orphan scans, Capture expiry and OCR and oath recovery. A settings fault pauses workflow mutations. The listener stops maintenance on shutdown and port conflicts.
+- `/dashboard/maintenance` prunes, rebuilds and starts the existing timers. [Runtime composition](../../src/dashboard-runtime.ts) supplies the scheduler, failure and orphan scans, and OCR and oath recovery. A settings fault pauses workflow mutations. The listener stops maintenance on shutdown and port conflicts.
 
 [Boundary tests](../../tests/unit/tracker/workspace.test.ts) exercise database replacement with a warm cache, notification persistence through replay and maintenance shutdown.
 
@@ -94,7 +94,7 @@ Use [browser](../../packages/browser/package.json) from Node. [Session](../../pa
 
 [Services](../../packages/services/package.json) depends on contracts, domain, platform, runtime and tracker. The browser package uses services for configuration. Callers supply form specifications and callbacks, keeping browser sessions, the workflow catalog and application control out of services. Use narrow entries such as `@hr-automation/services/ocr/per-page` and `@hr-automation/services/workbooks/spreadsheet`. Load settings only after selecting the desktop profile. Keep provider keys, account access, browser state and service imports out of the dashboard.
 
-The server command uses the CLI parser and Capture tunnel through named exports. [Capture composition](../../packages/operations/src/capture/service.ts) supplies the mobile client path. The reader caches that host's HTML on demand. The staged inventory requires `packages/operations/src/capture/mobile.html`. The phone listener retains its token checks. The desktop bundler resolves package names through the manifests and rejects relative imports into another package.
+The server command uses the CLI parser through a named export. The desktop bundler resolves package names through the manifests and rejects relative imports into another package.
 
 ### System adapters
 
@@ -110,7 +110,7 @@ The [selector tools](../../src/scripts/selectors/) read the nine registries in [
 
 [Form registration](../../packages/workflows/src/forms/registry.ts) combines emergency contact, oath, OnBase, Verify and I-9 with their schemas. Verify loads Person Lookup and I-9 Lookup sequentially through the catalog. I-9 Check and Person Lookup share [read-only search](../../packages/workflows/src/shared/person-lookup/lookup.ts). The [scheduler binding](../../packages/workflows/src/tasks/scheduler.ts) supplies both OCR continuations to the runtime for preparation and maintenance. Neither services nor runtime imports the catalog.
 
-[Operations](../../packages/operations/package.json) depends on workflows. [Control](../../packages/operations/src/control/dashboard.ts) selects retries and approvals and preserves attempt ownership. [Uploads](../../packages/operations/src/uploads.ts) and Capture use the same OCR preparation path. [HTTP routes](../../apps/server/src/http/routes/) parse requests and [map operation outcomes](../../apps/server/src/http/responses.ts) to response bodies and status codes. The planner keeps its own tickets and rechecks the source and queue at dispatch.
+[Operations](../../packages/operations/package.json) depends on workflows. [Control](../../packages/operations/src/control/dashboard.ts) selects retries and approvals and preserves attempt ownership. [Uploads](../../packages/operations/src/uploads.ts) use the OCR preparation path. [HTTP routes](../../apps/server/src/http/routes/) parse requests and [map operation outcomes](../../apps/server/src/http/responses.ts) to response bodies and status codes. The planner keeps its own tickets and rechecks the source and queue at dispatch.
 
 ### Remaining runtime dependencies
 
@@ -128,11 +128,11 @@ The development host still sets the project working directory and uses system No
 
 Use `npm run stage:browser` to prepare or verify the shared Chromium revision, `npm run stage:desktop` to build a fresh x64 folder and `npm run verify:desktop` to exercise relocated copies. See the [Windows instructions](../../windows/README.md#local-staging) for prerequisites, paths and alternate destinations. The staged host is compiled separately with the same loading screen and tray. It resolves program files beside itself and passes a writable profile working directory, `HRAUTO_DESKTOP_DATA` and `HRAUTO_TRACKER_DIR` to local Node. The worker inherits these paths. Startup settings and API writes share the same profile. Verification uses a fresh temporary data root.
 
-The [production entry](../../src/desktop-server.ts) starts the workspace loopback listener with a module-relative static directory and no development proxy or Capture sidecar. The [desktop builder](../../tooling/desktop/build.mjs) bundles JavaScript including ExcelJS, Zod and Google GenAI. It rejects unaccounted external imports and excludes the offline fixture resolver, private loader and scripted workflow handlers. OCR examples use invented values. The [runtime file list](../../tooling/desktop/runtime.mjs) selects lockfile-matched Playwright, PDF, Canvas, keyring and Capture assets. Keep the dynamic keyring load and PDF.js worker, fonts, CMaps and nested Canvas version in view when changing dependencies. Recheck the manifest and relocation after lockfile changes.
+The [production entry](../../src/desktop-server.ts) starts the workspace loopback listener with a module-relative static directory and no development proxy. The [desktop builder](../../tooling/desktop/build.mjs) bundles JavaScript including ExcelJS, Zod and Google GenAI. It rejects unaccounted external imports and excludes the offline fixture resolver, private loader and scripted workflow handlers. OCR examples use invented values. The [runtime file list](../../tooling/desktop/runtime.mjs) selects lockfile-matched Playwright, PDF, Canvas and keyring assets. Keep the dynamic keyring load and PDF.js worker, fonts, CMaps and nested Canvas version in view when changing dependencies. Recheck the manifest and relocation after lockfile changes.
 
 The [runtime input inventory](desktop-inputs.md) lists deployment settings, per-feature requirements, development defaults and isolation checks. Both staged entry points validate the profile and tracker before importing application settings. The Windows-only `Migrate.exe` holds an exclusive read handle for a closed tracker and calls the bundled `dist/desktop/migrate.mjs` entry. [Migration and rollback](../../windows/migration.md) are separate from startup and have no HTTP route.
 
-The local application measured 258 files totaling 163,914,216 bytes (156.3 MiB), including Node (94.2 MiB) and the Canvas binding and ICU data (36.0 MiB). The separate Chromium revision adds 308 files totaling 435,574,347 bytes (415.4 MiB) once per revision. Together they need 571.7 MiB excluding the shared WebView2 Runtime and writable state.
+The local application measured 254 files totaling 162,511,624 bytes (155.0 MiB), including Node (94.2 MiB) and the Canvas binding and ICU data (36.0 MiB). The separate Chromium revision adds 308 files totaling 435,574,347 bytes (415.4 MiB) once per revision. Together they need 570.4 MiB excluding the shared WebView2 Runtime and writable state.
 
 The [staged worker entry](../../src/desktop-worker.ts) starts the workflow daemon CLI when executed. Importing its browser launcher lets the [relocation check](../../windows/verify-stage.mjs) exercise the same packaged code without queueing a workflow. The [browser resolver](../../packages/browser/src/chromium.ts) runs on demand in staged bundles only. Verify both paths after changing Playwright. The smoke check uses an offline file and disabled extension discovery. It does not establish document processing accuracy, authentication or readiness to run HR jobs.
 

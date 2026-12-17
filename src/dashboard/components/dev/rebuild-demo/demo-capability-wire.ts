@@ -64,7 +64,7 @@ export const CAPABILITY_SPECS: CapabilitySpec[] = [
   {
     key: "startable",
     label: "Startable",
-    meaning: "Whether you can start this yourself, and by which methods — typed values, an uploaded file, a phone capture, a spreadsheet, or a bare start with no subject.",
+    meaning: "Whether you can start this yourself, and by which methods — typed values, an uploaded file, a spreadsheet, or a bare start with no subject.",
   },
   {
     key: "dryRun",
@@ -85,11 +85,6 @@ export const CAPABILITY_SPECS: CapabilitySpec[] = [
     key: "presets",
     label: "Presets",
     meaning: "Offers a run mode that SKIPS steps. A preset never changes what the remaining steps do.",
-  },
-  {
-    key: "capture",
-    label: "Phone capture",
-    meaning: "Pages can be photographed on a phone instead of picked off disk.",
   },
   {
     key: "duplicateCheck",
@@ -160,7 +155,6 @@ export interface CapabilityRow {
 const METHOD_LABEL: Record<StartMethodKind, string> = {
   typed: "typed",
   upload: "upload",
-  capture: "phone capture",
   spreadsheet: "spreadsheet",
   bare: "bare",
 };
@@ -177,7 +171,6 @@ const START_DERIVED: ReadonlySet<CapabilityKey> = new Set<CapabilityKey>([
   "roster",
   "workers",
   "presets",
-  "capture",
   "duplicateCheck",
   "multiFile",
   "merge",
@@ -256,10 +249,6 @@ export function capabilityRow(workflowId: DemoWorkflowId): CapabilityRow {
         return preset
           ? available(key, preset.options.map((o) => o.label).join(" · "))
           : absence(ref, key);
-      }
-      case "capture": {
-        const c = methods.find((m) => m.kind === "capture");
-        return c ? available(key, c.documentNoun) : absence(ref, key);
       }
       case "duplicateCheck":
         return flags.some((f) => f.key === "duplicateCheck") ? available(key, "refuses a second filing") : absence(ref, key);

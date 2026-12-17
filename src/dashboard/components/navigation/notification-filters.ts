@@ -1,20 +1,5 @@
 import type { AppNotification } from "@/lib/notifications";
 
-/**
- * Pure filter logic for the notification center, mirroring the screenshot
- * gallery's chip model (`log-panel/screenshot-gallery.ts`): an adaptive chip set
- * built from whatever notifications are present, plus a pure apply function. The
- * bell header renders the chips and `filterNotifications` narrows the feed —
- * keeping all the branching unit-testable away from the component.
- *
- * Two axes are exposed as chips:
- *   - `All` (always) and `Errors` (severity === "error", only when present) — a
- *     cross-category severity lens;
- *   - one chip per `domain` CATEGORY present (`run` → Runs, `ocr` → OCR,
- *     `capture` → Capture), derived from the notification `kind`
- *     (`<domain>.<event>`), so a future kind gets a chip with no code change.
- */
-
 export const ALL_FILTER = "all";
 export const ERRORS_FILTER = "errors";
 const CATEGORY_PREFIX = "category:";
@@ -24,7 +9,6 @@ export function categoryFilterId(category: string): string {
   return `${CATEGORY_PREFIX}${category}`;
 }
 
-/** The `domain` half of a `domain.event` kind — the category key (`run`/`ocr`/`capture`). */
 export function categoryForNotification(n: AppNotification): string {
   const dot = n.kind.indexOf(".");
   return dot > 0 ? n.kind.slice(0, dot) : n.kind;
@@ -37,8 +21,6 @@ export function categoryLabel(category: string): string {
       return "Runs";
     case "ocr":
       return "OCR";
-    case "capture":
-      return "Capture";
     default:
       return category.charAt(0).toUpperCase() + category.slice(1);
   }

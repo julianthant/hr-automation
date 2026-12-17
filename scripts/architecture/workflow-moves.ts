@@ -7,9 +7,6 @@ const locations: Record<string, string> = {
   "src/tracker/dashboard/workflows.ts": "packages/workflows/src/metadata.ts",
   "src/tracker/tasks/http.ts": "packages/operations/src/dependencies.ts",
   "src/tracker/dashboard/oath-upload/http.ts": "packages/operations/src/oath-upload.ts",
-  "src/services/capture/mobile.html": "packages/operations/src/capture/mobile.html",
-  "src/tracker/dashboard/capture-service.ts": "packages/operations/src/capture/service.ts",
-  "src/tracker/dashboard/capture-state.ts": "packages/operations/src/capture/state.ts",
 };
 
 export function workflowDestination(path: string): string | undefined {

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, test } from "vitest";
 
-import { createDashboardHonoApp, createPublicCaptureHonoApp } from "../../../apps/server/src/http/app.js";
+import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import {
   createDashboardAccessPolicy,
   OPERATOR_TOKEN_HEADER,
@@ -123,32 +123,6 @@ describe("dashboard access boundary", () => {
       },
     });
     assert.equal(accepted.status, 200);
-  });
-});
-
-describe("public phone Capture boundary", () => {
-  test("exposes token-scoped phone routes but not dashboard or operator Capture routes", async () => {
-    const previous = process.env.CAPTURE_PUBLIC_URL;
-    process.env.CAPTURE_PUBLIC_URL = "https://capture.example.test";
-    try {
-      const deps = makeDeps();
-      const app = createPublicCaptureHonoApp(createDashboardContext(deps));
-      const headers = { Origin: "https://capture.example.test" };
-
-      assert.equal((await app.request("/api/workflow-definitions", { headers })).status, 404);
-      assert.equal((await app.request("/api/capture/start", { method: "POST", headers })).status, 404);
-      assert.equal((await app.request("/api/capture/sessions", { headers })).status, 404);
-      assert.equal((await app.request("/api/capture/manifest/not-a-token", { headers })).status, 404);
-      assert.equal(
-        (await app.request("/api/capture/manifest/not-a-token", {
-          headers: { Origin: "https://evil.example" },
-        })).status,
-        403,
-      );
-    } finally {
-      if (previous === undefined) delete process.env.CAPTURE_PUBLIC_URL;
-      else process.env.CAPTURE_PUBLIC_URL = previous;
-    }
   });
 });
 

@@ -1,6 +1,5 @@
 import type { Command } from "commander";
 import { parsePositiveInt } from "@hr-automation/services/cli";
-import { startNgrokTunnel, type NgrokTunnel } from "@hr-automation/services/capture/ngrok";
 import type { startDashboard } from "./server.js";
 import { log } from "@hr-automation/tracker/log";
 
@@ -8,8 +7,6 @@ interface DashboardOptions {
   port?: number;
   prod?: boolean;
   clean?: boolean;
-  captureNgrok?: boolean;
-  captureNgrokUrl?: string;
   host?: string;
 }
 
@@ -20,8 +17,6 @@ export function registerDashboardCommand(program: Command, start: typeof startDa
     .option("--host <host>", "Dashboard bind host (non-loopback also requires HRAUTO_DASHBOARD_ALLOW_LAN=1)")
     .option("--prod", "Serve built dashboard instead of Vite dev server")
     .option("--no-clean", "Skip the one-time startup prune of old tracker files")
-    .option("--capture-ngrok", "Start ngrok and use its public URL for phone Capture QR links")
-    .option("--capture-ngrok-url <url>", "Optional static ngrok URL/domain to pass to ngrok --url")
     .action((opts: DashboardOptions) => launchDashboard(opts, start));
 }
 
@@ -32,7 +27,6 @@ async function launchDashboard(opts: DashboardOptions, start: typeof startDashbo
     : "Hands-off Duo OFF — daemon logins require manual Duo approval.");
 
   const port = opts.port ?? 3838;
-  await configureCapture(opts, port + 1);
   start("all", port, {
     noClean: opts.clean === false,
     serveStatic: Boolean(opts.prod),
@@ -54,42 +48,4 @@ async function launchDashboard(opts: DashboardOptions, start: typeof startDashbo
     vite.printUrls();
     log.step(`SSE backend on port ${port}`);
   }
-}
-
-async function configureCapture(opts: DashboardOptions, port: number): Promise<void> {
-  const url = opts.captureNgrokUrl ?? process.env.CAPTURE_NGROK_URL;
-  if (opts.captureNgrok || url || process.env.CAPTURE_NGROK === "1") {
-    if (process.env.CAPTURE_PUBLIC_URL) log.step("Replacing the configured Capture URL with the ngrok URL.");
-    log.step(`Starting ngrok tunnel for Capture on port ${port}`);
-    const tunnel = await startNgrokTunnel(port, { url });
-    if (!tunnel) {
-      log.error("Capture ngrok tunnel did not start. Check ngrok configuration and restart. No LAN fallback will be used.");
-      process.exit(1);
-    }
-    process.env.CAPTURE_PUBLIC_URL = tunnel.url;
-    registerTunnelCleanup(tunnel);
-  }
-  if (process.env.CAPTURE_PUBLIC_URL) {
-    log.step("Capture QR will use the configured public URL.");
-  } else {
-    log.warn("Capture disabled: no public URL (start with --capture-ngrok or set CAPTURE_PUBLIC_URL). /api/capture/start will return 503; everything else works.");
-  }
-}
-
-function registerTunnelCleanup(tunnel: NgrokTunnel): void {
-  let stopped = false;
-  const stop = (): void => {
-    if (stopped) return;
-    stopped = true;
-    tunnel.stop();
-  };
-  process.once("exit", stop);
-  process.once("SIGINT", () => {
-    stop();
-    process.exit(130);
-  });
-  process.once("SIGTERM", () => {
-    stop();
-    process.exit(143);
-  });
 }

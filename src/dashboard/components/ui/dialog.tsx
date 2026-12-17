@@ -4,21 +4,6 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-/**
- * The dashboard's single Dialog primitive — a shadcn-style wrapper around Radix.
- * Every modal (RunModal, OcrReviewPane, ConfirmDialog, ShortcutsGuide, capture
- * modal, browser-peek) builds on this; there is no parallel dialog
- * implementation. Mirrors the layout idioms in `tooltip.tsx` / `popover.tsx`
- * (forwardRef, cn(...) classnames, no extra deps beyond Radix).
- *
- * Composition:
- *   <Dialog><DialogContent size="lg">
- *     <DialogHeader><DialogTitle/><DialogDescription/></DialogHeader>
- *     <DialogBody> …scrolls when tall… </DialogBody>
- *     <DialogFooter> …actions… </DialogFooter>
- *   </DialogContent></Dialog>
- */
-
 /** Width presets for `DialogContent`. `className` still overrides if needed. */
 export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
 

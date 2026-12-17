@@ -155,10 +155,6 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Dev-only selector search CLI: tryRead returns null for a missing/unreadable file, which the caller treats as 'nothing to search here'.",
   },
-  "packages/services/src/capture/ngrok.ts": {
-    count: 1,
-    reason: "Parses one line of the locally-spawned ngrok process's own JSON log output; a malformed line is skipped (null), not treated as tunnel data.",
-  },
   "packages/services/src/matching/roster-loader.ts": {
     count: 2,
     reason: "Roster directory listing / per-file stat: a missing dir or a file that vanishes mid-stat is a genuinely valid 'no rosters yet' / 'skip this one' outcome for a listing helper.",
@@ -182,10 +178,6 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   "packages/systems/src/onbase/page-state.ts": {
     count: 1,
     reason: "Doc comment: 'a frame detached mid-read degrades to not seen' — a session-contention probe across every frame, best-effort by design.",
-  },
-  "packages/services/src/capture/assets.ts": {
-    count: 1,
-    reason: "Optional bundled heic2any dev asset: missing/unreadable file -> undefined, a real 'asset not available' state the caller already handles.",
   },
   "packages/operations/src/ocr/reocr-whole-pdf.ts": {
     count: 1,
@@ -276,10 +268,6 @@ const PLAYWRIGHT_PROBE_RE = new RegExp(`\\.(${PLAYWRIGHT_PROBE_METHODS.join("|")
 const BACKWARD_WINDOW = 2000;
 
 const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
-  "packages/operations/src/capture/state.ts": {
-    count: 1,
-    reason: "`void ensurePdfPageCache(...).catch(() => undefined)` — an explicitly voided, fire-and-forget page-preview cache warm-up; failure is discarded because the call isn't awaited and the cache is a performance nicety, not correctness-bearing.",
-  },
 };
 
 function scanStatementCatches(): Map<string, string[]> {

@@ -1,14 +1,6 @@
 import { afterEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 
-/**
- * Pins that Run-modal PDF uploads (XHR) can obtain the same operator session
- * the `fetch` wrapper uses. After the 2026-07-15 capture-port split, uploads
- * post same-origin to `/api/ocr/prepare` and must carry the operator header —
- * XHR bypasses `installOperatorFetchAuth`, so `getOperatorSession` is the
- * shared seam.
- */
-
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetModules();

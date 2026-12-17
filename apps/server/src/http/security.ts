@@ -244,20 +244,3 @@ export function registerOperatorSessionRoute(
       "Cache-Control": "no-store",
     }));
 }
-
-export function publicCaptureCorsMiddleware(publicUrl: string | undefined): MiddlewareHandler {
-  const allowedOrigin = publicUrl ? normalizeOrigin(publicUrl) : undefined;
-  return async (c, next) => {
-    const origin = requestOrigin(c);
-    if (origin && origin !== allowedOrigin) return forbidden("Capture origin is not allowed");
-    if (c.req.method === "OPTIONS") {
-      if (!origin || !allowedOrigin) return forbidden("Capture origin is not allowed");
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
-    }
-    await next();
-    if (origin && allowedOrigin) {
-      c.header("Access-Control-Allow-Origin", allowedOrigin);
-      c.header("Vary", "Origin");
-    }
-  };
-}

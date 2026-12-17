@@ -137,20 +137,6 @@ test("Hono manifest covers the dashboard public route inventory", () => {
     ["GET", "/api/oath-upload/check-duplicate"],
     ["POST", "/api/oath-upload/cancel"],
     ["POST", "/api/oath-upload/start"],
-    ["POST", "/api/capture/start"],
-    ["GET", "/capture/:token"],
-    ["GET", "/api/capture/manifest/:token"],
-    ["POST", "/api/capture/upload"],
-    ["POST", "/api/capture/delete-photo"],
-    ["POST", "/api/capture/finalize"],
-    ["POST", "/api/capture/discard"],
-    ["GET", "/api/capture/sessions"],
-    ["GET", "/api/capture/photos/:sessionId/:index"],
-    ["POST", "/api/capture/replace-photo"],
-    ["POST", "/api/capture/reorder"],
-    ["POST", "/api/capture/validate"],
-    ["GET", "/api/capture/registry"],
-    ["GET", "/capture-assets/heic2any.min.js"],
     ["GET", "/events/hub"],
     ["GET", "/"],
     ["GET", "/index.html"],
@@ -229,7 +215,7 @@ test("dashboard server Hono-only listener serves representative routes", async (
     source: "test",
   });
 
-  server = createDashboardServer({ port: 0, dir, noClean: true, uploadPort: null });
+  server = createDashboardServer({ port: 0, dir, noClean: true });
   if (!server.listening) await once(server, "listening");
   const port = (server.address() as { port: number }).port;
 

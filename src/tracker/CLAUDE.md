@@ -18,7 +18,7 @@ JSONL + SQLite projection for workflow observability. Workflow handlers should u
 ├── blobs/     <sha-prefix>/<sha256>     immutable content-addressed attachment bytes
 ├── daemons/   <workflow>-<ISO>.log + *.queue.jsonl + *.lock.json
 ├── debug/     row-lifecycle-<date>.{json,jsonl}
-├── pdf-cache/ , uploads/ , captures/   artifacts (captures/ = per-session mobile-capture photos)
+├── pdf-cache/ , uploads/   artifacts
 ├── screenshots/  *.png                 operator audit screenshots (PATHS.screenshotDir)
 ├── sharepoint/   *.xlsx / *.csv         SharePoint roster downloads (sharepoint-download)
 ├── rosters/      *.xlsx / *.csv         emergency-contact pre-flight roster downloads

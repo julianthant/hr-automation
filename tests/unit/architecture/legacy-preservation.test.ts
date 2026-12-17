@@ -39,12 +39,6 @@ const relocated = new Map([
   ["src/services/address/rate-limit.ts", "packages/services/src/address/rate-limit.ts"],
   ["src/services/address/street.ts", "packages/domain/src/address/street.ts"],
   ["src/services/address/types.ts", "packages/domain/src/address/types.ts"],
-  ["src/services/capture/index.ts", "packages/services/src/capture/index.ts"],
-  ["src/services/capture/ngrok.ts", "packages/services/src/capture/ngrok.ts"],
-  ["src/services/capture/pdf-bundle.ts", "packages/services/src/capture/pdf-bundle.ts"],
-  ["src/services/capture/qr.ts", "packages/services/src/capture/qr.ts"],
-  ["src/services/capture/server.ts", "packages/services/src/capture/server.ts"],
-  ["src/services/capture/sessions.ts", "packages/services/src/capture/sessions.ts"],
   ["src/services/llm/complete.ts", "packages/services/src/llm/complete.ts"],
   ["src/services/llm/index.ts", "packages/services/src/llm/index.ts"],
   ["src/services/llm/normalize-contact.ts", "packages/services/src/llm/normalize-contact.ts"],
@@ -279,9 +273,13 @@ describe("legacy source and test preservation", () => {
     for (const root of manifest.roots) {
       assert.ok(root.files.length > 0, `${root.root}: non-empty frozen inventory`);
       assert.equal(new Set(root.files).size, root.files.length, `${root.root}: duplicate path`);
+      const retired = root.root === "tests" ? manifest.authorizedTestRetirements : manifest.authorizedSourceRetirements;
+      assert.equal(new Set(retired).size, retired.length);
+      for (const path of retired) assert.ok(root.files.includes(path), path);
       for (const path of root.files) {
-        if (root.root === "tests" && manifest.authorizedTestRetirements.includes(path)) {
-          assert.equal(existsSync(join(REPO_ROOT, path)), false, "retired test still present: " + path);
+        if (retired.includes(path)) {
+          assert.equal(existsSync(join(REPO_ROOT, path)), false, "retired path still present: " + path);
+          assert.equal(existsSync(join(REPO_ROOT, currentSource(path))), false, currentSource(path));
           continue;
         }
         const current = currentSource(path);

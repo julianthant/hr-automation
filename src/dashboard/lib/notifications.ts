@@ -2,43 +2,6 @@ import { useSyncExternalStore } from "react";
 import { toast, type ToastOptions } from "./notify";
 
 /**
- * Notification model — the single, consistent structure every inbox-worthy
- * dashboard event follows, and the one place that both (a) fires a toast and
- * (b) records the event into the NotificationBell's center.
- *
- * ## When to use `notify()` vs `toast.*`
- *
- *   - **`notify({ kind, ... })`** — for events the operator would want to
- *     RECOVER if they missed the toast: terminal run outcomes, an OCR run
- *     reaching review, a capture finishing/failing. These show a toast AND
- *     land in the bell.
- *   - **`toast.*` directly** (`@/lib/notify`) — for transient ACKs that are
- *     pure UI feedback, never worth keeping: "Copied trace id", "Retrying…",
- *     "Saved". These do not belong in the bell.
- *
- * ## Naming + copy pattern (follow this for every new notification)
- *
- *   - **kind** — a stable `domain.event` key from `NOTIFY_KINDS` (e.g.
- *     `run.failed`). The kind drives the default `severity` via
- *     `KIND_SEVERITY`, so a call site only overrides severity for a genuine
- *     exception.
- *   - **title** — the OUTCOME, `subject + verb`: "Maria Lopez completed",
- *     "Capture complete", "Onboarding failed". Not "Error" / "Done".
- *   - **description** — the detail / why / next step: the error reason,
- *     "moves to another daemon", "ready for approval".
- *   - **entityRef** — `{ workflow, id, runId?, date? }` so the bell card can
- *     deep-link to the row. Also seeds the default `dedupeKey`.
- *   - **dedupeKey** — collapses repeats of the same event for the same row
- *     (a re-fired `run.failed` updates the existing card instead of stacking).
- *     Defaults to `<workflow>:<id>:<runId>:<kind>` when an `entityRef` is set.
- *
- * The visual treatment (toast accent bar, bell card tone/icon per severity)
- * is owned by the consumers — `<Toaster>`/`index.css` for toasts and
- * `NotificationBell.tsx` for the center. This module owns identity, copy, and
- * the store; never colours.
- */
-
-/**
  * Severity aligned to the toast facade's types (`@/lib/notify`). `message` is
  * the neutral tone (`toast.message`, no accent) used for non-event
  * outcomes like "not found". `loading` is intentionally absent — progress
@@ -53,11 +16,6 @@ export const NOTIFY_KINDS = {
   runNotFound: "run.not_found",
   runCancelled: "run.cancelled",
   ocrAwaitingReview: "ocr.awaiting_review",
-  capturePhotoAdded: "capture.photo_added",
-  captureBlurry: "capture.blurry",
-  captureCompleted: "capture.completed",
-  captureFailed: "capture.failed",
-  captureExpired: "capture.expired",
 } as const;
 
 /** A known catalog kind, or any `domain.event` string a future call site coins. */
@@ -70,11 +28,6 @@ const KIND_SEVERITY: Record<string, NotificationSeverity> = {
   [NOTIFY_KINDS.runNotFound]: "message",
   [NOTIFY_KINDS.runCancelled]: "warning",
   [NOTIFY_KINDS.ocrAwaitingReview]: "info",
-  [NOTIFY_KINDS.capturePhotoAdded]: "info",
-  [NOTIFY_KINDS.captureBlurry]: "warning",
-  [NOTIFY_KINDS.captureCompleted]: "success",
-  [NOTIFY_KINDS.captureFailed]: "error",
-  [NOTIFY_KINDS.captureExpired]: "info",
 };
 
 /** Resolve a kind's severity, honouring an explicit per-call override. */

@@ -148,7 +148,7 @@ test("5. envelope dispatch: listener fires with correct data and undefined event
 
 test("6. envelope with event field: listener receives data and the event string", async () => {
   const received: Array<{ data: unknown; event: unknown }> = [];
-  const unsub = hub.subscribe("captureSessions", {}, (data, event) => {
+  const unsub = hub.subscribe("sessions", {}, (data, event) => {
     received.push({ data, event });
   });
   await flushMicrotasks();
@@ -158,12 +158,12 @@ test("6. envelope with event field: listener receives data and the event string"
   const subId = decoded[0].id;
 
   lastInstance!.onmessage!({
-    data: JSON.stringify({ sub: subId, data: { sessions: [] }, event: "session-list" }),
+    data: JSON.stringify({ sub: subId, data: { sessions: [] }, event: "snapshot" }),
   });
 
   assert.equal(received.length, 1);
   assert.deepEqual(received[0].data, { sessions: [] });
-  assert.equal(received[0].event, "session-list");
+  assert.equal(received[0].event, "snapshot");
 
   unsub();
 });

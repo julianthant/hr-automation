@@ -42,8 +42,7 @@ steps` adds a `Steps` stage where every declared step starts selected. Turning a
 stage containing the values that step would have resolved; Next stays disabled until they are supplied.
 Unchecking `Default options` adds the `Options` stage. Every pre-confirmation stage ends in Next. Only
 Confirm carries Start, and it summarizes the scope, deviations, destination, and safety facts needed to
-commit without recreating the old Review page. Safety gates remain visible and locked. Phone capture is
-not a launcher method.
+commit without recreating the old Review page. Safety gates remain visible and locked.
 
 ---
 

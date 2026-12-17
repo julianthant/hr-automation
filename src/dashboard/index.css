@@ -82,10 +82,6 @@
 }
 
 .dark {
-  /* Neutral near-black retheme (2026-06-04). Unified onto the --capture-*
-     "Editorial Calm" ladder: hue 240, ~4% sat, near-black surfaces, near-
-     white neutral primary, muted-but-legible status hues. The whole
-     dashboard now reads like the capture/run-modal reference. */
   --background: hsl(240 4% 4%);
   --foreground: hsl(240 5% 96%);
   --card: hsl(240 4% 7%);
@@ -313,57 +309,6 @@
 }
 .dark .calendar__header-cell {
   color: hsl(240 4% 56%);
-}
-
-/* ========================================================================
-   Capture surface tokens
-   ========================================================================
-   Realigned 2026-04-29 to derive from the dashboard's warm-dark theme
-   tokens instead of the previous self-contained cool slate (#020617 etc.).
-   The capture modal now inherits the same surface tones as the rest of
-   the dashboard — operators see one cohesive aesthetic rather than the
-   modal feeling like a transplant from another product. Semantic colors
-   (success/warn/error) keep their canonical meanings but are tuned to
-   sit comfortably alongside the warm-dark palette: warmer reds, slightly
-   desaturated greens, and an amber that matches the dashboard's primary.
-
-   The HSL component values mirror the dashboard's `.dark` block above —
-   small tweaks (a deeper raised-hi, a slightly stronger border-strong)
-   keep elevation legible inside the modal. */
-:root {
-  /* Capture surfaces — Editorial Calm system (2026-04-30).
-     Neutral dark grayscale. No chromatic accents for "good" states.
-     Outlined CTAs only. Token names retained from the previous warm-
-     brown palette so existing component code keeps compiling; values
-     reset to the neutral system per docs/superpowers/specs/
-     2026-04-30-capture-and-run-modal-redesign-design.md §6. */
-  --capture-bg-page: hsl(240 4% 4%);            /* #050507 */
-  --capture-bg-modal: hsl(240 4% 7%);           /* #0e0e10 */
-  --capture-bg-raised: hsl(240 4% 9%);          /* #131316 */
-  --capture-bg-raised-hi: hsl(240 4% 12%);      /* #1c1c1f */
-  --capture-border-subtle: hsl(240 3% 14%);     /* #232325 */
-  --capture-border-strong: hsl(240 4% 18%);     /* #2c2c2e */
-  --capture-border-cta: hsl(240 4% 28%);        /* #4a4a4c — primary outline */
-  --capture-border-cta-strong: hsl(240 4% 42%); /* #6a6a6c — primary outline (brighter) */
-
-  --capture-fg-primary: hsl(240 5% 96%);        /* #f5f5f7 */
-  --capture-fg-secondary: hsl(240 4% 80%);      /* #c8c8cb */
-  --capture-fg-body: hsl(240 4% 82%);           /* #d0d0d3 */
-  --capture-fg-muted: hsl(240 4% 54%);          /* #8a8a8c */
-  --capture-fg-faint: hsl(240 4% 44%);          /* #6e6e72 */
-
-  /* Warm + error reduced to single-color hairline use only.
-     No -bg / -fg variants — backgrounds are no longer tinted. */
-  --capture-warn: hsl(38 50% 56%);              /* #d4a64a */
-  --capture-error: hsl(0 50% 56%);              /* #d4544a */
-
-  --capture-focus-ring: hsl(240 4% 42%);        /* matches border-cta-strong */
-
-  /* Easings — motion language unchanged. */
-  --cap-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
-  --cap-ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --cap-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --cap-ease-smooth: cubic-bezier(0.45, 0, 0.55, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

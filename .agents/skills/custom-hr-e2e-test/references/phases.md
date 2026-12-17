@@ -1,4 +1,4 @@
-# Phases 0–6 (incl. 1b Capture) — detailed procedure + assertions
+# Phases 0–6 — detailed procedure + assertions
 
 Every step below produces: (a) a screenshot when the UI changed, (b) a manifest
 checkpoint line, (c) paired UI + ground-truth assertions. Manifest line shape:
@@ -73,78 +73,6 @@ After EVERY enqueue assert (UI ↔ ground truth):
 - The onbase daemon workflow IS registered and its hold gate is armed — the onbase daemon should claim its stub work once OCR is approved and fan-out `operation-member` rows land.
 
 End of phase: 21 runs alive (7 variants × 3). Dump all four GET APIs to `api/`.
-
-## Phase 1b — Capture mode (mobile-photo → PDF → OCR-prepare)
-
-Capture (the 📷 button) is the mobile-photo intake path: an operator opens a
-QR, snaps photos on a phone, and the bundle becomes a PDF that feeds the SAME
-OCR prepare hub a file upload uses. It is registered for **oath-signature** and
-**emergency-contact** only (`captureRegistrations` in
-`src/tracker/dashboard/capture-state.ts`). Run it in the **stub lane** — the
-downstream oath/EC daemons are stubbed; only capture's finalize calls the REAL
-`/api/ocr/prepare` (and the in-process Gemini OCR, by design).
-
-The phone is **simulated by the driver over the capture HTTP API** — no real
-phone, no QR scan. Do both target workflows (oath-signature and EC) so both
-`captureRegistrations` entries are exercised.
-
-**Stub-lane safety (same rule as every OCR run here):** capture's OCR run must
-NOT use roster **download** — that delegates to the REAL sharepoint-download.
-`makeCaptureFinalize` picks `rosterMode:"existing"` when an `.xlsx` is present in
-the roster dirs and falls back to `"download"` when none is — so before
-finalizing, ensure the fixture roster is on disk (`data/documents/make-e2e-roster.mjs`
-→ `.xlsx` placed in the e2e tracker's roster dir) or run the roster-less
-oath path; never let an absent roster trigger the download fallback.
-
-1. **Operator side (UI, optional screenshot).** With the target workflow
-   selected, click the **📷 Capture** button → `CaptureModal` opens showing a QR.
-   Screenshot it (`p1b-01-capture-qr.png`) as the operator-visible artifact, but
-   the driver does NOT scan it — it drives the phone over HTTP next.
-2. **Simulate the phone over HTTP** (driver = the phone):
-   - `POST /api/capture/start` with body `{ "workflow": "<oath-signature|emergency-contact>" }`
-     → returns `{ ok, sessionId, token, captureUrl, qrSvg, shortcode, expiresAt }`.
-     The session is born in state `open` (there is NO `starting` state — the
-     create IS the open).
-   - `POST /api/capture/upload?token=<token>` with a multipart body whose file
-     part is named `file` — a small **fixture image** that pdf-lib can decode:
-     a real **JPEG or PNG** (e.g. an existing screenshot PNG, or render one from
-     `data/documents/`), **NOT HEIC** (pdf-lib cannot decode HEIC). Returns
-     `{ ok, photoIndex, totalPhotos, blurScore?, blurFlagged? }`. Upload at least
-     one photo; a second optional upload exercises multi-page bundling.
-   - `POST /api/capture/finalize` with body `{ "token": "<token>" }` → bundles
-     the photos into a PDF and calls the OCR prepare hub. Returns
-     `{ ok, sessionId }`.
-3. Drive the SAME flow for the OTHER target workflow (so both
-   oath-signature and emergency-contact captures land an OCR prep row).
-
-Assert (UI ↔ ground truth):
-
-- **Session state walk:** the capture session advances `open → finalizing →
-  finalized` (query `GET /api/capture/sessions` or `/api/capture/manifest/:token`).
-  No `discarded` / `expired` terminal on the happy path; a stalled session that
-  expires (idle sweep) or a rejected upload is a finding, not the expected walk.
-- **Bundled PDF on disk (ground-truth):** the finalized PDF exists at
-  `.tracker/uploads/<sessionId>.pdf` (full UUID sessionId, not sliced) under the
-  e2e tracker dir — `makeCaptureFinalize` hands exactly this path to the OCR
-  prepare handler.
-- **OCR prep row appears as if a PDF were uploaded:** on finalize, an OCR prep
-  row appears in the queue for the target workflow's operation surface, file-kind
-  **preview** row, status `awaiting review` — identical in shape to the
-  Phase 1 PDF-upload OCR prep (operation coordinator + delegated OCR review row,
-  the OCR row being the ONE real row in the OCR panel). Assert the prep row's
-  trace prefix and the operation/delegation composition exactly as Phase 1 does
-  for an uploaded PDF (`os-` for oath-signature, `ec-` for EC).
-- **Then hand off to the existing OCR assertions — do NOT duplicate them.** From
-  the `awaiting review` prep row onward, a captured document follows the SAME
-  approve → fan-out path the Phase 1 (denormalization) and Phase 4
-  (approve + `operation-member` fan-out, member identity, no-orphan) assertions
-  already cover. Reference those phases for the captured row rather than
-  re-asserting the OCR lifecycle here.
-
-File any capture error as a finding (`severity ≥ medium`, `dedupKey` naming the
-symptom): session expiry before finalize, an upload rejected (size/type), a
-finalize failure, the bundled PDF missing at the expected path, or no OCR prep
-row appearing after finalize.
 
 ## Phase 2 — Cancel one QUEUED run per variant
 
@@ -232,9 +160,6 @@ elapsed climbing — screenshot one as evidence the hold works).
        extractor); subtitle is the EID.
      - No-orphan: every child of the onbase operation run is EITHER the delegated
        OCR review row OR an expected `operation-member` row. No stray third row.
-     - **OnBase is NOT registered for Capture mode** — the Phase 1b capture
-       assertions do not apply to onbase. Do not attempt a capture-path onbase
-       run.
    - OCR verify: person-lookup (+ i9-lookup) delegated rows exist under the
      OCR parent, `parentRunId` set, trace ids share the root prefix, stub
      lookup data stamped (`E2E Department` etc.), `e2eStub:"true"` on every

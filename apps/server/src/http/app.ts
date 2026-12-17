@@ -4,7 +4,6 @@ import { Hono } from "hono";
 import type { DashboardHonoDeps } from "./context.js";
 import { jsonResponse, preflightResponse } from "./responses.js";
 import { registerBaseRoutes } from "./routes/base.js";
-import { registerCaptureRoutes } from "./routes/capture.js";
 import { registerDaemonStopRoute } from "./routes/daemon-stop.js";
 import { registerDaemonStopInstanceRoute } from "./routes/daemon-stop-instance.js";
 import { registerRunLaunchRoutes } from "./routes/run-launch.js";
@@ -25,10 +24,8 @@ import { registerTaskRoutes } from "./routes/tasks.js";
 import { registerWorkflowPresentationRoutes } from "./routes/workflow-presentation.js";
 import { registerWorkflowDesignRoutes } from "./routes/workflow-design.js";
 import { registerAiAssistRoutes } from "./routes/ai-assist.js";
-import { isPublicCaptureRequestAllowed } from "./public-scope.js";
 import {
   dashboardAccessMiddleware,
-  publicCaptureCorsMiddleware,
   registerOperatorSessionRoute,
 } from "./security.js";
 import { configurationFaultMiddleware } from "./configuration-fault.js";
@@ -80,32 +77,8 @@ export function createDashboardHonoApp(deps: DashboardHonoDeps): Hono {
   registerOpsRoutes(app, deps);
   registerOcrRoutes(app, deps);
   registerOathUploadRoutes(app, deps);
-  registerCaptureRoutes(app, deps);
   registerHubRoute(app, deps);
   registerStaticRoutes(app, deps);
 
-  return app;
-}
-
-export function createPublicCaptureHonoApp(deps: DashboardHonoDeps): Hono {
-  const app = new Hono();
-  const { log, errorMessage, settings } = deps.services;
-  app.use("*", publicCaptureCorsMiddleware(process.env.CAPTURE_PUBLIC_URL));
-  app.use("*", async (c, next) => {
-    if (!isPublicCaptureRequestAllowed(c.req.method, c.req.path)) {
-      return c.text("Not found", 404);
-    }
-    return next();
-  });
-  app.use(
-    "*",
-    configurationFaultMiddleware(settings.read, { publicCapture: true }),
-  );
-  app.onError((err, c) => {
-    const message = errorMessage(err);
-    log.warn(`[capture-api] ${c.req.method} ${c.req.path} threw: ${message}`);
-    return jsonResponse({ ok: false, error: message }, 500);
-  });
-  registerCaptureRoutes(app, deps);
   return app;
 }

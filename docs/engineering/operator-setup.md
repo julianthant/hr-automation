@@ -39,17 +39,12 @@ npm run crm-doc-download:stop
 
 ### Dashboard
 ```bash
-npm run dashboard                            # SSE backend (:3838) + Vite dev (:5173) + ngrok for phone Capture QR links
+npm run dashboard                            # SSE backend (:3838) + Vite dev (:5173)
 npm run dashboard:watch                      # Same, but tsx watch restarts SSE backend on src/ changes
 npm run dashboard:prod                       # Serve pre-built dashboard from SSE only
 ```
 
-Open **http://localhost:5173** to monitor live workflow progress. Capture
-QR links require a public URL (set `CAPTURE_PUBLIC_URL` when running ngrok
-separately, or pass `--capture-ngrok`). Capture does not use LAN QR fallbacks;
-a dashboard started without `CAPTURE_PUBLIC_URL` or `--capture-ngrok` still
-boots — Capture is disabled and `/api/capture/start` returns 503 until a public
-URL is provided.
+Open **http://localhost:5173** to monitor live workflow progress. Upload PDFs from the Run dialog.
 
 ### Export / Utilities
 ```bash
@@ -82,7 +77,7 @@ src/
                  #   oath-signature, oath-upload, emergency-contact, ocr, old-kronos-reports,
                  #   sharepoint-download, crm-doc-download
   infra/         # Auth flows + browser launch
-  services/      # OCR, roster matching, mobile photo capture,
+  services/      # OCR, roster matching,
                  #   timecard/ — shared UKG/timecard helpers (`src/services/timecard/`)
   tracker/       # JSONL append + SSE + Excel export
   dashboard/     # React SPA (Vite + shadcn/ui)

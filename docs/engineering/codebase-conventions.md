@@ -35,11 +35,11 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - `packages/workflows/src/definitions/`: orchestration only. Workflow folders own workflow-local schemas, step composition, CLI adapter, and workflow-specific business decisions.
 - `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types, [typed launch inputs](workspaces.md#typed-workflow-inputs) and validation. Other workflow domain rules remain in `src/domain/`.
 - `packages/browser/` owns Playwright sessions, screenshots, page capture and common SSO and Duo helpers. Keep target-specific login with the system drivers. Use the [system login bindings](workspaces.md#system-adapters).
-- `packages/services/` owns [operational services](workspaces.md#browser-sessions-and-operational-services), including Capture, OCR, address lookup, roster loading, matching orchestration and workbooks. Keep pure scoring and verification in domain, shared OCR types and review schemas in contracts and OS credential access in platform.
+- `packages/services/` owns [operational services](workspaces.md#browser-sessions-and-operational-services), including OCR, address lookup, roster loading, matching orchestration and workbooks. Keep pure scoring and verification in domain, shared OCR types and review schemas in contracts and OS credential access in platform.
 - Supply concrete OCR specs from `packages/workflows/src/forms/`. Keep workflow continuation, retry and approval policy at the caller.
 - `packages/tracker/` owns tracker JSONL, sessions, SQLite, files, dashboard queries, preferences and maintenance. Import [named workspace exports](workspaces.md#tracker-storage).
 - `src/tracker/` retains editor design files, the optional Data Bank and presentation overrides.
-- `apps/server/src/` owns HTTP listeners, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
+- `apps/server/src/` owns the HTTP listener, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
 - `src/dashboard/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
 - `tests/unit/`: mirrors `src/` and guards pure logic, architecture boundaries, and regression-prone helpers.
 

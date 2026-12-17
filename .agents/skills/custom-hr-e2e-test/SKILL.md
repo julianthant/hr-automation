@@ -1,6 +1,6 @@
 ---
 name: custom-hr-e2e-test
-description: AI-driven end-to-end test of the HR-automation dashboard — boots the real dashboard against an isolated tracker dir, drives it headed via playwright-cli, queues the full workflow matrix (oath-signature, oath-upload, OCR oath/ec/verify, emergency-contact, onbase), exercises mobile-photo Capture mode and the cancel/parallel-worker matrices against stub daemons (HRAUTO_E2E_STUBS), runs optional live-lane onboarding + separations dry-runs (real CRM/UCPath/I-9/Kuali/Kronos + Duo, the irreversible Smart-HR submits skipped in code), fans out verifier subagents with an issue ledger, then runs review → HTML report → handoff. Use whenever the user asks to run the e2e test, the AI end-to-end test, dashboard e2e verification, the cancel/parallel-worker test matrix, the capture/onboarding-dry-run/separations-dry-run coverage, or a full-dashboard regression pass.
+description: AI-driven end-to-end test of the HR-automation dashboard — boots the real dashboard against an isolated tracker dir, drives it headed via playwright-cli, queues the full workflow matrix (oath-signature, oath-upload, OCR oath/ec/verify, emergency-contact, onbase), exercises the cancel/parallel-worker matrices against stub daemons (HRAUTO_E2E_STUBS), runs optional live-lane onboarding + separations dry-runs (real CRM/UCPath/I-9/Kuali/Kronos + Duo, the irreversible Smart-HR submits skipped in code), fans out verifier subagents with an issue ledger, then runs review → HTML report → handoff. Use whenever the user asks to run the e2e test, the AI end-to-end test, dashboard e2e verification, the cancel/parallel-worker test matrix, the onboarding-dry-run/separations-dry-run coverage, or a full-dashboard regression pass.
 ---
 
 # e2e-test — AI-driven dashboard end-to-end test
@@ -136,7 +136,6 @@ assertions before starting each phase.
 |---|-------|-----------|
 | 0 | Setup | Env, dashboard up, stub banner verified, baseline screenshots |
 | 1 | Enqueue matrix | 7 variants × 3 runs through the real UI, holds pre-set |
-| 1b | Capture mode | 📷 mobile-photo→PDF→OCR-prepare for oath-signature + EC; phone simulated over the capture HTTP API; OCR prep row appears as if a PDF were uploaded, then joins the Phase 1/4 OCR assertions |
 | 2 | Cancel queued | One queued run per variant via row cancel |
 | 3 | Cancel running | Parked runs cancelled; OCR discard; reassign; tree cancel |
 | 4 | Run survivors | Release holds, approve OCR in UI, verify completions + fan-out; **fail-injection matrix → red Failed → Retry → `original_input_json` replay → done** (≥1 leg per family + ≥1 non-throw failure kind, not one global leg) |

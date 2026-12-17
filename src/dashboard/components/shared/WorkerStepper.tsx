@@ -46,21 +46,6 @@ const VARIANTS = {
   },
 } as const;
 
-/**
- * Compact `[−] value [+]` stepper for the Automation-workers run setting.
- * Domain: Auto, 1 … {@link MAX_WORKERS}. `−` from 1 lands on Auto (the floor);
- * `+` stops at MAX. The value cell reads "Auto" or the integer.
- *
- * Built from the GENERIC theme tokens (`border`/`secondary`/`muted`/`foreground`/
- * `ring`) on purpose: `RunModal` remaps those to its `--capture-*` palette on the
- * dialog surface, so the same component adopts the modal's look there and the
- * standard dashboard look in the input-run gear — no per-surface variant beyond
- * the size/fill {@link WorkerStepperProps.variant}.
- *
- * A11y: a `spinbutton` value cell (arrow / Home / End keys, `aria-valuetext`)
- * plus two real `−`/`+` buttons (`aria-label`, disabled at the bounds). The
- * value cell is fixed-width so "Auto" ↔ single digits never shift layout.
- */
 export function WorkerStepper({
   value,
   onChange,

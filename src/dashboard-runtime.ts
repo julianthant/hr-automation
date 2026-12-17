@@ -20,13 +20,11 @@ import type { DashboardScope } from "@hr-automation/tracker/dashboard/scope";
 import { resumeRecoverableOcrApprovals, sweepStuckOcrRows } from "@hr-automation/operations/ocr";
 import { sweepStuckOathUploadRows } from "@hr-automation/operations/oath-upload";
 import { startDependencyScheduler } from "@hr-automation/workflows/tasks/scheduler";
-import { captureStore } from "@hr-automation/operations/capture/state";
 import {
   scanFailurePatterns,
   scanOrphanedQueueItems,
 } from "@hr-automation/operations/sweeps";
 import { prepareTracker as prepareStorage } from "@hr-automation/tracker/dashboard/maintenance";
-import { captureService } from "@hr-automation/operations/capture/service";
 import { documents } from "@hr-automation/tracker/dashboard/documents";
 import { workflowEditor } from "./tracker/dashboard/editor.js";
 import { historyQueries } from "@hr-automation/tracker/dashboard/history";
@@ -70,7 +68,6 @@ function services(scope: DashboardScope & { accountVault?: () => AccountVault })
   return {
     log, errorMessage, setupProblem, assist,
     account: { accountInput, accountStatus, readAccount, saveAccount, windowsVault, open: accountVault ?? windowsVault },
-    capture: captureService(dir),
     control,
     editor: workflowEditor(repoRoot),
     files: documents(scope),
@@ -100,7 +97,7 @@ function prepareTracker(opts: Parameters<typeof prepareStorage>[0]) {
   return prepareStorage(opts, {
     sweepStuckOcrRows, sweepStuckOathUploadRows, resumeRecoverableOcrApprovals,
     scanFailurePatterns, scanOrphanedQueueItems, startDependencyScheduler,
-    sweepExpired: () => captureStore.sweepExpired(), errorMessage,
+    errorMessage,
   });
 }
 

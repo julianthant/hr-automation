@@ -67,7 +67,7 @@ describe("defaultDedupeKey", () => {
   });
 
   test("is undefined without an entity ref (un-collapsible)", () => {
-    assert.equal(defaultDedupeKey(NOTIFY_KINDS.captureCompleted), undefined);
+    assert.equal(defaultDedupeKey(NOTIFY_KINDS.runCompleted), undefined);
   });
 });
 

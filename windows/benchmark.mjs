@@ -29,7 +29,7 @@ async function measure(mode) {
   page.on("pageerror", e => errors.push(e.message));
   page.on("response", r => { if(r.url().startsWith(url + "/api/") && !r.ok()) errors.push(r.status()+" "+new URL(r.url()).pathname); });
   const args = mode === "source" ? ["--import","tsx",process.env.HRAUTO_BENCH_SOURCE || "src/cli.ts"] : ["dist/desktop/server.mjs"];
-  const env = {...process.env, HRAUTO_TRACKER_DIR:mkdtempSync(root+"/run-"), CAPTURE_NGROK:"0", CAPTURE_NGROK_URL:"", CAPTURE_PUBLIC_URL:""};
+  const env = {...process.env, HRAUTO_TRACKER_DIR:mkdtempSync(root+"/run-")};
   const start = performance.now();
   const probeModule = pathToFileURL(resolve("windows/benchmark-probe.mjs")).href;
   const proc = spawn(process.execPath, ["--env-file=.env","--import",probeModule, ...args,"dashboard","--prod","--no-clean","--host","127.0.0.1","--port",String(port)], {env, windowsHide:true, stdio:["ignore","pipe","pipe","ipc"]});

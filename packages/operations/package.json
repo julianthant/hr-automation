@@ -5,8 +5,6 @@
   "type": "module",
   "exports": {
     "./alerts/failure-detector": "./src/alerts/failure-detector.ts",
-    "./capture/service": "./src/capture/service.ts",
-    "./capture/state": "./src/capture/state.ts",
     "./control/actions/perform-workflow-action": "./src/control/actions/perform-workflow-action.ts",
     "./control/actions/resolve-targets": "./src/control/actions/resolve-targets.ts",
     "./control/actions/types": "./src/control/actions/types.ts",

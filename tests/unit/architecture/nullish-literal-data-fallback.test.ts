@@ -59,10 +59,6 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`item.id ?? \"\"` feeds only an error message ('id is required') for an item that has no id — empty string there is cosmetic, not decision data.",
   },
-  "apps/server/src/http/routes/capture.ts": {
-    count: 1,
-    reason: "`multipart.parsed.fields.token ?? \"\"` — an absent upload token fails the subsequent token-format check safely (empty string never matches an expected token).",
-  },
   "apps/server/src/http/routes/daemon-stop-instance.ts": {
     count: 2,
     reason: "`input.workflow ?? \"\"` / `input.instance ?? \"\"` — empty string fails downstream lookups safely (no such workflow/instance found) rather than being treated as a real name.",

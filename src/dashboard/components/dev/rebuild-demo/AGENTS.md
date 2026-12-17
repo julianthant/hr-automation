@@ -32,9 +32,7 @@ live.
   verbose Review surface.
 - Safety gates may be visible and locked. Never make a safety gate bypassable to make the prototype look
   flexible.
-- Phone capture is not offered by the launcher. Upload and typed input are the supported document-entry
-  shapes in this prototype. The launcher model excludes capture before choosing its initial method; do
-  not merely hide a capture tab after state has already selected it.
+- The launcher uses the first declared input method for each workflow.
 
 ## Dated lessons
 
@@ -50,5 +48,4 @@ live.
   launcher now has one column and a lean terminal Confirm; Options opts into Steps, and
   Values appears only as the consequence of a skipped step.
 - **2026-08-28 — initialize the launcher from the same filtered model it renders.** Post-paint workflow
-  setup briefly painted every step as skipped, while hiding capture only in the tabs still allowed state
-  to select it. Fresh state now starts with the workflow's full timeline and its first non-capture method.
+  setup briefly painted every step as skipped. Fresh state starts with the full timeline and the first declared method.

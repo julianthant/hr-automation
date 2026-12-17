@@ -383,15 +383,6 @@ export interface UploadStartMethod {
   note: string;
 }
 
-/** pages photographed on a phone instead of picked off disk */
-export interface CaptureStartMethod {
-  kind: "capture";
-  label: string;
-  documentNoun: string;
-  coordinator: CoordinatorShape;
-  note: string;
-}
-
 /**
  * A spreadsheet, which is a different KIND of start and not another file type.
  * A sheet means nothing until it has a header row, an operator-built column
@@ -415,13 +406,10 @@ export interface BareStartMethod {
 export type StartMethodWire =
   | TypedStartMethod
   | UploadStartMethod
-  | CaptureStartMethod
   | SpreadsheetStartMethod
   | BareStartMethod;
 
 export type StartMethodKind = StartMethodWire["kind"];
-export type LauncherStartMethodWire = Exclude<StartMethodWire, CaptureStartMethod>;
-export type LauncherStartMethodKind = LauncherStartMethodWire["kind"];
 
 export interface StartChoiceOptionWire {
   value: string;
@@ -679,30 +667,12 @@ function lockedFormType(value: string, reason: string): StartChoiceWire {
   };
 }
 
-/**
- * THE CAPABILITY VOCABULARY — the questions the capability page asks of every
- * descriptor. It lives HERE, with the descriptors, and not with the derivation
- * that reads it: a descriptor has to be able to name the capability it is
- * declining, and a type that lived downstream of the descriptor would make that
- * a circular dependency.
- *
- * Each key is answered by a FIELD above, never by an id:
- *
- *   startable / capture   `start.methods`
- *   dryRun / duplicateCheck  `start.flags`
- *   roster / workers / presets / subSelections  `start.choices`
- *   multiFile / merge     the upload method's own two booleans
- *   memberOutcomes        `memberOutcomes`
- *   delegation            `linkedPanel` + the Explorer graph's `delegatesTo`
- *   systemWrite           the Explorer graph's `write` nodes
- */
 export type CapabilityKey =
   | "startable"
   | "dryRun"
   | "roster"
   | "workers"
   | "presets"
-  | "capture"
   | "duplicateCheck"
   | "multiFile"
   | "merge"
@@ -743,10 +713,6 @@ const NO_UPLOAD_MULTI: CapabilityAbsenceWire = {
 const NO_UPLOAD_MERGE: CapabilityAbsenceWire = {
   state: "not-applicable",
   reason: "It is not started from a file, so there is nothing to merge.",
-};
-const NO_CAPTURE_YET: CapabilityAbsenceWire = {
-  state: "not-built",
-  reason: "Phone capture is wired for OCR-backed uploads only. This start would accept photographed pages just as well; nobody has connected it.",
 };
 const NO_DUP_CHECK: CapabilityAbsenceWire = {
   state: "not-built",
@@ -1069,7 +1035,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
     },
     absences: {
       roster: NO_ROSTER_TYPED,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: NO_DUP_CHECK,
       multiFile: NO_UPLOAD_MULTI,
       merge: NO_UPLOAD_MERGE,
@@ -1113,7 +1078,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
         reason: "The start is a campus email and the hire's identity comes from their CRM record, so there is no name a roster could turn into an employee ID.",
       },
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: {
         state: "not-built",
         reason: "A hire filed twice is a real hazard here and the check is not wired. What stands in for it today is the UCPath person search, which is a step of the run rather than a refusal at the start.",
@@ -1184,7 +1148,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
       },
       roster: NO_ROSTER_TYPED,
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: {
         state: "not-applicable",
         reason: "Nothing is filed, so there is no second filing to refuse.",
@@ -1253,7 +1216,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
     absences: {
       roster: NO_ROSTER_TYPED,
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: NO_DUP_CHECK,
       multiFile: NO_UPLOAD_MULTI,
       merge: NO_UPLOAD_MERGE,
@@ -1295,7 +1257,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
       },
       roster: NO_ROSTER_TYPED,
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: {
         state: "not-applicable",
         reason: "Setting the same pay rule twice is the same pay rule — there is no duplicate to refuse.",
@@ -1350,10 +1311,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
         reason: "A standalone review reads a document and stops. There is no approve step and no fan-out, so there is no write for a rehearsal to suppress.",
       },
       presets: NO_PRESET,
-      capture: {
-        state: "not-built",
-        reason: "Photographed pages arrive through a TARGET workflow's start today. A standalone review would take them just as well and is not wired for it.",
-      },
       duplicateCheck: {
         state: "not-applicable",
         reason: "Reading the same document twice files nothing twice — there is no duplicate to refuse.",
@@ -1402,20 +1359,13 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
           coordinator: "packet-group",
           note: "Reads every signer off the packet, then signs each oath in UCPath after you approve the review.",
         },
-        {
-          kind: "capture",
-          label: "Photograph the pages",
-          documentNoun: "oath packet",
-          coordinator: "packet-group",
-          note: "Photograph the packet on a phone. The pages arrive as they are taken and become the same packet an upload would.",
-        },
       ],
       choices: [
-        { ...lockedFormType("oath", "The target is Oath Signature, so the spec that reads the pages is fixed to Oath."), methods: ["upload", "capture"] },
-        ...rosterChoices({ methods: ["upload", "capture"] }),
+        { ...lockedFormType("oath", "The target is Oath Signature, so the spec that reads the pages is fixed to Oath."), methods: ["upload"] },
+        ...rosterChoices({ methods: ["upload"] }),
         workerChoice(),
       ],
-      flags: [dryRunFlag(["upload", "capture"])],
+      flags: [dryRunFlag(["upload"])],
     },
     absences: {
       presets: NO_PRESET,
@@ -1474,7 +1424,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
       flags: [dryRunFlag(), DUPLICATE_CHECK_FLAG],
     },
     absences: {
-      capture: NO_CAPTURE_YET,
       presets: {
         state: "not-applicable",
         reason: "Its `What to do with it` choice is a MODE, not a preset: `Upload only` does a different job (one ticket, nothing read, nothing signed) rather than the same job with steps left out.",
@@ -1508,13 +1457,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
           documentNoun: "contact form packet",
           coordinator: "packet-group",
           note: "Each file becomes its own packet — several files are several independent runs, never one merged document.",
-        },
-        {
-          kind: "capture",
-          label: "Photograph the forms",
-          documentNoun: "contact form packet",
-          coordinator: "packet-group",
-          note: "Photograph the forms on a phone. The pages arrive as they are taken and become the same packet an upload would.",
         },
       ],
       choices: [
@@ -1577,7 +1519,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
     },
     absences: {
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: {
         state: "not-built",
         reason: "Filing the same page under the same person twice is a real hazard in OnBase and the check is not wired here — it exists only on Oath Upload's ServiceNow filing.",
@@ -1634,7 +1575,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
         reason: "The scan IS the roster. Each person on it is searched in UCPath by name, which is the work rather than a shortcut around it.",
       },
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: {
         state: "not-applicable",
         reason: "Checking the same person twice appends the tracker twice and changes nothing about them — there is no filing to refuse.",
@@ -1686,7 +1626,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
       },
       roster: NO_ROSTER_TYPED,
       presets: NO_PRESET,
-      capture: NO_CAPTURE_YET,
       duplicateCheck: {
         state: "not-applicable",
         reason: "Downloading the same document twice overwrites a file. Nothing is filed, so there is no duplicate to refuse.",
@@ -1741,10 +1680,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
         reason: "One run, one file. There is nothing to split across a second browser.",
       },
       presets: NO_PRESET,
-      capture: {
-        state: "not-applicable",
-        reason: "There is no document to photograph — the run takes no subject at all.",
-      },
       duplicateCheck: {
         state: "not-applicable",
         reason: "A second download overwrites a file and files nothing.",
@@ -1820,10 +1755,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
         reason: "One run builds one report. Kronos assembles it server-side, so a second browser would sit and wait beside the first.",
       },
       presets: NO_PRESET,
-      capture: {
-        state: "not-applicable",
-        reason: "There is no document to photograph — the run takes no subject at all.",
-      },
       duplicateCheck: {
         state: "not-applicable",
         reason: "Building the same report twice leaves two files and files nothing.",
@@ -2025,32 +1956,12 @@ export function requireStartMethod(
   return matching[0];
 }
 
-/**
- * Methods the desktop launcher may offer. Phone capture has its own intake
- * surface and is deliberately not a launcher mode; filtering it at this model
- * boundary keeps initialization and rendering from disagreeing about that.
- */
-export function launcherStartMethods(capability: StartCapabilityWire): LauncherStartMethodWire[] {
-  const methods = capability.methods.filter(
-    (method): method is LauncherStartMethodWire => method.kind !== "capture",
-  );
+export function launcherStartMethods(capability: StartCapabilityWire): StartMethodWire[] {
+  const methods = capability.methods;
   if (methods.length === 0) {
-    throw new Error("demo wire: this start declares no launcher method outside phone capture");
+    throw new Error("demo wire: this start declares no launcher method");
   }
   return methods;
-}
-
-/** A launcher-safe method lookup that can never resolve the capture branch. */
-export function requireLauncherStartMethod(
-  capability: StartCapabilityWire,
-  kind: LauncherStartMethodKind,
-  values: Record<string, string> = {},
-): LauncherStartMethodWire {
-  const method = requireStartMethod(capability, kind, values);
-  if (method.kind === "capture") {
-    throw new Error("demo wire: phone capture is not a launcher method");
-  }
-  return method;
 }
 
 /** every choice's declared default — the value set a fresh modal opens on */

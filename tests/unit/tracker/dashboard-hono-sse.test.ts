@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
-import { getActiveHonoCaptureSseSubscriberCountForTests } from "../../../apps/server/src/http/sse.js";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
@@ -119,15 +118,6 @@ function hubUrl(topic: string, params: unknown): string {
 function unpack(msg: { data: string }): unknown {
   const envelope = JSON.parse(msg.data) as { sub: string; data: unknown; event?: string };
   return envelope.data;
-}
-
-async function waitFor(predicate: () => boolean, label: string): Promise<void> {
-  const deadline = Date.now() + 750;
-  while (Date.now() < deadline) {
-    if (predicate()) return;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  assert.fail(`timed out waiting for ${label}`);
 }
 
 test("Hono /events/logs sends an empty first tick and aborts cleanly", async () => {
@@ -313,18 +303,4 @@ test("Hono /events JSONL fallback reads the requested historical date", async ()
   const payload = unpack(stream.messages[0]) as { entries: Array<{ id: string }> };
   assert.deepEqual(payload.entries.map((entry) => entry.id), ["past-item"]);
   await stream.cancel();
-});
-
-test("Hono capture session stream starts with session-list and releases its subscription on abort", async () => {
-  const stream = await readSseMessages(
-    await app().request(hubUrl("captureSessions", {})),
-    1,
-  );
-  // Hub envelope: { sub, data: { sessions: [] }, event: "session-list" }
-  const envelope = JSON.parse(stream.messages[0].data) as { sub: string; data: unknown; event?: string };
-  assert.equal(envelope.event, "session-list");
-  assert.deepEqual(envelope.data, { sessions: [] });
-  await waitFor(() => getActiveHonoCaptureSseSubscriberCountForTests() === 1, "capture subscriber to register");
-  await stream.cancel();
-  await waitFor(() => getActiveHonoCaptureSseSubscriberCountForTests() === 0, "capture subscriber cleanup");
 });

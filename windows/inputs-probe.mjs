@@ -42,8 +42,8 @@ try {
   assert.equal(JSON.parse(await request("/api/ai-assist/status", 200)).configured, false);
   assert.equal(JSON.parse(await request("/api/data-bank", 200)).bank, null);
   await request("/api/account", 503, { action: "status" });
-  assert.match(await request("/capture/local", 200), /<title>Capture<\/title>/);
-  assert.ok((await request("/capture-assets/heic2any.min.js", 200)).length > 1000);
+  assert.match(await request("/", 200), /<title>HR Automation<\/title>/);
+  assert.match(await request("/index.html", 200), /id="root"/);
   await request("/api/settings", 400, { password: "HRAUTO_RELEASE_CANARY_BODY" });
   const worker = await import(entry("worker"));
   const { getTimekeeperName, getJobEndDate, PATHS } = worker;
@@ -94,7 +94,7 @@ try {
   assert.equal(deployed.PATHS.i9CheckTrackerPath, join(data, "retention.xlsx"));
   assert.ok(!existsSync(join(tracker, "daemons")));
   assert.ok(!existsSync(".tracker"));
-  console.log("Verified isolated settings, credential guards, deployment overrides and Capture assets");
+  console.log("Verified isolated settings, credential guards, deployment overrides and dashboard entry");
 } finally {
   server.close();
   await once(server, "close");

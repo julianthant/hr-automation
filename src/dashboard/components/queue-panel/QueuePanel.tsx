@@ -111,10 +111,6 @@ interface QueuePanelProps {
   /** Open the right-pane batch screenshot preview. */
   onOpenOperationPreview?: () => void;
   loading: boolean;
-  /**
-   * Run/upload (`TopBarRunButton`; Capture is an in-modal method of its Run modal),
-   * then retry-all / stop-active / delete-all — beside the queue sort control.
-   */
   queueBulkActionsSlot?: ReactNode;
   /**
    * Start run button below the queue.

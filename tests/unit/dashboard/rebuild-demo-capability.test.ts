@@ -123,7 +123,7 @@ test("`delegation` names real workflows", () => {
  * ====================================================================== */
 
 test("a non-startable workflow declines every start capability with its own notStartable reason", () => {
-  const startDerived = ["startable", "dryRun", "roster", "workers", "presets", "capture", "duplicateCheck", "multiFile", "merge", "subSelections"];
+  const startDerived = ["startable", "dryRun", "roster", "workers", "presets", "duplicateCheck", "multiFile", "merge", "subSelections"];
   for (const id of IDS) {
     const ref = DEMO_WORKFLOWS[id];
     if (ref.start) continue;

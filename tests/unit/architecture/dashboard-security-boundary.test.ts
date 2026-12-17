@@ -27,12 +27,7 @@ test("operator authentication middleware is registered before dashboard routes",
   const firstRouteFamily = app.indexOf("registerProjectionRoutes(app, deps)");
   assert.ok(middleware >= 0, "dashboard access middleware must be registered");
   assert.ok(firstRouteFamily > middleware, "access middleware must precede every route family");
-  assert.match(app, /createPublicCaptureHonoApp[\s\S]+registerCaptureRoutes\(app, deps\)/);
-  assert.equal(
-    /createPublicCaptureHonoApp[\s\S]+register(?:Ops|Ocr|Settings|File|Hub)Routes\(/.test(app),
-    false,
-    "public Capture app must not register dashboard route families",
-  );
+  assert.equal(app.match(/new Hono\(/g)?.length, 1);
 });
 
 test("real dashboard servers bind explicitly and receive an access policy", () => {
@@ -40,5 +35,6 @@ test("real dashboard servers bind explicitly and receive an access policy", () =
   assert.match(server, /createDashboardAccessPolicy\(/);
   assert.match(server, /createDashboardHonoApp\(\{ \.\.\.sharedDeps, accessPolicy \}\)/);
   assert.match(server, /localServer\.listen\(port, host,/);
-  assert.match(server, /createPublicCaptureHonoApp\(sharedDeps\)/);
+  assert.equal(server.match(/\bcreateServer\(/g)?.length, 1);
+  assert.equal(server.match(/\.listen\(/g)?.length, 1);
 });

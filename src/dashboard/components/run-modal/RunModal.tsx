@@ -439,11 +439,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
 
     const submitUrl = config.submitUrl(ctx);
 
-    // Same-origin relative URL — Vite proxies `/api` in dev; prod serves the
-    // SPA from the API host. Do NOT post to `port + 1`: that listener is
-    // phone Capture only (2026-07-15), and a cross-origin miss surfaces as a
-    // bare XHR "Network error".
-    //
     // XHR (needed for upload progress) bypasses the `fetch` operator-token
     // wrapper, so attach the session header explicitly.
     let operatorAuth: { header: string; token: string };
@@ -810,7 +805,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
               className="flex items-start gap-2 rounded-md p-3"
               style={{
                 border: "1px solid var(--border)",
-                borderLeft: "2px solid var(--capture-error)",
+                borderLeft: "2px solid var(--destructive)",
                 backgroundColor: "transparent",
               }}
             >
@@ -931,20 +926,20 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
             )}
             style={{
               borderColor: files.length === 0 || submitting
-                ? "var(--capture-border-subtle)"
-                : "var(--capture-border-cta)",
+                ? "var(--border)"
+                : "var(--muted-foreground)",
               color: files.length === 0 || submitting
-                ? "var(--capture-fg-faint)"
-                : "var(--capture-fg-primary)",
+                ? "var(--muted-foreground)"
+                : "var(--foreground)",
             }}
             onMouseOver={(e) => {
               if (!(files.length === 0 || submitting)) {
-                e.currentTarget.style.borderColor = "var(--capture-border-cta-strong)";
+                e.currentTarget.style.borderColor = "var(--foreground)";
               }
             }}
             onMouseOut={(e) => {
               if (!(files.length === 0 || submitting)) {
-                e.currentTarget.style.borderColor = "var(--capture-border-cta)";
+                e.currentTarget.style.borderColor = "var(--muted-foreground)";
               }
             }}
           >
@@ -976,17 +971,17 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
               "disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
             )}
             style={{
-              borderColor: "var(--capture-border-subtle)",
-              color: "var(--capture-fg-muted)",
+              borderColor: "var(--border)",
+              color: "var(--muted-foreground)",
             }}
             onMouseOver={(e) => {
               if (!submitting) {
-                e.currentTarget.style.borderColor = "var(--capture-border-cta)";
+                e.currentTarget.style.borderColor = "var(--muted-foreground)";
               }
             }}
             onMouseOut={(e) => {
               if (!submitting) {
-                e.currentTarget.style.borderColor = "var(--capture-border-subtle)";
+                e.currentTarget.style.borderColor = "var(--border)";
               }
             }}
           >
@@ -1026,8 +1021,8 @@ function ModeButton({
         disabled ? "" : "cursor-pointer hover:bg-muted/25",
       )}
       style={{
-        borderColor: active ? "var(--capture-border-cta)" : "var(--capture-border-subtle)",
-        backgroundColor: active ? "var(--capture-bg-raised)" : "transparent",
+        borderColor: active ? "var(--muted-foreground)" : "var(--border)",
+        backgroundColor: active ? "var(--muted)" : "transparent",
       }}
     >
       <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
