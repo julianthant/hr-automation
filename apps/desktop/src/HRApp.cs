@@ -169,16 +169,41 @@ class HRApp : Form {
         Uri u;
         return Uri.TryCreate(address,UriKind.Absolute,out u) && u.GetLeftPart(UriPartial.Authority)==Home.TrimEnd('/');
     }
-    async Task VerifySettings(CoreWebView2 core){
-        await core.ExecuteScriptAsync(
-            "fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},"+
-            "body:JSON.stringify({operator:{timekeeperName:'"+Path.GetFileName(DesktopRuntime.Data)+"'}})})"+
-            ".then(r=>window.savedSettings=r.ok)");
-        for(int i=0;i<50;i++){
-            if(await core.ExecuteScriptAsync("window.savedSettings")=="true")return;
-            await Task.Delay(100);
+    async Task Expect(CoreWebView2 core, string script, string step){
+        for(int i=0;i<100;i++){
+            if(await core.ExecuteScriptAsync("Boolean("+script+")")=="true")return;
+            await Task.Delay(75);
         }
-        throw new Exception("Could not save synthetic settings.");
+        throw new Exception("Setup verification failed during "+step);
+    }
+    async Task VerifySettings(CoreWebView2 core){
+        string finish="document.querySelector('[title=\"Finish setup\"]')";
+        string name="document.getElementById('operator-timekeeper-name')";
+        string change="document.getElementById('workspace-location')";
+        string save="Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Save changes')";
+        string close="document.querySelector('[aria-label=\"Close settings\"]')";
+        await Expect(core,finish+" && !document.querySelector('[role=dialog]')","postpone");
+        await core.ExecuteScriptAsync(finish+".click()");
+        await Expect(core,name+" && "+change,"open General");
+        await core.ExecuteScriptAsync(
+            "window.chrome.webview.addEventListener('message',e=>{window.lastWorkspace=e.data});"+
+            "Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Open folder').click()");
+        await Expect(core,"window.lastWorkspace==='workspace|opened'","open saved folder");
+        await core.ExecuteScriptAsync(change+".click()");
+        await Expect(core,"window.lastWorkspace==='workspace|cancel'","cancel selection");
+        await Expect(core,"!"+change+".disabled && !"+save,"cancel");
+        await core.ExecuteScriptAsync(change+".click()");
+        await Expect(core,save+" && document.body.innerText.includes('Selected HR Verify')","select");
+        await core.ExecuteScriptAsync(
+            "Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call("+name+",'"+Path.GetFileName(DesktopRuntime.Data)+"');"+
+            name+".dispatchEvent(new Event('input',{bubbles:true}))");
+        await core.ExecuteScriptAsync(save+".click()");
+        await Expect(core,"!"+save+" && !"+finish,"save preferences");
+        await core.ExecuteScriptAsync(close+".click()");
+        await Expect(core,"!"+name,"close");
+        await core.ExecuteScriptAsync("document.querySelector('[aria-label=Settings]').click()");
+        await Expect(core,name+"?.value==='"+Path.GetFileName(DesktopRuntime.Data)+"' && document.body.innerText.includes('Selected HR Verify')","reopen");
+        await core.ExecuteScriptAsync(close+".click()");
     }
     async Task VerifyTray(CoreWebView2 core){
 
@@ -287,6 +312,7 @@ class HRApp : Form {
             UpdateMemoryTarget(this,EventArgs.Empty);
             core.Settings.IsPasswordAutosaveEnabled=false;
             core.Settings.IsGeneralAutofillEnabled=false;
+            if(DesktopRuntime.Staged)Workspace.Attach(this,core,Home,verify);
             core.NavigationStarting+=(s,n)=>{if(!Local(n.Uri))n.Cancel=true;};
             core.NewWindowRequested+=(s,n)=>{
                 n.Handled=true;

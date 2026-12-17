@@ -1,3 +1,4 @@
+import { setupProblem } from "../../../../desktop/setup.js";
 import type { Hono } from "hono";
 
 import { isDashboardInputRunWorkflow } from "../../../../domain/dashboard-run-surfaces.js";
@@ -93,10 +94,10 @@ export function registerEnqueueRoute(app: Hono, deps: DashboardHonoDeps): void {
         return jsonResponse({ ok: false, workflow, enqueued: 0, error: errorMessage(err) }, 400);
       }
 
+      const problem = setupProblem(workflow, skipSteps);
+      if (problem) return jsonResponse({ ok: false, error: problem }, 400);
       const validation = await validateEnqueueRequest(workflow, input.inputs);
-      if (!validation.ok) {
-        return jsonResponse({ ok: false, workflow, enqueued: 0, error: validation.error }, 400);
-      }
+      if (!validation.ok) return jsonResponse({ ok: false, workflow, enqueued: 0, error: validation.error }, 400);
 
       // Fold the runtime channel into each input so it rides on `input_json`
       // (same shape as the existing `prefilledData` channel). The kernel's

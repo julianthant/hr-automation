@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, FileText, Loader2, UploadCloud, X } from "lucide-react";
+import { SetupLink } from "../settings/WorkspaceField";
 import { LaunchLayout, RunList, Toggle, type LaunchLayoutProps } from "./LaunchLayout";
 import { toast } from "@/lib/notify";
 import {
@@ -423,8 +424,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
     setProgress(0);
     setError(null);
 
-    // When the workflow merges multiple files (OnBase: one page → one person),
-    // combine the selection into a single PDF and submit one upload.
     let uploadFiles = files;
     if (mergeMultipleFiles && files.length > 1) {
       try {
@@ -816,7 +815,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
               }}
             >
               <AlertCircle aria-hidden className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-              <span className="text-[13px] text-foreground">{error}</span>
+              <span className="text-[13px] text-foreground">{error} <SetupLink message={error} close={() => onOpenChange(false)} /></span>
             </div>
           )}
         </div>
@@ -854,7 +853,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
           <div role="status" className="px-4 py-3">{submitting ? `Uploading \u00b7 ${progress ?? 0}%`
             : ready ? "PDF selection ready" : "Review the PDF and form settings."}</div>
         </RunList>
-        {error && <p role="alert" className="text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-destructive">{error} <SetupLink message={error} close={launch.close} /></p>}
       </>}
     </LaunchLayout>;
   }

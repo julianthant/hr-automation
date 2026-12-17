@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { useSettings } from "@/components/hooks/useSettings";
+import { useSettingsContext } from "@/components/hooks/useSettings";
 import { Dialog, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import {
   notificationsSupported,
@@ -21,6 +21,9 @@ import { SettingsNav, type SectionId } from "./SettingsNav.js";
 import { FIELDS, settingsOverride } from "./settings-forms.js";
 import { ShortcutList } from "@/components/shared/ShortcutList";
 import { KEYBOARD_SHORTCUTS } from "../../../domain/settings/reference.js";
+import { refreshRosters } from "../hooks/useRosters";
+import { WorkspaceField } from "./WorkspaceField";
+import type { Selection } from "@/lib/workspace";
 import { AccountSettings } from "./AccountSettings";
 import "./settings.css";
 
@@ -32,13 +35,15 @@ export interface SettingsDialogProps {
   onNotifySettingsChange: (s: NotifySettings) => void;
 }
 
+function focusSetting(event: Event, target?: string) {
+  const field = target && document.getElementById(target);
+  if (!field) return;
+  event.preventDefault();
+  field.focus();
+}
+
 function ConfigurationFaultPanel({
-  error,
-  backupAvailable,
-  saving,
-  actionError,
-  onRecover,
-  onReset,
+  error, backupAvailable, saving, actionError, onRecover, onReset,
 }: {
   error: string;
   backupAvailable: boolean;
@@ -146,22 +151,19 @@ function NotificationsSection({
 // A full-page takeover keeps Radix's focus trap and Escape behavior. The draft
 // stays mounted across visits, including when switching sections or closing.
 export function SettingsDialog({
-  open,
-  onOpenChange,
-  notifySettings,
-  onNotifySettingsChange,
+  open, onOpenChange, notifySettings, onNotifySettingsChange,
 }: SettingsDialogProps): JSX.Element {
-  const { settings, loading, saving, error, configuration, save, reset, recover, reload } = useSettings();
+  const { state, visit, setVisit } = useSettingsContext();
+  const { settings, loading, saving, error, configuration, save, reset, recover, reload } = state;
   const { confirm, confirmDialog } = useConfirm();
 
-  const [visit, setVisit] = useState<{ id: SectionId; target?: string }>({ id: "general" });
+  const [selection, select] = useState<Selection>();
   const activeSection = visit.id;
   const scrollPositions = useRef(new Map<SectionId, number>());
   const content = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<OperatorSettings>(DEFAULT_OPERATOR_SETTINGS);
   const [saveStatus, setSaveStatus] = useState("");
 
-  // Sync the draft when settings load or change externally (save / reset).
   useEffect(() => {
     if (settings) setDraft(cloneOperatorSettings(settings));
   }, [settings]);
@@ -175,7 +177,7 @@ export function SettingsDialog({
   const [alerts, setAlerts] = useState(notifySettings);
   useEffect(() => { setAlerts(notifySettings); }, [notifySettings]);
   const isDirty = Boolean(settings && (
-    alerts.failure !== notifySettings.failure || alerts.awaitingReview !== notifySettings.awaitingReview ||
+    selection || alerts.failure !== notifySettings.failure || alerts.awaitingReview !== notifySettings.awaitingReview ||
     settings.operator.timekeeperName !== draft.operator.timekeeperName ||
     settings.annualDates.jobEndDate !== draft.annualDates.jobEndDate
   ));
@@ -205,8 +207,11 @@ export function SettingsDialog({
     const override = settingsOverride(draft, settings, previous);
     // Persist explicit alert preferences, including a switch back to defaults.
     override.notifications = alerts;
-    const ok = await save(override);
+    if (selection) override.paths = { ...override.paths, workspaceDir: selection.path };
+    const ok = await save(override, selection?.proof);
+    select(undefined);
     if (ok) {
+      if (selection) refreshRosters();
       toast.success("Settings saved");
       setSaveStatus("Settings saved");
     } else {
@@ -238,18 +243,13 @@ export function SettingsDialog({
 
   const handleRecover = async () => {
     const success = await recover();
-    if (success) {
-      toast.success("Settings backup restored");
-      setSaveStatus("Backup restored");
-    } else {
-      toast.error("Recovery failed");
-      setSaveStatus("Recovery failed");
-    }
+    toast[success ? "success" : "error"](success ? "Settings backup restored" : "Recovery failed");
+    setSaveStatus(success ? "Backup restored" : "Recovery failed");
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideClose className="settings-takeover max-w-none overflow-hidden p-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
+      <DialogContent hideClose onOpenAutoFocus={event => focusSetting(event, visit.target)} className="settings-takeover max-w-none overflow-hidden p-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
         <DialogDescription className="sr-only">
           General preferences, account and keyboard shortcuts.
         </DialogDescription>
@@ -301,8 +301,9 @@ export function SettingsDialog({
                       changed={draft.operator.timekeeperName !== settings.operator.timekeeperName}
                       onChange={v => patch("operator", "timekeeperName", v)}
                       placeholder="e.g. Jane Smith"
-                      hint="Used for Kuali separations. Leave blank to use the configured name."
+                      hint="Used for separations and I-9 checks. Leave blank to use the configured name."
                     />
+                    <WorkspaceField selection={selection} select={select} />
                     <InputField
                       {...FIELDS.general.jobEndDate}
                       value={draft.annualDates.jobEndDate}
@@ -322,7 +323,7 @@ export function SettingsDialog({
                         {saving ? "Saving changes…" : "Unsaved changes"}
                       </span>
                       <button type="button" className="settings-action" disabled={saving}
-                        onClick={() => { setSaveStatus(""); setAlerts(notifySettings); setDraft(cloneOperatorSettings(settings)); }}>
+                        onClick={() => { setSaveStatus(""); select(undefined); setAlerts(notifySettings); setDraft(cloneOperatorSettings(settings)); }}>
                         Discard changes
                       </button>
                       <button type="button" className="settings-action settings-action-primary"
@@ -331,9 +332,9 @@ export function SettingsDialog({
                         Save changes
                       </button>
                     </div>
-                    {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
                   </footer>
                 )}
+                {error && saveStatus === "Save failed" && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
                 <span role="status" className="sr-only">{saveStatus}</span>
               </>
             )}

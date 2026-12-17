@@ -55,6 +55,7 @@ function settingsPlan(locations: Locations, inputs: string[]) {
   const { urls, features, ...settings } = result.data;
   requireProfile(/^[\p{L}\p{M} .,'’()-]*$/u.test(settings.operator?.timekeeperName ?? ""), badSettings);
   const paths = settings.paths ?? {};
+  delete paths.workspaceDir;
   const legacy = resolveOperatorPaths({ project: source, home, settings: paths });
   let outputs = 0;
   for (const key of ["reportsDir", "downloadsDir", "onboardingDocsDir"] as const) {

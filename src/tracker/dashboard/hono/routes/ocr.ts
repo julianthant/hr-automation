@@ -1,3 +1,4 @@
+import { setupProblem } from "../../../../desktop/setup.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -110,24 +111,24 @@ async function handlePrepare(
     return jsonResponse({ ok: false, error: "sessionId required for reupload" }, 400);
   }
 
+  const formType = fields.formType?.trim() ?? "";
+  const targetWorkflow = fields.targetWorkflow?.trim() || undefined;
+  const problem = setupProblem(formType === "i9" ? "i9-check" : targetWorkflow ?? "")
+    ?? (fields.rosterMode?.trim() === "download" ? setupProblem("sharepoint-download") : undefined);
+  if (problem) return jsonResponse({ ok: false, error: problem }, 400);
   const uploadsDir = join(deps.dir, "uploads");
   mkdirSync(uploadsDir, { recursive: true });
   const pdfFilename = `${randomUUID()}.pdf`;
   const pdfPath = join(uploadsDir, pdfFilename);
   writeFileSync(pdfPath, file.data);
 
-  const formType = fields.formType?.trim() ?? "";
-  const targetWorkflow = fields.targetWorkflow?.trim() || undefined;
   // Automation-workers run setting from the upload modal. Auto (absent/"auto")
   // → no run options; an invalid explicit value fails loud as a 400 here.
   let runOptions;
   try {
     runOptions = normalizeRunOptions({ parallelWorkers: fields.parallelWorkers });
   } catch (err) {
-    return jsonResponse(
-      { ok: false, error: err instanceof Error ? err.message : String(err) },
-      400,
-    );
+    return jsonResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }, 400);
   }
   // Strict roster-mode check — an unrecognized value must not masquerade as a
   // valid mode via a type-assertion. Must mirror the prepare contract's enum

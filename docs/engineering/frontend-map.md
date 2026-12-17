@@ -16,7 +16,7 @@ Use this page before changing the dashboard. Find the surface below, follow its 
 | Run details | [LogPanel](../../src/dashboard/components/log-panel/LogPanel.tsx) | RunSelector determines the attempt. StepPipeline and LogStream share the panel. Use existing header spacing, icon actions, status placement and tab order. |
 | Document evidence | [ScreenshotsPanel](../../src/dashboard/components/log-panel/ScreenshotsPanel.tsx) and [MediaLightbox](../../src/dashboard/components/shared/MediaLightbox.tsx) | Keep evidence tied to the selected run. Reuse the lightbox controls and label every page. |
 | OCR and capture | [OcrReviewPane](../../src/dashboard/components/ocr/OcrReviewPane.tsx) and [capture](../../src/dashboard/components/capture/) | Preserve source-page proof, validation and explicit review. Use workflow-specific banners beside the affected record. |
-| Settings | [SettingsDialog](../../src/dashboard/components/settings/SettingsDialog.tsx) | General holds common preferences. Account owns UCPath and Duo. Keyboard lists shortcuts. Keep configuration faults visible. Do not add AI or explorer tabs. |
+| Settings | [SettingsDialog](../../src/dashboard/components/settings/SettingsDialog.tsx) | The packaged rail shows one Finish setup action until both the effective timekeeper and workspace are available. [WorkspaceField](../../src/dashboard/components/settings/WorkspaceField.tsx) links affected launches to General and uses the existing draft, save and discard controls. General holds common preferences. Account owns UCPath and Duo. Keyboard lists shortcuts. Keep configuration faults visible. Do not add AI or explorer tabs. |
 | Sessions | [TerminalDrawer](../../src/dashboard/components/terminal-drawer/TerminalDrawer.tsx) | Use WorkflowBox and BrowserChip to present worker and browser status. Keep drawer controls distinct from per-run actions. |
 | Transient feedback | [notify](../../src/dashboard/lib/notify.ts) and [Toaster](../../src/dashboard/relay/Toaster.tsx) | Use the shared top-center toast viewport. Use the inbox for persistent notices. Preserve alert semantics for errors. |
 
@@ -191,6 +191,7 @@ The index lists TSX files by ownership. Open [components](../../src/dashboard/co
 - [SettingsDialog](../../src/dashboard/components/settings/SettingsDialog.tsx)
 - [SettingsField](../../src/dashboard/components/settings/SettingsField.tsx)
 - [SettingsNav](../../src/dashboard/components/settings/SettingsNav.tsx)
+- [WorkspaceField](../../src/dashboard/components/settings/WorkspaceField.tsx)
 
 ### shared
 

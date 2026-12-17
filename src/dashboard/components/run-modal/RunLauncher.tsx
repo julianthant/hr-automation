@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatStepName } from "../shared/types";
 import { InputRunPanel } from "../navigation/InputRunPanel";
 import { RunSettingsMenu } from "../navigation/RunSettingsMenu";
+import { SetupLink } from "../settings/WorkspaceField";
 import { RunModal } from "./RunModal";
 import type { LaunchRequest } from "./run-launch-context";
 import { LaunchLayout, RunList, Toggle, type LaunchLayoutProps } from "./LaunchLayout";
@@ -83,9 +84,10 @@ function Choice({ label, value, options, change }: {
   </div>;
 }
 
-function Notice({ message, retry }: { message: string; retry?: () => void }) {
+function Notice({ message, retry, close }: { message: string; retry?: () => void; close?: () => void }) {
   return <div role="alert" className="flex items-center gap-2 text-destructive">
     <AlertCircle aria-hidden className="size-4 shrink-0" />{message}
+    <SetupLink message={message} close={close} />
     {retry && <button type="button" className="underline cursor-pointer" onClick={retry}>Retry</button>}
   </div>;
 }
@@ -217,14 +219,14 @@ function ConfigureRun({ layout, target, method }: { layout: LaunchLayoutProps; t
       </label>}
       <RunList title="Checks">
         <div className="px-4 py-3" aria-live="polite">
-          {checks.error ? <Notice message={checks.error} retry={checks.recheck} /> :
+          {checks.error ? <Notice close={layout.close} message={checks.error} retry={checks.recheck} /> :
             mismatch ? <Notice message="The server and dialog disagree on omitted steps. Reload before starting." /> :
             plan ? <div className="flex items-center gap-2"><CheckCircle2 aria-hidden className="size-4 text-success" />Ready to start
               <span className="sr-only">All checks passed</span><span className="ml-auto">{runs}</span></div>
               : <div className="flex items-center gap-2"><Loader2 aria-hidden className="size-4 motion-safe:animate-spin" />Checking…</div>}
         </div>
       </RunList>
-      {problem && problem.token === plan?.token && <Notice message={problem.message}
+      {problem && problem.token === plan?.token && <Notice close={layout.close} message={problem.message}
         retry={problem.rejected ? checks.recheck : () => void submit()} />}
     </>}
   </LaunchLayout>;

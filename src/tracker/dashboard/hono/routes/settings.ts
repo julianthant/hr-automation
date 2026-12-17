@@ -1,3 +1,5 @@
+import { workspaceStatus } from "../../../../desktop/setup.js";
+import { busy, busyMessage, checkUpdate, nativeWorkspace, registerWorkspaceRoute } from "./workspace.js";
 import { validRosterUrl } from "../../../../utils/web-url.js";
 import { readDuoCheck } from "../../../duo-check.js";
 import { effectiveSettings } from "../../../settings/general.js";
@@ -43,12 +45,14 @@ function credentialStatus(): CredentialStatus {
 export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void {
   const root = deps.repoRoot ?? process.cwd();
 
+  registerWorkspaceRoute(app);
   app.get("/api/settings", () => {
     const fileState = readOperatorSettingsFileState(root);
     const override = fileState.state === "valid" ? fileState.override : null;
     return jsonResponse({
       ok: true,
       settings: fileState.state === "fault" ? null : effectiveSettings(override),
+      workspace: fileState.state === "fault" ? undefined : workspaceStatus(override, nativeWorkspace),
       override,
       configuration: fileState,
       credentials: credentialStatus(),
@@ -62,8 +66,10 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
       return jsonResponse({ ok: false, error: parsed.error.issues.map(({ code, path }) => ({ code, path, message: "Invalid setting" })) }, 400);
     }
     try {
+      const error = checkUpdate(deps, parsed.data, c.req.header("x-workspace-proof"));
+      if (error) return jsonResponse({ ok: false, error }, 400);
       const validated = writeOperatorSettings(root, parsed.data);
-      return jsonResponse({ ok: true, settings: effectiveSettings(validated) });
+      return jsonResponse({ ok: true, override: validated, settings: effectiveSettings(validated) });
     } catch {
       return jsonResponse({ ok: false, error: "Could not update settings.json. Check profile permissions." }, 400);
     }
@@ -71,6 +77,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
 
   app.delete("/api/settings", () => {
     try {
+      if (busy(deps)) return jsonResponse({ ok: false, error: busyMessage }, 409);
       const reverted = deleteOperatorSettings(root);
       return jsonResponse({ ok: true, reverted, settings: effectiveSettings(null) });
     } catch {
@@ -80,6 +87,7 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
 
   app.post("/api/settings/recover", () => {
     try {
+      if (busy(deps)) return jsonResponse({ ok: false, error: busyMessage }, 409);
       const recovered = recoverOperatorSettingsBackup(root);
       return jsonResponse({
         ok: true,

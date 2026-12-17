@@ -4,6 +4,7 @@ export interface ToastOptions {
   id?: string | number;
   description?: string;
   duration?: number;
+  action?: { label: string; onClick: () => void };
 }
 
 // Stable across workflow changes so loading messages resolve even after the
@@ -28,6 +29,7 @@ function show(type: keyof typeof TOAST_DURATION) {
     }
     return toastManager.add({
       id, title, type, description: options.description,
+      actionProps: options.action && { children: options.action.label, onClick: options.action.onClick },
       timeout: Number.isFinite(duration) ? duration : 0,
       onClose: () => { if (byTitle.get(title) === id) byTitle.delete(title); },
     });

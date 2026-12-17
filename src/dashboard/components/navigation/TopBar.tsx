@@ -6,6 +6,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { SearchBar, type SearchBarProps } from "./SearchBar";
 import { NotificationBell } from "./NotificationBell";
+import { FinishSetup } from "../settings/WorkspaceField";
 import { SharePointDownloadButton } from "@/components/run-modal/SharePointDownloadButton";
 import type { NotificationEntityRef } from "@/lib/notifications";
 
@@ -63,6 +64,7 @@ export function WorkspaceRail({date, tools, sessionRef, children, palette, onOpe
     </header>
     <div className="workspace-rail-body">{children(collapsed)}</div>
     <footer className="workspace-rail-footer">
+      <FinishSetup collapsed={collapsed} />
       <div className="workspace-rail-icons">
         <span className="workspace-rail-icon-group">{tools}<SharePointDownloadButton /></span>
         <span className="workspace-rail-icon-group" ref={sessionRef}/>

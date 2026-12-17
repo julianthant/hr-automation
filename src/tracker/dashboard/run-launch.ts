@@ -1,3 +1,4 @@
+import { requireSetup } from "../../desktop/setup.js";
 import { randomUUID } from "node:crypto";
 import { performWorkflowAction } from "../../control/actions/perform-workflow-action.js";
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
@@ -31,8 +32,7 @@ async function prepare(dir: string, draft: RunDraft) {
   const confirmRepeat = Boolean(prior && !prior.source.dryRun);
   if (prior && target && !prior.source.configurable) {
     if (draft.priority || draft.preset !== prior.source.preset || browserMode !== prior.source.browserMode) throw new Error("This run requires its original options.");
-    // Delegated tasks must retain task/dependency identity. OCR uses its own
-    // immutable prepare contract. Both use the existing action engine.
+    requireSetup(workflow, splitPrefilled(prior.input).runtimeOptions?.skipSteps);
     return {
       count: 1, omitted: splitPrefilled(prior.input).runtimeOptions?.skipSteps ?? [],
       confirmRepeat, digest: fingerprint(draft),
@@ -50,6 +50,7 @@ async function prepare(dir: string, draft: RunDraft) {
   const preset = wf.config.presets?.find((item) => item.id === draft.preset);
   if (!preset && draft.preset !== "full") throw new Error("The selected step preset is unavailable.");
   const omitted = [...(preset?.skipSteps ?? [])];
+  requireSetup(workflow, omitted);
   let inputs: unknown[];
   if (prior) {
     const { runtimeOptions } = splitPrefilled(prior.input);

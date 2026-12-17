@@ -76,6 +76,7 @@ assert.ok(existsSync(join(home, "tracker/state.db")));
 assert.equal(JSON.parse(readFileSync(join(home, "profile/profile.json"), "utf8")).version, 1);
 const settings = JSON.parse(readFileSync(join(home, "profile/config/settings.json"), "utf8"));
 assert.equal(settings.operator.timekeeperName, dirs[0]);
+assert.equal(settings.paths.workspaceDir, join(root, "Selected " + dirs[0]));
 await checkBrowser();
 const result = releaseInventory(folder, true);
 assert.ok(result.manifest === manifest, "Program files changed during verification");

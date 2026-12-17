@@ -1,4 +1,7 @@
 import { ArrowDownToLine, Braces, Copy, MoreHorizontal } from "lucide-react";
+import { useSettingsContext } from "../hooks/useSettings";
+import { FIELDS } from "../settings/settings-forms";
+import { workspaceAction, workspaceHost, openFolder } from "@/lib/workspace";
 import { toast } from "@/lib/notify";
 import {
   DropdownMenu,
@@ -30,12 +33,35 @@ function downloadFile(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Footer export menu — pulls the selected run's already-streamed logs + events
- * out as a .txt / .json file, or copies its trace id. Purely client-side; no
- * backend call.
- */
+function useExport() {
+  const { state: { workspace, loading, error }, show } = useSettingsContext();
+  return async (title: string, filename: string, content: string, mime: string) => {
+    if (loading || (error && !workspace)) {
+      toast.error("Check settings before exporting.");
+      return;
+    }
+    if (!workspace) {
+      downloadFile(filename, content, mime);
+      toast.success(title, { description: filename });
+      return;
+    }
+    try {
+      const result = await workspaceAction("export", filename, content);
+      toast.success(title, {
+        description: result.filename, duration: 8000,
+        action: workspaceHost() && result.ticket ? { label: "Open folder", onClick: () => void openFolder(result.ticket) } : undefined,
+      });
+    } catch {
+      toast.error("Could not save download", {
+        description: "Check your workspace folder.",
+        action: { label: "Open General", onClick: () => show(FIELDS.general.workspace.id) },
+      });
+    }
+  };
+}
+
 export function ExportMenu({ entry, logs, events, workflow, runId, date }: ExportMenuProps) {
+  const save = useExport();
   const data = entry.data as Record<string, unknown> | undefined;
   const traceId = typeof data?.__traceId === "string" ? data.__traceId : undefined;
   const slug = (traceId || runId || entry.id || "run").replace(/[^a-z0-9_-]/gi, "_");
@@ -50,8 +76,7 @@ export function ExportMenu({ entry, logs, events, workflow, runId, date }: Expor
         return `${ts}  ${l.message}`;
       })
       .join("\n");
-    downloadFile(`${base}-logs.txt`, text || "(no log lines)", "text/plain");
-    toast.success("Logs exported", { description: `${base}-logs.txt` });
+    void save("Logs exported", `${base}-logs.txt`, text || "(no log lines)", "text/plain");
   };
 
   const exportRun = () => {
@@ -68,8 +93,7 @@ export function ExportMenu({ entry, logs, events, workflow, runId, date }: Expor
       logs,
       events,
     };
-    downloadFile(`${base}.json`, JSON.stringify(payload, null, 2), "application/json");
-    toast.success("Run exported", { description: `${base}.json` });
+    void save("Run exported", `${base}.json`, JSON.stringify(payload, null, 2), "application/json");
   };
 
   const copyTrace = () => {

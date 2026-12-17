@@ -419,7 +419,7 @@ export const onboardingWorkflow = defineWorkflow({
           workflow: "onboarding",
           itemId: email,
           runId: ctx.runId,
-          // Record page is long gone by now — use the hash captured back then.
+          signal: ctx.signal,
           viewerInfo: idocsViewerInfo,
         });
         // The documents stay as a plain folder of PDFs inside the day's folder

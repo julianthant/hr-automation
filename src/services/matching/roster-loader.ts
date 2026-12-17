@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import type ExcelJS from "exceljs";
 import { rostersDir, sharepointDir } from "../../tracker/paths.js";
+import { workspaceRosters } from "../../desktop/workspace.js";
 import { parseCsv } from "../../utils/csv.js";
 import type { RosterRow } from "./match.js";
 
@@ -49,6 +50,8 @@ export function resolveRosterDirs(
   if (resolve(process.cwd(), trackerDir) === resolve(process.cwd(), DEFAULT_TRACKER_DIR)) {
     dirs.unshift(resolve(process.cwd(), "data", "rosters"));
   }
+  const workspace = workspaceRosters(trackerDir);
+  if (workspace) dirs.unshift(workspace);
   return dirs;
 }
 

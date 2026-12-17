@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useSettingsContext } from "../hooks/useSettings";
+import { FIELDS } from "../settings/settings-forms";
 import { Download, Loader2 } from "lucide-react";
 import { toast } from "@/lib/notify";
 import {
@@ -43,6 +45,7 @@ export function SharePointDownloadButton({
   size?: string;
   variant?: "icon" | "labeled";
 }) {
+  const { show } = useSettingsContext();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [options, setOptions] = useState<SharePointDownloadOption[] | null>(null);
 
@@ -82,21 +85,17 @@ export function SharePointDownloadButton({
         error?: string;
       };
       if (res.status === 202 && body.ok) {
-        toast.success(
-          body.status === "queued"
-            ? `${option.label} download queued`
-            : `${option.label} download started`,
-          {
+        toast.success(`${option.label} download ${body.status === "queued" ? "queued" : "started"}`, {
           description:
             body.status === "queued"
               ? "It will start after the current SharePoint download finishes."
               : "Approve Duo on your phone. Watch progress in the Sessions panel.",
           duration: 6000,
-          },
-        );
+        });
       } else {
         toast.error(`${option.label} couldn't start`, {
           description: body.error ?? `HTTP ${res.status}`,
+          action: body.error?.includes("Settings > General") ? { label: "Open General", onClick: () => show(FIELDS.general.workspace.id) } : undefined,
           duration: 8000,
         });
       }

@@ -57,8 +57,8 @@ export function initializeProfile(profile: string) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST" || !inspect(file, "file")) throw error;
       }
     }
-    const state = JSON.parse(readFileSync(file, "utf8"));
-    requireProfile(state?.version === 1, "Unsupported desktop profile version. Restore a compatible application.");
+    const state: unknown = JSON.parse(readFileSync(file, "utf8"));
+    requireProfile(state && typeof state === "object" && "version" in state && state.version === 1, "Unsupported desktop profile version. Restore a compatible application.");
   } catch (error) {
     if (error instanceof ProfileError) throw error;
     throw new ProfileError("Cannot initialize the desktop profile. Check access and restore valid profile metadata.");

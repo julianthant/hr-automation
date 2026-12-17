@@ -1,3 +1,5 @@
+import { createHash, randomUUID } from "node:crypto";
+import { publishFile } from "../desktop/output.js";
 import { execFile } from "node:child_process";
 import { open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -10,6 +12,7 @@ const execFileAsync = promisify(execFile);
 export interface ZipFolderOptions {
   /** Abort signal — forwarded to the `zip` child process. */
   signal?: AbortSignal;
+  crm?: { name: string; batch?: string };
 }
 
 /**
@@ -35,7 +38,7 @@ export async function zipFolderInto(
   folderPath: string,
   opts: ZipFolderOptions = {},
 ): Promise<void> {
-  if (process.platform === "win32") {
+  if (opts.crm || process.platform === "win32") {
     await zipFolderIntoWithJsZip(archivePath, folderPath, opts);
     return;
   }
@@ -75,12 +78,19 @@ async function zipFolderIntoWithJsZip(
   folderPath: string,
   opts: ZipFolderOptions,
 ): Promise<void> {
-  const folderName = basename(folderPath);
+  const folderName = opts.crm?.name ?? basename(folderPath);
+  const comment = opts.crm?.batch ? createHash("sha256").update(opts.crm.batch).digest("hex") : undefined;
+  let append = false;
   try {
     opts.signal?.throwIfAborted();
     let zip: JSZip;
     try {
       zip = await JSZip.loadAsync(await readFile(archivePath));
+      append = true;
+      if (opts.crm && (!comment || !("comment" in zip) || zip.comment !== comment ||
+          Object.keys(zip.files).some(key => key.toLowerCase().startsWith(folderName.toLowerCase() + "/")))) {
+        throw new Error("A different archive or person folder already exists. Keep the original and review before retrying.");
+      }
     } catch (err) {
       // A missing archive is the expected "first append creates it" case.
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
@@ -100,11 +110,17 @@ async function zipFolderIntoWithJsZip(
     };
     await addDir(folderPath, folderName);
 
-    const data = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+    const data = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", comment });
     opts.signal?.throwIfAborted();
-    const tmp = `${archivePath}.tmp-${process.pid}-${Date.now()}`;
-    await writeFile(tmp, data);
-    await rename(tmp, archivePath);
+    const tmp = archivePath + ".tmp-" + randomUUID();
+    await writeFile(tmp, data, { flag: "wx", flush: true });
+    try {
+      opts.signal?.throwIfAborted();
+      if (append) await rename(tmp, archivePath);
+      else publishFile(tmp, archivePath);
+    } finally {
+      await rm(tmp, { force: true });
+    }
   } catch (err) {
     throw new Error(
       `zip failed for "${folderName}" → ${archivePath}: ${(err as Error).message}`,

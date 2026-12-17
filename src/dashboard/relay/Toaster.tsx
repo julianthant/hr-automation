@@ -11,6 +11,7 @@ function Stack() {
         data-ds-toast-state="full" tabIndex={0} aria-label="Dismiss notification"
         onClick={() => close(item.id)}
         onKeyDown={event => {
+          if (event.target !== event.currentTarget) return;
           if (["Enter", "Escape", " "].includes(event.key)) {
             event.preventDefault();
             event.stopPropagation();
@@ -20,6 +21,7 @@ function Stack() {
         <ToastContent>
           <ToastIcon type={item.type} />
           <div className="min-w-0 flex-1"><ToastTitle /><ToastDescription /></div>
+          {item.actionProps && <Primitive.Action className="text-xs underline cursor-pointer shrink-0" />}
         </ToastContent>
       </Toast>
     ))}

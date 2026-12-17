@@ -12,7 +12,7 @@ This table tracks work on the development branches. It does not describe what a 
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
-| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain and paths. A [local x64 folder](../../windows/README.md#local-staging) includes Node, native bindings, dashboard, server and worker with separate writable storage and a reusable workflow browser payload. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Move remaining features and HTTP routes incrementally. Complete operator setup and installer lifecycle. |
+| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain and paths. A [local x64 folder](../../windows/README.md#local-staging) includes Node, native bindings, dashboard, server and worker with separate writable storage and a reusable workflow browser payload. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Move remaining features and HTTP routes incrementally. Complete installer lifecycle. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
 | 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
 
@@ -97,7 +97,7 @@ Use [Windows known folders](https://learn.microsoft.com/en-us/windows/win32/shel
 | Windows Credential Manager | Saved credentials using the existing native keyring | Per Windows user. Never put passwords into settings JSON, frontend storage, packages, logs or exports. |
 | Operator workspace | User-selected HR file location with Inputs and Outputs | Preserve independent of updates and uninstall. Use an approved local folder by default. Offer a folder picker and direct access from the dashboard. |
 
-Proposed local workspace default is `%LOCALAPPDATA%\HR Automation\workspace\` until an approved location is selected. Avoid assuming Documents, Desktop or Downloads is private or unsynced. The app creates only the folders it needs.
+The local workspace defaults to `%LOCALAPPDATA%\HR Automation\workspace\` until an approved location is selected. Avoid assuming Documents, Desktop or Downloads is private or unsynced. The app creates only the folders it needs.
 
 ```text
 workspace/
@@ -125,7 +125,7 @@ Inputs is optional. Keep the file picker and allow in-place selection. Do not co
 1. **Host startup** — retain the loading screen and tray restore. Exercise recovery on a clean PC with missing WebView2, a failed navigation and an occupied port.
 2. **Release build** — review browser provenance, updates and third-party notices, sign the packages, finish the installer and verify prerequisites on a clean PC. Keep browser revisions needed for rollback. Local browser verification leaves extension enrollment, HR workflows, installation and distribution untested.
 3. **Profile lifecycle** — exercise migration and profile recovery on a second Windows account and validate upgrade and reinstall with the installer. Keep launch independent of migration.
-4. **Settings and workspace** — persist account-independent preferences in the local profile, validate folder permissions, handle unavailable network paths and preserve the prior valid location when a selection fails. Explain that existing outputs stay in place when switching the destination.
+4. **Settings and workspace** — implemented for the staged app. General saves [profile preferences and workspace paths](desktop-inputs.md). Choosing a local folder requires the native picker and a successful write check. Network locations are refused. Finish active jobs before switching. Earlier files and explicit destinations stay put. Recheck permissions on the deployment volume before live use.
 5. **Lifecycle tests** — verify first launch, offline launch, a second Windows account, paths containing spaces and Unicode, recovery after a failed migration, upgrade, rollback and uninstall/reinstall. Check that no personal data ships in the package. Test with synthetic data only.
 
 The current Windows development launcher still needs its project checkout. The storage table is the release target. Installing a newer host alone does not migrate existing users.

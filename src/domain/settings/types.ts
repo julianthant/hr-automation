@@ -54,6 +54,7 @@ export interface DisplaySettings {
 export interface PathSettings {
   /** Kronos / separations PDF report downloads. Empty = `<repo>/data/reports`. */
   reportsDir: string;
+  workspaceDir: string;
   /** Browser download fallback dir (Old Kronos filesystem-diff). Empty = `<repo>/data/downloads`. */
   downloadsDir: string;
   /** CRM onboarding-document downloads. Empty = `<repo>/data/onboarding`. */
@@ -241,7 +242,7 @@ export const DEFAULT_OPERATOR_SETTINGS: OperatorSettings = {
     kronosDefaultStartDate: staged ? "" : "1/1/2017",
   },
   display: { screenWidth: 2560, screenHeight: 1440 },
-  paths: { reportsDir: "", downloadsDir: "", onboardingDocsDir: "", i9CheckTrackerPath: "", i9ActionHistoryPath: "", electionsCsv: "" },
+  paths: { workspaceDir: "", reportsDir: "", downloadsDir: "", onboardingDocsDir: "", i9CheckTrackerPath: "", i9ActionHistoryPath: "", electionsCsv: "" },
   urls: {
     kualiSpace: "",
     newKronos: "",

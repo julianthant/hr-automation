@@ -65,6 +65,7 @@ export const OperatorSettingsOverrideSchema = z
       .partial(),
     paths: z
       .strictObject({
+        workspaceDir: z.string().min(1).max(1024),
         reportsDir: z.string().trim().max(1024),
         downloadsDir: z.string().trim().max(1024),
         onboardingDocsDir: z.string().trim().max(1024),

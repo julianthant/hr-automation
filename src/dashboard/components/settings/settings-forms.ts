@@ -7,6 +7,7 @@ import {
 // Search uses the same labels and targets as the inputs, never their values.
 export const FIELDS = {
   general: {
+    workspace: { id: "workspace-location", label: "Workspace folder" },
     timekeeperName: { id: "operator-timekeeper-name", label: "Timekeeper name" },
     jobEndDate: { id: "annual-dates-job-end", label: "Onboarding job end date" },
     failure: { id: "notify-failure", label: "Run failed" },

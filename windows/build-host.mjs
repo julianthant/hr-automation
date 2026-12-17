@@ -50,7 +50,7 @@ export async function buildHost(app, staged) {
     "/reference:Microsoft.Web.WebView2.Core.dll", "/reference:Microsoft.Web.WebView2.WinForms.dll",
     ...(staged ? ["/define:STAGED"] : []),
     "/reference:System.Net.Http.dll", resolve("apps/desktop/src/DesktopRuntime.cs"),
-    resolve("apps/desktop/src/HRApp.cs"), resolve("apps/desktop/src/StartupScreen.cs")
+    resolve("apps/desktop/src/HRApp.cs"), resolve("apps/desktop/src/Workspace.cs"), resolve("apps/desktop/src/StartupScreen.cs")
   ], {cwd:app, stdio:"inherit"});
   if (staged) execFileSync(join(process.env.SystemRoot, "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"), [
     "/nologo", "/target:exe", "/platform:x64", "/out:Migrate.exe", resolve("apps/desktop/src/Migration.cs"),

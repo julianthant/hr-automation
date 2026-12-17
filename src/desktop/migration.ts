@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { digest, names } from "./history.js";
@@ -73,8 +74,12 @@ export function applyMigration(locations: Locations, database: Buffer, token: st
 export function rollback(data: string, program: string, token: string) {
   separate(data, program);
   const marker = versionFile(join(data, "profile"));
-  const { version, migration } = JSON.parse(read(marker));
-  requireProfile(version === 1 && migration?.token === token && /^[a-f0-9-]{36}$/.test(migration.recovery), mismatch);
+  const state = z.object({
+    version: z.literal(1),
+    migration: z.object({ token: z.literal(token), recovery: z.string().regex(/^[a-f0-9-]{36}$/), fingerprint: z.string() }),
+  }).safeParse(JSON.parse(read(marker)));
+  requireProfile(state.success, mismatch);
+  const { migration } = state.data;
   const content = {
     settings: read(join(data, "profile/config/settings.json")),
     history: read(join(data, "tracker/legacy/history.jsonl")),

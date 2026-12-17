@@ -1055,11 +1055,13 @@
     {
       "id": "legacy-route-settings",
       "sourcePaths": [
-        "src/tracker/dashboard/hono/routes/settings.ts"
+        "src/tracker/dashboard/hono/routes/settings.ts",
+        "src/tracker/dashboard/hono/routes/workspace.ts"
       ],
       "kind": "route",
       "knownConsumers": [
-        "dashboard-route:settings"
+        "dashboard-route:settings",
+        "dashboard-route:workspace"
       ],
       "disposition": {
         "kind": "open",
@@ -1067,7 +1069,8 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/hono/routes/settings.ts"
+        "legacy-source-present:src/tracker/dashboard/hono/routes/settings.ts",
+        "legacy-source-present:src/tracker/dashboard/hono/routes/workspace.ts"
       ],
       "status": "open"
     },

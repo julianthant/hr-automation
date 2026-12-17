@@ -1,14 +1,14 @@
 import type { JSX } from "react";
 import { AlertTriangle } from "lucide-react";
 
-import { useSettings } from "@/components/hooks/useSettings";
+import { useSettingsContext } from "@/components/hooks/useSettings";
 
 export function ConfigurationFaultBanner({
   onOpenSettings,
 }: {
   onOpenSettings: () => void;
 }): JSX.Element | null {
-  const { configuration } = useSettings();
+  const { state: { configuration } } = useSettingsContext();
   if (configuration?.state !== "fault") return null;
 
   return (

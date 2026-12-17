@@ -52,6 +52,7 @@ import { dateLocal, isEditableFocus } from "./lib/utils";
 import { Settings } from "lucide-react";
 import { ShortcutsGuide } from "./components/navigation/ShortcutsGuide";
 import { OverviewPanel } from "./components/overview/OverviewPanel";
+import { SettingsContext, useSettingsContext, useSettingsDialog } from "./components/hooks/useSettings";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { ConfigurationFaultBanner } from "./components/settings/ConfigurationFaultBanner";
 import {
@@ -461,7 +462,7 @@ export function App() {
   }, [dedupedEntries]);
 
   const [showOverview, setShowOverview] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const { open: showSettings, setOpen: setShowSettings, show } = useSettingsContext();
   const [sessionSlot,setSessionSlot] = useState<HTMLSpanElement|null>(null);
   const { open: launch, dialog: runDialog } = useRunLaunchController(name => {
     handleWorkflowChange(name);
@@ -473,19 +474,17 @@ export function App() {
     setWorkflow(wf);
     setSelectedId(null);
     setOperationQueueParentRunId(null);
-  }, []);
+  }, [setShowSettings]);
 
   // Rail "Dashboard" entry — land on the cross-workflow Overview.
   const handleShowOverview = useCallback(() => {
     setShowOverview(true);
     setShowSettings(false);
-  }, []);
+  }, [setShowSettings]);
 
   // Navbar gear — open the Settings overlay. Entering is free (the draft
   // persists across open/close; Save commits, Revert discards).
-  const handleShowSettings = useCallback(() => {
-    setShowSettings(true);
-  }, []);
+  const handleShowSettings = useCallback(() => show(), [show]);
 
   // Notification preferences live in App (the status-transition effect reads
   // them) but are EDITED from the Settings page's Notifications section.
@@ -923,10 +922,11 @@ export function App() {
 }
 
 export function DashboardApp() {
+  const settings = useSettingsDialog();
   return (
     <AppErrorBoundary>
       <WorkflowsProvider>
-        <App />
+        <SettingsContext.Provider value={settings}><App /></SettingsContext.Provider>
       </WorkflowsProvider>
     </AppErrorBoundary>
   );

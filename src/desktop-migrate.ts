@@ -32,7 +32,10 @@ async function migrate() {
   }
   requireProfile(source && (mode === "preview" || mode === "apply"), invalid);
   const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
+  for await (const chunk of process.stdin) {
+    requireProfile(Buffer.isBuffer(chunk), "Expected a binary offline snapshot.");
+    chunks.push(chunk);
+  }
   const database = Buffer.concat(chunks);
   requireProfile(database.length === Number(env.MIGRATION_BYTES), "Incomplete offline snapshot. Check database access.");
   const locations = { source, data, home, program, drives: env.MIGRATION_DRIVES };

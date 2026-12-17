@@ -93,6 +93,7 @@ static class DesktopRuntime {
         if (Staged) {
             foreach (string key in new [] {"NODE_PATH", "NODE_OPTIONS", "NODE_COMPILE_CACHE", "NAPI_RS_NATIVE_LIBRARY_PATH"})
                 env.Remove(key);
+            Workspace.Configure(info);
             env["HRAUTO_DESKTOP_DATA"] = Data;
             env["HRAUTO_TRACKER_DIR"] = Path.Combine(Data, "tracker");
         } else if (verify) {

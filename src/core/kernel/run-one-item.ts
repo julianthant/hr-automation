@@ -1,4 +1,5 @@
 import type { RegisteredWorkflow } from './types.js'
+import { requireSetup } from "../../desktop/setup.js";
 import { CancelledError } from './types.js'
 import { buildPendingTrackerData } from '../pending-data.js'
 import { deriveRowArchetype, resolveArchetype } from '../../domain/row-archetype.js'
@@ -174,6 +175,7 @@ export async function runOneItem<TData, TSteps extends readonly string[]>(
     // hand-crafted runtime option can't silently no-op (e.g. typo'd step name).
     // Auth steps are excluded — they're always required.
     const requested = runtimeOptions?.skipSteps
+    requireSetup(wf.config.name, requested)
     if (requested && requested.length > 0) {
       const declared = new Set<string>(wf.config.steps)
       const unknown = requested.filter((s) => !declared.has(s))
@@ -185,13 +187,6 @@ export async function runOneItem<TData, TSteps extends readonly string[]>(
       skipStepsSet = new Set(requested)
     }
 
-    // Validate the cleaned item against the workflow schema BEFORE handing it to
-    // the handler. Catches stale task_store rows whose shape predates a schema
-    // change, externally-mutated rows, and wrong-shape rows from older code
-    // versions. Use the PARSED return value so any .transform() / .default() /
-    // .coerce() declared in the schema is applied. The kernel classifies errors
-    // via /validation/i (see workflow.ts), so keep the literal "validation error"
-    // prefix lowercase.
     try {
       handlerInput = wf.config.schema.parse(cleanedItem)
     } catch (err) {

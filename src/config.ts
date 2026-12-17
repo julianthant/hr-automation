@@ -6,7 +6,8 @@ import { desktopPaths, resolveOperatorPaths } from "@hr-automation/platform/path
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
-import { rostersDir, screenshotsDir } from "./tracker/paths.js";
+import { currentFiles } from "./desktop/workspace.js";
+import { screenshotsDir } from "./tracker/paths.js";
 import {
   applyOperatorSettingsToEnv,
   loadMergedOperatorSettings,
@@ -37,7 +38,12 @@ const locations = resolveOperatorPaths({
 
 export const PATHS = {
   ...locations,
-  dataRostersDir: typeof __HRAUTO_STAGED__ === "undefined" ? locations.dataRostersDir : rostersDir(locations.trackerDir),
+  get dataRostersDir() { return currentFiles(locations).dataRostersDir; },
+  get dataDocumentsDir() { return currentFiles(locations).dataDocumentsDir; },
+  get reportsDir() { return currentFiles(locations).reportsDir; },
+  get downloadsDir() { return currentFiles(locations).downloadsDir; },
+  get onboardingDocsDir() { return currentFiles(locations).onboardingDocsDir; },
+  get i9CheckTrackerPath() { return currentFiles(locations).i9CheckTrackerPath; },
   screenshotDir: screenshotsDir(locations.trackerDir),
 } as const;
 

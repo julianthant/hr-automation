@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
 
 import {
   type CredentialStatus,
@@ -6,7 +6,14 @@ import {
   type OperatorSettingsOverride,
 } from "../../../domain/settings/types.js";
 
+export interface Workspace {
+  path: string;
+  available: boolean;
+  native: boolean;
+}
+
 interface SettingsResponse {
+  workspace?: Workspace;
   ok: boolean;
   settings: OperatorSettings | null;
   override: OperatorSettingsOverride | null;
@@ -19,8 +26,6 @@ export type SettingsConfigurationState =
   | { state: "valid"; override: OperatorSettingsOverride }
   | { state: "fault"; error: string; backupAvailable: boolean };
 
-const SETTINGS_CHANGED_EVENT = "hrauto:settings-changed";
-
 export interface UseSettings {
   /** Fully-merged settings (defaults + override), or null while loading. */
   settings: OperatorSettings | null;
@@ -30,8 +35,9 @@ export interface UseSettings {
   saving: boolean;
   error: string | null;
   configuration: SettingsConfigurationState | null;
+  workspace?: Workspace;
   /** Persist a sparse override; returns true on success. */
-  save: (override: OperatorSettingsOverride) => Promise<boolean>;
+  save: (override: OperatorSettingsOverride, proof?: string) => Promise<boolean>;
   /** Revert to all defaults (DELETE the override file). */
   reset: () => Promise<boolean>;
   /** Explicitly restore the last schema-valid backup. */
@@ -40,127 +46,97 @@ export interface UseSettings {
   reload: () => void;
 }
 
-/**
- * Client hook over `/api/settings`. Loads the merged operator settings + the
- * read-only credential-presence flags on mount, and exposes `save` (POST a
- * sparse override) / `reset` (DELETE). Settings that drive backend constants
- * take effect on the next daemon spawn (the Settings page tells the operator
- * this); the hook just owns the fetch/persist round-trips.
- */
-export function useSettings(): UseSettings {
-  const [settings, setSettings] = useState<OperatorSettings | null>(null);
-  const [credentials, setCredentials] = useState<CredentialStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [configuration, setConfiguration] = useState<SettingsConfigurationState | null>(null);
-  const [reloadTick, setReloadTick] = useState(0);
+function createSettingsStore() {
+  const listeners = new Set<() => void>();
+  let controller: AbortController | undefined;
+  let snapshot: { response?: SettingsResponse; error?: string } = {};
+  function publish(value: typeof snapshot) {
+    snapshot = value;
+    for (const listener of listeners) listener();
+  }
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetch("/api/settings")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((body: SettingsResponse) => {
-        if (cancelled) return;
-        setSettings(body.settings);
-        setCredentials(body.credentials);
-        setConfiguration(body.configuration);
-        setError(null);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+  async function reload() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    try {
+      const res = await fetch("/api/settings", { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const response = await res.json() as SettingsResponse;
+      if (!signal.aborted) publish({ response });
+    } catch (error) {
+      if (!signal.aborted) publish({ error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    if (listeners.size === 1) void reload();
     return () => {
-      cancelled = true;
+      listeners.delete(listener);
+      if (!listeners.size) controller?.abort();
     };
-  }, [reloadTick]);
+  }
+  return { reload, subscribe, getSnapshot: () => snapshot };
+}
 
-  useEffect(() => {
-    const reload = (): void => setReloadTick((tick) => tick + 1);
-    window.addEventListener(SETTINGS_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, reload);
-  }, []);
+function useSettings(): UseSettings {
+  const [store] = useState(createSettingsStore);
+  const { response, error } = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
-  const save = useCallback(async (override: OperatorSettingsOverride): Promise<boolean> => {
+  async function update(path: string, init: RequestInit) {
     setSaving(true);
+    setFailure(null);
     try {
-      const res = await fetch("/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(override),
-      });
-      const body = (await res.json()) as { ok?: boolean; settings?: OperatorSettings; error?: unknown };
-      if (res.ok && body.ok && body.settings) {
-        setSettings(body.settings);
-        setConfiguration({ state: "valid", override });
-        setError(null);
-        window.dispatchEvent(new Event(SETTINGS_CHANGED_EVENT));
-        return true;
+      const res = await fetch("/api/settings" + path, init);
+      const body = await res.json() as { ok?: boolean; error?: unknown };
+      if (!res.ok || !body.ok) {
+        setFailure(typeof body.error === "string" ? body.error : "Check the name and date and try again.");
+        return false;
       }
-      setError(typeof body.error === "string" ? body.error : "Save failed");
-      return false;
+      await store.reload();
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setFailure(err instanceof Error ? err.message : String(err));
       return false;
     } finally {
       setSaving(false);
     }
+  }
+
+  return {
+    settings: response?.settings ?? null, workspace: response?.workspace,
+    credentials: response?.credentials ?? null, configuration: response?.configuration ?? null,
+    loading: !response && !error, saving, error: error ?? failure,
+    reload: () => void store.reload(),
+    save: (override, proof) => update("", {
+      method: "POST", body: JSON.stringify(override),
+      headers: { "Content-Type": "application/json", ...(proof ? { "x-workspace-proof": proof } : {}) },
+    }),
+    reset: () => update("", { method: "DELETE" }),
+    recover: () => update("/recover", { method: "POST" }),
+  };
+}
+
+interface Visit { id: "general" | "account" | "keyboard"; target?: string }
+
+export function useSettingsDialog() {
+  const state = useSettings();
+  const [open, setOpen] = useState(false);
+  const [visit, setVisit] = useState<Visit>({ id: "general" });
+  const show = useCallback((target?: string) => {
+    setVisit({ id: "general", target });
+    setOpen(true);
   }, []);
+  return { state, visit, setVisit, open, setOpen, show };
+}
 
-  const reset = useCallback(async (): Promise<boolean> => {
-    setSaving(true);
-    try {
-      const res = await fetch("/api/settings", { method: "DELETE" });
-      const body = (await res.json()) as { ok?: boolean; settings?: OperatorSettings; error?: unknown };
-      if (res.ok && body.ok && body.settings) {
-        setSettings(body.settings);
-        setConfiguration({ state: "missing" });
-        setError(null);
-        window.dispatchEvent(new Event(SETTINGS_CHANGED_EVENT));
-        return true;
-      }
-      setError(typeof body.error === "string" ? body.error : "Reset failed");
-      return false;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }, []);
+export const SettingsContext = createContext<ReturnType<typeof useSettingsDialog> | null>(null);
 
-  const recover = useCallback(async (): Promise<boolean> => {
-    setSaving(true);
-    try {
-      const res = await fetch("/api/settings/recover", { method: "POST" });
-      const body = (await res.json()) as {
-        ok?: boolean;
-        settings?: OperatorSettings;
-        override?: OperatorSettingsOverride;
-        error?: unknown;
-      };
-      if (res.ok && body.ok && body.settings && body.override) {
-        setSettings(body.settings);
-        setConfiguration({ state: "valid", override: body.override });
-        setError(null);
-        window.dispatchEvent(new Event(SETTINGS_CHANGED_EVENT));
-        return true;
-      }
-      setError(typeof body.error === "string" ? body.error : "Recovery failed");
-      return false;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }, []);
-
-  const reload = useCallback(() => setReloadTick((t) => t + 1), []);
-
-  return { settings, credentials, loading, saving, error, configuration, save, reset, recover, reload };
+export function useSettingsContext() {
+  const context = useContext(SettingsContext);
+  if (!context) throw new Error("Settings provider missing");
+  return context;
 }

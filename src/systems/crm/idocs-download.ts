@@ -3,6 +3,9 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { basename, join } from "node:path";
+import { inspect } from "../../desktop/profile.js";
+import { desktop } from "../../desktop/workspace.js";
+import { saveOutput } from "../../desktop/output.js";
 import { PATHS } from "../../config.js";
 import { log } from "../../utils/log.js";
 import { tryRegisterDownloadedFile } from "../../tracker/files/register-download.js";
@@ -74,6 +77,7 @@ export interface CrmDocumentArchive {
 
 export interface CrmIdocsDownloadOptions {
   docIndices?: readonly number[];
+  signal?: AbortSignal;
   logPrefix?: string;
   workflow?: string;
   itemId?: string;
@@ -413,10 +417,7 @@ export async function downloadCrmIdocsDocuments(
     indices = resolveDefaultCrmDocIndices(options.viewerInfo.totalDocs);
   }
 
-  // Already-done check. A completed download is the per-person FOLDER holding
-  // every expected PDF (checked below). A sibling `.zip` is the 2026-08-18 →
-  // 2026-08-20 layout; honour it so a re-run for an already-archived person
-  // does not silently re-download behind the archive.
+  if (desktop) inspect(folderPath, "directory");
   if (existsSync(`${folderPath}.zip`)) {
     log.warn(msg(`Archive already on disk (${folderPath}.zip) -- skipping re-download`));
     return [];
@@ -493,11 +494,6 @@ export async function downloadCrmIdocsDocuments(
       throw new Error(`Document ${idx + 1} fetch did not return a PDF`);
     }
 
-    // CRM's Content-Disposition name is an opaque internal id
-    // ("iDocs-2026-6-49682.pdf") that tells the operator nothing. The document's
-    // IDENTITY is its position on the record, which `CRM_DOC_DEFAULT_NAMES`
-    // already encodes — so name the file that (2026-08-18). Only a position with
-    // no known identity falls back to the CRM-supplied name.
     const fallbackName = defaultCrmDocumentName(idx);
     const canonical = CRM_DOC_DEFAULT_NAMES[idx];
     const filename = canonical
@@ -508,7 +504,8 @@ export async function downloadCrmIdocsDocuments(
         );
     const savedName = filename;
     const savedPath = join(folderPath, savedName);
-    await writeFile(savedPath, body);
+    options.signal?.throwIfAborted();
+    saveOutput(savedPath, body);
     registerDownloadedCrmDocument({
       path: savedPath,
       originalName: savedName,
@@ -516,7 +513,7 @@ export async function downloadCrmIdocsDocuments(
       itemId: options.itemId,
       runId: options.runId,
       parentRunId: options.parentRunId,
-      trackerDir: options.trackerDir ?? ".tracker",
+      trackerDir: options.trackerDir ?? PATHS.trackerDir,
     });
     log.step(msg(`Document ${idx + 1} saved: ${savedPath} (${body.length} bytes)`));
     saved.push({ index: idx, filename: savedName, path: savedPath, bytes: body.length });

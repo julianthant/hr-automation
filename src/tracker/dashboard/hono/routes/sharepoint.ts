@@ -1,3 +1,4 @@
+import { setupProblem } from "../../../../desktop/setup.js";
 import type { Hono } from "hono";
 
 import {
@@ -18,6 +19,8 @@ export function registerSharePointRoutes(app: Hono): void {
   });
 
   app.post("/api/sharepoint-download/run", async (c) => {
+    const problem = setupProblem("sharepoint-download");
+    if (problem) return jsonResponse({ ok: false, error: problem }, 400);
     const handler = buildSharePointRosterDownloadHandler();
     try {
       const parsed = await readJsonRequest(c.req.raw, 4096);

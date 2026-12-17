@@ -56,7 +56,7 @@ Tests that need files should open a synthetic fixture or the tracked, sanitized 
 
 ## Windows and responsiveness
 
-Run `npm run build:desktop` from the root to compile the dashboard, local server, worker and Windows host without installing them. The host uses the shared WebView2 runtime. See the [delivery plan](repository-plan.md) for packaging and profile migration. Moving the path resolver preserves existing data locations.
+Run `npm run build:desktop` from the root to compile the dashboard, local server, worker and Windows host without installing them. The host uses the shared WebView2 runtime. See the [delivery plan](repository-plan.md) for packaging and profile migration. The [packaged workspace](../../windows/README.md#first-launch-and-work-files) is independent of runtime state. Source defaults and explicit references remain unchanged.
 
 Build with synthetic configuration for browser measurements. Run `npm run bench:queue` after a dashboard build. It serves an isolated 2,500-row queue, scrolls for 120 animation frames and samples idle renderer work. Compare repeated runs on the same machine, power mode and display settings with other tests stopped. Frame intervals reflect browser scheduling. Renderer task time excludes the host, backend and other browser processes. The check requires scrolling and a bounded set of mounted rows. Timing values are diagnostic.
 

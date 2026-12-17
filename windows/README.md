@@ -46,7 +46,25 @@ Both headed and hidden workflows use full Chromium. Hidden runs use Chromium's n
 | `dist/dashboard`, `dist/desktop` | Single-page dashboard, icon, production server and worker including bundled JavaScript dependencies |
 | `node_modules` and `src/services/capture/mobile.html` | Playwright runtime, PDF.js with worker, fonts and maps, PDF conversion, x64 Canvas and keyring bindings, mobile Capture assets |
 
-Normal staged launches use the Windows local application data known folder under `HR Automation`. WebView2 stores its profile in `browser\WebView2`. The server and worker run in `profile`, with preferences under `profile\config\settings.json`, a separate `tracker`, default work files under `data` and host diagnostics in `logs`. No existing profile is imported. The redirected tracker keeps the existing saved-account access guard in force. Credentials and deployment configuration stay outside the application.
+Normal staged launches use the Windows local application data known folder under `HR Automation`. WebView2 stores its profile in `browser\WebView2`. The server and worker run in `profile`, with preferences under `profile\config\settings.json`, a separate `tracker`, default work files under `workspace` and host diagnostics in `logs`. No existing profile is imported. The redirected tracker keeps the existing saved-account access guard in force. Credentials and deployment configuration stay outside the application.
+
+### First launch and work files
+
+The native loading screen opens the dashboard. You can browse the queue and history immediately. Choose **Finish setup** now or return to **Settings → General** later. Enter your timekeeper name for separations and I-9 checks. A configured deployment name also works. Account and Duo remain separate and optional for basic setup.
+
+The workspace starts at `%LOCALAPPDATA%\HR Automation\workspace`. **Open folder** opens the saved location. **Change** uses the Windows picker. Choose a private, approved folder on a fixed local drive. Choose **Save changes** to apply it or **Discard changes** to keep your current settings. Cancelling the picker leaves your draft alone. Finish or cancel queued and active work before switching. If a folder is missing, linked, on a network drive, unwritable or conflicts with application storage, choose another folder. Failed changes keep the previous selection.
+
+Changes apply to future work. **Existing files stay where they are.** Keep earlier locations available. Explicit deployment paths, migrated references and an existing retention workbook keep their locations. Review the workbook before any I-9 work. Subfolders are created as needed.
+
+| Folder | Use |
+| --- | --- |
+| `Inputs\Rosters` | Optional rosters and new SharePoint downloads. Earlier tracker rosters remain searchable. |
+| `Inputs\Documents` | Optional place to keep documents. Select files in place from here or elsewhere. |
+| `Outputs\CRM Documents` | Onboarding folders by day and person, plus individual or batch CRM archives. |
+| `Outputs\Reports` | Default new I-9 retention workbook. |
+| `Outputs\Downloads` | Downloaded run JSON and log text. Open the folder from the confirmation toast. |
+
+Browser-only development keeps the checkout defaults and standard downloads. Folder changes require the packaged Windows app. Keep the workspace separate from the application, private profile, tracker and browser sessions.
 
 ### Operator migration and recovery
 
@@ -56,11 +74,11 @@ A regular startup creates or validates `profile\profile.json` version 1 before e
 
 ### Runtime configuration
 
-See the [configuration inventory](../docs/engineering/desktop-inputs.md) for settings, precedence and outstanding prerequisites. General accepts the operator name and optional hire end date fallback. Set `paths.i9ActionHistoryPath` and `paths.electionsCsv` in profile settings only when using the corresponding workflows. Supply credentials, provider keys and any SharePoint link outside settings through an approved runtime environment. The staged app uses no checkout roster names or default fiscal year. Local roster downloads and searches share the redirected tracker.
+See the [configuration inventory](../docs/engineering/desktop-inputs.md) for settings, precedence and outstanding prerequisites. General accepts the operator name and optional hire end date fallback. Set `paths.i9ActionHistoryPath` and `paths.electionsCsv` in profile settings only when using the corresponding workflows. Supply credentials, provider keys and any SharePoint link outside settings through an approved runtime environment. The staged app uses no checkout roster names or default fiscal year. New roster downloads go to the workspace. Searches also include earlier tracker rosters.
 
 ### Startup verification and automation
 
-Run verification in an interactive Windows session with port 3988 free. The harness supplies a fresh temporary home, a System32-only PATH and no Node preloads. It loads the native bindings without opening the credential vault and runs the packaged worker with `--validate`. A separate loopback probe checks missing and configured values, settings redaction, account isolation and the Capture assets without starting a job. Verification also rejects a missing mobile asset and a synthetic canary in the temporary copy. The host's `--verify` mode uses fresh WebView2 and tracker directories, connects to its own server, saves a synthetic preference, checks the hidden clock and live tray restore, then quits. Inspect `logs\startup.png`, `dashboard.png`, `verify.log` or `app-error.log` under the reported temporary verification profile. The harness also checks unchanged program files and simulates a missing binding in the temporary copy.
+Run verification in an interactive Windows session with port 3988 free. The harness supplies a fresh temporary home, a System32-only PATH and no Node preloads. It loads the native bindings without opening the credential vault and runs the packaged worker with `--validate`. A separate loopback probe checks missing and configured values, settings redaction, account isolation and the Capture assets without starting a job. Verification also rejects a missing mobile asset and a synthetic canary in the temporary copy. The host's `--verify` mode uses fresh WebView2 and tracker directories, connects to its own server, checks setup postponement, simulated picker cancel and selection, saves and reopens General, checks the hidden clock and live tray restore, then quits. Inspect `logs\startup.png`, `dashboard.png`, `verify.log` or `app-error.log` under the reported temporary verification profile. The harness also checks unchanged program files and simulates a missing binding in the temporary copy.
 
 The harness starts WebView2 before copying Chromium. It checks missing assets, a mismatched Playwright revision and a missing ICU file in the relocated copy. Packaged Node imports the actual worker launcher with extension discovery disabled, checks the browser version, executable and profile paths, clicks a button on a local offline page and checks shutdown. It covers ephemeral and persistent headless contexts. Persistent workflow profiles live under the writable `browser` directory apart from WebView2. Playwright disposable profiles and extension scratch files use user temporary storage.
 

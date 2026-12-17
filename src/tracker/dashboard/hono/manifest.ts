@@ -26,6 +26,7 @@ const DASHBOARD_HONO_ROUTE_MANIFEST: readonly DashboardHonoRouteManifestEntry[] 
   { method: "POST", path: "/api/workflow-design/:workflow" },
   { method: "DELETE", path: "/api/workflow-design/:workflow" },
   { method: "POST", path: "/api/account" },
+  { method: "POST", path: "/api/workspace" },
   { method: "GET", path: "/api/settings" },
   { method: "POST", path: "/api/settings" },
   { method: "DELETE", path: "/api/settings" },

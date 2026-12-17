@@ -31,6 +31,7 @@ import {
 } from "../../core/index.js";
 import { log } from "../../utils/log.js";
 import { errorMessage } from "../../utils/errors.js";
+import { desktop, prepareFolder } from "../../desktop/workspace.js";
 import { PATHS } from "../../config.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
 import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
@@ -174,9 +175,9 @@ export const sharepointDownloadWorkflow: RegisteredWorkflow<
       // Fallback for callers that don't thread an explicit outDir: data/rosters.
       // The dashboard handler sets input.outDir; this covers direct callers
       // (OCR rosterMode=download, CLI).
-      const outDir = input.outDir ?? PATHS.dataRostersDir;
+      const outDir = desktop ? prepareFolder("dataRostersDir") : input.outDir ?? PATHS.dataRostersDir;
       const { path: saved, filename } = await captureExcelDownload(page, outDir, {
-        filenameBase: input.filenameBase,
+        filenameBase: input.filenameBase, signal: ctx.signal,
       });
       ctx.updateData({ filename, path: saved });
       // Stash the result for the HTTP handler to pick up (see

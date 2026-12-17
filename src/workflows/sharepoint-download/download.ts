@@ -28,6 +28,8 @@
  * Then the download flow: File → Create a Copy (hover) → Download a Copy
  * (all scoped to `iframe[name="WacFrame_Excel_0"]` via `getExcelFrame`).
  */
+import { randomUUID } from "node:crypto";
+import { publishFile } from "../../desktop/output.js";
 import path from "node:path";
 import fs from "node:fs";
 import type { Download, Page } from "playwright";
@@ -345,7 +347,7 @@ export async function clickExcelDownloadMenu(page: Page): Promise<boolean> {
 export async function captureExcelDownload(
   page: Page,
   outDir: string,
-  opts: { downloadTimeoutSeconds?: number; filenameBase?: string } = {},
+  opts: { downloadTimeoutSeconds?: number; filenameBase?: string; signal?: AbortSignal } = {},
 ): Promise<{ path: string; filename: string }> {
   const downloadTimeoutSeconds = opts.downloadTimeoutSeconds ?? 300;
 
@@ -401,39 +403,25 @@ export async function captureExcelDownload(
   } else {
     filename = `${stamp}-${suggested}`;
   }
-  const outPath = path.resolve(outDir, filename);
-  await result.saveAs(outPath);
-
-  // Excel Online writes table-filter elements (colorFilter/iconFilter) that
-  // ExcelJS's table parser throws on, which made the saved workbook unreadable
-  // by roster-loader.ts — a good download landing on disk as an unusable file.
-  // Strip them here so the artifact is always readable. Only .xlsx has tables.
-  if (outPath.toLowerCase().endsWith(".xlsx")) {
-    await sanitizeDownloadedXlsx(outPath);
-  }
-
+  const outPath = await saveRoster(result, outDir, filename, opts.signal);
   log.success(`Saved: ${outPath}`);
-  return { path: outPath, filename };
+  return { path: outPath, filename: path.basename(outPath) };
 }
 
-/**
- * End-to-end SharePoint file download: launches a headed browser, auths,
- * triggers the Excel Online download, saves the file, closes the browser.
- *
- * This is the NON-kernel entry point. Kept for:
- *   - `src/workflows/emergency-contact/workflow.ts` pre-flight roster
- *     verification (runs inside a batch and doesn't want a nested kernel
- *     workflow).
- *   - `src/workflows/emergency-contact/scripts/download-roster.ts` standalone
- *     CLI (no dashboard context).
- *
- * The dashboard button path goes through the kernel
- * (`sharepointDownloadWorkflow` in `workflow.ts`) instead, which gets
- * automatic session events + logs + queue rows.
- *
- * Emits nothing to `.tracker/sessions.jsonl` — preflight / CLI should be
- * silent.
- */
+export async function saveRoster(download: Pick<Download, "saveAs">, outDir: string, filename: string, signal?: AbortSignal) {
+  if (/[/\\:]/.test(filename) || !/\.(?:xlsx|csv)$/i.test(filename)) throw new Error("Invalid roster filename.");
+  const temp = path.resolve(outDir, ".incoming-" + randomUUID());
+  try {
+    signal?.throwIfAborted();
+    await download.saveAs(temp);
+    if (filename.toLowerCase().endsWith(".xlsx")) await sanitizeDownloadedXlsx(temp);
+    signal?.throwIfAborted();
+    return publishFile(temp, path.resolve(outDir, filename), true);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+}
+
 export async function downloadSharePointFile(
   options: DownloadSharePointOptions,
 ): Promise<string> {

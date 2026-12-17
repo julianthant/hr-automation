@@ -103,6 +103,7 @@ try {
     await page.locator(".relay-detail").waitFor();
     if (process.env.HR_CHECK_SCREENSHOTS) await page.screenshot({path:".screenshots/queue-window.png"});
   }
+  if (integrated && !benchmark) await checkSetup(page, click, open, dir);
   await click("Search history");
   await page.getByRole("combobox",{name:"Search HR Automation"}).fill("settings");
   await page.keyboard.press("Enter");
@@ -157,4 +158,59 @@ try {
   server.close();
   closeStateDb(dir);
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+}
+
+async function checkSetup(page, click, open, dir) {
+  const setup = page.getByRole("button", { name: "Finish setup" });
+  assert.equal(await setup.count(), 0);
+  await click("Settings");
+  await page.getByText("Open the packaged Windows app to manage folders.").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Open folder" }).count(), 0);
+  await page.keyboard.press("Escape");
+  const pattern = "**/api/settings";
+  await page.route(pattern, async route => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const settings = await response.json();
+    const path = settings.override?.paths?.workspaceDir ?? join(dir, "default workspace");
+    await route.fulfill({ response, json: { ...settings, workspace: { path, available: true, native: true } } });
+  });
+  await open();
+  await page.evaluate(() => {
+    const webview = new EventTarget();
+    webview.postMessage = () => webview.dispatchEvent(new MessageEvent("message", { data: "workspace|cancel" }));
+    window.chrome ??= {};
+    window.chrome.webview = webview;
+  });
+  await setup.waitFor();
+  assert.equal(await setup.count(), 1);
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await page.locator("[data-queue-entry-id]").first().click();
+  await page.locator(".relay-detail").waitFor();
+  for (const [width, height, theme] of [[1024, 720, "light"], [1366, 768, "dark"]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(value => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.dataset.demoTheme = value;
+    }, theme);
+    await setup.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "operator-timekeeper-name");
+    await page.getByText("Workspace folder").waitFor();
+    await click("Change");
+    assert.equal(await page.getByRole("button", { name: "Save changes" }).count(), 0);
+    assert.ok(await page.locator(".settings-content").evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press("Escape");
+    await setup.waitFor();
+  }
+  await page.route("**/api/runs/plan", route => route.fulfill({
+    status: 400, json: { ok: false, error: "Enter your timekeeper name in Settings > General." },
+  }));
+  await page.getByRole("button", { name: /Start run: Kuali/i }).click();
+  await page.locator('[role="dialog"] textarea').fill("50123");
+  await click("Continue");
+  await click("Open General");
+  await page.waitForFunction(() => document.activeElement?.id === "operator-timekeeper-name");
+  await page.keyboard.press("Escape");
+  await page.unroute(pattern);
 }

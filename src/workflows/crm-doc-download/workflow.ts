@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
-import { rm, rename } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { desktop, prepareFolder } from "../../desktop/workspace.js";
+import { inspect } from "../../desktop/profile.js";
 import { basename, dirname, join } from "node:path";
 import { defineWorkflow, runWorkflow } from "../../core/index.js";
 import { buildCliAdapter } from "../../core/cli-adapter.js";
@@ -126,13 +127,8 @@ export const crmDocDownloadWorkflow = defineWorkflow({
       stampName(name);
     }
 
-    // When the caller already supplied the name (or an explicit folder), the
-    // destination is known up front and we download straight into it. Otherwise
-    // (EID-only) the record email is read after search and matched to the roster.
     const knownFolder = resolveKnownFinalFolder(namedInput);
-    const downloadTarget =
-      knownFolder ?? join(PATHS.onboardingDocsDir, `.incoming-${ctx.runId}`);
-
+    let downloadTarget = "";
     let savedCount = 0;
 
     await ctx.step("search-record", async () => {
@@ -140,25 +136,24 @@ export const crmDocDownloadWorkflow = defineWorkflow({
         await searchCrmOnboardingRecords(page, resolveCrmDocDownloadSearchQuery(input));
         await selectLatestResult(page);
       }, { attempts: 3 });
-      // The CRM `?q=` search is fuzzy — a query that matches nobody exactly can
-      // still land on a plausible-but-wrong person's record (see
-      // src/systems/crm/CLAUDE.md fuzzy-search gotcha). Confirm the selected
-      // record actually belongs to the target identity BEFORE downloading
-      // anything (root CLAUDE.md "Fail loud" — never download another
-      // person's onboarding documents on an unverified match).
       await assertSelectedRecordMatchesIdentity(page, input);
     });
 
     await ctx.step("download", async () => {
+      const root = desktop ? prepareFolder("onboardingDocsDir") : PATHS.onboardingDocsDir;
+      await mkdir(root, { recursive: true });
       const saved = await ctx.retry(
-        () =>
-          downloadCrmIdocsDocuments(page, downloadTarget, {
+        async () => {
+          ctx.signal.throwIfAborted();
+          downloadTarget = await mkdtemp(join(root, ".incoming-"));
+          return downloadCrmIdocsDocuments(page, downloadTarget, {
             docIndices: input.docIndices,
-            workflow: WORKFLOW,
+            workflow: WORKFLOW, signal: ctx.signal,
             itemId: deriveCrmDocDownloadItemId(input),
             runId: ctx.runId,
             parentRunId: input.parentRunId,
-          }),
+          });
+        },
         { attempts: 2, backoffMs: 2_000 },
       );
       savedCount = saved.length;
@@ -184,21 +179,20 @@ export const crmDocDownloadWorkflow = defineWorkflow({
         );
         stampName(name);
         finalFolder = buildCrmDocumentDownloadPath(name);
-        if (existsSync(finalFolder)) await rm(finalFolder, { recursive: true, force: true });
-        await rename(downloadTarget, finalFolder);
       }
 
-      // One combined zip per run: every person of a multi-input run (shared
-      // `parentRunId`) appends into the same archive under a cross-process
-      // lock; a single run gets its own zip named after the person. The raw
-      // folder is deleted once it is in the archive.
-      const archivePath = resolveArchivePath(finalFolder, input.parentRunId ?? ctx.parentRunId);
+      const batch = input.parentRunId ?? ctx.parentRunId;
+      const archivePath = resolveArchivePath(finalFolder, batch);
+      const name = basename(finalFolder);
+      if (desktop) inspect(archivePath, "file");
+      ctx.signal.throwIfAborted();
+      await mkdir(dirname(archivePath), { recursive: true });
       await withFileLock(
         `${archivePath}.lock`,
-        () => zipFolderInto(archivePath, finalFolder, { signal: ctx.signal }),
+        () => zipFolderInto(archivePath, downloadTarget, { signal: ctx.signal, crm: { name, batch } }),
         { signal: ctx.signal },
       );
-      await rm(finalFolder, { recursive: true, force: true });
+      await rm(downloadTarget, { recursive: true, force: true });
 
       ctx.updateData({
         pdfDownload: `${savedCount} file(s)`,
@@ -305,6 +299,7 @@ function onlyDigits(value: string | null | undefined): string {
 export function resolveArchivePath(finalFolder: string, parentRunId: string | undefined): string {
   if (parentRunId) {
     const batchKey = parentRunId.replace(/-/g, "").slice(0, 8);
+    if (!/^[a-z0-9_]+$/i.test(batchKey)) throw new Error("Invalid CRM batch identifier.");
     return join(PATHS.onboardingDocsDir, `Onboarding Docs ${localDateStamp()} ${batchKey}.zip`);
   }
   return join(dirname(finalFolder), `${basename(finalFolder)}.zip`);
