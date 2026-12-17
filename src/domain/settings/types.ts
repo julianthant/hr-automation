@@ -60,6 +60,8 @@ export interface PathSettings {
   onboardingDocsDir: string;
   /** Master I-9 retention tracker xlsx. Empty = `<reportsDir>/i9-check-tracker.xlsx`. */
   i9CheckTrackerPath: string;
+  i9ActionHistoryPath: string;
+  electionsCsv: string;
 }
 
 /** Navigation timeouts (ms). */
@@ -227,16 +229,19 @@ export type OperatorSettingsOverride = {
  * Defaults — these MUST mirror the current hardcoded values in `src/config.ts`
  * and the consuming modules, so an empty settings file is behavior-neutral.
  */
+declare const __HRAUTO_STAGED__: boolean;
+const staged = typeof __HRAUTO_STAGED__ !== "undefined";
+
 export const DEFAULT_OPERATOR_SETTINGS: OperatorSettings = {
   notifications: { failure: true, awaitingReview: true },
   operator: { timekeeperName: "" },
   annualDates: {
-    jobEndDate: "06/30/2027",
-    kronosDefaultEndDate: "2/1/2026",
-    kronosDefaultStartDate: "1/1/2017",
+    jobEndDate: staged ? "" : "06/30/2027",
+    kronosDefaultEndDate: staged ? "" : "2/1/2026",
+    kronosDefaultStartDate: staged ? "" : "1/1/2017",
   },
   display: { screenWidth: 2560, screenHeight: 1440 },
-  paths: { reportsDir: "", downloadsDir: "", onboardingDocsDir: "", i9CheckTrackerPath: "" },
+  paths: { reportsDir: "", downloadsDir: "", onboardingDocsDir: "", i9CheckTrackerPath: "", i9ActionHistoryPath: "", electionsCsv: "" },
   urls: {
     kualiSpace: "",
     newKronos: "",

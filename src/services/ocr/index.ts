@@ -2,6 +2,7 @@ import { KeyRotation } from "./rotation.js";
 import { GeminiProvider } from "./providers/gemini.js";
 import { readGeminiKeys } from "./env-keys.js";
 import { classifyOcrError } from "./error-classification.js";
+import { DEFAULT_CACHE_DIR } from "../../tracker/paths.js";
 import { numEnv } from "../../utils/env.js";
 import { errorMessage } from "../../utils/errors.js";
 import {
@@ -26,7 +27,6 @@ export { OcrAllKeysExhaustedError, OcrValidationError, OcrProviderError };
 //
 // `_cacheDir` is retained because `KeyRotation` persists per-key
 // throttle/quota state into it across runs.
-const DEFAULT_CACHE_DIR = ".tracker/runtime";
 
 let _cacheDir: string | undefined;
 let _provider: OcrProvider | undefined;
@@ -72,7 +72,7 @@ export async function ocrDocument<T>(req: OcrRequest<T>): Promise<OcrResult<T>> 
   const provider = getProvider();
   const keys = provider.id === "gemini" ? readGeminiKeys() : [];
   if (keys.length === 0) {
-    throw new Error(`ocrDocument: no API keys configured for provider "${provider.id}"`);
+    throw new Error(`ocrDocument: no API keys configured for provider "${provider.id}". Set GEMINI_API_KEY for whole-PDF OCR.`);
   }
   const rotation = new KeyRotation(provider.id, keys, cacheDir);
 

@@ -16,6 +16,7 @@
  * download" or "queue a fresh download after it".
  */
 import { resolve } from "node:path";
+import { validRosterUrl } from "../../utils/web-url.js";
 import { PATHS } from "../../config.js";
 import { errorMessage } from "../../utils/errors.js";
 import { log } from "../../utils/log.js";
@@ -121,6 +122,7 @@ interface SharePointDownloadJob {
 let rosterDownloadInFlight = false;
 let inFlightId: string | null = null;
 let currentJob: SharePointDownloadJob | null = null;
+declare const __HRAUTO_STAGED__: boolean;
 const queuedJobs: SharePointDownloadJob[] = [];
 let queueSeq = 0;
 let lastCompletion:
@@ -204,7 +206,7 @@ export function buildSharePointListHandler(
       label: spec.label,
       description: spec.description,
       envVar: spec.envVar,
-      configured: Boolean((getEnv(spec.envVar) ?? "").trim()),
+      configured: validRosterUrl(getEnv(spec.envVar)?.trim()),
     }));
 }
 
@@ -245,7 +247,7 @@ async function startSharePointDownloadJob(job: SharePointDownloadJob): Promise<v
     } = {
       id: job.spec.id,
       label: job.spec.label,
-      url: job.url,
+      url: typeof __HRAUTO_STAGED__ === "undefined" ? job.url : undefined,
       outDir: job.outDir,
       ...(job.spec.filenameBase ? { filenameBase: job.spec.filenameBase } : {}),
       ...(job.parentRunId ? { parentRunId: job.parentRunId } : {}),
@@ -308,8 +310,8 @@ function queueSharePointDownloadJob(
   }
   const getEnv = options.getEnv ?? ((name: string) => process.env[name]);
   const url = (getEnv(spec.envVar) ?? "").trim();
-  if (!url) {
-    throw new Error(`${spec.envVar} env var not set. Add it to .env (see .env.example) and restart the dashboard.`);
+  if (!validRosterUrl(url)) {
+    throw new Error(`Set ${spec.envVar} to a valid HTTPS roster link without embedded credentials and restart the dashboard.`);
   }
 
   // Rosters land under `data/rosters` (operator-facing). Prefer an explicit
@@ -328,7 +330,7 @@ function queueSharePointDownloadJob(
     outDir: resolveOutDir(spec, defaultOutDir),
     parentRunId: request.parentRunId,
     rootTracePrefix: request.rootTracePrefix,
-    trackerDir: request.trackerDir ?? options.trackerDir,
+    trackerDir: request.trackerDir ?? options.trackerDir ?? PATHS.trackerDir,
     itemId: request.itemId,
     runWorkflowImpl: options.runWorkflowFn ?? runWorkflow,
     state: currentJob ? "queued" : "running",
@@ -413,12 +415,12 @@ export function buildSharePointRosterDownloadHandler(
 
     const getEnv = options.getEnv ?? ((name: string) => process.env[name]);
     const url = (getEnv(spec.envVar) ?? "").trim();
-    if (!url) {
+    if (!validRosterUrl(url)) {
       return {
         status: 400,
         body: {
           ok: false,
-          error: `${spec.envVar} env var not set. Add it to .env (see .env.example) and restart the dashboard.`,
+          error: `Set ${spec.envVar} to a valid HTTPS roster link without embedded credentials and restart the dashboard.`,
         },
       };
     }

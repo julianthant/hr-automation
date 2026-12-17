@@ -16,9 +16,11 @@ function moduleURL(file) {
 const modulePaths = {
   name: "desktop-module-paths",
   setup(builder) {
-    builder.onLoad({ filter: /[\\/](tests|private|config|data|\.auth|\.tracker|\.env)|\.(test|spec)\./i }, ({ path }) => {
+    builder.onLoad({ filter: /.*/ }, ({ path }) => {
       const name = relative(root, path).replaceAll("\\", "/");
-      if (/^(tests|private|config|data|\.auth|\.tracker|\.env(?:\..*)?)(\/|$)|\.(test|spec)\./i.test(name)) {
+      if (name.startsWith("node_modules/")) return;
+      if (!/^(?:src|apps|packages)\//.test(name) ||
+          /(?:^|\/)(?:__tests__|tests?|fixtures?|private|\.auth|\.tracker|duo-autopilot|\.env(?:\..*)?|settings\.json)(\/|$)|\.(test|spec)\./i.test(name)) {
         throw new Error("Test fixtures are unavailable to desktop bundles");
       }
     });

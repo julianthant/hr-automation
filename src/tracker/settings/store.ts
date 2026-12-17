@@ -67,14 +67,13 @@ function parseSettingsFile(file: string):
     );
     if (!parsed.success) {
       const summary = parsed.error.issues
-        .map((issue) => `${issue.path.join(".") || "settings"}: ${issue.message}`)
+        .map((issue) => issue.path.join(".") || "settings")
         .join("; ");
       return { ok: false, error: `Operator settings failed validation (${summary})` };
     }
     return { ok: true, override: parsed.data };
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: `Operator settings could not be read (${detail})` };
+  } catch {
+    return { ok: false, error: "Operator settings could not be read. Check settings.json permissions and JSON syntax." };
   }
 }
 

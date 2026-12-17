@@ -58,6 +58,8 @@ export function runtimeDir(dir: string): string {
   return join(dir, RUNTIME_SUBDIR);
 }
 
+export const DEFAULT_CACHE_DIR = runtimeDir(process.env.HRAUTO_TRACKER_DIR ?? ".tracker");
+
 /** `<dir>/blobs/<prefix>/<sha256>` — immutable content-addressed file bytes. */
 export function blobsDir(dir: string): string {
   return join(dir, BLOBS_SUBDIR);

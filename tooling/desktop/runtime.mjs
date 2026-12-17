@@ -46,10 +46,8 @@ export function copyRuntimeFile(source, folder, name) {
 export function copyRuntime(folder) {
   const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
   const modules = {};
-  const inputs = new Set();
   function copy(source, name = source) {
     copyRuntimeFile(source, folder, name);
-    inputs.add(name);
   }
   for (const [pkg, files] of Object.entries(packages)) {
     const root = "node_modules/" + pkg;
@@ -70,36 +68,49 @@ export function copyRuntime(folder) {
   copy("src/services/capture/mobile.html");
   copy("src/dashboard/public/favicon.svg", "dist/dashboard/favicon.svg");
   writeFileSync(join(folder, "versions.json"), JSON.stringify({ node: process.version, modules }, null, 2));
-  return inputs;
 }
 
-function checkContents(name, bytes) {
-  if (/(^|\/)(?:\.|private\b|credentials?\b|profiles?\b|data\b|config\b|tests?\b|fixtures?\b|installation\.txt|tsx\b|vite\b)|\.(test|spec)\.|\.map$/i.test(name)) {
+function checkName(name) {
+  if (/(^|\/)(?:\.|private\b|credentials?\b|profiles?\b|data\b|config\b|tests?\b|fixtures?\b|installation\.txt|tsx\b|vite\b|duo-autopilot\b|settings\b|rosters?\b|logs?\b|screenshots?\b|tracker\b|browser\b|cookies\b|secrets?\b)|\.(test|spec)\.|\.(?:map|csv|xlsx?|jsonl|sqlite|db|pdf|docx?|heic|pem|key|pfx|env)$/i.test(name)) {
     throw Error("Forbidden runtime file " + name);
   }
-  if (/\.(?:m?js|html|svg|json)$/i.test(name)) {
-    const body = bytes.toString("utf8");
-    if (/private[/\\]values\.json|(?:name|id|ucsd|ssn):[a-f0-9]{16}|tests[/\\]fixtures|offline-values|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|(?:UCPATH_PASSWORD|GOOGLE_API_KEY)\s*=\s*["'][^"']+["']/i.test(body)) {
-      throw Error("Private or test content in " + name);
-    }
+}
+
+const forbidden = [
+  /private[/\\]+values\.json|(?:name|id|ucsd|ssn|email):[a-f0-9]{16}|tests[/\\]+fixtures|offline-(?:values|loader|elections)|MissingPrivateDataError/i,
+  /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|[a-z0-9._%+-]@ucsd\.edu\b|\b\d{3}-\d{2}-\d{4}\b/i,
+  /(?:UCPATH_(?:USER_ID|PASSWORD)|TIMEKEEPER_NAME|ONBOARDING_ROSTER_URL|HRAUTO_DASHBOARD_LAN_PASSWORD|(?:GEMINI|GOOGLE|GROQ|MISTRAL|OPEN_ROUTER|SAMBANOVA|OPENAI)_API_KEY\d*)["']?\s*[:=]\s*["'][^"']+["']/i,
+  /[a-z]:[/\\]+Users[/\\]+[^/\\\s]+[/\\]|\/Users\/[^/\s]+\/|Employee Action History Report  7-8-26|RRSS June 2026 OT Elections Tracker/i,
+  /test-timekeeper|Synthetic Operator|HRAUTO_RELEASE_CANARY_|"privateKey"\s*:\s*"[^"]+"/i,
+  /(?:^|[\r\n])\s*(?:export\s+)?(?:UCPATH_(?:USER_ID|PASSWORD)|TIMEKEEPER_NAME|ONBOARDING_ROSTER_URL|HRAUTO_DASHBOARD_LAN_PASSWORD|[A-Z_]+_API_KEY\d*)\s*=\s*[^\s#]/i,
+];
+
+function checkContents(name, bytes) {
+  if (!bytes.length) throw Error("Empty runtime file " + name);
+  if (/\.(?:[cm]?js|html|css|svg|json|txt|md)$/i.test(name) || name === "HRAutomation.exe") {
+    const bodies = name === "HRAutomation.exe"
+      ? [bytes.toString("utf16le"), bytes.subarray(1).toString("utf16le"), bytes.toString("latin1")]
+      : [bytes.toString("utf8")];
+    if (bodies.some(body => forbidden.some(pattern => pattern.test(body)))) throw Error("Private or test content in " + name);
   }
 }
 
 function* runtimeFiles(folder, prefix = "") {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {
     const path = prefix + entry.name;
+    checkName(path);
     if (entry.isDirectory()) yield* runtimeFiles(join(folder, entry.name), path + "/");
     else if (entry.isFile()) yield path;
     else throw Error("Linked or invalid runtime file " + path);
   }
 }
 
-export function inventory(folder, expected) {
+export function inventory(folder, expected, verify = false) {
   const rows = [];
   let size = 0;
   const required = expected && new Set(expected);
   for (const path of [...runtimeFiles(folder)].sort()) {
-    if (path === "runtime.tsv" && !required) continue;
+    if (path === "runtime.tsv" && (!required || verify)) continue;
     if (required && !required.delete(path)) throw Error("Unexpected staged file " + path);
     const bytes = readFileSync(join(folder, path));
     checkContents(path, bytes);
@@ -109,4 +120,22 @@ export function inventory(folder, expected) {
   if (required?.size) throw Error("Missing staged files: " + [...required].join(", "));
   const manifest = rows.join("\n") + "\n";
   return { manifest, count: rows.length + 1, bytes: size + Buffer.byteLength(manifest) };
+}
+
+export function releaseInventory(folder, verify = false) {
+  const expected = [
+    "versions.json", "dist/dashboard/index.html", "dist/dashboard/favicon.svg", "dist/desktop/server.mjs", "dist/desktop/worker.mjs",
+    "HRAutomation.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
+    "WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt", "node.exe", "Node-LICENSE.txt", "src/services/capture/mobile.html",
+  ];
+  for (const [pkg, files] of Object.entries(packages)) {
+    for (const file of ["package.json", ...files]) expected.push("node_modules/" + pkg + "/" + file);
+  }
+  const prefix = "node_modules/" + pdfModules + "pdfjs-dist/";
+  const extras = [...runtimeFiles(folder)].filter(file => file.startsWith(prefix) && !expected.includes(file));
+  const names = extras.map(file => file.slice(prefix.length)).sort().join("\n");
+  if (createHash("sha256").update(names).digest("hex") !== "837e80c20b6da8f63bb2a92ba64e287bfcf5fe352c3957cfe809f91989d4b684") {
+    throw Error("Incomplete or unexpected PDF.js fonts, CMaps or notices. Restore the complete application.");
+  }
+  return inventory(folder, [...expected, ...extras], verify);
 }

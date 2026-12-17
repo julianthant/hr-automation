@@ -21,13 +21,13 @@
  * other's free-tier budget.
  */
 import type { ZodType } from "zod/v4";
+import { DEFAULT_CACHE_DIR } from "../../tracker/paths.js";
 import { log } from "../../utils/log.js";
 import { parseJsonLoose } from "../ocr/env-keys.js";
 import { errorToRateLimitInfo } from "../ocr/rate-limit-headers.js";
 import { type Candidate, getUsageTracker } from "../ocr/usage-tracker.js";
 import { buildTextPool, summarizeTextPool, type TextPoolKey } from "./text-pool.js";
 
-const DEFAULT_CACHE_DIR = ".tracker/runtime";
 const DEFAULT_MAX_WAIT_MS = 20_000;
 const MAX_SINGLE_WAIT_MS = 15_000;
 

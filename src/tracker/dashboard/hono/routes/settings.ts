@@ -1,11 +1,9 @@
+import { validRosterUrl } from "../../../../utils/web-url.js";
 import { readDuoCheck } from "../../../duo-check.js";
 import { effectiveSettings } from "../../../settings/general.js";
 import type { Hono } from "hono";
 
-import {
-
-  type CredentialStatus,
-} from "../../../../domain/settings/types.js";
+import type { CredentialStatus } from "../../../../domain/settings/types.js";
 import { OperatorSettingsOverrideSchema } from "../../../settings/schema.js";
 import {
   deleteOperatorSettings,
@@ -23,7 +21,7 @@ function credentialStatus(): CredentialStatus {
     ucpathUser: has("UCPATH_USER_ID"),
     ucpathPassword: has("UCPATH_PASSWORD"),
     timekeeperName: has("TIMEKEEPER_NAME"),
-    onboardingRosterUrl: has("ONBOARDING_ROSTER_URL"),
+    onboardingRosterUrl: validRosterUrl(process.env.ONBOARDING_ROSTER_URL?.trim()),
   };
 }
 
@@ -59,15 +57,15 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
   });
 
   app.post("/api/settings", async (c) => {
-    const parsed = OperatorSettingsOverrideSchema.safeParse(await c.req.json());
+    const parsed = OperatorSettingsOverrideSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) {
-      return jsonResponse({ ok: false, error: parsed.error.issues }, 400);
+      return jsonResponse({ ok: false, error: parsed.error.issues.map(({ code, path }) => ({ code, path, message: "Invalid setting" })) }, 400);
     }
     try {
       const validated = writeOperatorSettings(root, parsed.data);
       return jsonResponse({ ok: true, settings: effectiveSettings(validated) });
-    } catch (err) {
-      return jsonResponse({ ok: false, error: String(err) }, 400);
+    } catch {
+      return jsonResponse({ ok: false, error: "Could not update settings.json. Check profile permissions." }, 400);
     }
   });
 
@@ -75,8 +73,8 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
     try {
       const reverted = deleteOperatorSettings(root);
       return jsonResponse({ ok: true, reverted, settings: effectiveSettings(null) });
-    } catch (err) {
-      return jsonResponse({ ok: false, error: String(err) }, 400);
+    } catch {
+      return jsonResponse({ ok: false, error: "Could not update settings.json. Check profile permissions." }, 400);
     }
   });
 
@@ -89,8 +87,8 @@ export function registerSettingsRoutes(app: Hono, deps: DashboardHonoDeps): void
         override: recovered,
         configuration: { state: "valid", override: recovered },
       });
-    } catch (err) {
-      return jsonResponse({ ok: false, error: String(err) }, 409);
+    } catch {
+      return jsonResponse({ ok: false, error: "Could not restore settings.json. Check the backup and permissions." }, 409);
     }
   });
 }

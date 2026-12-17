@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 export function desktopPaths(data: string) {
   return {
@@ -21,9 +21,10 @@ interface Locations {
   settings: OperatorPaths;
   trackerDir?: string;
   workbook?: string;
+  actionHistory?: string;
 }
 
-export function resolveOperatorPaths({ project, home, settings, trackerDir, workbook }: Locations) {
+export function resolveOperatorPaths({ project, home, settings, trackerDir, workbook, actionHistory }: Locations) {
   const data = join(project, "data");
   const reportsDir = settings.reportsDir || join(data, "reports");
   const dataRostersDir = join(data, "rosters");
@@ -33,7 +34,7 @@ export function resolveOperatorPaths({ project, home, settings, trackerDir, work
     onboardingDocsDir: settings.onboardingDocsDir || join(data, "onboarding"),
     dataRostersDir,
     dataDocumentsDir: join(data, "documents"),
-    i9ActionHistoryPath: join(dataRostersDir, "Employee Action History Report  7-8-26.xlsx"),
+    i9ActionHistoryPath: actionHistory ? resolve(dataRostersDir, actionHistory) : "",
     i9CheckTrackerPath: workbook || settings.i9CheckTrackerPath || join(reportsDir, "i9-check-tracker.xlsx"),
     ukgSessionBase: join(home, "ukg_session"),
     ukgSessionSep: join(home, "ukg_session_sep"),

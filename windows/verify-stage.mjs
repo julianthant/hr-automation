@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, resolve } from "node:path";
-import { inventory } from "../tooling/desktop/runtime.mjs";
+import { releaseInventory } from "../tooling/desktop/runtime.mjs";
 import { browserRoot, chromiumFolder, verifyChromium } from "../src/infra/browser/chromium.ts";
 
 const source = resolve(process.argv[2] ?? "dist/HR Automation");
-const manifest = readFileSync(join(source, "runtime.tsv"), "utf8");
+const manifest = releaseInventory(source, true).manifest;
+assert.ok(readFileSync(join(source, "runtime.tsv"), "utf8") === manifest, "Restage the complete application before verification");
 const root = mkdtempSync(join(tmpdir(), "HR relocation "));
 const outside = relative(resolve(import.meta.dirname, ".."), root);
 assert.ok(outside.startsWith("..") || /^[a-z]:/i.test(outside), "Choose a TEMP directory outside the repository");
@@ -21,7 +23,6 @@ const env = {
   TEMP: root, TMP: root, USERPROFILE: root, APPDATA: root, LOCALAPPDATA: root,
 };
 assert.ok(!existsSync(join(env.PATH, "node.exe")), "System32 must not provide Node");
-assert.equal(inventory(source).manifest, manifest, "Restage the complete application before verification");
 cpSync(source, folder, { recursive: true, force: false, errorOnExist: true });
 mkdirSync(profile, { recursive: true });
 console.log("Isolated verification", root);
@@ -54,6 +55,13 @@ const worker = run(node, ["--no-global-search-paths", join(folder, "dist/desktop
 assert.match(worker, /Validated workflow imports: .+/);
 assert.ok(!existsSync(join(data, "tracker/daemons")));
 console.log(worker.trim());
+assert.throws(() => run(node, ["--no-global-search-paths", join(folder, "dist/desktop/worker.mjs"), "--validate"],
+  profile, { HRAUTO_DESKTOP_DATA: data, HRAUTO_TRACKER_DIR: join(profile, ".tracker") }), /profile or tracker path is inconsistent/);
+const inputsProbe = join(root, "inputs-probe.mjs");
+cpSync(join(import.meta.dirname, "inputs-probe.mjs"), inputsProbe);
+console.log(run(node, ["--no-global-search-paths", inputsProbe], profile, {
+  HRAUTO_DESKTOP_DATA: data, HRAUTO_TRACKER_DIR: join(data, "tracker"),
+}).trim());
 run(join(folder, "HRAutomation.exe"), ["--verify"], root);
 const dirs = readdirSync(root).filter(name => name.startsWith("HR Verify "));
 assert.equal(dirs.length, 1, "Expected one fresh WebView2 verification profile");
@@ -63,12 +71,23 @@ assert.match(log, /^Live after restore/, log);
 assert.ok(existsSync(join(home, "browser/WebView2")));
 assert.ok(existsSync(join(home, "tracker/state.db")));
 const settings = JSON.parse(readFileSync(join(home, "profile/config/settings.json"), "utf8"));
-assert.equal(settings.operator.timekeeperName, "Synthetic Operator");
+assert.equal(settings.operator.timekeeperName, dirs[0]);
 await checkBrowser();
-const result = inventory(folder);
-assert.equal(result.manifest, manifest, "Program files changed during verification");
-assert.equal(readFileSync(join(folder, "runtime.tsv"), "utf8"), manifest);
+const result = releaseInventory(folder, true);
+assert.ok(result.manifest === manifest, "Program files changed during verification");
+assert.ok(readFileSync(join(folder, "runtime.tsv"), "utf8") === manifest, "Manifest changed during verification");
 console.log(log, result.count, "files unchanged,", result.bytes, "bytes");
+
+async function moveBrowser(from, to) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return renameSync(from, to);
+    } catch (error) {
+      if (attempt === 20 || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) throw error;
+      await delay(250);
+    }
+  }
+}
 
 async function checkBrowser() {
   const input = resolve(process.argv[3] ?? browserRoot(source), chromiumFolder, "chrome-win64");
@@ -108,11 +127,11 @@ async function checkBrowser() {
   }
   check("ephemeral");
   const custom = join(root, "Shared Chromium");
-  renameSync(browserRoot(folder), custom);
+  await moveBrowser(browserRoot(folder), custom);
   try {
     check("persistent", custom);
   } finally {
-    renameSync(custom, browserRoot(folder));
+    await moveBrowser(custom, browserRoot(folder));
   }
   const { files, bytes } = await verifyChromium(target);
   console.log(files.length, "browser files unchanged,", bytes, "bytes");
@@ -137,6 +156,27 @@ function checkMissing(path) {
   }
 }
 
+function checkReleaseInputs() {
+  const mobile = join(folder, "src/services/capture/mobile.html");
+  const original = readFileSync(mobile);
+  const held = join(root, "held mobile");
+  renameSync(mobile, held);
+  try {
+    assert.throws(() => releaseInventory(folder, true), /Missing staged files: src\/services\/capture\/mobile.html/);
+  } finally {
+    renameSync(held, mobile);
+  }
+  try {
+    writeFileSync(mobile, "HRAUTO_RELEASE_CANARY_MOBILE");
+    assert.throws(() => releaseInventory(folder, true), /Private or test content/);
+  } finally {
+    writeFileSync(mobile, original);
+  }
+  assert.ok(releaseInventory(folder, true).manifest === manifest);
+  console.log("Missing Capture asset and embedded canary refused independently of the manifest");
+}
+
+checkReleaseInputs();
 checkMissing("node.exe");
 checkMissing("dist/desktop/worker.mjs");
 checkMissing("Microsoft.Web.WebView2.WinForms.dll");

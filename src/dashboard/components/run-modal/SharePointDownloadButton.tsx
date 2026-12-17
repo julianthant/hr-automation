@@ -65,7 +65,7 @@ export function SharePointDownloadButton({
     if (downloadingId) return;
     if (!option.configured) {
       toast.warning(`${option.label} not configured`, {
-        description: `Set ${option.envVar} in .env and restart the dashboard`,
+        description: `Set ${option.envVar} in the environment and restart the dashboard`,
       });
       return;
     }
@@ -171,7 +171,7 @@ export function SharePointDownloadButton({
                 )}
                 title={
                   !opt.configured
-                    ? `Set ${opt.envVar} in .env to enable`
+                    ? `Set ${opt.envVar} in the environment to enable`
                     : undefined
                 }
               >

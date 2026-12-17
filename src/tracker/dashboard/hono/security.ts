@@ -153,10 +153,13 @@ export function resolveDashboardBindHost(
   return requested.trim();
 }
 
+declare const __HRAUTO_STAGED__: boolean;
+
 export function createDashboardAccessPolicy(
   opts: DashboardAccessPolicyOptions,
 ): DashboardAccessPolicy {
-  const configuredOrigins = [
+  const staged = typeof __HRAUTO_STAGED__ !== "undefined";
+  const configuredOrigins = staged ? [] : [
     ...(process.env.HRAUTO_DASHBOARD_ALLOWED_ORIGINS ?? "")
       .split(",")
       .map((value) => value.trim())
@@ -166,7 +169,7 @@ export function createDashboardAccessPolicy(
   const allowedOrigins = new Set<string>([
     normalizeOrigin(`http://localhost:${opts.port}`),
     normalizeOrigin(`http://127.0.0.1:${opts.port}`),
-    normalizeOrigin(opts.devOrigin ?? process.env.HRAUTO_DASHBOARD_DEV_ORIGIN ?? "http://localhost:5173"),
+    ...(staged ? [] : [normalizeOrigin(opts.devOrigin ?? process.env.HRAUTO_DASHBOARD_DEV_ORIGIN ?? "http://localhost:5173")]),
     ...configuredOrigins.map(normalizeOrigin),
   ]);
   const allowedHosts = new Set(LOOPBACK_HOSTS);

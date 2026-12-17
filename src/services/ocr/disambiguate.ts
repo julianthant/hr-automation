@@ -1,4 +1,5 @@
 import { OcrAllKeysExhaustedError, type ProviderKey } from "./types.js";
+import { DEFAULT_CACHE_DIR } from "../../tracker/paths.js";
 import { log } from "../../utils/log.js";
 import { readGeminiKeys, callGeminiJsonTextWithKey } from "./env-keys.js";
 import { classifyOcrError } from "./error-classification.js";
@@ -17,7 +18,6 @@ export interface DisambiguateResult {
 
 type DisambiguateCallFn = (key: ProviderKey, prompt: string) => Promise<string>;
 
-const DEFAULT_CACHE_DIR = ".tracker/runtime";
 let _cacheDir: string | undefined;
 let _callForTests: DisambiguateCallFn | undefined;
 

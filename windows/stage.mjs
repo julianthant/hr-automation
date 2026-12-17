@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { build } from "vite";
 import { buildHost } from "./build-host.mjs";
 import { buildStagedBundle } from "../tooling/desktop/build.mjs";
-import { copyRuntime, inventory } from "../tooling/desktop/runtime.mjs";
+import { copyRuntime, releaseInventory } from "../tooling/desktop/runtime.mjs";
 import { checkChromiumVersion } from "../src/infra/browser/chromium.ts";
 
 const version = readFileSync(".nvmrc", "utf8").trim();
@@ -18,18 +18,15 @@ try {
 } catch (error) {
   throw Error("Choose a new staging folder with an existing parent. Refusing to overwrite " + folder, { cause: error });
 }
-const inputs = copyRuntime(folder);
+copyRuntime(folder);
 await build({
   configFile: "vite.dashboard.config.ts",
+  define: { __HRAUTO_STAGED__: "true" },
   build: { outDir: join(folder, "dist/dashboard"), emptyOutDir: false, copyPublicDir: false },
 });
 for (const name of ["server", "worker"]) await buildStagedBundle(name, join(folder, "dist/desktop"));
 await buildHost(folder, true);
 for (const file of ["HR.ico", "startup-mark.png"]) unlinkSync(join(folder, file));
-const { manifest, count, bytes } = inventory(folder, [
-  ...inputs, "versions.json", "dist/dashboard/index.html", "dist/desktop/server.mjs", "dist/desktop/worker.mjs",
-  "HRAutomation.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
-  "WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt",
-]);
+const { manifest, count, bytes } = releaseInventory(folder);
 writeFileSync(join(folder, "runtime.tsv"), manifest, { flag: "wx" });
 console.log("Staged", folder, count, "files,", bytes, "bytes");

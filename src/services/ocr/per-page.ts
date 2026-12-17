@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { ZodType } from "zod/v4";
+import { DEFAULT_CACHE_DIR } from "../../tracker/paths.js";
 import { log } from "../../utils/log.js";
 import { buildVisionPool, summarizePool, type PoolKey } from "./per-page-pool.js";
 import { errorToRateLimitInfo, type RateLimitKind } from "./rate-limit-headers.js";
@@ -69,7 +70,6 @@ type CallSinglePageFn = (args: {
 }) => Promise<{ json: unknown; poolKeyId: string }>;
 
 let _callSinglePageForTests: CallSinglePageFn | undefined;
-const DEFAULT_CACHE_DIR = ".tracker/runtime";
 
 export function __setPerPageCallForTests(fn: CallSinglePageFn | undefined): void {
   _callSinglePageForTests = fn;

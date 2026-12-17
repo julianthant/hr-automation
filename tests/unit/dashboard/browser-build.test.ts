@@ -3,7 +3,10 @@ import { resolve } from "node:path";
 import { test } from "vitest";
 import { build, normalizePath } from "vite";
 
-for (const path of ["src/private-data.ts", "private/values.json?raw", "config/settings.json?url", "tests/fixtures/offline-values.ts"]) {
+for (const path of [
+  "src/private-data.ts", "private/values.json?raw", "config/settings.json?url", "tests/fixtures/offline-values.ts",
+  "apps/dashboard/.env.local?raw", "packages/domain/src/sample.test.ts", "duo-autopilot/credentials/duo-webauthn.json",
+]) {
   test(`the dashboard build rejects ${path} before reading it`, async () => {
     const id = normalizePath(resolve(path));
     let loaded = false;

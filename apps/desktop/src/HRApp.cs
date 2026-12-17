@@ -172,7 +172,7 @@ class HRApp : Form {
     async Task VerifySettings(CoreWebView2 core){
         await core.ExecuteScriptAsync(
             "fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},"+
-            "body:JSON.stringify({operator:{timekeeperName:'Synthetic Operator'}})})"+
+            "body:JSON.stringify({operator:{timekeeperName:'"+Path.GetFileName(DesktopRuntime.Data)+"'}})})"+
             ".then(r=>window.savedSettings=r.ok)");
         for(int i=0;i<50;i++){
             if(await core.ExecuteScriptAsync("window.savedSettings")=="true")return;

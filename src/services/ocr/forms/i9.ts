@@ -945,7 +945,7 @@ export const i9OcrFormSpec: OcrFormSpec<I9OcrRecord, I9PreviewRecord> = {
       await import("../../../services/matching/employee-action-history.js");
     const actionHistory = await loadEmployeeActionHistory();
     log.step({
-      message: `[i9/action-history] loaded ${actionHistory.byEmplId.size} Empl ID(s) from ${actionHistory.sourcePath}`,
+      message: `[i9/action-history] loaded ${actionHistory.byEmplId.size} Empl ID(s)`,
       category: "ocr",
     });
 
@@ -995,7 +995,7 @@ export const i9OcrFormSpec: OcrFormSpec<I9OcrRecord, I9PreviewRecord> = {
       log.warn({
         message:
           `[i9/action-history] cross-ref matched 0 of ${xrefTotal} I-9 record(s) against `
-          + `${actionHistory.sourcePath} — PPS EID and Separation Date will be BLANK on every row. `
+          + `the Action History export — PPS EID and Separation Date will be BLANK on every row. `
           + `This roster contains none of the scanned people; check that the Action History export `
           + `covers their department / employee class / job action, not a narrower slice.`,
         category: "ocr",

@@ -58,7 +58,7 @@ export async function runOcrPipeline<T>(
   }
   if (pool.length === 0) {
     throw new Error(
-      "no vision API keys configured (set GEMINI_API_KEY*, MISTRAL_API_KEY*, GROQ_API_KEY*, or SAMBANOVA_API_KEY*)",
+      "no vision API keys configured (set GEMINI_API_KEY*, MISTRAL_API_KEY*, GROQ_API_KEY*, OPEN_ROUTER_API_KEY*, or SAMBANOVA_API_KEY*)",
     );
   }
 

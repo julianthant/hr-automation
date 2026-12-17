@@ -6,7 +6,7 @@ import { desktopPaths, resolveOperatorPaths } from "@hr-automation/platform/path
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
-import { screenshotsDir } from "./tracker/paths.js";
+import { rostersDir, screenshotsDir } from "./tracker/paths.js";
 import {
   applyOperatorSettingsToEnv,
   loadMergedOperatorSettings,
@@ -24,16 +24,20 @@ import { EnvValidationError } from "./utils/env.js";
 applyOperatorSettingsToEnv();
 const SETTINGS = loadMergedOperatorSettings();
 
+declare const __HRAUTO_STAGED__: boolean;
 const locations = resolveOperatorPaths({
   project: process.env.HRAUTO_DESKTOP_DATA || join(dirname(fileURLToPath(import.meta.url)), ".."),
   home: process.env.HRAUTO_DESKTOP_DATA ? desktopPaths(process.env.HRAUTO_DESKTOP_DATA).browser : homedir(),
   settings: SETTINGS.paths,
+  actionHistory: process.env.HRAUTO_I9_ACTION_HISTORY?.trim() || SETTINGS.paths.i9ActionHistoryPath ||
+    (typeof __HRAUTO_STAGED__ === "undefined" ? "Employee Action History Report  7-8-26.xlsx" : ""),
   trackerDir: process.env.HRAUTO_TRACKER_DIR,
   workbook: process.env.I9_CHECK_TRACKER_PATH,
 });
 
 export const PATHS = {
   ...locations,
+  dataRostersDir: typeof __HRAUTO_STAGED__ === "undefined" ? locations.dataRostersDir : rostersDir(locations.trackerDir),
   screenshotDir: screenshotsDir(locations.trackerDir),
 } as const;
 
@@ -75,7 +79,9 @@ export const ANNUAL_DATES = {
 } as const;
 
 export function getJobEndDate(): string {
-  return effectiveSettings(readOperatorSettingsOverride()).annualDates.jobEndDate;
+  const date = effectiveSettings(readOperatorSettingsOverride()).annualDates.jobEndDate;
+  if (!date) throw new EnvValidationError(["annualDates.jobEndDate (Settings > General) or ANNUAL_DATES_END"]);
+  return date;
 }
 
 // ─── Separations ─────────────────────────────────────────────
@@ -84,7 +90,7 @@ export function getJobEndDate(): string {
 // don't require it at startup. Read the latest preference on each use.
 export function getTimekeeperName(): string {
   const name = effectiveSettings(readOperatorSettingsOverride()).operator.timekeeperName;
-  if (!name) throw new EnvValidationError(["TIMEKEEPER_NAME"]);
+  if (!name) throw new EnvValidationError(["operator.timekeeperName (Settings > General) or TIMEKEEPER_NAME"]);
   return name;
 }
 

@@ -11,10 +11,8 @@
  * Fail loud: a missing / unreadable roster file throws — never silently
  * leave the cross-ref columns empty as if the check completed cleanly.
  */
-import { existsSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { actionHistoryFile, readActionHistoryWorkbook } from "./action-history-file.js";
 import type ExcelJS from "exceljs";
-import { PATHS } from "../../config.js";
 import { normalizePersonNameForCompare } from "../../domain/identity/person-name.js";
 
 export interface ActionHistoryRow {
@@ -133,18 +131,11 @@ export function __resetActionHistoryCacheForTests(): void {
  * file is missing — I-9 enrichment must not continue without the cross-ref.
  */
 export function resolveI9ActionHistoryPath(override?: string): string {
-  const path = resolve(override ?? PATHS.i9ActionHistoryPath);
-  if (!existsSync(path)) {
-    throw new Error(
-      `I-9 Action History roster missing at ${path} — place the Employee Action History Report under data/rosters/ (or pass an explicit path)`,
-    );
-  }
-  return path;
+  return actionHistoryFile(override).path;
 }
 
 export function loadEmployeeActionHistory(path?: string): Promise<ActionHistoryIndex> {
-  const abs = resolveI9ActionHistoryPath(path);
-  const mtimeMs = statSync(abs).mtimeMs;
+  const { path: abs, mtimeMs } = actionHistoryFile(path);
   const key = `${abs}:${mtimeMs}`;
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
@@ -157,9 +148,7 @@ export function loadEmployeeActionHistory(path?: string): Promise<ActionHistoryI
 }
 
 async function parseActionHistoryFile(path: string): Promise<ActionHistoryIndex> {
-  const { default: ExcelJS } = await import("exceljs");
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(path);
+  const wb = await readActionHistoryWorkbook(path);
 
   const byEmplId = new Map<string, ActionHistoryRow[]>();
   const byNormalizedName = new Map<string, ActionHistoryRow[]>();
@@ -216,7 +205,7 @@ async function parseActionHistoryFile(path: string): Promise<ActionHistoryIndex>
 
   if (!sawHeader) {
     throw new Error(
-      `loadEmployeeActionHistory: no recognizable header row in any worksheet of ${path}`,
+      "I-9 Action History workbook has no recognizable header row in any worksheet",
     );
   }
   return { byEmplId, byNormalizedName, byLastFirst, byPpsId, sourcePath: path };

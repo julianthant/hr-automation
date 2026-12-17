@@ -19,9 +19,11 @@ export function browserRoot(app: string) {
 
 export async function checkChromiumVersion(app: string) {
   const file = join(app, "node_modules/playwright-core/browsers.json");
-  const { browsers } = JSON.parse(await readFile(file, "utf8"));
-  const browser = browsers.find((item: { name: string }) => item.name === "chromium");
-  if (browser?.revision !== revision || browser.browserVersion !== version) {
+  const metadata = JSON.parse(await readFile(file, "utf8")) as {
+    browsers?: { name?: string; revision?: string; browserVersion?: string }[];
+  };
+  const browser = Array.isArray(metadata?.browsers) && metadata.browsers.find(item => item?.name === "chromium");
+  if (!browser || browser.revision !== revision || browser.browserVersion !== version) {
     throw new Error(`Playwright requires a different Chromium build. Restage the app and browser together with revision ${revision} (${version}) or update the browser pin.`);
   }
 }
@@ -54,7 +56,8 @@ export async function verifyChromium(folder: string, mode: "full" | "launch" = "
       let signature = String(size);
       if (mode === "full" || file === "chrome.exe") {
         const hash = createHash("sha256");
-        for await (const chunk of createReadStream(path, { highWaterMark: 1024 * 1024 })) hash.update(chunk);
+        const stream: AsyncIterable<Buffer> = createReadStream(path, { highWaterMark: 1024 * 1024 });
+        for await (const chunk of stream) hash.update(chunk);
         signature = hash.digest("hex");
         tree.update(file + "\t" + signature + "\n");
       }

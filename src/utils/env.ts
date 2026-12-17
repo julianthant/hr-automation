@@ -1,5 +1,3 @@
-import { log } from "./log.js";
-
 /**
  * Read a numeric env var, falling back to `fallback` when unset/blank/invalid.
  * Used by core modules to make a hardcoded constant operator-tunable via the
@@ -24,7 +22,7 @@ export function numEnv(
 
 export class EnvValidationError extends Error {
   constructor(missing: string[]) {
-    const msg = `Missing required .env variables: ${missing.join(", ")}. Create a .env file with these variables. See .env.example`;
+    const msg = `Missing or invalid required configuration: ${missing.join(", ")}.`;
     super(msg);
     this.name = "EnvValidationError";
   }
@@ -32,13 +30,9 @@ export class EnvValidationError extends Error {
 
 export function validateEnv(): { userId: string; password: string } {
   const required = ["UCPATH_USER_ID", "UCPATH_PASSWORD"] as const;
-  const missing = required.filter((key) => !process.env[key]);
+  const missing = required.filter((key) => !process.env[key]?.trim());
 
   if (missing.length > 0) {
-    log.error(`Missing required .env variables: ${missing.join(", ")}`);
-    log.error(
-      "Create a .env file with these variables. See .env.example",
-    );
     throw new EnvValidationError([...missing]);
   }
 

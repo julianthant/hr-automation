@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validWebUrl } from "../../utils/web-url.js";
 
 import type { OperatorSettingsOverride } from "../../domain/settings/types.js";
 
@@ -12,11 +13,23 @@ import type { OperatorSettingsOverride } from "../../domain/settings/types.js";
  * `satisfies` so the schema and the contract can't drift.
  */
 
-const dateString = z
+export const dateString = z
   .string()
   .trim()
   .min(1)
-  .regex(/^\d{1,2}\/\d{1,2}\/\d{4}$/, "expected M/D/YYYY or MM/DD/YYYY");
+  .regex(/^\d{1,2}\/\d{1,2}\/\d{4}$/, "expected M/D/YYYY or MM/DD/YYYY")
+  .refine((value) => {
+    const [month, day, year] = value.split("/").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  }, "expected a calendar date");
+
+export const timekeeper = z.string().trim().max(120).regex(/^[^\p{Cc}]*$/u);
+
+function inputFile(extension: string) {
+  return z.string().trim().max(1024).refine((value) =>
+    !value || (!value.includes("\0") && value.toLowerCase().endsWith(extension)), "invalid roster path");
+}
 
 const nonNegInt = z.number().int().min(0);
 const posInt = z.number().int().min(1);
@@ -26,14 +39,14 @@ const urlString = z
   .string()
   .trim()
   .max(2048)
-  .refine((v) => v === "" || /^https?:\/\//i.test(v), "expected an empty string or an http(s) URL");
+  .refine((v) => v === "" || validWebUrl(v), "expected an empty string or an http(s) URL");
 
 export const OperatorSettingsOverrideSchema = z
   .strictObject({
     notifications: z.strictObject({ failure: z.boolean(), awaitingReview: z.boolean() }).partial(),
     operator: z
       .strictObject({
-        timekeeperName: z.string().trim().max(120),
+        timekeeperName: timekeeper,
       })
       .partial(),
     annualDates: z
@@ -56,6 +69,8 @@ export const OperatorSettingsOverrideSchema = z
         downloadsDir: z.string().trim().max(1024),
         onboardingDocsDir: z.string().trim().max(1024),
         i9CheckTrackerPath: z.string().trim().max(1024),
+        i9ActionHistoryPath: inputFile(".xlsx"),
+        electionsCsv: inputFile(".csv"),
       })
       .partial(),
     urls: z

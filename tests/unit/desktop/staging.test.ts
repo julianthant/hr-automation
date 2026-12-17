@@ -61,14 +61,27 @@ test("staging requires the complete explicit file set", () => {
   assert.throws(() => inventory(folder, ["extra.js", "node.exe"]), /Missing staged files: node\.exe/);
 });
 
+test("empty assets and canaries inside a compiled Windows host are rejected", () => {
+  const folder = freshFolder();
+  const host = join(folder, "HRAutomation.exe");
+  writeFileSync(host, "");
+  assert.throws(() => inventory(folder), /Empty runtime file/);
+  writeFileSync(host, Buffer.concat([Buffer.from("x"), Buffer.from("HRAUTO_RELEASE_CANARY_HOST", "utf16le")]));
+  assert.throws(() => inventory(folder), /Private or test content/);
+});
+
 test("private and test material cannot enter the file inventory", () => {
-  for (const path of [".env", "installation.txt", "private", "config", "data", "Profile", "tests", "fixtures", "test.spec.js"]) {
+  for (const path of [".env", "installation.txt", "private", "config", "data", "Profile", "tests", "fixtures", "test.spec.js", "settings.json", "duo-autopilot", "worker.env", "profile.xlsx", "state.db"]) {
     const root = freshFolder();
     writeFileSync(join(root, path), "synthetic");
     assert.throws(() => inventory(root), /Forbidden runtime file/);
   }
   const folder = freshFolder();
-  for (const marker of ["tests/fixtures", "private/values.json", 'UCPATH_PASSWORD="synthetic"']) {
+  for (const marker of [
+    "tests/fixtures", "private/values.json", 'UCPATH_PASSWORD="synthetic"', '"GEMINI_API_KEY2":"synthetic"',
+    "offline-loader", "email:abcdabcdabcdabcd", "HRAUTO_RELEASE_CANARY_NAME", "test-timekeeper", "UCPATH_PASSWORD=example",
+    "C:\\\\Users\\\\Example\\\\Projects", "example@" + "ucsd.edu", "000-00-" + "0000",
+  ]) {
     writeFileSync(join(folder, "server.mjs"), marker);
     assert.throws(() => inventory(folder), /Private or test content/);
   }

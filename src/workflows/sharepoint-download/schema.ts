@@ -12,10 +12,13 @@ import { z } from "zod";
  * `outDir` is optional per-spec override; when absent, the handler defaults
  * to `<cwd>/.tracker/sharepoint`.
  */
+declare const __HRAUTO_STAGED__: boolean;
+const url = z.string().url("url must be a valid URL");
+
 export const SharePointDownloadInputSchema = z.object({
   id: z.string().min(1, "id must not be empty"),
   label: z.string().min(1, "label must not be empty"),
-  url: z.string().url("url must be a valid URL"),
+  url: typeof __HRAUTO_STAGED__ === "undefined" ? url : url.optional(),
   outDir: z.string().optional(),
   parentRunId: z.string().optional(),
   /** Optional saved-filename prefix; see `SharePointDownloadSpec.filenameBase`. */

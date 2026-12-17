@@ -39,7 +39,9 @@ const DEFAULT_TRACKER_DIR = ".tracker";
  * Legacy `<root>/rosters` + `<root>/sharepoint` stay in the list for every root
  * so older downloads still resolve.
  */
-export function resolveRosterDirs(trackerDir = DEFAULT_TRACKER_DIR): string[] {
+export function resolveRosterDirs(
+  trackerDir = process.env.HRAUTO_DESKTOP_DATA ? process.env.HRAUTO_TRACKER_DIR ?? DEFAULT_TRACKER_DIR : DEFAULT_TRACKER_DIR,
+): string[] {
   const dirs = [
     resolve(process.cwd(), rostersDir(trackerDir)),
     resolve(process.cwd(), sharepointDir(trackerDir)),

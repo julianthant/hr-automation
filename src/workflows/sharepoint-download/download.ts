@@ -172,8 +172,10 @@ export async function loginToSharePoint(
 ): Promise<void> {
   const duoTimeoutSeconds = opts.duoTimeoutSeconds ?? 180;
 
-  log.step(`Navigating to SharePoint: ${landingUrl.slice(0, 80)}...`);
-  await page.goto(landingUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  log.step("Navigating to SharePoint");
+  await page.goto(landingUrl, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {
+    throw new Error("Could not open SharePoint. Check the roster link and connection.");
+  });
   await page.waitForTimeout(3_000);
 
   await handleMicrosoftEmailStep(page);
@@ -212,9 +214,7 @@ export async function loginToSharePoint(
 
   const currentUrl = page.url();
   if (!settled) {
-    log.warn(
-      `SSO redirect chain did not settle within 30s — current URL: ${currentUrl.slice(0, 120)}`,
-    );
+    log.warn("SSO redirect chain did not settle within 30s");
   }
 
   const onShibboleth = currentUrl.includes("a5.ucsd.edu");
@@ -274,9 +274,7 @@ export async function loginToSharePoint(
   // as a confusing "Expected SharePoint/Office URL after login" error
   // attributed to the wrong step.
   if (!isSuccessUrl(page.url())) {
-    throw new Error(
-      `SharePoint authentication did not reach a success URL — final URL: ${page.url().slice(0, 120)}`,
-    );
+    throw new Error("SharePoint authentication did not reach a success URL");
   }
 }
 

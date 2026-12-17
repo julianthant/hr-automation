@@ -163,7 +163,7 @@ export const sharepointDownloadWorkflow: RegisteredWorkflow<
       const current = page.url();
       if (!current.includes("sharepoint.com") && !current.includes("office.com")) {
         throw new Error(
-          `Expected SharePoint/Office URL after login, got: ${current.slice(0, 120)}`,
+          "Expected SharePoint/Office URL after login.",
         );
       }
     });
@@ -198,6 +198,7 @@ export const sharepointDownloadWorkflow: RegisteredWorkflow<
 export async function runSharePointDownload(
   input: SharePointDownloadInput,
 ): Promise<void> {
+  if (!input.url) throw new Error("A SharePoint URL is required.");
   _setPendingLandingUrl(input.url);
   try {
     await runWorkflow(sharepointDownloadWorkflow, input);

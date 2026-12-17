@@ -1,20 +1,31 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import Papa from "papaparse";
-import { rostersDir } from "../../tracker/paths.js";
+import { loadMergedOperatorSettings } from "../../tracker/settings/store.js";
 import { log } from "../../utils/log.js";
 import type { EmployeeElectionData } from "./election-logic.js";
 
-const DEFAULT_CSV_PATH = resolve(
-  process.env.HRAUTO_DESKTOP_DATA && process.env.HRAUTO_TRACKER_DIR
-    ? rostersDir(process.env.HRAUTO_TRACKER_DIR)
-    : resolve(import.meta.dirname, "../../../.tracker/rosters"),
-  "RRSS June 2026 OT Elections Tracker(Represented EEs RRSS - OT -CT).csv",
-);
+declare const __HRAUTO_STAGED__: boolean;
+const hint = "Set HRAUTO_ELECTIONS_CSV or paths.electionsCsv to the OT Elections Tracker CSV.";
 
 function resolveCsvPath(): string {
   const override = process.env.HRAUTO_ELECTIONS_CSV?.trim();
-  return override ? resolve(override) : DEFAULT_CSV_PATH;
+  const configured = override || loadMergedOperatorSettings().paths.electionsCsv;
+  if (configured) {
+    if (!configured.toLowerCase().endsWith(".csv")) throw new Error(hint);
+    return resolve(configured);
+  }
+  if (typeof __HRAUTO_STAGED__ !== "undefined") throw new Error(hint);
+  return resolve(import.meta.dirname, "../../../.tracker/rosters",
+    "RRSS June 2026 OT Elections Tracker(Represented EEs RRSS - OT -CT).csv");
+}
+
+function readElectionsCsv(path: string) {
+  try {
+    return readFileSync(path, "utf-8");
+  } catch {
+    throw new Error("Cannot read the Kronos elections file. " + hint);
+  }
 }
 
 interface ParsedRow {
@@ -28,7 +39,7 @@ function findColumnKey(row: ParsedRow, prefix: string): string {
   return key;
 }
 
-let cachedRows: ParsedRow[] | null = null;
+let cachedRows: { path: string; rows: ParsedRow[] } | null = null;
 
 /**
  * Exact-key columns `lookupEmployee` reads with a per-cell `?? ""` fallback.
@@ -53,9 +64,10 @@ const REQUIRED_EXACT_COLUMNS = [
  * Results are cached after first load.
  */
 export function loadElectionsTracker(): ParsedRow[] {
-  if (cachedRows) return cachedRows;
+  const path = resolveCsvPath();
+  if (cachedRows?.path === path) return cachedRows.rows;
   log.step("[Kronos Pay Rule] Loading OT Elections Tracker CSV...");
-  const csvContent = readFileSync(resolveCsvPath(), "utf-8");
+  const csvContent = readElectionsCsv(path);
   const result = Papa.parse<ParsedRow>(csvContent, {
     header: true,
     skipEmptyLines: true,
@@ -73,13 +85,14 @@ export function loadElectionsTracker(): ParsedRow[] {
       throw new Error(
         `[Kronos Pay Rule] Elections CSV is missing required column(s) ${missing
           .map((c) => `"${c}"`)
-          .join(", ")} — headers changed? (${resolveCsvPath()})`,
+          .join(", ")} — headers changed?`,
       );
     }
   }
-  cachedRows = result.data;
-  log.step(`[Kronos Pay Rule] Loaded ${cachedRows.length} rows from tracker CSV`);
-  return cachedRows;
+  if (!first) throw new Error("The Kronos elections file contains no data rows. " + hint);
+  cachedRows = { path, rows: result.data };
+  log.step(`[Kronos Pay Rule] Loaded ${cachedRows.rows.length} rows from tracker CSV`);
+  return cachedRows.rows;
 }
 
 /**

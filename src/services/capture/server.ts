@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import type { CaptureSession, CaptureSessionStore } from "./sessions.js";
 import { qrSvgFor } from "./qr.js";
 import { bundlePhotosToPdf } from "./pdf-bundle.js";
+import { validWebUrl } from "../../utils/web-url.js";
 import { log } from "../../utils/log.js";
 
 export interface RouteResult {
@@ -112,13 +113,10 @@ export async function handleStart(
   if (!input.workflow || typeof input.workflow !== "string") {
     return { status: 400, body: { ok: false, error: "workflow is required" } };
   }
-  if (ctx.publicUrl && !/^https?:\/\//i.test(ctx.publicUrl)) {
+  if (ctx.publicUrl && (!validWebUrl(ctx.publicUrl) || /[?#]/.test(ctx.publicUrl))) {
     return {
       status: 503,
-      body: {
-        ok: false,
-        error: `CAPTURE_PUBLIC_URL must start with http:// or https:// (got "${ctx.publicUrl}")`,
-      },
+      body: { ok: false, error: "CAPTURE_PUBLIC_URL must be an HTTP(S) base URL without credentials, query or fragment." },
     };
   }
   if (!ctx.publicUrl) {
@@ -127,7 +125,7 @@ export async function handleStart(
       body: {
         ok: false,
         error:
-          "Capture requires ngrok or CAPTURE_PUBLIC_URL; no LAN fallback is available. Restart with npm run dashboard or set CAPTURE_PUBLIC_URL manually.",
+          "Capture requires ngrok or CAPTURE_PUBLIC_URL. There is no LAN fallback. Configure a trusted Capture endpoint before restarting.",
       },
     };
   }
