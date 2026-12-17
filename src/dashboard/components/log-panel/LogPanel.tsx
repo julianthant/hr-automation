@@ -1,5 +1,5 @@
 import "../../relay/log-panel.css";
-import { isDryRunEntry } from "../../../domain/queue-row-status";
+import { isDryRunEntry } from "@hr-automation/domain/queue-row-status";
 import { useState, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, CircleMinus, Clock, LoaderCircle, PanelRight, TriangleAlert } from "lucide-react";
@@ -15,7 +15,7 @@ import { EditDataTab } from "./EditDataTab";
 import { EidApprovalBanner } from "./EidApprovalBanner";
 import { ViewDataPanel } from "./ViewDataPanel";
 import { isDataPointLog } from "../../../domain/data-point.js";
-import { formatTraceIdRunLabel } from "../../../domain/queue-trace-id.js";
+import { formatTraceIdRunLabel } from "@hr-automation/domain/queue-trace-id";
 import { useLogs, type CollapsedLogEntry } from "@/components/hooks/useLogs";
 import { useCoordinatorAggregatedLogs } from "@/components/hooks/useCoordinatorAggregatedLogs";
 import {
@@ -33,7 +33,7 @@ import type { TrackerEntry } from "@/components/shared/types";
 import { formatTrackerValue, isMonospaceKey } from "@/components/shared/types";
 import { deriveTrackerFallbackLog } from "./log-fallback";
 import { useWorkflow } from "@/lib/workflows-context";
-import { hasDelegationRole } from "../../../domain/row-archetype.js";
+import { hasDelegationRole } from "@hr-automation/domain/row-archetype";
 
 type LazySlot = ReactNode | (() => ReactNode);
 

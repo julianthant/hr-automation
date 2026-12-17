@@ -19,11 +19,11 @@ import assert from "node:assert/strict";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { rowFilePath, logFilePath, rowsDir, logsDir } from "../../../src/tracker/paths.js";
+import { rowFilePath, logFilePath, rowsDir, logsDir } from "@hr-automation/tracker/paths";
 
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 const TEST_DATE = "2026-05-06";
 

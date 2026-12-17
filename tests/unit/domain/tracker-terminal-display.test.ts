@@ -5,7 +5,7 @@ import {
   isTerminalNotFoundEntry,
   queueStatusDisplayLabel,
   TERMINAL_NOT_FOUND_LABEL,
-} from "../../../src/domain/tracker-terminal-display.js";
+} from "@hr-automation/domain/tracker-terminal-display";
 
 describe("tracker-terminal-display", () => {
   it("person-lookup marks activeStatus not-found", () => {

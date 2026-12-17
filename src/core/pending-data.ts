@@ -1,11 +1,11 @@
 import type { RegisteredWorkflow } from "./kernel/types.js";
 import { buildInitialTrackerData } from "./kernel/workflow.js";
-import { deriveRowArchetype, resolveArchetype, type RowArchetype } from "../domain/row-archetype.js";
-import { resolveQueueRowKindFromValue } from "../domain/queue-row-kind.js";
-import { buildTraceId } from "../domain/queue-trace-id.js";
+import { deriveRowArchetype, resolveArchetype, type RowArchetype } from "@hr-automation/domain/row-archetype";
+import { resolveQueueRowKindFromValue } from "@hr-automation/domain/queue-row-kind";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import { operatorSubjectData } from "../domain/operator-subject.js";
-import { rootQueueTitleData } from "../domain/queue-title.js";
-import type { StampedData } from "../tracker/jsonl.js";
+import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
+import type { StampedData } from "@hr-automation/tracker/jsonl";
 
 export type NameIdStamp = "omit" | "if-truthy-on-merged" | "always-on-seed";
 

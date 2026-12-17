@@ -12,10 +12,10 @@ import {
 } from "../../../src/core/daemon/queue.js";
 import { findAliveDaemons, invalidateAliveDaemonsCache } from "../../../src/core/daemon/registry.js";
 import { _resetRunRegistryForTests } from "../../../src/core/run-registry.js";
-import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { buildCancelRunningHandler } from "../../../src/control/ops/cancel.js";
-import { logFilePath, rowFilePath, rowsDir, logsDir } from "../../../src/tracker/paths.js";
-import { dateLocal, parseWorkflowDateFilename } from "../../../src/tracker/jsonl.js";
+import { logFilePath, rowFilePath, rowsDir, logsDir } from "@hr-automation/tracker/paths";
+import { dateLocal, parseWorkflowDateFilename } from "@hr-automation/tracker/jsonl";
 import { buildOcrApproveHandler } from "../../../src/tracker/dashboard/ocr/approve.js";
 import { _resetApprovalSignalRegistryForTests } from "../../../src/services/ocr/approval-signal.js";
 import type { RegisteredWorkflow } from "../../../src/core/kernel/types.js";

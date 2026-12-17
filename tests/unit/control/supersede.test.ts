@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore, type ControlTaskStore } from "../../../src/core/task-store/index.js";
 import { createWorkerStore, type ControlWorkerStore } from "../../../src/core/daemon/worker-store.js";
-import { emitTrackerRow } from "../../../src/tracker/jsonl-io.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import { buildSupersedePriorRunsHandler } from "../../../src/control/ops/supersede.js";
 import * as cancelOps from "../../../src/control/ops/cancel.js";
 

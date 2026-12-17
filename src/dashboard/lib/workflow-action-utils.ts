@@ -1,4 +1,4 @@
-import type { WorkflowActionDescriptor } from "../../domain/workflow-runtime/types.js";
+import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 
 export function findEnabledAction(
   actions: WorkflowActionDescriptor[] | undefined,

@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { ActionPlan } from "../../systems/ucpath/action-plan.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { readExistingContactNames } from "../../systems/ucpath/personal-data.js";
 import { emergencyContact as emergencyContactSelectors } from "../../systems/ucpath/selectors.js";
 import { dismissPeopleSoftModalMask } from "../../systems/common/modal.js";

@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runForceResearch } from "../../../../src/workflows/ocr/force-research.js";
-import { dateLocal, rowFilePath, rowsDir } from "../../../../src/tracker/jsonl.js";
+import { dateLocal, rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 import type { ChildOutcome } from "../../../../src/tracker/delegation/watch-child-runs.js";
 
 function makeDir(): string {

@@ -27,7 +27,7 @@ import {
   normalizeName,
 } from "../../../../src/workflows/emergency-contact/roster-verify.js";
 import type { EmergencyContactBatch, EmergencyContactRecord } from "../../../../src/workflows/emergency-contact/schema.js";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 let tmp: string;
 beforeEach(() => {

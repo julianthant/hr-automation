@@ -5,8 +5,8 @@ import {
   buildSearchHandler,
   buildSearchSummary,
   type SearchDeps,
-} from "../../../src/tracker/dashboard/search.js";
-import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/dashboard/search";
+import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 /** Build a quick TrackerEntry fixture — defaults cover the common shape. */
 function entry(partial: Partial<TrackerEntry>): TrackerEntry {

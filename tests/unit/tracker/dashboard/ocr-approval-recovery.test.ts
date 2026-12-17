@@ -10,12 +10,12 @@ import {
   buildOcrApproveHandler,
   resumeRecoverableOcrApprovals,
 } from "../../../../src/tracker/dashboard/ocr/approve.js";
-import { rowsDir } from "../../../../src/tracker/paths.js";
+import { rowsDir } from "@hr-automation/tracker/paths";
 import {
   beginOcrApproval,
   hashOcrApprovalRequest,
   type OcrApprovalManifest,
-} from "../../../../src/tracker/state/ocr-approval-store.js";
+} from "@hr-automation/tracker/state/ocr-approval-store";
 
 const dirs: string[] = [];
 

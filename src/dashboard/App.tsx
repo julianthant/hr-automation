@@ -61,9 +61,9 @@ import {
   writeNotifySettings,
 } from "./lib/desktop-notifications";
 
-import type { TrackerEntry as TrackerEntryJsonl } from "../tracker/jsonl.js";
-import { isResolvedPrepEntry } from "../tracker/dashboard/prep-rows.js";
-import { isTerminalNotFoundEntry } from "../domain/tracker-terminal-display.js";
+import type { TrackerEntry as TrackerEntryJsonl } from "@hr-automation/domain/tracker-entry";
+import { isResolvedPrepEntry } from "@hr-automation/domain/prep-rows";
+import { isTerminalNotFoundEntry } from "@hr-automation/domain/tracker-terminal-display";
 import {
   QUEUE_SORT_STORAGE_KEY,
   readStoredQueueSortMode,

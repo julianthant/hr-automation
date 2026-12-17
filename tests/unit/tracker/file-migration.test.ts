@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { openDatabase } from "../../../src/infra/sqlite/index.js";
-import { getRegisteredFile } from "../../../src/tracker/files/files.js";
+import { openDatabase } from "@hr-automation/platform/sqlite";
+import { getRegisteredFile } from "@hr-automation/tracker/files/files";
 import {
   closeStateDbForTests,
   openStateDb,
   stateDbPath,
-} from "../../../src/tracker/state/db.js";
-import { MIGRATIONS } from "../../../src/tracker/state/schema.js";
+} from "@hr-automation/tracker/state/db";
+import { MIGRATIONS } from "@hr-automation/tracker/state/schema";
 
 let dir: string;
 

@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import ExcelJS from "exceljs";
 
 import { enqueueFromHttp } from "../../../src/core/daemon/enqueue-dispatch.js";
-import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
-import { rowFilePath } from "../../../src/tracker/paths.js";
+import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { rowFilePath } from "@hr-automation/tracker/paths";
 
 vi.mock("../../../src/core/daemon/client.js", () => ({
   ensureDaemonsAndEnqueue: vi.fn().mockResolvedValue({ enqueued: [], daemons: [] }),

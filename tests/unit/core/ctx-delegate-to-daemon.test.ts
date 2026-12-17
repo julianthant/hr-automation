@@ -33,7 +33,7 @@ import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { rowFilePath } from "../../../src/tracker/paths.js";
+import { rowFilePath } from "@hr-automation/tracker/paths";
 
 // ---------------------------------------------------------------------------
 // Reset module registry so that vi.mock intercepts are applied BEFORE delegate.ts

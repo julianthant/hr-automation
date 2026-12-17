@@ -7,13 +7,13 @@ import {
 } from "../../services/capture/index.js";
 import { resolveRosterDirs } from "../../services/matching/roster-loader.js";
 import type { CaptureSession } from "../../services/capture/sessions.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { PATHS } from "../../config.js";
-import { capturesDir, uploadsDir } from "../paths.js";
+import { capturesDir, uploadsDir } from "@hr-automation/tracker/paths";
 import { buildOcrPrepareHandler } from "./ocr/index.js";
-import { registerLocalFile } from "../files/files.js";
-import { ensurePdfPageCache } from "../files/pdf-cache.js";
-import { openStateDb } from "../state/db.js";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
+import { ensurePdfPageCache } from "@hr-automation/tracker/files/pdf-cache";
+import { openStateDb } from "@hr-automation/tracker/state/db";
 import { errorMessage } from "../../utils/errors.js";
 
 export const captureStore: CaptureSessionStore = createSessionStore();

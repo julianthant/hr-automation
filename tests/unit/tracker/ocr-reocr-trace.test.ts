@@ -38,7 +38,7 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
   it("forwards the OCR root trace prefix to the person-lookup re-fan (delegateToAllImpl)", async () => {
     vi.resetModules();
     mocks.delegateCalls.length = 0;
-    const { rowFilePath, rowsDir } = await import("../../../src/tracker/paths.js");
+    const { rowFilePath, rowsDir } = await import("@hr-automation/tracker/paths");
     const dir = join(tmpdir(), `ocr-reocr-trace-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     mkdirSync(rowsDir(dir), { recursive: true });
     try {
@@ -106,7 +106,7 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
   it("resolves pdfPath from the pending row when the latest snapshot dropped it (item-4a regression)", async () => {
     vi.resetModules();
     mocks.delegateCalls.length = 0;
-    const { rowFilePath, rowsDir } = await import("../../../src/tracker/paths.js");
+    const { rowFilePath, rowsDir } = await import("@hr-automation/tracker/paths");
     const dir = join(tmpdir(), `ocr-reocr-pdfpath-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     mkdirSync(rowsDir(dir), { recursive: true });
     try {

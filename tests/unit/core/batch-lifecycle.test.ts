@@ -4,9 +4,9 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { withBatchLifecycle, createBatchObserver } from '../../../src/core/kernel/batch-lifecycle.js'
-import { dateLocal } from '../../../src/tracker/jsonl.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
-import { rowFilePath } from '../../../src/tracker/paths.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
+import { rowFilePath } from '@hr-automation/tracker/paths'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-batchlife-'))
 

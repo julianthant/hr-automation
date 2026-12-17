@@ -16,11 +16,11 @@
  * server registry pulls in providers, so it can't cross into the client bundle).
  */
 
-import { archetypeRowTypeLabel, type RowArchetype, type WorkflowArchetype } from "../row-archetype.js";
-import type { InputSubject, QueueRowKind } from "../queue-row-kind.js";
+import { archetypeRowTypeLabel, type RowArchetype, type WorkflowArchetype } from "@hr-automation/domain/row-archetype";
+import type { InputSubject, QueueRowKind } from "@hr-automation/domain/queue-row-kind";
 import { LOGIN_URL_PATTERNS, type BrowserHealthKind } from "../browser-health.js";
 import { OCR_LIVE_STEPS, OCR_RETIRED_STEP_FOLD } from "../ocr-steps.js";
-import { IDLE_REFRESH_SYSTEMS } from "../idle-refresh.js";
+import { IDLE_REFRESH_SYSTEMS } from "@hr-automation/domain/idle-refresh";
 
 /** A generic reference row: a value/term, its display label, and what it means. */
 export interface ReferenceItem {

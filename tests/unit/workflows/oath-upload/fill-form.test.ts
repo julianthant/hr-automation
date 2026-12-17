@@ -7,8 +7,8 @@ import {
   fillHrInquiryForm,
   parseTicketNumberFromUrl,
 } from "../../../../src/workflows/oath-upload/fill-form.js";
-import { withLogContext } from "../../../../src/utils/log.js";
-import { logsDir } from "../../../../src/tracker/jsonl.js";
+import { withLogContext } from "@hr-automation/tracker/log";
+import { logsDir } from "@hr-automation/tracker/jsonl";
 
 test("parseTicketNumberFromUrl: parses HRC0XXXXXX number= param", () => {
   assert.equal(

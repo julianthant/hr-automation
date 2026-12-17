@@ -1,7 +1,7 @@
 import type { RunOptions } from "@hr-automation/contracts/run-options";
 import { enqueueFromHttp, validateEnqueueRequest } from "../core/daemon/enqueue-dispatch.js";
 import { loadWorkflow } from "../core/workflow-loaders.js";
-import { isDashboardInputRunWorkflow } from "../domain/dashboard-run-surfaces.js";
+import { isDashboardInputRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 import { buildSupersedePriorRunsHandler } from "./ops/supersede.js";
 
 interface RequestOptions {

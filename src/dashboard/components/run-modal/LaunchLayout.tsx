@@ -1,6 +1,6 @@
 import { Check, Play, Search, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { isDashboardInputRunWorkflow, isDashboardUploadRunWorkflow } from "../../../domain/dashboard-run-surfaces";
+import { isDashboardInputRunWorkflow, isDashboardUploadRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 import { cn } from "@/lib/utils";
 import { autoLabel, useWorkflows } from "@/lib/workflows-context";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";

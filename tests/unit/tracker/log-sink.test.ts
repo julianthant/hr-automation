@@ -4,7 +4,7 @@ import {
   resetTrackerLogSinkForTests,
   setTrackerLogSink,
   trackerWarn,
-} from "../../../src/tracker/log-sink.js";
+} from "@hr-automation/tracker/log-sink";
 
 afterEach(() => {
   resetTrackerLogSinkForTests();

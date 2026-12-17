@@ -35,7 +35,7 @@ import {
   checkTimecardDates as checkNewKronosTimecard,
   NEW_KRONOS_URL,
 } from "../../systems/new-kronos/index.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 type Subcommand = "map" | "test" | "explore";
 

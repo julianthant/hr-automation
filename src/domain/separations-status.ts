@@ -21,7 +21,7 @@ import {
   identityApprovalStatusExtensions,
 } from "./identity-approval.js";
 import { i9CheckResultTag } from "./i9-check-status.js";
-import type { WorkflowStatusExtensions } from "./queue-row-status.js";
+import type { WorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 
 /** The raw EID-approval state stamped on a separations row (`""` when none). */
 export const separationEidApprovalState = identityApprovalState;

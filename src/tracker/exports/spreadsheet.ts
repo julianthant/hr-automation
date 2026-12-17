@@ -1,4 +1,4 @@
-import { dateLocal } from "../jsonl.js";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
 
 /** Column definition for ExcelJS worksheets. */
 export interface ColumnDef {

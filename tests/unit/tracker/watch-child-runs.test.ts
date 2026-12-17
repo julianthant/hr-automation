@@ -6,12 +6,12 @@ import assert from "node:assert";
 import { mkdirSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import { watchChildRuns } from "../../../src/tracker/delegation/watch-child-runs.js";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { log } from "../../../src/utils/log.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { log } from "@hr-automation/tracker/log";
 
 function setupTrackerDir(): string {
   const dir = join(tmpdir(), `wcr-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 
 // ── Fix 1: ttlMemoize keyed LRU ───────────────────────────────────────────────
 
-import { ttlMemoize } from "../../../src/tracker/dashboard/memo.js";
+import { ttlMemoize } from "@hr-automation/tracker/dashboard/memo";
 
 describe("ttlMemoize — keyed LRU cache", () => {
   it("hits the cache when the same key is called within TTL", () => {
@@ -106,13 +106,13 @@ describe("ttlMemoize — keyed LRU cache", () => {
 
 // ── Fix 2: read-statement WeakMap cache in queries.ts ────────────────────────
 
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { trackEvent } from "../../../src/tracker/jsonl.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { trackEvent } from "@hr-automation/tracker/jsonl";
 import {
   queryEntriesPayload,
   queryRunsForItem,
   selectLogsForRun,
-} from "../../../src/tracker/state/queries.js";
+} from "@hr-automation/tracker/state/queries";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "perf-queries-"));
@@ -199,8 +199,8 @@ import {
   readSessionEvents,
   __resetSessionEventsCacheForTests,
   getSessionsFilePathForDate,
-} from "../../../src/tracker/session-events.js";
-import { sessionsDir } from "../../../src/tracker/paths.js";
+} from "@hr-automation/tracker/session-events";
+import { sessionsDir } from "@hr-automation/tracker/paths";
 
 describe("sessionEventsCache — bounded LRU", () => {
   let dir: string;

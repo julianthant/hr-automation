@@ -8,7 +8,7 @@ import {
   readLogEntriesForDate,
   dateLocal,
   __resetParseCacheForTests,
-} from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/jsonl";
 
 const TEST_DIR = "generated/.tests/log-validator";
 

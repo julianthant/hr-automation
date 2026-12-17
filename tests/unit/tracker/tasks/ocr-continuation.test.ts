@@ -8,7 +8,7 @@ import {
   createTaskDependencyBatch,
   listPendingDependencies,
   openTaskStoreForTests,
-} from "../../../../src/tracker/tasks/store.js";
+} from "@hr-automation/tracker/tasks/store";
 import {
   applyOcrActiveCheckContinuation,
   applyOcrEidLookupContinuation,

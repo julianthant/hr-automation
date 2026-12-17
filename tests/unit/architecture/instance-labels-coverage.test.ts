@@ -33,7 +33,7 @@ import "../../../src/workflows/old-kronos-reports/index.js";
 import "../../../src/workflows/i9-lookup/index.js";
 
 import { getAll } from "../../../src/core/kernel/registry.js";
-import { INSTANCE_LABELS, workflowNameFromInstance } from "../../../src/tracker/session-events.js";
+import { INSTANCE_LABELS, workflowNameFromInstance } from "@hr-automation/tracker/session-events";
 
 test("every registered workflow has an INSTANCE_LABELS entry", () => {
   const missing = getAll()
@@ -44,7 +44,7 @@ test("every registered workflow has an INSTANCE_LABELS entry", () => {
     [],
     `These registered workflows have no INSTANCE_LABELS entry, so their session ` +
       `rows resolve to workflow:null (unlabeled in the terminal drawer). Add an ` +
-      `entry in src/tracker/session-events.ts: ${missing.join(", ")}`,
+      `entry in packages/tracker/src/session-events.ts: ${missing.join(", ")}`,
   );
 });
 

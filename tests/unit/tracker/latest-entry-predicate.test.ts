@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
-import { dateLocal, readLatestTrackerEntriesByRunKey, trackEvent } from "../../../src/tracker/jsonl.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import { findLatestEntryForPredicate } from "../../../src/tracker/find-latest-entry.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
+import { dateLocal, readLatestTrackerEntriesByRunKey, trackEvent } from "@hr-automation/tracker/jsonl";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 
 test("findLatestEntryForPredicate scans recent tracker files newest line first", () => {
   const dir = mkdtempSync(join(tmpdir(), "latest-entry-"));

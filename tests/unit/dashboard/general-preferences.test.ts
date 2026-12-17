@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { OperatorSettingsOverrideSchema } from "../../../src/tracker/settings/schema.js";
-import { effectiveSettings } from "../../../src/tracker/settings/general.js";
+import { OperatorSettingsOverrideSchema } from "@hr-automation/tracker/settings/schema";
+import { effectiveSettings } from "@hr-automation/tracker/settings/general";
 import { settingsOverride } from "../../../src/dashboard/components/settings/settings-forms.js";
 
 it("uses environment defaults until an explicit choice and round-trips alerts", () => {

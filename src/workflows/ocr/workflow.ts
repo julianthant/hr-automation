@@ -1,11 +1,11 @@
 import { defineWorkflow } from "../../core/index.js";
 import type { Ctx } from "../../core/kernel/types.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { runOcrOrchestrator } from "./orchestrator.js";
-import { findFrozenTraceId } from "../../tracker/find-latest-entry.js";
-import { ocrStatusExtensions } from "../../tracker/dashboard/ocr-status.js";
+import { findFrozenTraceId } from "@hr-automation/tracker/find-latest-entry";
+import { ocrStatusExtensions } from "@hr-automation/domain/ocr-status";
 import { OcrInputSchema, type OcrInput } from "./schema.js";
 import {
   subscribeToApproval,

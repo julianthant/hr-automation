@@ -29,7 +29,7 @@
  * (all scoped to `iframe[name="WacFrame_Excel_0"]` via `getExcelFrame`).
  */
 import { randomUUID } from "node:crypto";
-import { publishFile } from "../../desktop/output.js";
+import { publishFile } from "@hr-automation/platform/output";
 import path from "node:path";
 import fs from "node:fs";
 import type { Download, Page } from "playwright";
@@ -39,7 +39,7 @@ import { armDuoBeforeSsoNavigation } from "../../infra/auth/duo-webauthn.js";
 import { pollDuoApproval } from "../../infra/auth/duo-poll.js";
 import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
 import { validateEnv } from "../../utils/env.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import {
   microsoft,
   adfs,

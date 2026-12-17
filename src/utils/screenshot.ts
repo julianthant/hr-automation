@@ -1,7 +1,7 @@
 import { mkdirSync } from "fs";
 import type { Page } from "playwright";
 import { PATHS } from "../config.js";
-import { log } from "./log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /**
  * Capture a debug screenshot to `.screenshots/` — off by default.

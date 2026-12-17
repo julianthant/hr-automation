@@ -1,22 +1,22 @@
 import { randomUUID, type UUID } from "node:crypto";
-import { emitTrackerRow } from "../../jsonl.js";
-import { emitInheritedRow } from "../../emit-inherited.js";
-import { log, withLogContext, setLogRunId } from "../../../utils/log.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { emitInheritedRow } from "@hr-automation/tracker/emit-inherited";
+import { log, withLogContext, setLogRunId } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../../utils/errors.js";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
 import { openControlDb } from "../../../core/control-db.js";
 import { createTaskStore } from "../../../core/task-store/index.js";
 import { buildHttpPendingData } from "../../../core/daemon/enqueue-dispatch.js";
 import { splitPrefilled } from "../../../core/kernel/workflow.js";
-import { rootQueueTitleData } from "../../../domain/queue-title.js";
-import { findLatestEntryForPredicate, findFrozenTraceId } from "../../find-latest-entry.js";
-import { tracePrefix } from "../../../domain/queue-trace-id.js";
+import { rootQueueTitleData } from "@hr-automation/domain/queue-title";
+import { findLatestEntryForPredicate, findFrozenTraceId } from "@hr-automation/tracker/find-latest-entry";
+import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import {
   composeFanOutMemberTraceId,
   withMemberShapeRuntimeOption,
   withRootTracePrefixRuntimeOption,
 } from "./fan-out-runtime-options.js";
-import { deriveRowArchetype, resolveArchetype } from "../../../domain/row-archetype.js";
+import { deriveRowArchetype, resolveArchetype } from "@hr-automation/domain/row-archetype";
 import {
   readFormType,
   readParentRunId,
@@ -42,7 +42,7 @@ import {
   releaseOcrApprovalForRecovery,
   renewOcrApprovalLease,
   type OcrApprovalManifest,
-} from "../../state/ocr-approval-store.js";
+} from "@hr-automation/tracker/state/ocr-approval-store";
 
 const WORKFLOW = "ocr";
 const SESSION_LOOKBACK_DAYS = 7;

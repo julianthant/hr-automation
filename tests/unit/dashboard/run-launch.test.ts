@@ -11,8 +11,8 @@ import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { enqueueFromHttp } from "../../../src/core/daemon/enqueue-dispatch.js";
 import { parseRunEntries } from "../../../src/dashboard/lib/input-run-registry.js";
 import { registerRunLaunchRoutes } from "../../../apps/server/src/http/routes/run-launch.js";
-import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { emitTrackerRow } from "../../../src/tracker/jsonl.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 
 vi.mock("../../../src/core/daemon/enqueue-dispatch.js", () => ({ enqueueFromHttp: vi.fn() }));
 const enqueue = vi.mocked(enqueueFromHttp);

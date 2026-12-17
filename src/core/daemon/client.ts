@@ -3,7 +3,7 @@ import { randomUUID, type UUID } from 'node:crypto'
 import { filterDaemonsNotShuttingDown, findAliveDaemons, invalidateAliveDaemonsCache, killOrphanedChromiumProcesses, spawnDaemon } from './registry.js'
 import { enqueueItems } from './queue.js'
 import { deriveItemId, splitPrefilled } from '../kernel/workflow.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import type { Daemon, DaemonFlags, EnqueueResult } from './types.js'
 import type { RegisteredWorkflow } from '../kernel/types.js'
 

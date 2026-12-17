@@ -1,3 +1,4 @@
+import { daemonsDir } from "@hr-automation/tracker/paths";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import {
@@ -7,18 +8,17 @@ import {
   listDatesForWorkflow,
   type StampedData,
   type TrackerEntry,
-} from "../../tracker/jsonl.js";
-import { serializeValue } from "../../tracker/jsonl-core.js";
-import { readVisibleEntries, readVisibleEntriesForDate } from "../../tracker/deletions/visible.js";
-import { resolveRowArchetype } from "../../domain/row-archetype.js";
+} from "@hr-automation/tracker/jsonl";
+import { serializeValue } from "@hr-automation/tracker/jsonl-core";
+import { readVisibleEntries, readVisibleEntriesForDate } from "@hr-automation/tracker/deletions/visible";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 import {
-  daemonsDir,
 } from "../../core/daemon/registry.js";
-import { transaction } from "../../infra/sqlite/index.js";
+import { transaction } from "@hr-automation/platform/sqlite";
 import { openControlDb } from "../../core/control-db.js";
 import { openControlStores, resolveControlTask } from "./shared.js";
-import { isStateDbReady, openStateDb } from "../../tracker/state/db.js";
-import { queryPriorEntriesByKey } from "../../tracker/state/queries.js";
+import { isStateDbReady, openStateDb } from "@hr-automation/tracker/state/db";
+import { queryPriorEntriesByKey } from "@hr-automation/tracker/state/queries";
 
 export interface QueueBumpRequest {
   workflow: string;

@@ -2,7 +2,7 @@ import { KeyRotation } from "./rotation.js";
 import { GeminiProvider } from "./providers/gemini.js";
 import { readGeminiKeys } from "./env-keys.js";
 import { classifyOcrError } from "./error-classification.js";
-import { DEFAULT_CACHE_DIR } from "../../tracker/paths.js";
+import { DEFAULT_CACHE_DIR } from "@hr-automation/tracker/paths";
 import { numEnv } from "../../utils/env.js";
 import { errorMessage } from "../../utils/errors.js";
 import {

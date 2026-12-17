@@ -20,7 +20,7 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { dateLocal, rowFilePath } from "../../tracker/jsonl.js";
+import { dateLocal, rowFilePath } from "@hr-automation/tracker/jsonl";
 
 export interface ApprovalKey {
   workflow: string;

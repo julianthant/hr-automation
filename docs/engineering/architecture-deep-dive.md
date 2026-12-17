@@ -80,7 +80,7 @@ src/
 │   └── browser/  ← launchBrowser, CDP-based tiling math (kernel-internal)
 ├── services/      ← Reusable IO/stateful primitives (capture, matching, ocr)
 ├── domain/        ← Business concepts: identity, operator-subject, log-events, hdh
-├── tracker/       ← JSONL append + SSE dashboard server + Excel export
+├── tracker/       ← workflow lifecycle, recovery actions and Excel export
 ├── dashboard/     ← React SPA (Vite + shadcn/ui) — reads SSE, renders queue + logs
 ├── utils/         ← env, errors, log (AsyncLocalStorage), pii, screenshot, worker-pool
 ├── scripts/       ← selector catalog generator, fuzzy search, clean-tracker, setup
@@ -784,8 +784,8 @@ flowchart LR
 
 | Piece | Location | Role |
 | ----- | -------- | ---- |
-| `WorkflowRuntimePolicy` | `src/domain/workflow-runtime/types.ts` | Declares row/group/batch-view action descriptors + delegation/preview/member/prep rules |
-| Policy registry | `src/domain/workflow-runtime/registry.ts` | Populated at workflow load via `defineWorkflow({ runtimePolicy })` |
+| `WorkflowRuntimePolicy` | `packages/domain/src/workflow-runtime/types.ts` | Declares row/group/batch-view action descriptors + delegation/preview/member/prep rules |
+| Policy registry | `packages/domain/src/workflow-runtime/registry.ts` | Populated at workflow load via `defineWorkflow({ runtimePolicy })` |
 | Projections | `src/domain/workflow-runtime/projection.ts` | Turns tracker rows + queue surfaces into `WorkflowRunProjection` (title, subtitle, `rowTypeLabel`, `actions`, `batchMembers`) |
 | Action engine | `src/control/actions/perform-workflow-action.ts` | Single dispatcher for cancel / retry / delete / bump; HTTP routes are thin wrappers |
 | React consumers | `QueuePanel`, `EntryItem`, `BatchFooterActions`, shared row action buttons | Read projection `actions` for enablement + scope; POST to legacy-compatible `/api/*` paths |
@@ -993,7 +993,7 @@ sequenceDiagram
 
 - [`CLAUDE.md`](../../CLAUDE.md) — root. Architecture overview + kernel primer + writing-a-new-workflow + gotchas.
 - [`src/core/CLAUDE.md`](../../src/core/CLAUDE.md) — kernel internals.
-- [`src/tracker/CLAUDE.md`](../../src/tracker/CLAUDE.md) — tracker + dashboard backend.
+- [Tracker storage](workspaces.md#tracker-storage) and [dashboard HTTP services](workspaces.md#dashboard-http-boundary).
 - [`src/dashboard/CLAUDE.md`](../../src/dashboard/CLAUDE.md) — frontend conventions.
 - [`src/workflows/*/CLAUDE.md`](../../src/workflows/) — per-workflow shape + lessons.
 - [`src/systems/*/{LESSONS,SELECTORS}.md`](../../src/systems/) — per-system failure notes + catalog.

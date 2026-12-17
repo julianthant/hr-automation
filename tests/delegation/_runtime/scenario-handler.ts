@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineWorkflow } from "../../../src/core/kernel/workflow.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../../src/domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../../src/domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import type { OperatorSubjectKind } from "../../../src/domain/operator-subject.js";
 import type { Ctx, RegisteredWorkflow } from "../../../src/core/kernel/types.js";
 

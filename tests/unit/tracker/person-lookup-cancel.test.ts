@@ -23,9 +23,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { readLogEntries } from "../../../src/tracker/jsonl.js";
-import { rowsDir } from "../../../src/tracker/paths.js";
-import { emitTrackerRow } from "../../../src/tracker/jsonl-io.js";
+import { readLogEntries } from "@hr-automation/tracker/jsonl";
+import { rowsDir } from "@hr-automation/tracker/paths";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
@@ -37,7 +37,7 @@ import { queueFilePath } from "../../../src/core/daemon/queue.js";
 import {
   workflowNameFromInstance,
   INSTANCE_LABELS,
-} from "../../../src/tracker/session-events.js";
+} from "@hr-automation/tracker/session-events";
 import type { QueueEvent } from "../../../src/core/daemon/types.js";
 
 let tmp: string;

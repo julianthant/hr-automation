@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow, runWorkflow } from '../../../src/core/kernel/workflow.js'
-import { dateLocal } from '../../../src/tracker/jsonl.js'
-import { rowFilePath } from '../../../src/tracker/paths.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { rowFilePath } from '@hr-automation/tracker/paths'
 
 function fakeSlot() {
   return {

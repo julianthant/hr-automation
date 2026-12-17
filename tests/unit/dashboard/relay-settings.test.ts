@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { mergeOperatorSettings } from "../../../src/domain/settings/types.js";
+import { mergeOperatorSettings } from "@hr-automation/domain/settings/types";
 import { settingsOverride } from "../../../src/dashboard/components/settings/settings-forms.js";
 
 test("editing one visible field preserves hidden settings including explicit defaults", () => {

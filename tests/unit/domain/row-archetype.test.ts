@@ -5,7 +5,7 @@ import {
   archetypeRowTypeLabel,
   deriveRowArchetype,
   resolveRowArchetype,
-} from "../../../src/domain/row-archetype.js";
+} from "@hr-automation/domain/row-archetype";
 
 const CANONICAL: RowArchetype[] = [
   "single",

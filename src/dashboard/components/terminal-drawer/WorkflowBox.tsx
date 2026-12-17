@@ -38,7 +38,7 @@ import {
   idleRefreshCadence,
   isIdleRefreshSystem,
   DEFAULT_IDLE_REFRESH_CADENCE,
-} from "../../../domain/idle-refresh.js";
+} from "@hr-automation/domain/idle-refresh";
 
 /* ----------------------------------------------------------------------
  * Auth-state visual tokens. Single source of truth for every system tile

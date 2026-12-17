@@ -2,12 +2,12 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { defineWorkflow } from "../../../src/core/index.js";
-import { openStateDb } from "../../../src/tracker/state/db.js";
-import { registerLocalFile } from "../../../src/tracker/files/files.js";
-import { ensurePdfPageCache } from "../../../src/tracker/files/pdf-cache.js";
+import { openStateDb } from "@hr-automation/tracker/state/db";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
+import { ensurePdfPageCache } from "@hr-automation/tracker/files/pdf-cache";
 import { runOcrOrchestrator } from "../../../src/workflows/ocr/orchestrator.js";
 import { ocrWorkflow } from "../../../src/workflows/ocr/index.js";
-import { findFrozenTraceId } from "../../../src/tracker/find-latest-entry.js";
+import { findFrozenTraceId } from "@hr-automation/tracker/find-latest-entry";
 import { OcrInputSchema, type OcrInput } from "../../../src/workflows/ocr/schema.js";
 import {
   subscribeToApproval,

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { promises as fs, readdirSync } from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { emitScreenshotEvent } from '../../../src/tracker/jsonl.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
+import { emitScreenshotEvent } from '@hr-automation/tracker/jsonl'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
 
 test('emitScreenshotEvent appends a screenshot record to a dated sessions file', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'scr-evt-'))

@@ -15,7 +15,7 @@ The reusable enqueue mechanics still live in `buildCliAdapter` / `ensureDaemonsA
 Adding a dashboard input-run workflow is mechanical:
 
 1. Register the workflow in `src/core/workflow-loaders.ts` so daemon spawn and `/api/enqueue` can resolve it.
-2. Add the workflow to `DASHBOARD_INPUT_RUN_WORKFLOWS` in `src/domain/dashboard-run-surfaces.ts`.
+2. Add the workflow to `DASHBOARD_INPUT_RUN_WORKFLOWS` in `packages/domain/src/dashboard-run-surfaces.ts`.
 3. Add parser/placeholder config in `src/dashboard/lib/input-run-registry.ts`.
 4. Add or preserve a `npm run <workflow>:stop` script only if the workflow owns long-lived daemons.
 

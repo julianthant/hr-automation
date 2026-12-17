@@ -23,14 +23,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import { deletionFilePath, rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
-import { readVisibleEntriesForDate } from "../../../src/tracker/deletions/visible.js";
-import { rebuildProjectionForDate } from "../../../src/tracker/state/rebuild.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import { deletionFilePath, rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
+import { readVisibleEntriesForDate } from "@hr-automation/tracker/deletions/visible";
+import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 import {
   dateLocal,
   trackEventForDate,
-} from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/jsonl";
 import {
   buildDeleteEntryHandler,
   buildDeleteBulkHandler,

@@ -11,9 +11,9 @@ import { queueFilePath } from "../../../src/core/daemon/queue.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import { dateLocal, trackEventForDate } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import { dateLocal, trackEventForDate } from "@hr-automation/tracker/jsonl";
+import { rowFilePath } from "@hr-automation/tracker/paths";
 import {
   resetDaemonSpawnStubs,
   stubDaemonSpawn,

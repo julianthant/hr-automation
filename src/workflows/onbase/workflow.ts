@@ -1,10 +1,10 @@
 import { defineWorkflow, runWorkflow } from "../../core/index.js";
 import { buildCliAdapter } from "../../core/cli-adapter.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { ONBASE_URL } from "./config.js";
 import { OnbaseInputSchema, type OnbaseInput } from "./schema.js";
 import { onbaseHandler, onbaseSteps } from "./handler.js";

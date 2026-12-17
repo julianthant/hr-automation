@@ -1,5 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { e2eGateHoldPath, e2eGateFailPath } from "../../tracker/paths.js";
+import { e2eGateHoldPath, e2eGateFailPath } from "@hr-automation/tracker/paths";
 
 /**
  * File-based hold gates for HRAUTO_E2E_STUBS scripted runs.

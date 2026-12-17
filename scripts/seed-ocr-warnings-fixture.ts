@@ -24,9 +24,9 @@
 import { privateValue } from "../src/private-data.js";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { buildTraceId } from "../src/domain/queue-trace-id.js";
-import { emitTrackerRow, type StampedData } from "../src/tracker/jsonl-io.js";
-import { rowsDir } from "../src/tracker/paths.js";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
+import { emitTrackerRow, type StampedData } from "@hr-automation/tracker/jsonl-io";
+import { rowsDir } from "@hr-automation/tracker/paths";
 
 const dir = process.argv[2] ?? "generated/.dashboard-preview/tracker";
 mkdirSync(rowsDir(dir), { recursive: true });

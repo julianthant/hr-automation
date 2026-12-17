@@ -20,13 +20,13 @@ import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contrac
 import type { RegisteredWorkflow } from "../kernel/types.js";
 import { splitPrefilled } from "../kernel/workflow.js";
 import { buildPendingTrackerData } from "../pending-data.js";
-import { deriveRowArchetype, resolveArchetype } from "../../domain/row-archetype.js";
-import { resolveQueueRowKindFromValue } from "../../domain/queue-row-kind.js";
-import { buildTraceId } from "../../domain/queue-trace-id.js";
-import { allocateLowestBatchDisplayOrdinal } from "../../tracker/batch-display-ordinal.js";
-import { DEFAULT_DIR, emitTrackerRow, type StampedData } from "../../tracker/jsonl.js";
+import { deriveRowArchetype, resolveArchetype } from "@hr-automation/domain/row-archetype";
+import { resolveQueueRowKindFromValue } from "@hr-automation/domain/queue-row-kind";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
+import { allocateLowestBatchDisplayOrdinal } from "@hr-automation/tracker/batch-display-ordinal";
+import { DEFAULT_DIR, emitTrackerRow, type StampedData } from "@hr-automation/tracker/jsonl";
 import { KeyedMutex } from "../../utils/keyed-mutex.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /**
  * Serializes the supersede→enqueue critical section per workflow so two

@@ -16,13 +16,13 @@
  */
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { buildTraceId, tracePrefix } from "../src/domain/queue-trace-id.js";
+import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { buildOperatorSubject, operatorSubjectData } from "../src/domain/operator-subject.js";
 import {
   appendLogEntry,
   emitTrackerRow,
   type StampedData,
-} from "../src/tracker/jsonl-io.js";
+} from "@hr-automation/tracker/jsonl-io";
 import {
   emitWorkflowStart,
   emitSessionCreate,
@@ -33,8 +33,8 @@ import {
   emitIdleSignal,
   emitDaemonPhase,
   emitSessionEvent,
-} from "../src/tracker/session-events.js";
-import { logsDir, rowsDir, sessionsDir } from "../src/tracker/paths.js";
+} from "@hr-automation/tracker/session-events";
+import { logsDir, rowsDir, sessionsDir } from "@hr-automation/tracker/paths";
 
 const dir = process.argv[2] ?? "generated/.dashboard-preview/tracker";
 mkdirSync(rowsDir(dir), { recursive: true });

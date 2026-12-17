@@ -9,7 +9,7 @@ import {
   getDependencySummary,
   getTaskByTrackerIdentity,
   openTaskStoreForTests,
-} from "../../../../src/tracker/tasks/store.js";
+} from "@hr-automation/tracker/tasks/store";
 import {
   runDependencySchedulerTick,
   startDependencyScheduler,

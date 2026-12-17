@@ -6,7 +6,7 @@ import {
   DUO_QUEUE_STALE_REQUEST_MS,
   type DuoQueueTurnDeps,
 } from "../../../../src/tracker/sessions/duo-queue.js";
-import type { SessionEvent } from "../../../../src/tracker/session-events.js";
+import type { SessionEvent } from "@hr-automation/tracker/session-events";
 
 // Minimal duo_request builder. Only the fields the queue loop reads are set.
 const req = (id: string, opts: { pid?: number; ageMs?: number; now?: number } = {}): SessionEvent => {

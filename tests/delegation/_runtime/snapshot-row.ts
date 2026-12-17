@@ -1,15 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { dateLocal, rowFilePath, type TrackerEntry } from "../../../src/tracker/jsonl.js";
-import { resolveRowArchetype } from "../../../src/domain/row-archetype.js";
+import { dateLocal, rowFilePath, type TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 import {
   buildTrackerQueueSurfaces,
   type TrackerQueueGroupSurface,
-} from "../../../src/tracker/queue-surfaces.js";
+} from "@hr-automation/domain/queue-surfaces";
 import {
   dedupeLatestByIdWithCarriedEmplId,
   groupMergedTrackerEntries,
-} from "../../../src/tracker/queue-row-count.js";
+} from "@hr-automation/domain/queue-row-count";
 import {
   buildWorkflowRunProjection,
   buildProjectionFromQueueSurface,
@@ -18,7 +18,7 @@ import {
   resolveQueueRowStatus,
   type QueueRowStatusTag,
   type StatusExtensionEntry,
-} from "../../../src/domain/queue-row-status.js";
+} from "@hr-automation/domain/queue-row-status";
 // Side-effect import: registers each workflow's status extensions
 // (person-lookup notFound / A·IA, OCR needsReview) into the queue-row-status
 // registry — exactly as the dashboard does via this same index. `defineWorkflow`

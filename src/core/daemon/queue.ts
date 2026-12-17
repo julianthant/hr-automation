@@ -1,17 +1,16 @@
+import { daemonsDir } from "@hr-automation/tracker/paths";
 import { workerBrowserMode } from '../worker-browser-mode.js'
 import { type UUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { daemonsDir, ensureDaemonsDir } from './registry.js'
+import { ensureDaemonsDir } from './registry.js'
 import type { QueueEvent, QueueItem, QueueState } from './types.js'
 import { openControlDb } from '../control-db.js'
 import { createTaskStore, type TaskRow, type TaskTransitionOutcome } from '../task-store/index.js'
 import { mapTaskRow, type TaskDbRow } from '../task-store/types.js'
-import { findLatestEntryForPredicate } from '../../tracker/find-latest-entry.js'
+import { findLatestEntryForPredicate } from '@hr-automation/tracker/find-latest-entry'
 
-function openQueueTaskStore(trackerDir?: string) {
-  return createTaskStore(openControlDb({ trackerDir }))
-}
+const openQueueTaskStore = (trackerDir?: string) => createTaskStore(openControlDb({ trackerDir }))
 
 export function queueFilePath(workflow: string, trackerDir?: string): string {
   return join(daemonsDir(trackerDir), `${workflow}.queue.jsonl`)

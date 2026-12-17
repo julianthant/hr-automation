@@ -1,5 +1,5 @@
 import type { SeparationJob } from "../../../domain/separation-job.js";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import {
   findTerminationTransactionStatus,
   deletePendingTransaction,

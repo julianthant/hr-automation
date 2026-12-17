@@ -3,10 +3,10 @@ import { strict as assert } from "node:assert";
 import { mkdtempSync, rmSync, existsSync, appendFileSync, mkdirSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { withLogContext, setLogRunId } from "../../../src/utils/log.js";
-import { emitStepChange, readSessionEvents, type SessionEvent } from "../../../src/tracker/session-events.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { logFilePath, logsDir } from "../../../src/tracker/paths.js";
+import { withLogContext, setLogRunId } from "@hr-automation/tracker/log";
+import { emitStepChange, readSessionEvents, type SessionEvent } from "@hr-automation/tracker/session-events";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { logFilePath, logsDir } from "@hr-automation/tracker/paths";
 
 // emitStepChange is the ONLY carrier of a daemon's live `currentStep`
 // (rebuildSessionState derives it from these events), which drives the session

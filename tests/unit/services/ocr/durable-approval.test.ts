@@ -16,7 +16,7 @@ import {
   markOcrAwaitingApproval,
   renewOcrApprovalLease,
   type OcrApprovalManifest,
-} from "../../../../src/tracker/state/ocr-approval-store.js";
+} from "@hr-automation/tracker/state/ocr-approval-store";
 
 const dirs: string[] = [];
 

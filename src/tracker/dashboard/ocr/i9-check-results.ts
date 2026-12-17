@@ -25,14 +25,14 @@
  */
 import { randomUUID, type UUID } from "node:crypto";
 import { z } from "zod/v4";
-import { appendLogEntry, emitTrackerRow } from "../../jsonl.js";
-import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
-import { tracePrefix } from "../../../domain/queue-trace-id.js";
+import { appendLogEntry, emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
+import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, type RunOptions } from "@hr-automation/contracts/run-options";
 import type { DaemonFlags } from "../../../core/daemon/types.js";
 import { getTimekeeperName } from "../../../config.js";
 import { displayPersonName } from "../../../domain/identity/person-name.js";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../../utils/errors.js";
 import {
   I9PreviewRecordSchema,

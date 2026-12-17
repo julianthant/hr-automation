@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { Session, defaultLaunchOne, walkDescendantPids } from '../../../src/core/kernel/session.js'
 import type { SystemConfig } from '../../../src/core/kernel/types.js'
-import { log } from '../../../src/utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 const makeSystem = (id: string, loginFn?: () => Promise<void>): SystemConfig => ({
   id,

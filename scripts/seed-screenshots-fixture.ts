@@ -26,12 +26,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PNG } from "pngjs";
-import { buildTraceId } from "../src/domain/queue-trace-id.js";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import { buildOperatorSubject, operatorSubjectData } from "../src/domain/operator-subject.js";
-import { emitTrackerRow, type StampedData } from "../src/tracker/jsonl-io.js";
-import { emitScreenshotEvent } from "../src/tracker/jsonl.js";
+import { emitTrackerRow, type StampedData } from "@hr-automation/tracker/jsonl-io";
+import { emitScreenshotEvent } from "@hr-automation/tracker/jsonl";
 import { formatCaptureFilename } from "../src/core/kernel/session.js";
-import { rowsDir, logsDir, sessionsDir, screenshotsDir } from "../src/tracker/paths.js";
+import { rowsDir, logsDir, sessionsDir, screenshotsDir } from "@hr-automation/tracker/paths";
 
 const dir = process.argv[2] ?? "generated/.dashboard-preview/tracker";
 const shotsDir = screenshotsDir(dir);

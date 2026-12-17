@@ -14,16 +14,16 @@ import { mkdtempSync, rmSync, existsSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
-import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { openControlStores } from "../../../src/control/ops/shared.js";
-import * as findLatest from "../../../src/tracker/find-latest-entry.js";
-import { findLatestEntryForPredicate } from "../../../src/tracker/find-latest-entry.js";
+import * as findLatest from "@hr-automation/tracker/find-latest-entry";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import {
   emitInheritedRow,
   PriorTrackerRowNotFoundError,
-} from "../../../src/tracker/emit-inherited.js";
+} from "@hr-automation/tracker/emit-inherited";
 import { emitDashboardCancelTrackerRow } from "../../../src/control/ops/shared.js";
-import { trackEvent, type TrackerEntry } from "../../../src/tracker/jsonl.js";
+import { trackEvent, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 let tmp: string;
 beforeEach(() => {

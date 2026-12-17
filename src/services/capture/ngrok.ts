@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 export interface NgrokTunnel {
   url: string;

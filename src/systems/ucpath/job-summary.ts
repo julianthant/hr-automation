@@ -1,7 +1,7 @@
 import type { Page, Locator } from "playwright";
 import { setTimeout as sleep } from "node:timers/promises";
 import { selectWorkforceJobForKuali } from "../../domain/separation-job.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage, classifyPlaywrightError } from "../../utils/errors.js";
 import { jobSummary } from "./selectors.js";
 import { waitForPeopleSoftProcessing } from "./navigate.js";

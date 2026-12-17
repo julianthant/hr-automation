@@ -7,9 +7,9 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow, runOneItem } from '../../../src/core/kernel/workflow.js'
 import { Session } from '../../../src/core/kernel/session.js'
-import { dateLocal } from '../../../src/tracker/jsonl.js'
-import { rowFilePath } from '../../../src/tracker/paths.js'
-import { runIdFragment, tracePrefix } from '../../../src/domain/queue-trace-id.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { rowFilePath } from '@hr-automation/tracker/paths'
+import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 import { runRegistry, type RunHandle } from '../../../src/core/run-registry.js'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-runone-'))
@@ -334,7 +334,7 @@ test('runOneItem: a 2nd emit reuses the frozen trace id (findFrozenTraceId wins 
   const runId = 'run-frozen-trace'
 
   // First emit (caller pre-emits the pending row carrying the frozen root id).
-  const { emitTrackerRow } = await import('../../../src/tracker/jsonl.js')
+  const { emitTrackerRow } = await import('@hr-automation/tracker/jsonl')
   emitTrackerRow(
     {
       workflow: 'root-trace-frozen-test',

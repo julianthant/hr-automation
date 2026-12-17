@@ -16,10 +16,10 @@
  * download" or "queue a fresh download after it".
  */
 import { resolve } from "node:path";
-import { validRosterUrl } from "../../utils/web-url.js";
+import { validRosterUrl } from "@hr-automation/platform/web-url";
 import { PATHS } from "../../config.js";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { runWorkflow } from "../../core/index.js";
 import {
   sharepointDownloadWorkflow,

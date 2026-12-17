@@ -1,6 +1,6 @@
 import { currentAccount } from "./utils/account.js";
 import { validateEnv } from "./utils/env.js";
-import { log } from "./utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 export function requireEnv(): void {
   try {

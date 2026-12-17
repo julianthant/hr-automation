@@ -1,12 +1,12 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import {
   sidebarCountsFromHistory,
   countSidebarRowsFromTrackerHistory,
   countSidebarQueuedRowsFromTrackerHistory,
-} from "../../../src/tracker/queue-row-count.js";
+} from "@hr-automation/domain/queue-row-count";
 import {
   PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY,
 } from "../../../src/workflows/person-lookup/workflow.js";

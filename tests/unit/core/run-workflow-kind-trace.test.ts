@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow, runWorkflow } from '../../../src/core/index.js'
-import { emitTrackerRow } from '../../../src/tracker/jsonl.js'
+import { emitTrackerRow } from '@hr-automation/tracker/jsonl'
 import type { SystemConfig } from '../../../src/core/kernel/types.js'
-import { rowsDir } from '../../../src/tracker/paths.js'
-import { runIdFragment, tracePrefix } from '../../../src/domain/queue-trace-id.js'
+import { rowsDir } from '@hr-automation/tracker/paths'
+import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 
 /**
  * The in-process `runWorkflow` real-run path (used by non-daemon `delegateTo`

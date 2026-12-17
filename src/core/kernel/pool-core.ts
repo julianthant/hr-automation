@@ -5,7 +5,7 @@ import { runOneItem } from './run-one-item.js'
 import { withBatchLifecycle } from './batch-lifecycle.js'
 import { validateAndPrepareItems, callerPreEmitsPending } from './batch-helpers.js'
 import type { PerItem } from './batch-helpers.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 /**
  * The per-worker session strategy — the ONLY axis on which the two batch pools

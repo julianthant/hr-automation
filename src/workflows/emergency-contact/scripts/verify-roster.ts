@@ -15,7 +15,7 @@ import {
   namesMatch,
   normalizeName,
 } from "../roster-verify.js";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 const [yamlPath, rosterPath] = process.argv.slice(2);
 if (!yamlPath || !rosterPath) {

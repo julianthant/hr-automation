@@ -30,14 +30,14 @@ import {
   invalidateAliveDaemonsCache,
   scanAliveDaemonInstanceNames,
 } from '../../../src/core/daemon/registry.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
 import { openControlDb } from '../../../src/core/control-db.js'
 import { createTaskStore } from '../../../src/core/task-store/index.js'
 import { createWorkerStore } from '../../../src/core/daemon/worker-store.js'
-import { dateLocal } from '../../../src/tracker/jsonl.js'
-import { operatorSettingsFile, rowFilePath } from '../../../src/tracker/paths.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { operatorSettingsFile, rowFilePath } from '@hr-automation/tracker/paths'
 import type { SystemConfig } from '../../../src/core/kernel/types.js'
-import { log } from '../../../src/utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 import * as queueModule from '../../../src/core/daemon/queue.js'
 

@@ -81,7 +81,7 @@ buffer (EventSource auto-reconnects into a fresh first-tick payload).
 ## Data Types (shared between backend and frontend)
 
 ```typescript
-// src/tracker/jsonl.ts (backend) and src/dashboard/components/shared/types.ts (frontend)
+// packages/tracker/src/jsonl.ts (backend) and src/dashboard/components/shared/types.ts (frontend)
 
 interface TrackerEntry {
   workflow: string;

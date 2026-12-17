@@ -5,9 +5,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { trackEvent, appendLogEntry } from "../../../src/tracker/jsonl.js";
-import { emitSessionEvent } from "../../../src/tracker/session-events.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { trackEvent, appendLogEntry } from "@hr-automation/tracker/jsonl";
+import { emitSessionEvent } from "@hr-automation/tracker/session-events";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "state-live-"));

@@ -17,7 +17,7 @@ import {
   queueRowKindFromInputSubject,
   isQueueRowKind,
   isInputSubject,
-} from "../../../src/domain/queue-row-kind.js";
+} from "@hr-automation/domain/queue-row-kind";
 
 describe("isQueueRowKind", () => {
   it("returns true for 'person'", () => {

@@ -19,11 +19,11 @@ import { privateValue } from "../src/private-data.js";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { emitTrackerRow } from "../src/tracker/jsonl.js";
-import { rowsDir } from "../src/tracker/paths.js";
-import { buildTraceId } from "../src/domain/queue-trace-id.js";
-import { openStateDb } from "../src/tracker/state/db.js";
-import { registerLocalFile } from "../src/tracker/files/files.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { rowsDir } from "@hr-automation/tracker/paths";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
+import { openStateDb } from "@hr-automation/tracker/state/db";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { enqueueI9CheckMemberTasks } from "../src/tracker/dashboard/ocr/i9-check-results.js";
 import type { I9PreviewRecord } from "../src/services/ocr/forms/i9.js";
 

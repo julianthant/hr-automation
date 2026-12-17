@@ -9,7 +9,7 @@ import {
   mergeCoordinatorLogs,
   type CoordinatorLogLine,
 } from "../log-panel/coordinator-logs";
-import { resolveRowArchetype } from "../../../domain/row-archetype.js";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 
 /**
  * Aggregate an operation coordinator row's lifecycle into one merged,

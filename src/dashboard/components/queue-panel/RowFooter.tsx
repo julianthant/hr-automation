@@ -5,7 +5,7 @@ import { RetryButton } from "@/components/shared/RetryButton";
 import { RowCancelButton } from "@/components/shared/RowCancelButton";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import type { TrackerEntry } from "@/components/shared/types";
-import type { WorkflowActionDescriptor } from "../../../domain/workflow-runtime/types.js";
+import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 
 /** Standard single-row action target. Footer buttons self-hide per descriptor. */
 export interface RowFooterRowAction {

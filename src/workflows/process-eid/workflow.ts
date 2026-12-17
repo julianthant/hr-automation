@@ -1,6 +1,6 @@
 import { defineWorkflow, runWorkflow } from "../../core/index.js";
 import type { Ctx } from "../../core/kernel/types.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { processEidStatusExtensions } from "../../domain/process-eid-status.js";
 import {
   buildOperatorSubject,

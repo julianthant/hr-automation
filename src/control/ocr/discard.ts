@@ -1,4 +1,4 @@
-import { appendLogEntry } from "../../tracker/jsonl.js";
+import { appendLogEntry } from "@hr-automation/tracker/jsonl";
 import { getFormSpec } from "../../services/ocr/forms/registry.js";
 import {
   requestOcrPrepareAbort,
@@ -8,13 +8,13 @@ import {
   emitInheritedRow,
   findInheritedPriorEntry,
   PriorTrackerRowNotFoundError,
-} from "../../tracker/emit-inherited.js";
+} from "@hr-automation/tracker/emit-inherited";
 import { openControlStores } from "../ops/shared.js";
 import { isTerminalTaskState } from "../../core/task-store/types.js";
-import { openTaskStore, cancelQueuedChildTasksForParentRun } from "../../tracker/tasks/store.js";
+import { openTaskStore, cancelQueuedChildTasksForParentRun } from "@hr-automation/tracker/tasks/store";
 import { readFormType, readParentRunId, readOperationWorkflow } from "../../tracker/dashboard/ocr/shared.js";
 import { emitDiscarded } from "../../services/ocr/approval-signal.js";
-import { discardOcrApproval } from "../../tracker/state/ocr-approval-store.js";
+import { discardOcrApproval } from "@hr-automation/tracker/state/ocr-approval-store";
 
 const WORKFLOW = "ocr";
 

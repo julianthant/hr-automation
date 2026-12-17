@@ -1,8 +1,8 @@
 import type { TrackerEntry } from "@/components/shared/types";
 import { GroupRowBase } from "@/components/queue-panel/group-row-base";
 import { ApprovalDelegationFooterActions } from "@/components/queue-panel/ApprovalDelegationFooterActions";
-import { readQueueTitle } from "../../../domain/queue-title.js";
-import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
+import { readQueueTitle } from "@hr-automation/domain/queue-title";
+import type { WorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/types";
 
 /**
  * Summary card for an approval delegation: an approved prep row and its

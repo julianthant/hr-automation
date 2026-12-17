@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:f
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { CDPSession, Page } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /**
  * Hands-off Duo MFA via CDP virtual authenticators.

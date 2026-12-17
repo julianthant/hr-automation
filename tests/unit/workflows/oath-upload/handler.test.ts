@@ -431,7 +431,7 @@ test("oathUploadHandler born-at-upload: a hard OCR failure THROWS and never file
 //     poll-failure distinguishability ───────────────────────────────────────
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { rowFilePath, rowsDir, dateLocal } from "../../../../src/tracker/jsonl.js";
+import { rowFilePath, rowsDir, dateLocal } from "@hr-automation/tracker/jsonl";
 import { CancelledError } from "../../../../src/core/kernel/types.js";
 
 function seedOathUploadRow(dir: string, row: object): void {

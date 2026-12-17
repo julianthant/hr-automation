@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test, vi } from "vitest";
-import { readOperatorSettingsOverride, writeOperatorSettings } from "../../../src/tracker/settings/store.js";
+import { readOperatorSettingsOverride, writeOperatorSettings } from "@hr-automation/tracker/settings/store";
 
 const { inventory, copyRuntimeFile } = createRequire(import.meta.url)("../../../tooling/desktop/runtime.mjs") as {
   inventory: (folder: string, expected?: string[]) => { manifest: string; bytes: number; count: number };

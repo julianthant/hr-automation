@@ -1,5 +1,5 @@
 import { classifyPlaywrightError, errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 export function logSettledRejection(
   label: string,

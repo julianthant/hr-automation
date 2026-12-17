@@ -4,13 +4,13 @@ import assert from "node:assert";
 import { mkdirSync, rmSync, readFileSync, existsSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/jsonl.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 import type { WatchChildRunsOpts } from "../../../../src/tracker/delegation/watch-child-runs.js";
-import { openStateDb } from "../../../../src/tracker/state/db.js";
-import { registerLocalFile } from "../../../../src/tracker/files/files.js";
+import { openStateDb } from "@hr-automation/tracker/state/db";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
-import { renderPdfPagesToPngs } from "../../../../src/services/ocr/render-pages.js";
+import { renderPdfPagesToPngs } from "@hr-automation/tracker/files/render-pages";
 
 async function setup(): Promise<{
   dir: string;
@@ -51,7 +51,7 @@ test("OCR trace-id branding: standalone oath/EC brand the OCR default 'oc'; veri
   // tickets / EC operations — operation branding belongs to the operation
   // intent only (`operationTraceCode`, tested below).
   const { getFormSpec } = await import("../../../../src/services/ocr/forms/registry.js");
-  const { buildTraceId } = await import("../../../../src/domain/queue-trace-id.js");
+  const { buildTraceId } = await import("@hr-automation/domain/queue-trace-id");
   const at = new Date("2026-06-02T09:05:53.000Z");
   const runId = "1a57-aaaa-bbbb";
 

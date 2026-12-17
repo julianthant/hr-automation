@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enqueueItems, readQueueState } from "../../../../src/core/daemon/queue.js";
 import { scanOrphanedQueueItems } from "../../../../src/tracker/dashboard/sweeps.js";
-import { trackEvent } from "../../../../src/tracker/jsonl.js";
+import { trackEvent } from "@hr-automation/tracker/jsonl";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "tracker-sweeps-"));

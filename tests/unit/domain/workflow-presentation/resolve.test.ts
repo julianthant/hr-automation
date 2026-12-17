@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   defaultPresentationFromMetadata,
   mergePresentation,
-} from "../../../../src/domain/workflow-presentation/resolve.js";
+} from "@hr-automation/domain/workflow-presentation/resolve";
 
 describe("defaultPresentationFromMetadata", () => {
   it("person-subject workflow → person-name title, eid-else-trace subtitle", () => {

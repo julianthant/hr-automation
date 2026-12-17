@@ -8,10 +8,10 @@ import { getRequestListener } from "@hono/node-server";
 import { once } from "node:events";
 import { createDashboardContext, createDashboardServer } from "@hr-automation/server/listener";
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import { emitSessionEvent } from "../../../src/tracker/session-events.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, rowsDir, sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import { emitSessionEvent } from "@hr-automation/tracker/session-events";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, rowsDir, sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
 
 async function listeningPort(server: Server): Promise<number> {
   if (!server.listening) await once(server, "listening");

@@ -2,12 +2,12 @@ import {
   defineWorkflow,
   runWorkflow,
 } from "../../core/index.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { loginToNewKronos } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { debugScreenshot } from "../../utils/screenshot.js";
 import { lookupEmployee } from "./csv-lookup.js";
 import {

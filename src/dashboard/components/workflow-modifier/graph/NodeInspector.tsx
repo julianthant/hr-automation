@@ -22,7 +22,7 @@ import type {
   TitleSchemeId,
   SubtitleSchemeId,
   TraceSchemeId,
-} from "../../../../domain/workflow-presentation/types.js";
+} from "@hr-automation/domain/workflow-presentation/types";
 import type { WorkflowPresentationDetail, WorkflowOverride } from "../useWorkflowPresentation.js";
 import { formatStepName } from "../../shared/types.js";
 import { SchemeHotspot, type SchemeValue } from "../SchemeHotspot.js";

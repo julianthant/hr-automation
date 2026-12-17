@@ -1,20 +1,8 @@
 import { dirname, resolve } from "node:path";
-import { effectiveSettings } from "../tracker/settings/general.js";
-import { readOperatorSettingsOverride } from "../tracker/settings/store.js";
-import { inspect } from "./profile.js";
-import { checkDirectory, desktop, packagedFiles, unavailable, verifyWorkspace, workspaceRoot } from "./workspace.js";
-import type { OperatorSettingsOverride } from "../domain/settings/types.js";
-
-export function workspaceStatus(override: OperatorSettingsOverride | null, native: boolean) {
-  if (!desktop) return;
-  const path = workspaceRoot(desktop, override?.paths);
-  try {
-    verifyWorkspace(desktop, override?.paths);
-    return { path, native, available: true };
-  } catch {
-    return { path, native, available: false };
-  }
-}
+import { effectiveSettings } from "@hr-automation/tracker/settings/general";
+import { readOperatorSettingsOverride } from "@hr-automation/tracker/settings/store";
+import { inspect } from "@hr-automation/platform/profile";
+import { checkDirectory, desktop, packagedFiles, unavailable, verifyWorkspace, workspaceRoot } from "@hr-automation/tracker/desktop/workspace";
 
 export function setupProblem(workflow: string, omitted: readonly string[] = []) {
   if (!desktop) return;

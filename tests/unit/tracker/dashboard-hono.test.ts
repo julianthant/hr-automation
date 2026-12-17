@@ -7,18 +7,18 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { z } from "zod";
 
-import { openStateDb, closeStateDbForTests, stateDbPath, runMigrations } from "../../../src/tracker/state/db.js";
-import { openDatabase } from "../../../src/infra/sqlite/index.js";
-import { applyTrackerEntry } from "../../../src/tracker/state/apply.js";
-import { queryProjectionHealth } from "../../../src/tracker/state/queries.js";
+import { openStateDb, closeStateDbForTests, stateDbPath, runMigrations } from "@hr-automation/tracker/state/db";
+import { openDatabase } from "@hr-automation/platform/sqlite";
+import { applyTrackerEntry } from "@hr-automation/tracker/state/apply";
+import { queryProjectionHealth } from "@hr-automation/tracker/state/queries";
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
-import { __resetPreflightThrottleForTests } from "../../../src/tracker/dashboard/history.js";
-import { registerLocalFile } from "../../../src/tracker/files/files.js";
-import { trackEventForDate, trackEvent, emitScreenshotEvent, dateLocal } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
+import { __resetPreflightThrottleForTests } from "@hr-automation/tracker/dashboard/history";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
+import { trackEventForDate, trackEvent, emitScreenshotEvent, dateLocal } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import { clear, register } from "../../../src/core/kernel/registry.js";
 import { defineWorkflow } from "../../../src/core/kernel/workflow.js";
-import { defaultPresentationFromMetadata } from "../../../src/domain/workflow-presentation/resolve.js";
+import { defaultPresentationFromMetadata } from "@hr-automation/domain/workflow-presentation/resolve";
 
 test("Hono /api/v2/projection/health returns projection metadata", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hono-state-"));

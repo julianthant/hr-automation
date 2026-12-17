@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ZodType } from "zod/v4";
-import { DEFAULT_CACHE_DIR } from "../../tracker/paths.js";
-import { log } from "../../utils/log.js";
+import { DEFAULT_CACHE_DIR } from "@hr-automation/tracker/paths";
+import { log } from "@hr-automation/tracker/log";
 import { buildVisionPool, summarizePool, type PoolKey } from "./per-page-pool.js";
 import { errorToRateLimitInfo, type RateLimitKind } from "./rate-limit-headers.js";
 import { type Candidate, getUsageTracker, type UsageTracker } from "./usage-tracker.js";

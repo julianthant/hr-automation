@@ -1,5 +1,5 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 const GEMINI_KEY_BASE = "GEMINI_API_KEY";
 const GEMINI_MAX_INDEX = 8;

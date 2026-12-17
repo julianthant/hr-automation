@@ -1,3 +1,4 @@
+import { daemonsDir } from "@hr-automation/tracker/paths";
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs'
@@ -10,7 +11,6 @@ import {
   writeLockfile,
   readLockfile,
   lockfilePath,
-  daemonsDir,
   ensureDaemonsDir,
   isProcessAlive,
   randomInstanceId,

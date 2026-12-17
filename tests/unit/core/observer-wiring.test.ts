@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow, runWorkflow } from '../../../src/core/index.js'
 import type { SystemConfig } from '../../../src/core/kernel/types.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
-import { rowsDir } from '../../../src/tracker/paths.js'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
+import { rowsDir } from '@hr-automation/tracker/paths'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-observer-'))
 

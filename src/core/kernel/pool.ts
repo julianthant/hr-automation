@@ -2,7 +2,7 @@ import type { RegisteredWorkflow, BatchResult, RunOpts } from './types.js'
 import { Session } from './session.js'
 import { awaitAllSystemsReady } from './batch-helpers.js'
 import { runPooledBatch } from './pool-core.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 /**
  * Run N items across N workers, each with its OWN authenticated Session.

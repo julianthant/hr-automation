@@ -1,5 +1,5 @@
 import type { BrowserMode } from '@hr-automation/contracts/run-launch'
-import { type Database } from '../../infra/sqlite/index.js'
+import { type Database } from '@hr-automation/platform/sqlite'
 
 import type { ControlDb } from '../control-db.js'
 import {

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { emitTrackerRow } from "../../../src/tracker/jsonl.js";
-import { findFrozenTraceId } from "../../../src/tracker/find-latest-entry.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { findFrozenTraceId } from "@hr-automation/tracker/find-latest-entry";
 
 /**
  * `findFrozenTraceId` reads back the trace id stamped on a run's first row so a

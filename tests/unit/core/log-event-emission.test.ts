@@ -17,9 +17,9 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import { defineWorkflow, runWorkflow } from "../../../src/core/index.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { logFilePath } from "../../../src/tracker/paths.js";
-import type { LogEntry } from "../../../src/tracker/jsonl.js";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { logFilePath } from "@hr-automation/tracker/paths";
+import type { LogEntry } from "@hr-automation/tracker/jsonl";
 
 function readLogs(trackerDir: string, workflow: string): LogEntry[] {
   const file = logFilePath(workflow, dateLocal(), trackerDir);

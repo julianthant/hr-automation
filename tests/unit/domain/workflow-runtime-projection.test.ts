@@ -6,8 +6,8 @@ import {
   buildProjectionFromQueueSurface,
   buildWorkflowRunProjection,
 } from "../../../src/domain/workflow-runtime/projection.js";
-import { buildTrackerQueueSurfaces } from "../../../src/tracker/queue-surfaces.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+import { buildTrackerQueueSurfaces } from "@hr-automation/domain/queue-surfaces";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { OCR_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/ocr/workflow.js";
 import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/oath-signature/workflow.js";
 import { OATH_UPLOAD_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/oath-upload/workflow.js";
@@ -26,7 +26,7 @@ import {
   DEFAULT_ROW_CANCEL_ACTION,
   DEFAULT_ROW_DELETE_ACTION,
   DEFAULT_ROW_RETRY_ACTION,
-} from "../../../src/domain/workflow-runtime/default-policy.js";
+} from "@hr-automation/domain/workflow-runtime/default-policy";
 
 const phase4Policies = new Map([
   ["ocr", OCR_WORKFLOW_RUNTIME_POLICY],

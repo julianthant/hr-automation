@@ -8,7 +8,7 @@ import {
   normalizeUcpathEmployeeId,
   isUcpathEmployeeId,
   normalizeEid,
-} from "../../domain/identity/eid.js";
+} from "@hr-automation/domain/identity/eid";
 import { PARENT_SUBJECT_FRAGMENT } from "../../domain/delegation-input-fragments.js";
 
 export { normalizeName };

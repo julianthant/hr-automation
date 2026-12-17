@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { geocodeWithCensus } from "./census.js";
 import { hasResolvableStreet, isLikelyUsAddress } from "./format.js";
 import { geocodeWithNominatim } from "./nominatim.js";

@@ -15,7 +15,7 @@
  * the human still confirms at the OCR approval gate.
  */
 import { z } from "zod/v4";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { completeJson } from "./complete.js";
 import {
   inferEmergencyContactSameAddress,

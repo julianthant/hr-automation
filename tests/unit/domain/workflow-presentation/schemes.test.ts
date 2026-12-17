@@ -1,7 +1,7 @@
 // tests/unit/domain/workflow-presentation/schemes.test.ts
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it, expect } from "vitest";
-import { SCHEME_LIBRARY, resolveTitle, resolveSubtitle } from "../../../../src/domain/workflow-presentation/schemes.js";
+import { SCHEME_LIBRARY, resolveTitle, resolveSubtitle } from "@hr-automation/domain/workflow-presentation/schemes";
 
 const vars = { name: privateValue("name:01332c876518a793"), emplId: "10012345", pdfOriginalName: "oath.pdf", traceId: "ou-143012-a3f1", label: "Onboarding Roster" };
 

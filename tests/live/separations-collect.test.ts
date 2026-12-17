@@ -11,7 +11,7 @@ import {
   clickDocument,
   extractSeparationData,
 } from "../../src/systems/kuali/index.js";
-import { log } from "../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import type { SystemConfig } from "../../src/core/kernel/types.js";
 
 /**

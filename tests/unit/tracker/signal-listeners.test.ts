@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { withTrackedWorkflow } from "../../../src/tracker/jsonl.js";
+import { withTrackedWorkflow } from "../../../src/tracker/tracked-workflow.js";
 
 describe("withTrackedWorkflow signal cleanup", () => {
   it("does not remove signal listeners it did not install", async () => {

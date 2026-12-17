@@ -135,7 +135,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "isSsoFormReady/waitForSsoForm: a thrown Playwright count()/waitFor() means the SSO submit button isn't there/visible yet, which is exactly what returning false communicates to the caller.",
   },
-  "src/scripts/ops/clean-tracker.ts": {
+  "packages/tracker/src/files/upload-sweep.ts": {
     count: 1,
     reason: "CLI cleanup script: a missing uploads dir is a genuinely valid 'nothing to clean' state.",
   },
@@ -187,7 +187,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Same `parallelWorkers` parse as reocr-whole-pdf.ts -> undefined, kernel default applies.",
   },
-  "src/tracker/dashboard/prep-rows.ts": {
+  "packages/domain/src/prep-rows.ts": {
     count: 1,
     reason: "Malformed `records` JSON on a prep row -> undefined record count, used only for a display badge.",
   },
@@ -195,11 +195,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "statSync failure reading an abort-sentinel file -> false ('not aborted'); a missing sentinel is the common, valid case already checked by existsSync above it.",
   },
-  "src/tracker/jsonl-cleanup.ts": {
+  "packages/tracker/src/jsonl-cleanup.ts": {
     count: 2,
     reason: "Cleanup sweep: a missing sessions/daemons dir is a genuinely valid 'nothing to clean' state (mirrors clean-tracker.ts).",
   },
-  "src/tracker/session-events.ts": {
+  "packages/tracker/src/session-events.ts": {
     count: 1,
     reason: "isPidAlive: doc comment explicitly documents treating EPERM as dead 'so stale orphans from other users/containers don't block instance numbering' — a verified, deliberate trade-off.",
   },
@@ -207,11 +207,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Same isPidAlive shape as session-events.ts / registry.ts — process.kill(pid,0) throwing means not-alive for this queue's purposes.",
   },
-  "src/tracker/state/db.ts": {
+  "packages/tracker/src/state/db.ts": {
     count: 1,
     reason: "statSync failure fingerprinting the SQLite file -> null, meaning 'no fingerprint yet' (file doesn't exist), a valid state for a cache-invalidation check.",
   },
-  "src/tracker/tail-incremental.ts": {
+  "packages/tracker/src/tail-incremental.ts": {
     count: 2,
     reason: "Incremental tail helper: a stat/read failure on a rotated/removed log file yields no new lines ([]), which is correct — there is nothing to tail.",
   },
@@ -284,7 +284,7 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
 
 function scanStatementCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src"))]) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     for (const { start, body } of findCatchBlocks(content)) {
@@ -305,7 +305,7 @@ function scanStatementCatches(): Map<string, string[]> {
 
 function scanArrowCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src"))]) {
+  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     CATCH_ARROW_DEFAULT.lastIndex = 0;

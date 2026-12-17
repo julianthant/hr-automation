@@ -4,7 +4,7 @@ import {
   resolveArchetype,
   resolveArchetypeFromValue,
   type WorkflowArchetype,
-} from "../../../src/domain/row-archetype.js";
+} from "@hr-automation/domain/row-archetype";
 
 describe("resolveArchetype / resolveArchetypeFromValue", () => {
   it("returns the literal when archetype is a string", () => {

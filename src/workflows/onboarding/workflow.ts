@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage, classifyPlaywrightError } from "../../utils/errors.js";
 import {
   defineWorkflow,
@@ -7,9 +7,9 @@ import {
 } from "../../core/index.js";
 import { buildCliAdapter } from "../../core/cli-adapter.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
-import { isUcpathEmployeeId, parseEidList } from "../../domain/identity/eid.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
+import { isUcpathEmployeeId, parseEidList } from "@hr-automation/domain/identity/eid";
 import { classifyNameSimilarity } from "../../services/matching/match.js";
 import { resolveOnboardingRosterPerson } from "./roster.js";
 import {

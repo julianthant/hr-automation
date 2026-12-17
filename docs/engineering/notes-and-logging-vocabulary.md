@@ -78,9 +78,9 @@ gets thrown away before it's saved.
 | Keeper name | What it is | In the code |
 |---|---|---|
 | **log context** | The stamp on a log line saying who it belongs to. No stamp → the line is dropped, never saved. | `LogContext`, `ctx` |
-| **run log context** | A log context for one **run**. Stamps run log lines. | `withLogContext` (`src/utils/log-context.ts`) |
-| **daemon log context** | A log context for the **daemon**. Stamps daemon log lines. | `withDaemonLogContext` (`src/utils/log-context.ts`) |
-| **daemon log line** | A line the daemon writes about itself. Stored in the **session log**. | `daemon_log` event (`src/tracker/session-events.ts` `emitDaemonLog`) |
+| **run log context** | A log context for one **run**. Stamps run log lines. | `withLogContext` (`packages/tracker/src/log-context.ts`) |
+| **daemon log context** | A log context for the **daemon**. Stamps daemon log lines. | `withDaemonLogContext` (`packages/tracker/src/log-context.ts`) |
+| **daemon log line** | A line the daemon writes about itself. Stored in the **session log**. | `daemon_log` event (`packages/tracker/src/session-events.ts` `emitDaemonLog`) |
 
 The daemon log context is active: `withDaemonLogContext` wraps the daemon loop and
 `emitDaemonLog` stores daemon-scoped lines as `daemon_log` entries in the session

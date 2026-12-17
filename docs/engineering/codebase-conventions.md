@@ -32,12 +32,13 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - `src/core/`: workflow kernel, run modes, `Ctx`, task/control contracts, and cancellation primitives. Cross-workflow execution behavior starts here.
 - `src/systems/`: browser drivers for external systems. Playwright selectors and navigation helpers belong here, not in workflows.
 - `src/workflows/`: orchestration only. Workflow folders own schema, step composition, CLI adapter, and workflow-specific business decisions.
-- `src/domain/`: shared pure/domain behavior used across workflows, tracker, dashboard, OCR, or core.
+- `packages/domain/` owns portable tracker, queue and presentation rules. `packages/contracts/` owns shared transport types and validation. Other workflow domain rules remain in `src/domain/`.
 - `src/infra/`: runtime infrastructure such as auth, Duo/SSO helpers, and browser launch/session primitives.
 - `src/services/`: reusable stateful or IO-backed capabilities such as capture, OCR, and roster matching.
 - `src/services/ocr/forms/`: OCR form specs and shared OCR schemas. OCR orchestration must not import form specs from downstream workflow folders.
 - `src/services/matching/`: roster loading plus name/address/EID matching. Pure matching can be split into `src/domain/matching/` when it no longer depends on IO or LLM disambiguation.
-- `src/tracker/` owns JSONL, session and event persistence, dashboard queries and recovery.
+- `packages/tracker/` owns tracker JSONL, sessions, SQLite, files, dashboard queries, preferences and maintenance. Import [named workspace exports](workspaces.md#tracker-storage).
+- `src/tracker/` owns workflow lifecycle hooks, recovery actions, dependency scheduling, editor services, exports and browser observers.
 - `apps/server/src/` owns HTTP listeners, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
 - `src/dashboard/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
 - `tests/unit/`: mirrors `src/` and guards pure logic, architecture boundaries, and regression-prone helpers.
@@ -168,7 +169,7 @@ Floor: Node 26.0.0 (pinned via `engines` + `.nvmrc`). Prefer the Node 26 primiti
 | `node:timers/promises` `setTimeout(ms, value, { signal })` | Hand-rolled abortable sleep | Sleep that should reject on abort |
 | `import.meta.dirname` | `fileURLToPath(import.meta.url)` + `dirname()` | `__dirname` equivalent in ESM |
 | `styleText("red", s)` from `node:util` | `chalk.red(s)` / `pc.red(s)` | Colored CLI output |
-| `node:sqlite` (via `src/infra/sqlite/` shim) | `better-sqlite3` | Any SQLite — project default |
+| `node:sqlite` (via `@hr-automation/platform/sqlite`) | `better-sqlite3` | Any SQLite — project default |
 | `Object.groupBy(iter, fn)` | Reduce-into-accumulator | Bucketing items by key |
 | `node:util.parseArgs` | `commander` (for **new internal scripts only**) | Tiny scripts in `src/scripts/` that don't need commander's subcommand tree |
 

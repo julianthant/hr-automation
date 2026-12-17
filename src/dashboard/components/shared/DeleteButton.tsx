@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { useWorkflowActionDispatcher } from "@/components/hooks/useWorkflowActionDispatcher";
 import { IconActionButton } from "@/components/shared/IconActionButton";
-import type { WorkflowActionDescriptor } from "../../../domain/workflow-runtime/types.js";
+import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 import { findEnabledAction } from "@/lib/workflow-action-utils";
 
 interface DeleteButtonProps {

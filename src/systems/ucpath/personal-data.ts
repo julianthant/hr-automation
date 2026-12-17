@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { dismissPeopleSoftModalMask } from "../common/modal.js";
 import { clickIfPresent, safeClick, safeFill } from "../common/index.js";
 import { emergencyContact } from "./selectors.js";

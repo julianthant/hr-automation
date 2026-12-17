@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import type { Ctx } from "../kernel/types.js";
 import type { AnyRegisteredWorkflow } from "../workflow-loaders.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { awaitGateRelease, consumeFailGate, E2EScriptedFailError, waitWithSignal } from "./gates.js";
 import { oathUploadHandler, type OathUploadHandlerOpts } from "../../workflows/oath-upload/handler.js";
 import type { OathUploadInput } from "../../workflows/oath-upload/schema.js";

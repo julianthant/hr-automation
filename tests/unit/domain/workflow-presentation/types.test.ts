@@ -3,7 +3,7 @@ import type {
   WorkflowPresentationConfig,
   WorkflowOverride,
   TitleSchemeId,
-} from "../../../../src/domain/workflow-presentation/types.js";
+} from "@hr-automation/domain/workflow-presentation/types";
 
 describe("workflow-presentation types", () => {
   it("accepts a full presentation config literal", () => {

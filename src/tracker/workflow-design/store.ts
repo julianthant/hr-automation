@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { log } from "../../utils/log.js";
-import { workflowDesignDir, workflowDesignFile, workflowDesignBriefFile } from "../paths.js";
+import { log } from "@hr-automation/tracker/log";
+import { workflowDesignDir, workflowDesignFile, workflowDesignBriefFile } from "@hr-automation/tracker/paths";
 import { renderDesignBrief } from "../../domain/workflow-design/brief.js";
 import type { WorkflowDesignSpec } from "../../domain/workflow-design/types.js";
 import { WorkflowDesignSchema } from "./schema.js";

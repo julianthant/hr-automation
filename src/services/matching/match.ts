@@ -1,4 +1,4 @@
-import { normalizeEid } from "../../domain/identity/eid.js";
+import { normalizeEid } from "@hr-automation/domain/identity/eid";
 import { isUsCountry } from "../address/format.js";
 import { levenshteinDistance } from "./levenshtein.js";
 

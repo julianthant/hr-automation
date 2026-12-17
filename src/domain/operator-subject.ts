@@ -1,4 +1,4 @@
-import { displayEid } from "./identity/eid.js";
+import { displayEid } from "@hr-automation/domain/identity/eid";
 import { displayPersonName } from "./identity/person-name.js";
 
 export type OperatorSubjectKind =

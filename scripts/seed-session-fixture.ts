@@ -36,8 +36,8 @@ import {
   emitStepChange,
   emitDaemonPhase,
   type BrowserHealthStatus,
-} from "../src/tracker/session-events.js";
-import { sessionsDir } from "../src/tracker/paths.js";
+} from "@hr-automation/tracker/session-events";
+import { sessionsDir } from "@hr-automation/tracker/paths";
 
 const dir = process.argv[2] ?? "generated/.dashboard-preview/tracker";
 mkdirSync(sessionsDir(dir), { recursive: true });

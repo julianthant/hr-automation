@@ -1,8 +1,8 @@
 import { defineWorkflow, runWorkflow } from "../../core/index.js";
 import type { Ctx } from "../../core/kernel/types.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { loginToI9 } from "../../systems/i9/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
 import { lookupSection2Signer } from "../../systems/i9/signer.js";

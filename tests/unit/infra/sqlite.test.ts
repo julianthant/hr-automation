@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { openDatabase, transaction, type Database } from "../../../src/infra/sqlite/index.js";
+import { openDatabase, transaction, type Database } from "@hr-automation/platform/sqlite";
 
 function makeTempDir(): string {
   return mkdtempSync(join(tmpdir(), "sqlite-shim-test-"));

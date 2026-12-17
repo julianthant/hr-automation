@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { normalizeUcpathEmployeeId } from "../../../domain/identity/eid.js";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 
 /** Minimum LLM confidence to auto-accept a disambiguation result as `matched`. */
 export const LLM_HIGH_CONFIDENCE = 0.6;

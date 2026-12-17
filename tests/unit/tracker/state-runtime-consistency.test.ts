@@ -6,18 +6,18 @@ import { join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { openStateDb, closeStateDbForTests, stateDbPath } from "../../../src/tracker/state/db.js";
+import { openStateDb, closeStateDbForTests, stateDbPath } from "@hr-automation/tracker/state/db";
 import {
   applyTrackerEntryLive,
   applySigintTerminalToProjection,
   __resetProjectionFailureStateForTests,
-} from "../../../src/tracker/state/runtime.js";
-import { trackEvent } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, logFilePath, rowsDir, logsDir } from "../../../src/tracker/paths.js";
-import type { TrackerEntry, LogEntry } from "../../../src/tracker/jsonl.js";
-import type { ProjectionSourceRef } from "../../../src/tracker/state/types.js";
-import { openDatabase } from "../../../src/infra/sqlite/index.js";
-import { rebuildProjectionForDate } from "../../../src/tracker/state/rebuild.js";
+} from "@hr-automation/tracker/state/runtime";
+import { trackEvent } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, logFilePath, rowsDir, logsDir } from "@hr-automation/tracker/paths";
+import type { TrackerEntry, LogEntry } from "@hr-automation/tracker/jsonl";
+import type { ProjectionSourceRef } from "@hr-automation/tracker/state/types";
+import { openDatabase } from "@hr-automation/platform/sqlite";
+import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "state-runtime-"));

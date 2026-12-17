@@ -1,4 +1,4 @@
-import { LATEST_SCHEMA_VERSION, MIGRATIONS } from '../tracker/state/schema.js'
+import { LATEST_SCHEMA_VERSION, MIGRATIONS } from '@hr-automation/tracker/state/schema'
 
 export const CONTROL_SCHEMA_VERSION = LATEST_SCHEMA_VERSION
 

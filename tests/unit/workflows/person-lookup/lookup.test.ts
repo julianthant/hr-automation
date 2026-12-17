@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-import { DASHBOARD_INPUT_RUN_WORKFLOWS, DASHBOARD_UPLOAD_RUN_WORKFLOWS } from "../../../../src/domain/dashboard-run-surfaces.js";
+import { DASHBOARD_INPUT_RUN_WORKFLOWS, DASHBOARD_UPLOAD_RUN_WORKFLOWS } from "@hr-automation/domain/dashboard-run-surfaces";
 import { WORKFLOW_LOADERS, listWorkflowNames } from "../../../../src/core/workflow-loaders.js";
 import {
   deriveActiveCheckOutcome,

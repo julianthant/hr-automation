@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import type { RunInfo } from "@/components/shared/types";
-import { queueStatusDisplayLabel } from "../../../domain/tracker-terminal-display.js";
+import { queueStatusDisplayLabel } from "@hr-automation/domain/tracker-terminal-display";
 
 interface RunSelectorProps {
   runs: RunInfo[];

@@ -3,9 +3,9 @@ import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "vitest";
-import { closeStateDb, openStateDb } from "../../../src/tracker/state/db.js";
+import { closeStateDb, openStateDb } from "@hr-automation/tracker/state/db";
 import { preview } from "../../../src/desktop/legacy.js";
-import { initializeProfile } from "../../../src/desktop/profile.js";
+import { initializeProfile } from "@hr-automation/platform/profile";
 import { applyMigration, rollback } from "../../../src/desktop/migration.js";
 
 const roots: string[] = [];

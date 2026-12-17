@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import { withLogContext, setLogRunId, getLogRunId } from "../../../src/utils/log.js";
+import { withLogContext, setLogRunId, getLogRunId } from "@hr-automation/tracker/log";
 
 describe("getLogRunId", () => {
   it("returns undefined outside a log context", () => {

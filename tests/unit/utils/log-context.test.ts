@@ -1,8 +1,8 @@
 import { describe, it, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, rmSync, readFileSync, readdirSync } from "fs";
-import { withLogContext, log } from "../../../src/utils/log.js";
-import { logsDir } from "../../../src/tracker/jsonl.js";
+import { withLogContext, log } from "@hr-automation/tracker/log";
+import { logsDir } from "@hr-automation/tracker/jsonl";
 
 const TEST_DIR = "generated/.tests/log";
 

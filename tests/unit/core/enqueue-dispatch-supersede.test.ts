@@ -12,7 +12,7 @@ import { test, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 
 import { enqueueFromHttp } from "../../../src/core/daemon/enqueue-dispatch.js";
-import { log } from "../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 vi.mock("../../../src/core/daemon/client.js", () => ({
   ensureDaemonsAndEnqueue: vi.fn().mockResolvedValue({ enqueued: [], daemons: [] }),

@@ -8,15 +8,15 @@ import {
   withDaemonLogContext,
   withLogContext,
   setLogRunId,
-} from "../../../src/utils/log.js";
+} from "@hr-automation/tracker/log";
 import {
   readSessionEvents,
   __resetSessionEventsCacheForTests,
-} from "../../../src/tracker/session-events.js";
+} from "@hr-automation/tracker/session-events";
 import {
   readLogEntries,
   __resetParseCacheForTests,
-} from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/jsonl";
 
 describe("withDaemonLogContext", () => {
   let dir: string;

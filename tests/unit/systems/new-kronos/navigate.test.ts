@@ -36,7 +36,7 @@ import {
   payRuleCodeCommittedInCell,
   peopleHeaderShowsEid,
 } from "../../../../src/systems/new-kronos/navigate.js";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 describe("mmddyyyyToDate", () => {
   it("builds a local-midnight Date from M/D/YYYY", () => {

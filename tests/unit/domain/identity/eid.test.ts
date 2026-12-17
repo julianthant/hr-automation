@@ -1,7 +1,7 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { parseEidList } from "../../../../src/domain/identity/eid.js";
+import { parseEidList } from "@hr-automation/domain/identity/eid";
 
 describe("parseEidList (operator-reviewed not-this-person EIDs)", () => {
   test("splits on commas / semicolons / whitespace and trims", () => {

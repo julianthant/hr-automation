@@ -5,8 +5,8 @@ import { mkdtempSync, mkdirSync, rmSync, appendFileSync, readFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildOcrApproveHandler } from "../../../../src/tracker/dashboard/ocr/approve.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/paths.js";
-import { tracePrefix, runIdFragment } from "../../../../src/domain/queue-trace-id.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
+import { tracePrefix, runIdFragment } from "@hr-automation/domain/queue-trace-id";
 
 function readEmittedRows(
   dir: string,

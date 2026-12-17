@@ -1,6 +1,6 @@
 import {
   DASHBOARD_INPUT_RUN_WORKFLOWS,
-} from "../../domain/dashboard-run-surfaces.js";
+} from "@hr-automation/domain/dashboard-run-surfaces";
 import { parsePersonLookupMatchLine } from "../../workflows/person-lookup/schema.js";
 import { WorkStudyInputSchema } from "../../workflows/work-study/schema.js";
 import {

@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import { publishFile } from "../desktop/output.js";
+import { publishFile } from "@hr-automation/platform/output";
 import { execFile } from "node:child_process";
 import { open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import JSZip from "jszip";
-import { log } from "./log.js";
+import { log } from "@hr-automation/tracker/log";
 
 const execFileAsync = promisify(execFile);
 

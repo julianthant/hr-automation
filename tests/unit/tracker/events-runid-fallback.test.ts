@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, existsSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { rowFilePath, rowsDir, sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir, sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
 import type { Server } from "http";
 import { once } from "node:events";
 import { createDashboardServer } from "@hr-automation/server/listener";
@@ -11,9 +11,9 @@ import {
   filterEventsForRun,
   resolveInstanceForRun,
   resolveInstanceForOperationCoordinator,
-} from "../../../src/tracker/dashboard/session-state.js";
-import type { SessionEvent } from "../../../src/tracker/session-events.js";
-import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/dashboard/session-state";
+import type { SessionEvent } from "@hr-automation/tracker/session-events";
+import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 async function listeningPort(server: Server): Promise<number> {
   if (!server.listening) await once(server, "listening");

@@ -1,7 +1,7 @@
 import { getJobEndDate } from "../../config.js";
 import type { Page } from "playwright";
 import { mkdir } from "node:fs/promises";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { ActionPlan } from "../../systems/ucpath/action-plan.js";
 import {
   TEMPLATE_ID,
@@ -43,7 +43,7 @@ import type { PersonalDataInput, JobDataInput } from "../../systems/ucpath/index
 import { comments, smartHR } from "../../systems/ucpath/selectors.js";
 import type { EmployeeData } from "./schema.js";
 import { ssnForUcpathEntry } from "../../domain/identity/ssn.js";
-import { isUcpathEmployeeId } from "../../domain/identity/eid.js";
+import { isUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { classifyNameSimilarity } from "../../services/matching/match.js";
 
 /**

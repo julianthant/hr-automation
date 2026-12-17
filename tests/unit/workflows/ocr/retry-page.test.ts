@@ -5,7 +5,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runOcrRetryPage } from "../../../../src/workflows/ocr/retry-page.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/jsonl.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 
 const PDF_FILE_ID = "11111111-1111-4111-8111-111111111111";
 

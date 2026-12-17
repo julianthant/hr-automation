@@ -29,13 +29,13 @@ import {
   runWorkflow,
   type RegisteredWorkflow,
 } from "../../core/index.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
-import { desktop, prepareFolder } from "../../desktop/workspace.js";
+import { desktop, prepareFolder } from "@hr-automation/tracker/desktop/workspace";
 import { PATHS } from "../../config.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import {
   loginToSharePoint,
   captureExcelDownload,

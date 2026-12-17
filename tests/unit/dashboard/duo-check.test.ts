@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rememberDuoCheck, readDuoCheck } from "../../../src/tracker/duo-check.js";
+import { rememberDuoCheck, readDuoCheck } from "@hr-automation/tracker/duo-check";
 
 it("only records completed UCPath steps in the selected tracker", () => {
   const dir = mkdtempSync(join(tmpdir(), "duo-check-"));

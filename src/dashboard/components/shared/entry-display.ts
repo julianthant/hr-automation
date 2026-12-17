@@ -1,12 +1,12 @@
 import { formatStepName, type TrackerEntry } from "./types";
-import type { MergedEntryGroup } from "../../../tracker/queue-row-count.js";
-import { readQueueTitle } from "../../../domain/queue-title.js";
-import { resolveQueueRowPresentation } from "../../../domain/queue-row-presentation.js";
-import { hasDelegationRole, resolveRowArchetype } from "../../../domain/row-archetype.js";
+import type { MergedEntryGroup } from "@hr-automation/domain/queue-row-count";
+import { readQueueTitle } from "@hr-automation/domain/queue-title";
+import { resolveQueueRowPresentation } from "@hr-automation/domain/queue-row-presentation";
+import { hasDelegationRole, resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 export {
   groupMergedTrackerEntries as groupMergedEntries,
   type MergedEntryGroup,
-} from "../../../tracker/queue-row-count.js";
+} from "@hr-automation/domain/queue-row-count";
 
 function firstNonBlank(...values: Array<string | undefined>): string {
   for (const value of values) {

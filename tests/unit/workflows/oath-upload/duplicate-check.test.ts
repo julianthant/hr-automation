@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { trackEvent } from "../../../../src/tracker/jsonl.js";
-import { openStateDb, closeStateDbForTests } from "../../../../src/tracker/state/db.js";
+import { trackEvent } from "@hr-automation/tracker/jsonl";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { findPriorRunsForHash } from "../../../../src/workflows/oath-upload/duplicate-check.js";
 
 /**

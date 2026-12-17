@@ -8,7 +8,7 @@ const registry = workspaceRegistry(files);
 
 describe("workspace dependencies", () => {
   it("checks each migrated app and package without permitting cycles", () => {
-    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/contracts", "packages/domain", "packages/platform"]) {
+    for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/contracts", "packages/domain", "packages/platform", "packages/tracker"]) {
       assert.ok(registry.has(path), path);
     }
     assert.deepEqual(workspaceErrors(files), []);
@@ -31,6 +31,12 @@ describe("workspace dependencies", () => {
     const route = "apps/server/src/http/routes/ops.ts";
     assert.match(violation(route, "../../../../../src/dashboard-runtime.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/server/src/server.ts", "../../../src/tracker/state/db.js", registry) ?? "", /escapes/);
+    assert.match(violation(route, "@hr-automation/tracker/state/db", registry) ?? "", /outside the HTTP server/);
+    const tracker = "packages/tracker/src/dashboard/history.ts";
+    assert.match(violation(tracker, "../../../../src/core/daemon/registry.js", registry) ?? "", /escapes/);
+    for (const module of ["hono", "react", "node:child_process", "playwright"]) {
+      assert.match(violation(tracker, module, registry) ?? "", /outside tracker/);
+    }
     for (const module of ["node:sqlite", "node:child_process", "worker_threads"]) {
       assert.match(violation(route, module, registry) ?? "", /outside the HTTP server/);
     }

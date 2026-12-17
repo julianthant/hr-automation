@@ -27,8 +27,8 @@ import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { trackEvent } from "../../../src/tracker/jsonl.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { trackEvent } from "@hr-automation/tracker/jsonl";
 import { buildRetryHandler } from "../../../src/control/ops/retry.js";
 
 // ---------------------------------------------------------------------------

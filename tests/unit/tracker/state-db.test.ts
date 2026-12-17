@@ -9,8 +9,8 @@ import {
   isStateDbReady,
   openStateDb,
   stateDbPath,
-} from "../../../src/tracker/state/db.js";
-import { LATEST_SCHEMA_VERSION } from "../../../src/tracker/state/schema.js";
+} from "@hr-automation/tracker/state/db";
+import { LATEST_SCHEMA_VERSION } from "@hr-automation/tracker/state/schema";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "state-db-"));

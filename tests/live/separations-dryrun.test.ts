@@ -11,8 +11,8 @@ import { Session } from "../../src/core/kernel/session.js";
 import { runOneItem } from "../../src/core/kernel/run-one-item.js";
 import { launchBrowser } from "../../src/infra/browser/launch.js";
 import { separationsWorkflow } from "../../src/workflows/separations/workflow.js";
-import { rowsDir } from "../../src/tracker/paths.js";
-import { log } from "../../src/utils/log.js";
+import { rowsDir } from "@hr-automation/tracker/paths";
+import { log } from "@hr-automation/tracker/log";
 import type { SystemConfig } from "../../src/core/kernel/types.js";
 
 /**

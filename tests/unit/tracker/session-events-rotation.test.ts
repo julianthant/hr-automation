@@ -8,9 +8,9 @@ import {
   readSessionEvents,
   getSessionsFilePath,
   getSessionsFilePathForDate,
-} from "../../../src/tracker/session-events.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
+} from "@hr-automation/tracker/session-events";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
 
 describe("sessions-* date rotation", () => {
   let dir: string;

@@ -5,7 +5,7 @@ import {
   OCR_RETIRED_STEP_FOLD as _OCR_RETIRED_STEP_FOLD,
 } from "../../../domain/ocr-steps.js";
 import { applyStepDisplay } from "../../../domain/workflow-presentation/step-display.js";
-import type { StepDisplayConfig } from "../../../domain/workflow-presentation/types.js";
+import type { StepDisplayConfig } from "@hr-automation/domain/workflow-presentation/types";
 import {
   Tooltip,
   TooltipTrigger,

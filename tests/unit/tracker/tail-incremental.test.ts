@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { makeTailState, tailIncremental } from "../../../src/tracker/tail-incremental.js";
+import { makeTailState, tailIncremental } from "@hr-automation/tracker/tail-incremental";
 
 function withTempFile(fn: (path: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), "tail-incremental-"));

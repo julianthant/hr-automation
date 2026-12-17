@@ -16,7 +16,7 @@ import {
   mergeOperatorSettings,
   type OperatorSettings,
   type OperatorSettingsOverride,
-} from "../../../../src/domain/settings/types.js";
+} from "@hr-automation/domain/settings/types";
 
 describe("mergeOperatorSettings", () => {
   test("null/empty override → the defaults (behavior-neutral)", () => {

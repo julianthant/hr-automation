@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import {
   lowestAvailableBatchOrdinal,
   collectUsedBatchDisplayOrdinals,
-} from "../../../src/tracker/batch-display-ordinal.js";
+} from "@hr-automation/tracker/batch-display-ordinal";
 import { mkdirSync, writeFileSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 test("lowestAvailableBatchOrdinal fills gaps", () => {
   assert.equal(lowestAvailableBatchOrdinal(new Set([1, 3])), 2);

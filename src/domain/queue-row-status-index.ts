@@ -15,14 +15,14 @@
  * client-safe module, declare it as `statusExtensions` on the workflow's
  * `defineWorkflow`, AND register it here so the client sees it too.
  */
-import { registerWorkflowStatusExtensions } from "./queue-row-status.js";
+import { registerWorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 import { personLookupStatusExtensions } from "./person-lookup-status.js";
 import { separationsStatusExtensions } from "./separations-status.js";
 import { i9CheckStatusExtensions } from "./i9-check-status.js";
 import { identityApprovalStatusExtensions } from "./identity-approval.js";
 import { oathSignatureStatusExtensions } from "./oath-signature-status.js";
 import { processEidStatusExtensions } from "./process-eid-status.js";
-import { ocrStatusExtensions } from "../tracker/dashboard/ocr-status.js";
+import { ocrStatusExtensions } from "@hr-automation/domain/ocr-status";
 
 registerWorkflowStatusExtensions("person-lookup", personLookupStatusExtensions);
 registerWorkflowStatusExtensions("separations", separationsStatusExtensions);

@@ -1,6 +1,6 @@
 import type { TrackerEntry } from "../components/shared/types.js";
 import { stableKey } from "./utils.js";
-import { dedupeLatestByIdWithCarriedEmplId } from "../../tracker/queue-row-count.js";
+import { dedupeLatestByIdWithCarriedEmplId } from "@hr-automation/domain/queue-row-count";
 
 export function buildEntriesHash(raw: TrackerEntry[]): string {
   let hash = "";

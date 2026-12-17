@@ -15,11 +15,11 @@
  * person-lookup, once for i9-lookup).
  */
 import { z } from "zod/v4";
-import { log } from "../../../utils/log.js";
-import { normalizeUcpathEmployeeId } from "../../../domain/identity/eid.js";
+import { log } from "@hr-automation/tracker/log";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { normalizePersonNameForCompare } from "../../../domain/identity/person-name.js";
 import { runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
-import { buildTraceId } from "../../../domain/queue-trace-id.js";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import { parsePersonOrgNameInput } from "../../../systems/ucpath/person-org-summary.js";
 import {
   patchOcrRecordFromEidLookupOutcome,

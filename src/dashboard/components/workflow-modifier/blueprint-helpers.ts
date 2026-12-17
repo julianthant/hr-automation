@@ -22,12 +22,12 @@ import type {
   StepDisplayConfig,
   StepDisplayRule,
   DelegationDisplayConfig,
-} from "../../../domain/workflow-presentation/types.js";
+} from "@hr-automation/domain/workflow-presentation/types";
 import {
   resolveTitle,
   resolveSubtitle,
   resolveTrace,
-} from "../../../domain/workflow-presentation/schemes.js";
+} from "@hr-automation/domain/workflow-presentation/schemes";
 
 // ── Defaults (mirror SchemePartSelect's options[0] fallback + server defaults) ──
 export const DEFAULT_TITLE_SCHEME = "person-name";

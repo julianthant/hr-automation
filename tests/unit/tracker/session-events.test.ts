@@ -11,9 +11,9 @@ import {
   readSessionEvents,
   getSessionsFilePath,
   workflowNameFromInstance,
-} from "../../../src/tracker/session-events.js";
-import { filterEventsForRun, filterLiveSessionState, rebuildSessionState } from "../../../src/tracker/dashboard/session-state.js";
-import { dateLocal, sessionsDir, sessionFilePath } from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/session-events";
+import { filterEventsForRun, filterLiveSessionState, rebuildSessionState } from "@hr-automation/tracker/dashboard/session-state";
+import { dateLocal, sessionsDir, sessionFilePath } from "@hr-automation/tracker/jsonl";
 
 function tempDir(): string {
   const d = join(tmpdir(), `sessions-test-${randomUUID()}`);

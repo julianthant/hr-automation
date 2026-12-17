@@ -8,9 +8,9 @@
  * endpoint.
  */
 import type { ZodType } from "zod/v4";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { ocrDocument, type OcrRequest, type OcrResult } from "./index.js";
-import { renderPdfPagesToPngs } from "./render-pages.js";
+import { renderPdfPagesToPngs } from "@hr-automation/tracker/files/render-pages";
 import { runOcrPerPage } from "./per-page.js";
 import { buildVisionPool, summarizePool, type PoolKey } from "./per-page-pool.js";
 

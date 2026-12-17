@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { log, withLogContext } from "../../../src/utils/log.js";
-import { dateLocal, logFilePath } from "../../../src/tracker/jsonl.js";
+import { log, withLogContext } from "@hr-automation/tracker/log";
+import { dateLocal, logFilePath } from "@hr-automation/tracker/jsonl";
 
 describe("log.debug", () => {
   let dir: string;

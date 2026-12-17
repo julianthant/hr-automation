@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { TIMEOUTS, CRM_SEARCH_URL } from "../../config.js";
 import { search as searchSelectors } from "./selectors.js";
 import { extractField } from "./extract.js";

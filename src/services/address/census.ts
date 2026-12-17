@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { diffAddressFields, titleCaseSegment } from "./format.js";
 import { composeResolvedStreet, parseHouseNumber } from "./street.js";
 import type { AddressConfidence, AddressInput, AddressResolution, ResolvedAddress } from "./types.js";

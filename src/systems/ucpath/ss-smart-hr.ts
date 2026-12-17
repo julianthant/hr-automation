@@ -1,7 +1,7 @@
 import { commentsMatchTermination, matchesSeparationJob, type SeparationJob } from "../../domain/separation-job.js";
 import { readTerminationJob } from "./termination-job.js";
 import type { Page, FrameLocator, Locator } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import {
   navigateToSmartHR,

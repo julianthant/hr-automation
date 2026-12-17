@@ -1,4 +1,4 @@
-import type { StepDisplayConfig } from "./types.js";
+import type { StepDisplayConfig } from "@hr-automation/domain/workflow-presentation/types";
 
 export interface DisplayStep {
   step: string;

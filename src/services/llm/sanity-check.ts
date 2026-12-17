@@ -16,7 +16,7 @@
  * warnings, log them, or gate on `severity: "error"`. The human still confirms.
  */
 import { z } from "zod/v4";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { completeJson } from "./complete.js";
 import type { CompleteOptions } from "./complete.js";
 

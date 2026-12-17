@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { findPriorTicketForSession } from "../../../../src/workflows/oath-upload/handler.js";
-import { dateLocal, rowFilePath, rowsDir } from "../../../../src/tracker/jsonl.js";
+import { dateLocal, rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 
 describe("oath-upload retry/restart idempotency — findPriorTicketForSession", () => {
   it("returns null when no prior ticketNumber exists", () => {

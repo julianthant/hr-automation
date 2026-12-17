@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { getEventSortKey } from "../../../src/tracker/dashboard/session-state.js";
+import { getEventSortKey } from "@hr-automation/tracker/dashboard/session-state";
 
 describe("getEventSortKey", () => {
   it("returns ISO timestamp when present", () => {

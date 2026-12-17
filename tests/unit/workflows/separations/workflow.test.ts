@@ -4,7 +4,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { defineWorkflow, runWorkflowBatch } from "../../../../src/core/index.js";
-import { DEFAULT_DIR, dateLocal } from "../../../../src/tracker/jsonl.js";
+import { DEFAULT_DIR, dateLocal } from "@hr-automation/tracker/jsonl";
 
 /**
  * Tests covering the separations migration's shape:

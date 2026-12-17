@@ -24,7 +24,7 @@ import {
 import { useElapsed, formatDuration } from "@/components/hooks/useElapsed";
 import { QueueRowCard } from "./QueueRowCard";
 import { statusKeyForEntry } from "@/components/shared/status-styles";
-import { resolveQueueRowStatus, isDryRunEntry } from "../../../domain/queue-row-status.js";
+import { resolveQueueRowStatus, isDryRunEntry } from "@hr-automation/domain/queue-row-status";
 // Side-effect import: registers each workflow's status extensions into the
 // queue-row-status registry for the client bundle (defineWorkflow doesn't run
 // here). Keep this even though no symbol is used directly.
@@ -32,7 +32,7 @@ import "../../../domain/queue-row-status-index.js";
 import type {
   WorkflowActionDescriptor,
   WorkflowRunProjection,
-} from "../../../domain/workflow-runtime/types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 
 // Bento-card row. Each entry is a tonal `bg-card` panel with rounded
 // corners, an internal divider splitting the header zone (name + status

@@ -3,7 +3,7 @@ import { PATHS } from "../../config.js";
 import { defineWorkflow } from "../../core/index.js";
 import { todayMmDdYyyy } from "../../domain/dates.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { loginToUCPath } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
 import {
@@ -13,7 +13,7 @@ import {
   searchSalaryCostTransfer,
   submitSalaryCostTransfer,
 } from "../../systems/ucpath/salary-cost-transfer.js";
-import { runtimeDir, runtimeFilePath } from "../../tracker/paths.js";
+import { runtimeDir, runtimeFilePath } from "@hr-automation/tracker/paths";
 import { SalaryCostTransferInputSchema, salaryCostTransferItemId, toIsoDate } from "./schema.js";
 
 export const salaryCostTransferWorkflow = defineWorkflow({

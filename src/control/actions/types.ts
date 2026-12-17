@@ -16,13 +16,13 @@ import type {
   WorkflowActionKind,
   WorkflowActionScope,
   WorkflowActionSource,
-} from "../../domain/workflow-runtime/types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 
 export type {
   WorkflowActionKind,
   WorkflowActionScope,
   WorkflowActionSource,
-} from "../../domain/workflow-runtime/types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 
 /**
  * One row an action applies to.

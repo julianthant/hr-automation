@@ -5,10 +5,10 @@ import { openControlDb } from "../../core/control-db.js";
 import { readEntriesForRetryItem } from "../../core/find-input.js";
 import { taskBrowserMode } from "../../core/worker-browser-mode.js";
 import { splitPrefilled } from "../../core/kernel/workflow.js";
-import { isDashboardInputRunWorkflow } from "../../domain/dashboard-run-surfaces.js";
+import { isDashboardInputRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 import type { RunSource, RunTarget } from "@hr-automation/contracts/run-launch";
-import { byTimestampAsc } from "../jsonl.js";
-import { readOcrPrepareInput } from "../state/ocr-prepare-input-store.js";
+import { byTimestampAsc } from "@hr-automation/tracker/jsonl";
+import { readOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
 import { OcrPrepareInputSchema } from "./ocr/prepare-contract.js";
 
 const key = randomBytes(32);

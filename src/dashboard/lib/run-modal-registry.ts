@@ -18,7 +18,7 @@
  * wrong endpoint.
  */
 
-import { DASHBOARD_UPLOAD_RUN_WORKFLOWS } from "../../domain/dashboard-run-surfaces.js";
+import { DASHBOARD_UPLOAD_RUN_WORKFLOWS } from "@hr-automation/domain/dashboard-run-surfaces";
 
 type DashboardUploadRunWorkflow = (typeof DASHBOARD_UPLOAD_RUN_WORKFLOWS)[number];
 

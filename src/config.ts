@@ -6,14 +6,14 @@ import { desktopPaths, resolveOperatorPaths } from "@hr-automation/platform/path
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
-import { currentFiles } from "./desktop/workspace.js";
-import { screenshotsDir } from "./tracker/paths.js";
+import { currentFiles } from "@hr-automation/tracker/desktop/workspace";
+import { screenshotsDir } from "@hr-automation/tracker/paths";
 import {
   applyOperatorSettingsToEnv,
   loadMergedOperatorSettings,
   readOperatorSettingsOverride,
-} from "./tracker/settings/store.js";
-import { effectiveSettings } from "./tracker/settings/general.js";
+} from "@hr-automation/tracker/settings/store";
+import { effectiveSettings } from "@hr-automation/tracker/settings/general";
 import { EnvValidationError } from "./utils/env.js";
 
 // Operator settings (`config/settings.json`) layer in UNDER explicit env vars

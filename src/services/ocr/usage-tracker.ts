@@ -20,7 +20,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
-import { openDatabase, transaction, type Database } from "../../infra/sqlite/index.js";
+import { openDatabase, transaction, type Database } from "@hr-automation/platform/sqlite";
 import { numEnv } from "../../utils/env.js";
 import type { ModelLimit, VisionProviderId } from "./provider-limits.js";
 import { hashKeyValue } from "./rotation.js";

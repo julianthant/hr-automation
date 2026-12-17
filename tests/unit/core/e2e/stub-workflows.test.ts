@@ -7,11 +7,11 @@ import { join } from "node:path";
 import { maybeWrapE2EStub } from "../../../../src/core/e2e/stub-workflows.js";
 import { E2EScriptedFailError } from "../../../../src/core/e2e/gates.js";
 import { loadWorkflow, type AnyRegisteredWorkflow } from "../../../../src/core/workflow-loaders.js";
-import { e2eGatesDir, e2eGateHoldPath, e2eGateFailPath } from "../../../../src/tracker/paths.js";
+import { e2eGatesDir, e2eGateHoldPath, e2eGateFailPath } from "@hr-automation/tracker/paths";
 import { oathSignatureWorkflow } from "../../../../src/workflows/oath-signature/index.js";
 import { onbaseWorkflow } from "../../../../src/workflows/onbase/workflow.js";
 import { personLookupWorkflow } from "../../../../src/workflows/person-lookup/index.js";
-import { resolveQueueRowPresentation } from "../../../../src/domain/queue-row-presentation.js";
+import { resolveQueueRowPresentation } from "@hr-automation/domain/queue-row-presentation";
 
 /**
  * HRAUTO_E2E_STUBS bridge: `loadWorkflow` wraps mapped workflows with

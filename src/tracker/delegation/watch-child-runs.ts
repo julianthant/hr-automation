@@ -14,14 +14,14 @@ import {
   watch as fsWatch,
 } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { TrackerEntry } from "../jsonl.js";
-import { rowFilePath } from "../paths.js";
-import { makeTailState, tailIncremental, type TailState } from "../tail-incremental.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { rowFilePath } from "@hr-automation/tracker/paths";
+import { makeTailState, tailIncremental, type TailState } from "@hr-automation/tracker/tail-incremental";
 import { createOperatorDiscardError } from "../ocr-prepare-abort.js";
 import { openControlDb } from "../../core/control-db.js";
 import { createTaskStore, type TaskRow } from "../../core/task-store/index.js";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 export interface ChildOutcome {
   workflow: string;

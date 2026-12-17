@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { createEntryList } from "../../src/dashboard/lib/entry-list.ts";
-import { ttlMemoize } from "../../src/tracker/dashboard/memo.ts";
+import { ttlMemoize } from "@hr-automation/tracker/dashboard/memo";
 import { sseResponse } from "../../apps/server/src/http/sse.ts";
-import { sidebarCountsFromHistory } from "../../src/tracker/queue-row-count.ts";
+import { sidebarCountsFromHistory } from "@hr-automation/domain/queue-row-count";
 
 const rows = Array.from({ length: 2500 }, (_, index) => ({
   workflow: "separations",

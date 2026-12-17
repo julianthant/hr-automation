@@ -8,8 +8,8 @@ import { once } from "node:events";
 
 import { parseSubsQuery } from "../../../../apps/server/src/http/topics.js";
 import { createDashboardServer } from "@hr-automation/server/listener";
-import { closeStateDbForTests } from "../../../../src/tracker/state/db.js";
-import { emitSessionEvent } from "../../../../src/tracker/session-events.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { emitSessionEvent } from "@hr-automation/tracker/session-events";
 import {
   dateLocal,
   rowFilePath,
@@ -18,7 +18,7 @@ import {
   rowsDir,
   logsDir,
   sessionsDir,
-} from "../../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/jsonl";
 
 async function listeningPort(server: Server): Promise<number> {
   if (!server.listening) await once(server, "listening");

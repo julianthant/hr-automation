@@ -1,4 +1,4 @@
-import { getDependencySummaryByParentRunId, openTaskStore } from "./store.js";
+import { getDependencySummaryByParentRunId, openTaskStore } from "@hr-automation/tracker/tasks/store";
 
 export interface TaskDependenciesHttpInput {
   parentRunId?: string;

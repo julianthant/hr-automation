@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { readPrivateIfListed } from "../../private-data.js";
-import { log } from "../../utils/log.js";
-import { dataBankIndexFile } from "../paths.js";
+import { log } from "@hr-automation/tracker/log";
+import { dataBankIndexFile } from "@hr-automation/tracker/paths";
 import type { DataBank } from "../../domain/workflow-design/data-bank.js";
 import { DataBankSchema } from "./schema.js";
 

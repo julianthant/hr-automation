@@ -48,8 +48,8 @@ import {
 import { QueueSortDropdown } from "./QueueSortDropdown";
 import { collapseEntriesForStatStrip } from "./stat-strip-collapse";
 import { cn, isEditableFocus } from "@/lib/utils";
-import type { WorkflowRuntimePolicyLookup } from "../../../domain/workflow-runtime/registry.js";
-import type { WorkflowPresentationConfig } from "../../../domain/workflow-presentation/types.js";
+import type { WorkflowRuntimePolicyLookup } from "@hr-automation/domain/workflow-runtime/registry";
+import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types";
 
 interface QueuePanelProps {
   /**

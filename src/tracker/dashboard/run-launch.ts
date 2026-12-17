@@ -4,7 +4,7 @@ import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
 import { deriveItemId, splitPrefilled } from "../../core/kernel/workflow.js";
 import { loadWorkflow } from "../../core/workflow-loaders.js";
 import { applyInputRunOptions, getInputRunConfig, parseRunEntries } from "../../dashboard/lib/input-run-registry.js";
-import { isDashboardInputRunWorkflow } from "../../domain/dashboard-run-surfaces.js";
+import { isDashboardInputRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 import type { RunDraft, RunPlan } from "@hr-automation/contracts/run-launch";
 import { checkAvailable, fingerprint, readRunSource } from "./run-source.js";
 

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "fs";
 import type { Page, Locator } from "playwright";
 import { PATHS } from "../../config.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { debugScreenshot } from "../../utils/screenshot.js";
 import {
   searchFrame,

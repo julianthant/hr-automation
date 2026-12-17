@@ -24,7 +24,6 @@ export * from './control-schema.js'
 export * from './task-store/index.js'
 export * from './daemon/worker-store.js'
 export {
-  daemonsDir,
   lockfilePath,
   ensureDaemonsDir,
   randomInstanceId,

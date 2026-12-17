@@ -45,7 +45,7 @@ vi.mock("../../../../../src/tracker/ocr-prepare-abort.js", () => ({
     err instanceof Error && err.name === "OcrPrepareOperatorDiscardAbort",
 }));
 
-vi.mock("../../../../../src/tracker/tasks/store.js", () => ({
+vi.mock("@hr-automation/tracker/tasks/store", () => ({
   openTaskStore: vi.fn(() => ({ db: {} })),
   cancelQueuedChildTasksForParentRun: vi.fn(() => 0),
 }));

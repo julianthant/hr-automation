@@ -13,7 +13,7 @@
  *   silently expanding the blast radius. When SQLite is unavailable the walk
  *   is skipped and `tree` degrades to the verbatim set.
  */
-import { isStateDbReady, openStateDb } from "../../tracker/state/db.js";
+import { isStateDbReady, openStateDb } from "@hr-automation/tracker/state/db";
 import { getTaskByRunId, listTaskTreeByRunIds } from "../../core/task-store/queries.js";
 import { isTerminalTaskState } from "../../core/task-store/types.js";
 import type { WorkflowActionRequest } from "./types.js";

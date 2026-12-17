@@ -4,7 +4,7 @@ import { waitForSaveEnabled } from "../../systems/ucpath/index.js";
 import { getContentFrame } from "../../systems/ucpath/navigate.js";
 import { navigateToPayPathActions, parsePayPathJob, parsePayPathReceipt, submitPayPath } from "../../systems/ucpath/paypath.js";
 import { payPathActions, smartHR } from "../../systems/ucpath/selectors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { TIMEOUTS } from "../../config.js";
 import type { WorkStudyInput } from "./schema.js";
 

@@ -4,6 +4,30 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./person-match": "./src/person-match.ts"
+    "./person-match": "./src/person-match.ts",
+    "./dashboard-run-surfaces": "./src/dashboard-run-surfaces.ts",
+    "./identity/eid": "./src/identity/eid.ts",
+    "./idle-refresh": "./src/idle-refresh.ts",
+    "./log-events": "./src/log-events.ts",
+    "./ocr-status": "./src/ocr-status.ts",
+    "./prep-rows": "./src/prep-rows.ts",
+    "./queue-row-count": "./src/queue-row-count.ts",
+    "./queue-row-kind": "./src/queue-row-kind.ts",
+    "./queue-row-presentation": "./src/queue-row-presentation.ts",
+    "./queue-row-status": "./src/queue-row-status.ts",
+    "./queue-surfaces": "./src/queue-surfaces.ts",
+    "./queue-title": "./src/queue-title.ts",
+    "./queue-trace-id": "./src/queue-trace-id.ts",
+    "./row-archetype": "./src/row-archetype.ts",
+    "./settings/types": "./src/settings/types.ts",
+    "./tracker-entry": "./src/tracker-entry.ts",
+    "./tracker-terminal-display": "./src/tracker-terminal-display.ts",
+    "./workflow-presentation/resolve": "./src/workflow-presentation/resolve.ts",
+    "./workflow-presentation/schemes": "./src/workflow-presentation/schemes.ts",
+    "./workflow-presentation/template": "./src/workflow-presentation/template.ts",
+    "./workflow-presentation/types": "./src/workflow-presentation/types.ts",
+    "./workflow-runtime/default-policy": "./src/workflow-runtime/default-policy.ts",
+    "./workflow-runtime/registry": "./src/workflow-runtime/registry.ts",
+    "./workflow-runtime/types": "./src/workflow-runtime/types.ts"
   }
 }

@@ -28,7 +28,7 @@ import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { listSourceFiles, stripCommentsPreserveLines } from "../../_utils/source-scanner.js";
 
-import * as trackerBarrel from "../../../src/tracker/jsonl.js";
+import * as trackerBarrel from "@hr-automation/tracker/jsonl";
 
 const ROOT = process.cwd();
 const SRC_DIR = join(ROOT, "src");
@@ -47,8 +47,8 @@ const SRC_DIR = join(ROOT, "src");
  * place the compile-time StampedData contract does not protect.
  */
 const TRACK_EVENT_ALLOWLIST = new Set<string>([
-  "src/tracker/jsonl-io.ts",
-  "src/tracker/jsonl.ts",
+  "packages/tracker/src/jsonl-io.ts",
+  "packages/tracker/src/jsonl.ts",
   "src/tracker/tracked-workflow.ts",
 ]);
 
@@ -64,32 +64,32 @@ const TRACK_EVENT_ALLOWLIST = new Set<string>([
  * exclusively by jsonl-io.ts.
  */
 const JSONL_WRITE_ALLOWLIST = new Set<string>([
-  "src/tracker/jsonl-io.ts",
-  "src/tracker/jsonl.ts",
+  "packages/tracker/src/jsonl-io.ts",
+  "packages/tracker/src/jsonl.ts",
   "src/tracker/tracked-workflow.ts",
-  "src/tracker/session-events.ts",
-  "src/tracker/state/jsonl-source.ts",
+  "packages/tracker/src/session-events.ts",
+  "packages/tracker/src/state/jsonl-source.ts",
   "src/control/ops/shared.ts",
   "src/core/daemon/queue.ts",
 ]);
 
-const SRC_FILES = listSourceFiles(SRC_DIR);
+const SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "packages"))];
 
 test("emitTrackerRow is exported from the tracker barrel", () => {
   assert.equal(
     typeof (trackerBarrel as { emitTrackerRow?: unknown }).emitTrackerRow,
     "function",
-    "src/tracker/jsonl.ts must re-export emitTrackerRow",
+    "packages/tracker/src/jsonl.ts must re-export emitTrackerRow",
   );
   assert.equal(
     typeof (trackerBarrel as { emitTrackerRowForDate?: unknown }).emitTrackerRowForDate,
     "function",
-    "src/tracker/jsonl.ts must re-export emitTrackerRowForDate",
+    "packages/tracker/src/jsonl.ts must re-export emitTrackerRowForDate",
   );
   assert.equal(
     typeof (trackerBarrel as { stampArchetypeForRow?: unknown }).stampArchetypeForRow,
     "function",
-    "src/tracker/jsonl.ts must re-export stampArchetypeForRow",
+    "packages/tracker/src/jsonl.ts must re-export stampArchetypeForRow",
   );
 });
 

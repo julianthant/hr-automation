@@ -11,7 +11,7 @@ import {
 } from "../../../src/dashboard/components/queue-panel/OperationFooterActions.js";
 import { TooltipProvider } from "../../../src/dashboard/components/ui/tooltip.js";
 import type { TrackerEntry } from "../../../src/dashboard/components/shared/types.js";
-import type { WorkflowActionDescriptor } from "../../../src/domain/workflow-runtime/types.js";
+import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 

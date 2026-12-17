@@ -5,7 +5,7 @@ import {
   queueTitleData,
   readQueueTitle,
   rootQueueTitleData,
-} from "../../../src/domain/queue-title.js";
+} from "@hr-automation/domain/queue-title";
 
 test("queueTitleData stamps title and kind", () => {
   assert.deepEqual(queueTitleData({ kind: "single", title: privateValue("name:17a6fb0c3906628f") }), {

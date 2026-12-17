@@ -4,7 +4,7 @@ import type {
   WorkflowActionKind,
   WorkflowActionScope,
   WorkflowActionSource,
-} from "../../../domain/workflow-runtime/types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 import { compact } from "@/lib/utils";
 import { actionScopeBody, findEnabledAction } from "@/lib/workflow-action-utils";
 

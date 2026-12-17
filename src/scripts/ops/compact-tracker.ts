@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 
-import { compactTracker } from "../../tracker/compaction.js";
-import { closeStateDb, openStateDb } from "../../tracker/state/db.js";
+import { compactTracker } from "@hr-automation/tracker/compaction";
+import { closeStateDb, openStateDb } from "@hr-automation/tracker/state/db";
 
 const dirArg = process.argv[2] ?? ".tracker";
 const dir = resolve(dirArg);

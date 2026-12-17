@@ -5,7 +5,7 @@ import {
   tracePrefix,
   runIdFragment,
   formatTraceIdRunLabel,
-} from "../../../src/domain/queue-trace-id.js";
+} from "@hr-automation/domain/queue-trace-id";
 
 describe("queue trace id — prefix helpers (trace/span model)", () => {
   it("tracePrefix returns everything before the final tail segment", () => {

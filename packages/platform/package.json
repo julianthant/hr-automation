@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./paths": "./src/paths.ts"
+    "./paths": "./src/paths.ts",
+    "./output": "./src/output.ts",
+    "./profile": "./src/profile.ts",
+    "./sqlite": "./src/sqlite.ts",
+    "./web-url": "./src/web-url.ts"
   }
 }

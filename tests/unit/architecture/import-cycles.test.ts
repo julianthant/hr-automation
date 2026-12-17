@@ -41,7 +41,20 @@ function rel(path: string): string {
   return relative(ROOT, path).replaceAll("\\", "/");
 }
 
+const packageEntries = new Map<string, string>();
+for (const directory of readdirSync(join(ROOT, "packages"))) {
+  const root = join(ROOT, "packages", directory);
+  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+    name: string; exports: Record<string, string>;
+  };
+  for (const [key, path] of Object.entries(manifest.exports)) {
+    packageEntries.set(manifest.name + key.slice(1), join(root, path));
+  }
+}
+
 function resolveRelativeImport(fromFile: string, spec: string): string | null {
+  const entry = packageEntries.get(spec);
+  if (entry) return entry;
   if (spec === "@hr-automation/server") return join(ROOT, "apps/server/src/dashboard.ts");
   if (spec === "@hr-automation/server/listener") return join(ROOT, "apps/server/src/server.ts");
   const withoutJs = spec.replace(/\.js$/, "");
@@ -82,7 +95,7 @@ function runtimeImportSpecs(source: string): string[] {
 
 function buildRuntimeGraph(): Map<string, string[]> {
   const graph = new Map<string, string[]>();
-  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]) {
+  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]) {
     const importer = rel(file);
     const targets = new Set<string>();
     for (const spec of runtimeImportSpecs(readFileSync(file, "utf8"))) {
@@ -175,18 +188,18 @@ const ALLOWED_CYCLES: Array<{ files: string[]; reason: string }> = [
 
 /** Files that must never participate in ANY cycle (the 2026-07-16 log/tracker leaf split). */
 const FORBIDDEN_IN_CYCLES = [
-  "src/utils/log.ts",
+  "packages/tracker/src/log.ts",
   "src/config.ts",
-  "src/tracker/settings/store.ts",
-  "src/tracker/jsonl.ts",
-  "src/tracker/jsonl-io.ts",
-  "src/tracker/jsonl-core.ts",
-  "src/tracker/jsonl-cleanup.ts",
-  "src/tracker/find-latest-entry.ts",
-  "src/tracker/session-events.ts",
-  "src/tracker/state/runtime.ts",
-  "src/tracker/state/apply.ts",
-  "src/tracker/state/rebuild.ts",
+  "packages/tracker/src/settings/store.ts",
+  "packages/tracker/src/jsonl.ts",
+  "packages/tracker/src/jsonl-io.ts",
+  "packages/tracker/src/jsonl-core.ts",
+  "packages/tracker/src/jsonl-cleanup.ts",
+  "packages/tracker/src/find-latest-entry.ts",
+  "packages/tracker/src/session-events.ts",
+  "packages/tracker/src/state/runtime.ts",
+  "packages/tracker/src/state/apply.ts",
+  "packages/tracker/src/state/rebuild.ts",
 ];
 
 describe("runtime import cycles (ratchet)", () => {
@@ -209,7 +222,7 @@ describe("runtime import cycles (ratchet)", () => {
     );
     assert.ok(
       graph.get("src/control/ops/queue.ts")
-        ?.includes("src/tracker/state/queries.ts"),
+        ?.includes("packages/tracker/src/state/queries.ts"),
       "../../tracker/state/queries.js must resolve to queries.ts, not the queries directory",
     );
   });

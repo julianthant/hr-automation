@@ -6,7 +6,7 @@ import {
   ucpathNavigateAndFill,
   ucpathSubmitAndWaitForDuo,
 } from "../../../../src/infra/auth/login.js";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 describe("ucpathNavigateAndFill", () => {
   it("reuses an already-authenticated UCPath page without restarting SSO", async () => {

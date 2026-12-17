@@ -34,7 +34,7 @@ describe("capture dirs honor HRAUTO_TRACKER_DIR (ISS-002)", () => {
   });
 
   it("paths helpers compose the captures/uploads subdirs off an arbitrary tracker dir", async () => {
-    const { capturesDir, uploadsDir } = await import("../../../src/tracker/paths.js");
+    const { capturesDir, uploadsDir } = await import("@hr-automation/tracker/paths");
     assert.equal(capturesDir("/srv/foo"), join("/srv/foo", "captures"));
     assert.equal(uploadsDir("/srv/foo"), join("/srv/foo", "uploads"));
   });

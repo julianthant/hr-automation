@@ -1,4 +1,4 @@
-import { type Database } from '../../infra/sqlite/index.js'
+import { type Database } from '@hr-automation/platform/sqlite'
 
 // ── Public types (re-exported from index.ts) ──────────────────────────────────
 

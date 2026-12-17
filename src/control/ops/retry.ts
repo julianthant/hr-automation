@@ -9,13 +9,13 @@
 import { existsSync } from "fs";
 import { RetryTaskBecameActiveError } from "../../core/task-store/index.js";
 import { listRosters, resolveRosterDirs } from "../../services/matching/roster-loader.js";
-import { byTimestampAsc, type TrackerEntry } from "../../tracker/jsonl.js";
-import { readVisibleEntries } from "../../tracker/deletions/visible.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
+import { byTimestampAsc, type TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { readVisibleEntries } from "@hr-automation/tracker/deletions/visible";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
 import { taskBrowserMode } from "../../core/worker-browser-mode.js";
 import { ensureDaemonsAvailable } from "../../core/daemon/client.js";
-import type { Database } from "../../infra/sqlite/index.js";
+import type { Database } from "@hr-automation/platform/sqlite";
 import {
   findRetryInputFromTaskStore,
   readEntriesForRetryItem,
@@ -25,10 +25,10 @@ import {
   openControlStores,
   appendQueueEnqueueAudit,
 } from "./shared.js";
-import { emitInheritedRow, findInheritedPriorEntry } from "../../tracker/emit-inherited.js";
-import { log } from "../../utils/log.js";
+import { emitInheritedRow, findInheritedPriorEntry } from "@hr-automation/tracker/emit-inherited";
+import { log } from "@hr-automation/tracker/log";
 import { openControlDb } from "../../core/control-db.js";
-import { readOcrPrepareInput } from "../../tracker/state/ocr-prepare-input-store.js";
+import { readOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
 
 /**
  * Contract 2 (Uniform Retry): the kernel retries every workflow the same

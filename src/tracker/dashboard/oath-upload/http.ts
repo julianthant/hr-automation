@@ -8,14 +8,12 @@
  *  - cancel:          writes the cancel-request sentinel that the watcher polls
  *  - sweepStuckOathUploadRows: restart-time orphan cleanup
  */
-import { writeFile, mkdir } from "node:fs/promises";
-import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { emitTrackerRow, readLatestTrackerEntriesByRunKey } from "../../jsonl.js";
-import { resolveRowArchetype } from "../../../domain/row-archetype.js";
-import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
+import { emitTrackerRow, readLatestTrackerEntriesByRunKey } from "@hr-automation/tracker/jsonl";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { errorMessage } from "../../../utils/errors.js";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import {
   findPriorRunsForHash,
   type PriorRunSummary,
@@ -226,20 +224,4 @@ export function sweepStuckOathUploadRows(trackerDir: string): void {
       );
     }
   }
-}
-
-// ─── PDF persistence helper for the multipart route ──────────
-
-/** Save the multipart PDF buffer under `<trackerDir>/uploads/<uuid>-<filename>`. */
-export async function saveUploadedPdf(
-  bytes: Buffer,
-  filename: string,
-  trackerDir: string,
-): Promise<string> {
-  const dir = join(trackerDir, "uploads");
-  await mkdir(dir, { recursive: true });
-  const sanitized = filename.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 64);
-  const path = join(dir, `${randomUUID()}-${sanitized}`);
-  await writeFile(path, bytes);
-  return path;
 }

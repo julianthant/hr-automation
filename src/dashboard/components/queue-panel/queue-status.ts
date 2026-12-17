@@ -1,6 +1,6 @@
 import type { TrackerEntry } from "@/components/shared/types";
 import { statusKeyForEntry } from "@/components/shared/status-styles";
-import { isOcrAwaitingApprovalEntry } from "../../../tracker/dashboard/prep-rows.js";
+import { isOcrAwaitingApprovalEntry } from "@hr-automation/domain/prep-rows";
 
 export type QueueStatusCounts = Record<string, number>;
 

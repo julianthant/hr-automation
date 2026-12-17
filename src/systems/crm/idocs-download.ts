@@ -3,12 +3,12 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { basename, join } from "node:path";
-import { inspect } from "../../desktop/profile.js";
-import { desktop } from "../../desktop/workspace.js";
-import { saveOutput } from "../../desktop/output.js";
+import { inspect } from "@hr-automation/platform/profile";
+import { desktop } from "@hr-automation/tracker/desktop/workspace";
+import { saveOutput } from "@hr-automation/platform/output";
 import { PATHS } from "../../config.js";
-import { log } from "../../utils/log.js";
-import { tryRegisterDownloadedFile } from "../../tracker/files/register-download.js";
+import { log } from "@hr-automation/tracker/log";
+import { tryRegisterDownloadedFile } from "@hr-automation/tracker/files/register-download";
 import { titleCasePersonToken } from "../../domain/identity/person-name.js";
 import { idocsViewer } from "./selectors.js";
 

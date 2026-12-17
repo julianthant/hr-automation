@@ -27,9 +27,9 @@ import { tmpdir } from "node:os";
 
 import { defineWorkflow, runOneItem } from "../../src/core/kernel/workflow.js";
 import { Session } from "../../src/core/kernel/session.js";
-import { readEntries, dateLocal, rowFilePath } from "../../src/tracker/jsonl.js";
-import { emitTrackerRow } from "../../src/tracker/jsonl-io.js";
-import { closeStateDbForTests } from "../../src/tracker/state/db.js";
+import { readEntries, dateLocal, rowFilePath } from "@hr-automation/tracker/jsonl";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { oathUploadHandler, oathUploadSteps } from "../../src/workflows/oath-upload/handler.js";
 import { OathUploadInputSchema } from "../../src/workflows/oath-upload/schema.js";
 

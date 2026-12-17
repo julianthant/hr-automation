@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 import { createDashboardHonoApp } from "../../../../apps/server/src/http/app.js";
-import { closeStateDbForTests, openStateDb } from "../../../../src/tracker/state/db.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 let dir: string;
 let repoRoot: string;

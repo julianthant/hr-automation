@@ -6,12 +6,12 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {
   captureRegistrations,
   makeCaptureFinalize,
 } from "../../../src/tracker/dashboard/capture-state.js";
-import { rostersDir } from "../../../src/tracker/paths.js";
+import { rostersDir } from "@hr-automation/tracker/paths";
 import type { CaptureSession } from "../../../src/services/capture/sessions.js";
 
 let dir: string;

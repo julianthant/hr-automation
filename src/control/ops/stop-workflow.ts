@@ -4,14 +4,14 @@ import { stopDaemons } from "../../core/daemon/client.js";
 import { readQueueState } from "../../core/daemon/queue.js";
 import { findAliveDaemons } from "../../core/daemon/registry.js";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { buildCancelQueuedHandler } from "./cancel.js";
 import {
   emitWorkflowEnd,
   readSessionEvents,
   workflowNameFromInstance,
   type SessionEvent,
-} from "../../tracker/session-events.js";
+} from "@hr-automation/tracker/session-events";
 
 function sessionIndex(dir: string, workflow: string) {
   const events = readSessionEvents(dir);

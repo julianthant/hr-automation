@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { setTimeout as sleep } from "node:timers/promises";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { cueDuo } from "./voice-cue.js";
 import {
   beginDuoWebAuthn,

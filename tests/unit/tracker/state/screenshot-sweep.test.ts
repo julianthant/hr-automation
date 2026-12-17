@@ -13,11 +13,11 @@ import { join, resolve } from "node:path";
 import {
   closeStateDbForTests,
   openStateDb,
-} from "../../../../src/tracker/state/db.js";
-import { applyTrackerEntry } from "../../../../src/tracker/state/apply.js";
-import { sweepStaleRunScreenshots } from "../../../../src/tracker/state/screenshot-sweep.js";
-import { registerLocalFile } from "../../../../src/tracker/files/files.js";
-import type { TrackerEntry } from "../../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/state/db";
+import { applyTrackerEntry } from "@hr-automation/tracker/state/apply";
+import { sweepStaleRunScreenshots } from "@hr-automation/tracker/state/screenshot-sweep";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 function isoDaysAgo(days: number): string {
   return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();

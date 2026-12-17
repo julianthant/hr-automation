@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { awaitGateRelease, consumeFailGate, isGateHeld, waitWithSignal } from "../../../../src/core/e2e/gates.js";
-import { e2eGatesDir, e2eGateHoldPath, e2eGateFailPath } from "../../../../src/tracker/paths.js";
+import { e2eGatesDir, e2eGateHoldPath, e2eGateFailPath } from "@hr-automation/tracker/paths";
 
 /**
  * File-based hold gates for HRAUTO_E2E_STUBS scripted runs: a workflow-level

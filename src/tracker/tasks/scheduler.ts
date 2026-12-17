@@ -1,15 +1,15 @@
-import { transaction } from "../../infra/sqlite/index.js";
-import { log } from "../../utils/log.js";
+import { transaction } from "@hr-automation/platform/sqlite";
+import { log } from "@hr-automation/tracker/log";
 
-import { emitTrackerRow, type TrackerEntry, type TrackerRowEmission } from "../jsonl.js";
-import type { TaskStore } from "./store.js";
+import { emitTrackerRow, type TrackerEntry, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
+import type { TaskStore } from "@hr-automation/tracker/tasks/store";
 import {
   allDependenciesTerminal,
   listPendingDependencies,
   markDependencyTerminal,
   updateAttemptStatus,
   updateTaskStatus,
-} from "./store.js";
+} from "@hr-automation/tracker/tasks/store";
 import {
   applyOcrActiveCheckContinuation,
   applyOcrEidLookupContinuation,
@@ -223,7 +223,7 @@ export function makePhase1ProjectionReader(store: TaskStore): DependencyProjecti
 export async function runDependencySchedulerTickForTrackerDir(
   trackerDir?: string,
 ): Promise<DependencySchedulerTickResult> {
-  const { openTaskStore } = await import("./store.js");
+  const { openTaskStore } = await import("@hr-automation/tracker/tasks/store");
   return runDependencySchedulerTick({ store: openTaskStore(trackerDir), trackerDir });
 }
 

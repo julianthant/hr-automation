@@ -4,7 +4,7 @@ import {
   type CredentialStatus,
   type OperatorSettings,
   type OperatorSettingsOverride,
-} from "../../../domain/settings/types.js";
+} from "@hr-automation/domain/settings/types";
 
 export interface Workspace {
   path: string;

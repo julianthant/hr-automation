@@ -1,5 +1,5 @@
 import { classifyError, isBrowserClosedError } from '../../utils/errors.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { CancelledError, type ScreenshotFn } from './types.js'
 
 export interface StepperOpts {

@@ -18,13 +18,13 @@
  * a decision the caller already made.
  */
 import type { RegisteredWorkflow } from '../kernel/types.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { wakeDaemons, wakeDaemonsForReleasedParents } from './client.js'
 import { markItemFailed } from './queue.js'
-import { emitTrackerRow, type StampedData } from '../../tracker/jsonl.js'
+import { emitTrackerRow, type StampedData } from '@hr-automation/tracker/jsonl'
 import { buildHttpPendingData, buildTrackerDataForInput } from './enqueue-dispatch.js'
-import { deriveRowArchetype, resolveArchetype } from '../../domain/row-archetype.js'
-import { findFrozenTraceId } from '../../tracker/find-latest-entry.js'
+import { deriveRowArchetype, resolveArchetype } from '@hr-automation/domain/row-archetype'
+import { findFrozenTraceId } from '@hr-automation/tracker/find-latest-entry'
 import type { ControlTaskStore } from '../task-store/index.js'
 import type { Daemon } from './types.js'
 

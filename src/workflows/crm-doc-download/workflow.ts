@@ -1,14 +1,14 @@
 import type { Page } from "playwright";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { desktop, prepareFolder } from "../../desktop/workspace.js";
-import { inspect } from "../../desktop/profile.js";
+import { desktop, prepareFolder } from "@hr-automation/tracker/desktop/workspace";
+import { inspect } from "@hr-automation/platform/profile";
 import { basename, dirname, join } from "node:path";
 import { defineWorkflow, runWorkflow } from "../../core/index.js";
 import { buildCliAdapter } from "../../core/cli-adapter.js";
 import { PATHS } from "../../config.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { loginToACTCrm } from "../../infra/auth/login.js";
 import { requireLogin } from "../../infra/auth/require-login.js";
 import {
@@ -18,10 +18,10 @@ import {
   searchCrmOnboardingRecords,
   selectLatestResult,
 } from "../../systems/crm/index.js";
-import { emitTrackerRow } from "../../tracker/jsonl.js";
-import { deriveRowArchetype } from "../../domain/row-archetype.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { deriveRowArchetype } from "@hr-automation/domain/row-archetype";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { withFileLock, zipFolderInto } from "../../utils/zip.js";
 import { CrmDocDownloadInputSchema, type CrmDocDownloadInput } from "./schema.js";
 import {

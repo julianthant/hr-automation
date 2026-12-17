@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import type ExcelJS from "exceljs";
-import { rostersDir, sharepointDir } from "../../tracker/paths.js";
-import { workspaceRosters } from "../../desktop/workspace.js";
+import { rostersDir, sharepointDir } from "@hr-automation/tracker/paths";
+import { workspaceRosters } from "@hr-automation/tracker/desktop/workspace";
 import { parseCsv } from "../../utils/csv.js";
 import type { RosterRow } from "./match.js";
 

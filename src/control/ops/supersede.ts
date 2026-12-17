@@ -33,7 +33,7 @@
  */
 import { buildCancelQueuedHandler, buildCancelRunningHandler } from "./cancel.js";
 import { openControlStores } from "./shared.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /** Control states that route through the running-cancel handler (vs queued). */
 const RUNNING_STATES = new Set(["claimed", "running", "cancel_requested", "cancelling"]);

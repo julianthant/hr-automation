@@ -8,9 +8,9 @@ import {
   createDashboardHonoApp,
   createPublicCaptureHonoApp,
 } from "../../../../apps/server/src/http/app.js";
-import { dateLocal, emitTrackerRow } from "../../../../src/tracker/jsonl.js";
-import { operatorSettingsFile, rowFilePath } from "../../../../src/tracker/paths.js";
-import { closeStateDbForTests, openStateDb } from "../../../../src/tracker/state/db.js";
+import { dateLocal, emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { operatorSettingsFile, rowFilePath } from "@hr-automation/tracker/paths";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 let root: string;
 let trackerDir: string;

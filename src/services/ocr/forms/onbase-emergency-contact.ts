@@ -1,4 +1,4 @@
-import { normalizeUcpathEmployeeId } from "../../../domain/identity/eid.js";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import type { OcrFormSpec } from "../../../workflows/ocr/types.js";
 import type { OnbaseInput } from "../../../workflows/onbase/schema.js";
 import {

@@ -14,7 +14,7 @@
  * re-uses the tag so LEGACY separations i9-check member rows (pre-split, still
  * on disk) keep rendering their chip.
  */
-import type { QueueRowStatusTag, WorkflowStatusExtensions } from "./queue-row-status.js";
+import type { QueueRowStatusTag, WorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 
 /**
  * The UCPath found / not-found chip for an I-9 check member row. Returns `null`

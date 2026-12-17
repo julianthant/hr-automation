@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 import { pollDuoApproval } from "../../../../src/infra/auth/duo-poll.js";
 import { armDuoWebAuthn, type DuoWebAuthnCredential } from "../../../../src/infra/auth/duo-webauthn.js";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /**
  * Safety pin for the live-pool invariant "never abandon a Duo ceremony mid-flight"

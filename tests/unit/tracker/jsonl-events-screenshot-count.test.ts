@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { trackEvent, trackEventForDate } from "../../../src/tracker/jsonl.js";
-import { buildJsonlEventsPayload } from "../../../src/tracker/dashboard/entries-payload.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { trackEvent, trackEventForDate } from "@hr-automation/tracker/jsonl";
+import { buildJsonlEventsPayload } from "@hr-automation/tracker/dashboard/entries-payload";
 import "../../../src/workflows/oath-upload/workflow.js";
 
 test("buildJsonlEventsPayload uses SQLite screenshot_count when projection DB is ready", () => {

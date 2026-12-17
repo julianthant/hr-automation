@@ -15,7 +15,7 @@ lockstep). Adding a new name is additive and safe.
 
 ## How they're stamped
 
-- The name lives on `StructuredLogEvent.event` (`src/domain/log-events.ts`), a
+- The name lives on `StructuredLogEvent.event` (`packages/domain/src/log-events.ts`), a
   `LogEventName` union. It flows through `log.*({ ..., event })` →
   `appendFromContext` → `appendLogEntry` and persists to
   `logs/<workflow>-<date>.jsonl` because `LogEntry extends

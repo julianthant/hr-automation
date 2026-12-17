@@ -13,7 +13,7 @@ import {
   type StubVerifyOcrRecord,
 } from "./_runtime/index.js";
 import { defineWorkflow } from "../../src/core/kernel/workflow.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../src/domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import { PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY } from "../../src/workflows/person-lookup/workflow.js";
 import type { RegisteredWorkflow } from "../../src/core/kernel/types.js";
 

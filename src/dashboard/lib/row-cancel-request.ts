@@ -4,7 +4,7 @@ import {
   type BuildWorkflowActionRequestArgs,
   type WorkflowActionHttpRequest,
 } from "@/components/hooks/useWorkflowActionDispatcher";
-import type { WorkflowActionDescriptor } from "../../domain/workflow-runtime/types.js";
+import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 import { readOcrPrepCancelContext } from "../../domain/ocr-prep-cancel.js";
 import { findEnabledAction } from "@/lib/workflow-action-utils";
 

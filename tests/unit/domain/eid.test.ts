@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { displayEid, normalizeEid } from "../../../src/domain/identity/eid.js";
+import { displayEid, normalizeEid } from "@hr-automation/domain/identity/eid";
 
 describe("EID helpers", () => {
   it("keeps only digits for normalized EID comparison", () => {

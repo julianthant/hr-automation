@@ -6,8 +6,6 @@
 //   npm run clean:tracker -- --no-screenshots       # tracker only
 //   npm run clean:tracker -- --screenshots-only     # screenshots only
 
-import { existsSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
 import { parseArgs as parseNodeArgs } from "node:util";
 
 import {
@@ -17,98 +15,12 @@ import {
   cleanOldScreenshots,
   dateLocal,
   DEFAULT_DIR,
-  readJsonlStream,
-} from "../../tracker/jsonl.js";
-import { rowsDir, parseWorkflowDateFilename } from "../../tracker/paths.js";
-import { pruneStateDb } from "../../tracker/state/cleanup.js";
+} from "@hr-automation/tracker/jsonl";
+import { pruneStateDb } from "@hr-automation/tracker/state/cleanup";
+import { sweepOrphanUploadDirs } from "@hr-automation/tracker/files/upload-sweep";
 import { PATHS } from "../../config.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { isMainModule } from "../main-module.js";
-
-/**
- * Sweep `.tracker/uploads/` for parentRunId-named subdirectories that
- * are not referenced by any prep row in the tracker JSONL files. Returns
- * the count removed.
- *
- * A "live" parentRunId is any runId appearing on a `data.mode === "prepare"`
- * tracker entry across emergency-contact and oath-signature workflows. Anything
- * else under `uploads/` is orphan disk debris (e.g. crashed runs that never
- * recorded a tracker row, or debris from a prior schema). Removed
- * recursively.
- *
- * Errors during enumeration / deletion are logged at warn and don't
- * throw — startup must never fail because of disk hygiene.
- */
-export async function sweepOrphanUploadDirs(dir: string): Promise<number> {
-  const uploadsRoot = join(dir, "uploads");
-  if (!existsSync(uploadsRoot)) return 0;
-  let removed = 0;
-  let knownRunIds: Set<string>;
-  try {
-    knownRunIds = await readPrepRunIds(dir);
-  } catch (err) {
-    log.warn(
-      `sweepOrphanUploadDirs: failed to read prep tracker rows: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return 0;
-  }
-  let entries: string[];
-  try {
-    entries = readdirSync(uploadsRoot, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name);
-  } catch {
-    return 0;
-  }
-  for (const name of entries) {
-    if (knownRunIds.has(name)) continue;
-    try {
-      rmSync(join(uploadsRoot, name), { recursive: true, force: true });
-      removed += 1;
-    } catch (err) {
-      log.warn(
-        `sweepOrphanUploadDirs: failed to remove ${name}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-  }
-  return removed;
-}
-
-/**
- * Read every `runId` that appears on a `data.mode === "prepare"` tracker
- * entry across the two prep-using workflows. Used by the orphan-upload
- * sweep to decide which `.tracker/uploads/<runId>/` dirs are still live.
- */
-async function readPrepRunIds(dir: string): Promise<Set<string>> {
-  const runIds = new Set<string>();
-  const rows = rowsDir(dir);
-  if (!existsSync(rows)) return runIds;
-  let files: string[];
-  try {
-    files = readdirSync(rows).filter(
-      (f) =>
-        (f.startsWith("emergency-contact-") || f.startsWith("oath-signature-")) &&
-        parseWorkflowDateFilename(f) !== null,
-    );
-  } catch {
-    return runIds;
-  }
-  for (const file of files) {
-    try {
-      for await (const entry of readJsonlStream<{
-        runId?: string;
-        data?: { mode?: string };
-      }>(join(rows, file))) {
-        if (entry.data?.mode === "prepare" && entry.runId) {
-          runIds.add(entry.runId);
-        }
-      }
-    } catch {
-      continue;
-    }
-  }
-  return runIds;
-}
 
 export const DEFAULT_SCREENSHOTS_DIR = PATHS.screenshotDir;
 

@@ -1,4 +1,4 @@
-import { emitIdleSignal, emitBrowserHealth } from '../../tracker/session-events.js'
+import { emitIdleSignal, emitBrowserHealth } from '@hr-automation/tracker/session-events'
 import type { SessionObserver } from './types.js'
 
 /**

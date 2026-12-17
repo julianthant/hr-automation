@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { log } from "../../utils/log.js";
-import { workflowPresentationDir, workflowPresentationFile } from "../paths.js";
+import { log } from "@hr-automation/tracker/log";
+import { workflowPresentationDir, workflowPresentationFile } from "@hr-automation/tracker/paths";
 import { WorkflowOverrideSchema } from "./schema.js";
-import type { WorkflowOverride } from "../../domain/workflow-presentation/types.js";
+import type { WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
 
 export function readOverride(repoRoot: string, workflow: string): WorkflowOverride | null {
   const file = workflowPresentationFile(repoRoot, workflow);

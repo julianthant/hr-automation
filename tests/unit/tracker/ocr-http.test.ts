@@ -15,18 +15,18 @@ import {
   type ApproveHandlerOpts,
 } from "../../../src/tracker/dashboard/ocr/index.js";
 import { buildOcrDiscardHandler } from "../../../src/control/ocr/discard.js";
-import { trackEventForDate } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
+import { trackEventForDate } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { readVisibleEntriesForDate } from "../../../src/tracker/deletions/visible.js";
+import { readVisibleEntriesForDate } from "@hr-automation/tracker/deletions/visible";
 import { verifyOcrFormSpec } from "../../../src/services/ocr/forms/verify.js";
 import {
   beginOcrApproval,
   completeOcrApproval,
   hashOcrApprovalRequest,
   type OcrApprovalManifest,
-} from "../../../src/tracker/state/ocr-approval-store.js";
+} from "@hr-automation/tracker/state/ocr-approval-store";
 
 function setup(): string {
   const dir = join(tmpdir(), `ocr-http-${Date.now()}-${Math.random().toString(36).slice(2)}`);

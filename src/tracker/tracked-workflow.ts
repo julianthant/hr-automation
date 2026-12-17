@@ -2,10 +2,10 @@ import { appendFileSync, existsSync, mkdirSync } from "fs";
 import { execSync } from "child_process";
 import { randomUUID } from "node:crypto";
 
-import { log } from "../utils/log.js";
-import { setLogRunId } from "../utils/log-context.js";
+import { log } from "@hr-automation/tracker/log";
+import { setLogRunId } from "@hr-automation/tracker/log-context";
 import { classifyError } from "../utils/errors.js";
-import { applySigintTerminalToProjection } from "./state/runtime.js";
+import { applySigintTerminalToProjection } from "@hr-automation/tracker/state/runtime";
 import {
   generateInstanceName,
   emitWorkflowStart,
@@ -19,9 +19,9 @@ import {
   emitItemStart,
   emitItemComplete,
   emitStepChange,
-} from "./session-events.js";
-import { findLatestEntryForPredicate } from "./find-latest-entry.js";
-import { rowFilePath } from "./paths.js";
+} from "@hr-automation/tracker/session-events";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
+import { rowFilePath } from "@hr-automation/tracker/paths";
 import {
   DEFAULT_DIR,
   emitTrackerRow,
@@ -33,9 +33,9 @@ import {
   type StampedData,
   type TrackerEntry,
   type TypedValue,
-} from "./jsonl-io.js";
-import type { RowArchetype } from "../domain/row-archetype.js";
-import { buildTraceId } from "../domain/queue-trace-id.js";
+} from "@hr-automation/tracker/jsonl-io";
+import type { RowArchetype } from "@hr-automation/domain/row-archetype";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 
 /** Session context passed to workflow callbacks for registering sessions/browsers. */
 export interface SessionContext {
@@ -121,7 +121,7 @@ export interface WithTrackedWorkflowOpts {
    * queue-surface, log-panel, and display-name classifiers can dispatch on a
    * single field instead of the legacy seven-discriminator sprawl.
    */
-  archetype?: import("../domain/row-archetype.js").RowArchetype;
+  archetype?: import("@hr-automation/domain/row-archetype").RowArchetype;
   /**
    * Trace-id code for non-preassigned in-process runs. The run id is minted
    * inside `withTrackedWorkflow`, so callers pass the code and this wrapper

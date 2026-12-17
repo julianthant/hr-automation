@@ -14,15 +14,15 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync, mkdirSync, existsSync
 import type { AddressInfo } from "net";
 import { tmpdir } from "os";
 import { join } from "path";
-import { dateLocal, readLogEntries, trackEvent, trackEventForDate } from "../../../src/tracker/jsonl.js";
+import { dateLocal, readLogEntries, trackEvent, trackEventForDate } from "@hr-automation/tracker/jsonl";
 import {
   isDeletedRun,
   readVisibleEntriesForDate,
-} from "../../../src/tracker/deletions/visible.js";
-import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
-import { emitTrackerRow } from "../../../src/tracker/jsonl-io.js";
+} from "@hr-automation/tracker/deletions/visible";
+import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import { openControlDb } from "../../../src/core/control-db.js";
-import { persistOcrPrepareInput } from "../../../src/tracker/state/ocr-prepare-input-store.js";
+import { persistOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
 import { createWorkerStore } from "../../../src/core/daemon/worker-store.js";
 import {
@@ -58,13 +58,13 @@ import {
 } from "../../../src/control/ops/index.js";
 import { resolveRetryRosterPath } from "../../../src/control/ops/retry.js";
 import { queueFilePath } from "../../../src/core/daemon/queue.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {
   createTaskDependencyBatch,
   getDependencySummary,
   markDependencyTerminal,
   openTaskStore,
-} from "../../../src/tracker/tasks/store.js";
+} from "@hr-automation/tracker/tasks/store";
 import type { QueueEvent } from "../../../src/core/daemon/types.js";
 import {
   resetDaemonSpawnStubs,

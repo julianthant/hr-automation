@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   isDelegatedOcrAwaitingApprovalEntry,
   isOcrAwaitingApprovalEntry,
-} from "../../../../src/tracker/dashboard/prep-rows.js";
+} from "@hr-automation/domain/prep-rows";
 
 test("isDelegatedOcrAwaitingApprovalEntry is true only for delegated OCR rows", () => {
   // New approval contract (2026-05-25): OCR awaiting-approval rows carry

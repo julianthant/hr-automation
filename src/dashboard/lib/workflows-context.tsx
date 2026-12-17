@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js"
-import type { WorkflowPresentationConfig } from "../../domain/workflow-presentation/types.js"
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types"
+import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types"
 
 export interface WorkflowMetadata {
   name: string

@@ -55,14 +55,15 @@ describe("control module layering", () => {
 
   it("keeps src/control above core/tracker with dashboard composition as the only inward caller", () => {
     const violations: string[] = [];
-    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]) {
+    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]) {
       const source = readFileSync(file, "utf8");
       const importer = rel(file);
+      const isTracker = importer.startsWith("src/tracker/") || importer.startsWith("packages/tracker/");
       for (const spec of importSpecs(source)) {
-        if (importer.startsWith("src/tracker/") && (spec === "hono" || spec.startsWith("@hono/"))) {
+        if (isTracker && (spec === "hono" || spec.startsWith("@hono/"))) {
           violations.push(`${importer} imports HTTP framework ${spec}`);
         }
-        if ((importer.startsWith("src/control/") || importer.startsWith("src/tracker/")) && spec.startsWith("@hr-automation/server")) {
+        if ((importer.startsWith("src/control/") || isTracker) && spec.startsWith("@hr-automation/server")) {
           violations.push(`${importer} imports HTTP adapter ${spec}`);
         }
         const target = resolveRelativeImport(file, spec);
@@ -79,7 +80,7 @@ describe("control module layering", () => {
 
         if (
           (importer.startsWith("src/control/") && imported.startsWith("src/dashboard/")) ||
-          ((importer.startsWith("src/control/") || importer.startsWith("src/tracker/")) && imported.startsWith("apps/server/"))
+          ((importer.startsWith("src/control/") || isTracker) && imported.startsWith("apps/server/"))
         ) {
           violations.push(`${importer} imports UI/HTTP adapter ${imported}`);
         }

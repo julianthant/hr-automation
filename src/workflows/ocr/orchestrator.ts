@@ -29,12 +29,12 @@ import { basename, join } from "node:path";
 import { loadRoster as realLoadRoster, precomputeRoster } from "../../services/matching/index.js";
 import type { RosterRow as MatchRosterRow } from "../../services/matching/match.js";
 import { watchChildRuns as realWatchChildRuns, type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
-import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "../../tracker/jsonl.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
+import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { withTimeout } from "../../utils/with-timeout.js";
-import { createOcrEidLookupDependencyBatch } from "../../tracker/tasks/store.js";
+import { createOcrEidLookupDependencyBatch } from "@hr-automation/tracker/tasks/store";
 import { runDependencySchedulerTickForTrackerDir } from "../../tracker/tasks/scheduler.js";
 import { getFormSpec } from "../../services/ocr/forms/registry.js";
 import { ocrChildItemIdPrefix } from "../../services/ocr/forms/shared.js";
@@ -60,14 +60,14 @@ import {
   summarizeNormalizationChanges,
   type NormalizableEcRecord,
 } from "../../services/llm/normalize-contact.js";
-import { normalizeUcpathEmployeeId } from "../../domain/identity/eid.js";
-import { buildTraceId, tracePrefix } from "../../domain/queue-trace-id.js";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
+import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { runOptionsToDaemonFlags, serializeRunOptionsForData } from "@hr-automation/contracts/run-options";
 import { toLastFirstSearchName } from "../../domain/identity/person-name.js";
 import { buildHttpPendingData } from "../../core/daemon/enqueue-dispatch.js";
 import { openControlDb } from "../../core/control-db.js";
-import { markOcrAwaitingApproval } from "../../tracker/state/ocr-approval-store.js";
-import { isFileAttachmentId } from "../../tracker/files/file-id.js";
+import { markOcrAwaitingApproval } from "@hr-automation/tracker/state/ocr-approval-store";
+import { isFileAttachmentId } from "@hr-automation/contracts/file-id";
 import {
   clearOcrPrepareAbort,
   createOperatorDiscardError,
@@ -628,8 +628,8 @@ export async function runOcrOrchestrator(
       id,
       runId,
       (async () => {
-        const { openStateDb } = await import("../../tracker/state/db.js");
-        const { ensurePdfPageCache } = await import("../../tracker/files/pdf-cache.js");
+        const { openStateDb } = await import("@hr-automation/tracker/state/db");
+        const { ensurePdfPageCache } = await import("@hr-automation/tracker/files/pdf-cache");
         const cachedPages = await ensurePdfPageCache(openStateDb(trackerBaseDir), {
           trackerDir: trackerBaseDir,
           fileId: pdfFileId,

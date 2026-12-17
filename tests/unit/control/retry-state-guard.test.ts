@@ -19,10 +19,10 @@ import { join } from "path";
 
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { closeStateDbForTests } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { buildRetryHandler, buildRetryBulkHandler } from "../../../src/control/ops/retry.js";
-import * as emitInherited from "../../../src/tracker/emit-inherited.js";
-import { emitTrackerRow } from "../../../src/tracker/jsonl-io.js";
+import * as emitInherited from "@hr-automation/tracker/emit-inherited";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import {
   resetDaemonSpawnStubs,
   stubDaemonSpawn,

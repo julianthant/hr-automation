@@ -22,7 +22,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { isAcceptedHdhDepartment } from "../../domain/hdh/departments.js";
 import { normalizeSeparationJobCode, selectWorkforceJobForKuali } from "../../domain/separation-job.js";
 import { displayPersonName, parseLastFirstName } from "../../domain/identity/person-name.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { collapseSidebar, getContentFrame, waitForPeopleSoftProcessing } from "./navigate.js";
 import { hrTasks, personOrgSummary } from "./selectors.js";
 import { clickIfPresent, safeClick, safeFill } from "../common/index.js";

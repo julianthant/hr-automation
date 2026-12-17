@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
 import { runWorkflowSharedContextPool } from '../../../src/core/kernel/shared-context-pool.js'
-import { dateLocal } from '../../../src/tracker/jsonl.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
-import { rowFilePath } from '../../../src/tracker/paths.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
+import { rowFilePath } from '@hr-automation/tracker/paths'
 
 function fakeSlot() {
   return {

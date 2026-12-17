@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { normalizeLogEvent, type LogEventName } from "../../../src/domain/log-events.js";
+import { normalizeLogEvent, type LogEventName } from "@hr-automation/domain/log-events";
 
 describe("structured log events", () => {
   it("keeps a readable message while preserving structured fields", () => {

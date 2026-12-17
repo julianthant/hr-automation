@@ -16,12 +16,12 @@ import { join } from "node:path";
 import {
   log,
   enterDaemonLogContext,
-} from "../../../src/utils/log.js";
+} from "@hr-automation/tracker/log";
 import {
   readSessionEvents,
   __resetSessionEventsCacheForTests,
-} from "../../../src/tracker/session-events.js";
-import { __resetParseCacheForTests } from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/session-events";
+import { __resetParseCacheForTests } from "@hr-automation/tracker/jsonl";
 
 describe("enterDaemonLogContext", () => {
   let dir: string;

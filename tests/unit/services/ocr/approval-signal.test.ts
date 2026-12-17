@@ -13,7 +13,7 @@ import {
   OcrApprovalFailedError,
   _resetApprovalSignalRegistryForTests,
 } from "../../../../src/services/ocr/approval-signal.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/jsonl.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
 
 function freshKey() {
   return { workflow: "ocr", sessionId: `s-${Math.random().toString(36).slice(2, 10)}` };

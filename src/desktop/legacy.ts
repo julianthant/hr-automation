@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { resolveOperatorPaths } from "@hr-automation/platform/paths";
-import { OperatorSettingsOverrideSchema } from "../tracker/settings/schema.js";
-import { operatorSettingsFile, rostersDir, sharepointDir } from "../tracker/paths.js";
-import { checkPathParts, inspect, requireProfile, separate } from "./profile.js";
+import { OperatorSettingsOverrideSchema } from "@hr-automation/tracker/settings/schema";
+import { operatorSettingsFile, rostersDir, sharepointDir } from "@hr-automation/tracker/paths";
+import { checkPathParts, inspect, requireProfile, separate } from "@hr-automation/platform/profile";
 import { digest, names, readHistory } from "./history.js";
 
 export interface Locations {

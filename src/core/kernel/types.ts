@@ -1,13 +1,13 @@
 import type { Page } from 'playwright'
 import type { ZodType } from 'zod'
 import type { OperatorSubject } from '../../domain/operator-subject.js'
-import type { log } from '../../utils/log.js'
-import type { WorkflowArchetype, WorkflowArchetypeOrResolver } from '../../domain/row-archetype.js'
-import type { QueueRowKindOrResolver, InputSubjectOrResolver } from '../../domain/queue-row-kind.js'
+import type { log } from '@hr-automation/tracker/log'
+import type { WorkflowArchetype, WorkflowArchetypeOrResolver } from '@hr-automation/domain/row-archetype'
+import type { QueueRowKindOrResolver, InputSubjectOrResolver } from '@hr-automation/domain/queue-row-kind'
 import type { DataPoint } from '../../domain/data-point.js'
-import type { WorkflowStatusExtensions } from '../../domain/queue-row-status.js'
-import type { WorkflowRuntimePolicy } from '../../domain/workflow-runtime/types.js'
-import type { WorkflowPresentationConfig } from '../../domain/workflow-presentation/types.js'
+import type { WorkflowStatusExtensions } from '@hr-automation/domain/queue-row-status'
+import type { WorkflowRuntimePolicy } from '@hr-automation/domain/workflow-runtime/types'
+import type { WorkflowPresentationConfig } from '@hr-automation/domain/workflow-presentation/types'
 
 export interface SystemConfig {
   id: string

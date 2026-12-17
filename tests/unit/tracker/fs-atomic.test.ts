@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { appendFileDurable, writeFileAtomic } from "../../../src/tracker/fs-atomic.js";
+import { appendFileDurable, writeFileAtomic } from "@hr-automation/tracker/fs-atomic";
 
 let dir: string;
 

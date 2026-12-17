@@ -1,10 +1,10 @@
 import type { Page } from "playwright";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { continuePastTrainingReminder, pollDuoApproval } from "./duo-poll.js";
 import { requestDuoApproval } from "../../tracker/sessions/duo-queue.js";
 import { currentAccount } from "../../utils/account.js";
-import { rememberDuoCheck } from "../../tracker/duo-check.js";
+import { rememberDuoCheck } from "@hr-automation/tracker/duo-check";
 import { PATHS as signInPaths } from "../../config.js";
 import { validateEnv } from "../../utils/env.js";
 import { UKG_URL, ONBASE_URL } from "../../config.js";

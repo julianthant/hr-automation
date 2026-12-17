@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, CircleDot, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import type { SchemeMeta } from "../../../domain/workflow-presentation/schemes.js";
+import type { SchemeMeta } from "@hr-automation/domain/workflow-presentation/schemes";
 import { TokenTemplateInput } from "./TokenTemplateInput.js";
 
 export interface SchemeValue {

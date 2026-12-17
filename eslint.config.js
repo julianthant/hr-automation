@@ -93,7 +93,7 @@ export default ts.config(
 
   // Back-end / Node sources: everything under src EXCEPT the browser dashboard.
   {
-    files: ["src/**/*.ts", "apps/server/src/**/*.ts", "apps/dashboard/vite.config.ts"],
+    files: ["src/**/*.ts", "packages/*/src/**/*.ts", "apps/server/src/**/*.ts", "apps/dashboard/vite.config.ts"],
     ignores: ["src/dashboard/**"],
     plugins: { "unused-imports": unusedImports },
     languageOptions: { globals: { ...globals.node } },

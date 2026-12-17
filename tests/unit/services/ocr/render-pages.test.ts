@@ -3,7 +3,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { renderPdfPagesToPngs } from "../../../../src/services/ocr/render-pages.js";
+import { renderPdfPagesToPngs } from "@hr-automation/tracker/files/render-pages";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 
 test("renderPdfPagesToPngs returns one PNG file per page", async () => {

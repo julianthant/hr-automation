@@ -20,10 +20,10 @@ import {
   buildDeleteEntryHandler,
   buildQueueBumpHandler,
 } from "../ops/index.js";
-import { findInheritedPriorEntry } from "../../tracker/emit-inherited.js";
+import { findInheritedPriorEntry } from "@hr-automation/tracker/emit-inherited";
 import { openControlStores, emitDashboardCancelTrackerRow } from "../ops/shared.js";
 import { buildOcrDiscardHandler } from "../ocr/discard.js";
-import { resolveRowArchetype } from "../../domain/row-archetype.js";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 import { readOcrPrepCancelContext, type OcrPrepCancelContext } from "../../domain/ocr-prep-cancel.js";
 import { resolveActionTargets, type ResolvedActionTarget } from "./resolve-targets.js";
 import type {

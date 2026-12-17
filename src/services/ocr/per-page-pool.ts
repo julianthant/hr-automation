@@ -19,7 +19,7 @@
  * any chain via `OCR_<PROVIDER>_MODELS` (comma-separated) env.
  */
 import fs from "node:fs/promises";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { parseJsonLoose } from "./env-keys.js";
 import {
   type ModelSpec,

@@ -7,8 +7,8 @@
  */
 import { z } from "zod/v4";
 import { matchAgainstRoster } from "../../matching/index.js";
-import { log } from "../../../utils/log.js";
-import { normalizeUcpathEmployeeId } from "../../../domain/identity/eid.js";
+import { log } from "@hr-automation/tracker/log";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import { normalizePersonNameForCompare } from "../../../domain/identity/person-name.js";
 import { resolveOcrPersonDisplayName } from "../../../domain/identity/ocr-person-name.js";
 import type {

@@ -8,7 +8,7 @@ import { useConfirm } from "@/components/shared/useConfirm";
 import type {
   WorkflowActionDescriptor,
   WorkflowRunProjection,
-} from "../../../domain/workflow-runtime/types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 import { useWorkflowActionDispatcher } from "@/components/hooks/useWorkflowActionDispatcher";
 
 export interface OperationFooterActionsProps {

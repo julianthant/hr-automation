@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import {
   buildTrackerQueueSurfaces,
   countTopLevelQueueSurfaceRows,
-} from "../../../src/tracker/queue-surfaces.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/domain/queue-surfaces";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import { OCR_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/ocr/workflow.js";
 import { OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY } from "../../../src/workflows/oath-signature/workflow.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../../src/domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 
 const phase4Policies = new Map([["ocr", OCR_WORKFLOW_RUNTIME_POLICY]]);
 

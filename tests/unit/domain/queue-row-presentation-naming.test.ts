@@ -1,6 +1,6 @@
 import { privateValue } from "../../../src/private-data.js";
 import { describe, it, expect } from "vitest";
-import { resolveQueueRowPresentation } from "../../../src/domain/queue-row-presentation.js";
+import { resolveQueueRowPresentation } from "@hr-automation/domain/queue-row-presentation";
 
 const personEntry = {
   id: "run-1",

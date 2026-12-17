@@ -12,8 +12,8 @@ import {
   getDashboardHonoRouteManifest,
   type DashboardHonoRouteManifestEntry,
 } from "../../../apps/server/src/http/manifest.js";
-import { registerLocalFile } from "../../../src/tracker/files/files.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 let server: Server | undefined;
 const tempDirs: string[] = [];

@@ -1,22 +1,22 @@
-import { readQueueTitle } from "../queue-title.js";
-import { resolveQueueRowPresentation } from "../queue-row-presentation.js";
-import type { QueueRowPresentation } from "../queue-row-presentation.js";
-import { resolveQueueRowKind } from "../queue-row-kind.js";
-import type { WorkflowPresentationConfig } from "../workflow-presentation/types.js";
+import { readQueueTitle } from "@hr-automation/domain/queue-title";
+import { resolveQueueRowPresentation } from "@hr-automation/domain/queue-row-presentation";
+import type { QueueRowPresentation } from "@hr-automation/domain/queue-row-presentation";
+import { resolveQueueRowKind } from "@hr-automation/domain/queue-row-kind";
+import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types";
 import {
   archetypeRowTypeLabel,
   hasDelegationRole,
   resolveRowArchetype,
-} from "../row-archetype.js";
-import { runIdFragment, tracePrefix } from "../queue-trace-id.js";
-import type { TrackerEntry } from "../../tracker/jsonl.js";
+} from "@hr-automation/domain/row-archetype";
+import { runIdFragment, tracePrefix } from "@hr-automation/domain/queue-trace-id";
+import type { TrackerEntry } from "@hr-automation/domain/tracker-entry";
 import { rollupOperationStatus } from "../operation-status.js";
-import { classifyTrackerRow } from "../../tracker/queue-surfaces.js";
-import type { TrackerQueueGroupSurface } from "../../tracker/queue-surfaces.js";
+import { classifyTrackerRow } from "@hr-automation/domain/queue-surfaces";
+import type { TrackerQueueGroupSurface } from "@hr-automation/domain/queue-surfaces";
 import {
   getWorkflowRuntimePolicy,
   type WorkflowRuntimePolicyLookup,
-} from "./registry.js";
+} from "@hr-automation/domain/workflow-runtime/registry";
 import type {
   WorkflowActionDescriptor,
   WorkflowActionKind,
@@ -25,7 +25,7 @@ import type {
   WorkflowRunProjection,
   WorkflowRuntimePolicy,
   WorkflowSurfaceType,
-} from "./types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 
 export interface WorkflowProjectionContext {
   workflowLabels?: ReadonlyMap<string, string> | Record<string, string>;

@@ -14,21 +14,12 @@ import { dirname, join, resolve } from 'node:path'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Daemon, DaemonLockfile } from './types.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { errorMessage } from '../../utils/errors.js'
 import { readWindowsProcessTableAsync, selectOrphanedPlaywrightChromium } from '../../utils/process-table.js'
 import { resolveWorkerCommand } from './worker-launch.js'
 
-/**
- * Default on-disk location for daemon lockfiles + queue + log files.
- * Resolvable relative to CWD for normal use; override-able via trackerDir
- * for tests and sandboxed runs.
- */
-const DEFAULT_DIR = '.tracker/daemons'
-
-export function daemonsDir(trackerDir?: string): string {
-  return trackerDir ? join(trackerDir, 'daemons') : DEFAULT_DIR
-}
+import { daemonsDir } from "@hr-automation/tracker/paths"
 
 export function lockfilePath(workflow: string, instanceId: string, trackerDir?: string): string {
   return join(daemonsDir(trackerDir), `${workflow}-${instanceId}.lock.json`)

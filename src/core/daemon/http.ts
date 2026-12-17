@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { DaemonPhase } from './daemon.js'
 import type { Session } from '../kernel/session.js'
 import type { ControlWorkerStore } from './worker-store.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 export interface DaemonHttpOpts {
   workflowName: string

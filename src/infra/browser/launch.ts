@@ -8,7 +8,7 @@ import {
   type Page,
   type Locator,
 } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { withTimeout } from "../../utils/with-timeout.js";
 import { stagedChromium } from "./chromium.js";
 

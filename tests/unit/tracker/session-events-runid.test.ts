@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { mkdtempSync, rmSync, existsSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { withLogContext, setLogRunId } from "../../../src/utils/log.js";
+import { withLogContext, setLogRunId } from "@hr-automation/tracker/log";
 import {
   emitSessionEvent,
   emitWorkflowStart,
@@ -11,7 +11,7 @@ import {
   emitItemComplete,
   readSessionEvents,
   type SessionEvent,
-} from "../../../src/tracker/session-events.js";
+} from "@hr-automation/tracker/session-events";
 
 describe("emitSessionEvent + runId", () => {
   let tmp: string;

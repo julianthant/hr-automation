@@ -20,7 +20,7 @@ import {
   logsDir,
   sessionsDir,
   sessionFilePath,
-} from "../../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/jsonl";
 import {
   DEFAULT_SCREENSHOTS_DIR,
   cleanTrackerMain,
@@ -28,7 +28,7 @@ import {
 import {
   openStateDb,
   closeStateDbForTests,
-} from "../../../../src/tracker/state/db.js";
+} from "@hr-automation/tracker/state/db";
 import { PATHS } from "../../../../src/config.js";
 
 // Dedicated tmp dir to keep the real .tracker/ untouched.

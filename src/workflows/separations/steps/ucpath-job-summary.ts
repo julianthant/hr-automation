@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { fillFinalTransactions } from "../../../systems/kuali/index.js";
 import type { JobSummaryData } from "../../../systems/ucpath/index.js";
 

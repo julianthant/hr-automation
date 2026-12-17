@@ -24,7 +24,7 @@ import {
   DUO_WEBAUTHN_SIGNCOUNT_RESYNC,
   type DuoWebAuthnCredential,
 } from "../../../../src/infra/auth/duo-webauthn.js";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 // All fixture identifiers below are SYNTHETIC placeholders — not real Duo
 // credentials. The parser only checks that these fields are non-empty strings

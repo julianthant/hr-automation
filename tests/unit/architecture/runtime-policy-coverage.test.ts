@@ -15,8 +15,8 @@ import {
   operationViewActionsWithinMembers,
   validateWorkflowRuntimePolicy,
 } from "../../../src/domain/workflow-runtime/validate.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
-import type { TrackerQueueGroupSurface } from "../../../src/tracker/queue-surfaces.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
+import type { TrackerQueueGroupSurface } from "@hr-automation/domain/queue-surfaces";
 import { getAll } from "../../../src/core/kernel/registry.js";
 
 // Side-effect imports register every kernel workflow in the metadata registry.

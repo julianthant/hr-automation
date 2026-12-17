@@ -19,8 +19,8 @@
  * person-lookup `defineWorkflow` call re-exports this object as its
  * `statusExtensions` declaration.
  */
-import { isTerminalNotFoundEntry } from "./tracker-terminal-display.js";
-import type { WorkflowStatusExtensions } from "./queue-row-status.js";
+import { isTerminalNotFoundEntry } from "@hr-automation/domain/tracker-terminal-display";
+import type { WorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 
 export const personLookupStatusExtensions: WorkflowStatusExtensions = {
   derivedStatus: (entry) =>

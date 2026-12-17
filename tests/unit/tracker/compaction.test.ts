@@ -13,19 +13,19 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 
 import { buildDeleteEntryHandler } from "../../../src/control/ops/delete.js";
-import { compactTracker } from "../../../src/tracker/compaction.js";
-import { writeFileAtomic } from "../../../src/tracker/fs-atomic.js";
-import { emitTrackerRowForDate } from "../../../src/tracker/jsonl.js";
+import { compactTracker } from "@hr-automation/tracker/compaction";
+import { writeFileAtomic } from "@hr-automation/tracker/fs-atomic";
+import { emitTrackerRowForDate } from "@hr-automation/tracker/jsonl";
 import {
   compactionArchiveFile,
   compactionJournalFile,
   compactionLockFile,
   compactionPendingFile,
   rowFilePath,
-} from "../../../src/tracker/paths.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import { queryEntriesPayload } from "../../../src/tracker/state/queries.js";
-import { rebuildProjectionForDate } from "../../../src/tracker/state/rebuild.js";
+} from "@hr-automation/tracker/paths";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import { queryEntriesPayload } from "@hr-automation/tracker/state/queries";
+import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 
 const DATE = "2026-07-16";
 let dir: string;

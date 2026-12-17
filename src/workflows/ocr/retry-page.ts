@@ -13,22 +13,22 @@
 import { existsSync } from "node:fs";
 import { join, basename, dirname } from "node:path";
 import { WorkflowError } from "../../domain/workflow-error.js";
-import { openStateDb, stateDbPath } from "../../tracker/state/db.js";
+import { openStateDb, stateDbPath } from "@hr-automation/tracker/state/db";
 import { runOcrPerPage } from "../../services/ocr/per-page.js";
 import { buildVisionPool } from "../../services/ocr/per-page-pool.js";
 import { loadRoster as realLoadRoster } from "../../services/matching/index.js";
 import type { RosterRow as MatchRosterRow } from "../../services/matching/match.js";
 import { type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
 import { fanOutAndWatch } from "../../services/ocr/fan-out.js";
-import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "../../tracker/jsonl.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
+import { emitTrackerRow, dateLocal, type TrackerEntry, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { patchOcrRecordFromEidLookupOutcome } from "../../services/ocr/eid-lookup-results.js";
 import { emitOcrReviewSnapshot } from "../../services/ocr/review-snapshot.js";
 import { countVerified } from "../../services/ocr/records-stats.js";
 import { getFormSpec } from "../../services/ocr/forms/registry.js";
 import type { AnyOcrFormSpec, RosterRow as OcrRosterRow } from "./types.js";
 import { extractOcrRecordEid, extractOcrRecordName } from "./record-helpers.js";
-import { isFileAttachmentId } from "../../tracker/files/file-id.js";
+import { isFileAttachmentId } from "@hr-automation/contracts/file-id";
 
 const WORKFLOW = "ocr";
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, existsSync, rmSync, mkdtempSync, writeFileSync, utimesSync, mkdirSync } from "fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { withTrackedWorkflow } from "../../../src/tracker/tracked-workflow.js";
 import {
   trackEvent,
   readEntries,
@@ -14,7 +15,6 @@ import {
   findLatestEntryForRunOnDate,
   serializeValue,
   toTypedValue,
-  withTrackedWorkflow,
   dateLocal,
   trackerDateForTimestamp,
   __resetParseCacheForTests,
@@ -23,8 +23,8 @@ import {
   rowsDir,
   logFilePath,
   type TrackerEntry,
-} from "../../../src/tracker/jsonl.js";
-import { log, withLogContext } from "../../../src/utils/log.js";
+} from "@hr-automation/tracker/jsonl";
+import { log, withLogContext } from "@hr-automation/tracker/log";
 
 const TEST_DIR = "generated/.tests/tracker";
 

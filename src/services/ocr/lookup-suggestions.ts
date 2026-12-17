@@ -1,5 +1,5 @@
 import { normalizeEid } from "../matching/index.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { readGeminiKeys, callGeminiJsonText, parseJsonLoose } from "./env-keys.js";
 
 export interface LookupSuggestion {

@@ -1,4 +1,4 @@
-import { listWorkflows } from "../tracker/jsonl.js";
+import { listWorkflows } from "@hr-automation/tracker/jsonl";
 import {
   buildCancelRunningHandler,
   buildDaemonsListHandler,

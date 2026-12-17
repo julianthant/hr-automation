@@ -1,7 +1,7 @@
 import { privateValue } from "../../../src/private-data.js";
 import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import { withLogContext, getLogWorkflow } from "../../../src/utils/log.js";
+import { withLogContext, getLogWorkflow } from "@hr-automation/tracker/log";
 
 describe("getLogWorkflow", () => {
   it("returns undefined outside a log context", () => {

@@ -52,8 +52,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { createDelegationRuntime, type DelegationRuntime } from "./_runtime/index.js";
-import { rowFilePath } from "../../src/tracker/paths.js";
-import { dateLocal } from "../../src/tracker/jsonl.js";
+import { rowFilePath } from "@hr-automation/tracker/paths";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
 import { isProcessAlive, lockfilePath } from "../../src/core/daemon/registry.js";
 import { openControlDb } from "../../src/core/control-db.js";
 import { createTaskStore, type TaskState } from "../../src/core/task-store/index.js";

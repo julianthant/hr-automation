@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openStateDb, closeStateDb } from "../src/tracker/state/db.ts";
+import { openStateDb, closeStateDb } from "@hr-automation/tracker/state/db";
 
 export function verifyMigration(root, folder, run) {
   const home = join(root, "Migration Ω");

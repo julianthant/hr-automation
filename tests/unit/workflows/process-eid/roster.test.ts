@@ -16,7 +16,7 @@ import {
   findLatestProcessEidRosterPath,
   loadProcessEidCandidates,
 } from "../../../../src/workflows/process-eid/roster.js";
-import { rostersDir } from "../../../../src/tracker/paths.js";
+import { rostersDir } from "@hr-automation/tracker/paths";
 
 async function writeRoster(
   path: string,

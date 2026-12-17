@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { QueueRows, memberKey } from "./QueueRows";
 import { EntryItem } from "./EntryItem";
 import { cn } from "@/lib/utils";
-import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
+import type { WorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/types";
 
 /**
  * Fallback title for daemon / dashboard batch cards when no projection title is

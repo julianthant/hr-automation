@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   cascadeCalls: [] as Array<{ parentRunId: string }>,
 }));
 
-vi.mock("../../../../src/tracker/tasks/store.js", () => ({
+vi.mock("@hr-automation/tracker/tasks/store", () => ({
   openTaskStore: vi.fn(() => ({ db: {} })),
   cancelQueuedChildTasksForParentRun: vi.fn(
     (_store: unknown, input: { parentRunId: string }) => {

@@ -37,7 +37,7 @@ import type { Session } from './kernel/session.js'
 import type { ControlDb } from './control-db.js'
 import type { ControlTaskStore } from './task-store/index.js'
 import type { ControlWorkerStore } from './daemon/worker-store.js'
-import { log } from '../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { errorMessage } from '../utils/errors.js'
 
 /**

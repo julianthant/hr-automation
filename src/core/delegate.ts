@@ -58,15 +58,15 @@ import {
   deriveRowArchetype,
   resolveArchetype,
   type RowArchetype,
-} from "../domain/row-archetype.js"
+} from "@hr-automation/domain/row-archetype"
 import { listWorkflowNames } from "./workflow-loaders.js"
 import { ensureDaemonsAndEnqueue } from "./daemon/client.js"
 import type { DaemonFlags } from "./daemon/types.js"
 import { watchChildRuns, type ChildOutcome } from "../tracker/delegation/watch-child-runs.js"
-import { emitTrackerRow, type StampedData } from "../tracker/jsonl.js"
+import { emitTrackerRow, type StampedData } from "@hr-automation/tracker/jsonl"
 import { buildPendingTrackerData } from "./pending-data.js"
 import { errorMessage } from "../utils/errors.js"
-import { log } from "../utils/log.js"
+import { log } from "@hr-automation/tracker/log"
 import { randomUUID } from "node:crypto"
 
 export type {

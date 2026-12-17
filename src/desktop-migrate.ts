@@ -1,6 +1,6 @@
 import { preview } from "./desktop/legacy.js";
 import { applyMigration, rollback } from "./desktop/migration.js";
-import { ProfileError, requireProfile } from "./desktop/profile.js";
+import { ProfileError, requireProfile } from "@hr-automation/platform/profile";
 
 function describe(plan: ReturnType<typeof preview>) {
   const { report, token } = plan;

@@ -1,7 +1,7 @@
 import type { TrackerEntry } from "@/components/shared/types.js";
 import { useElapsed, formatDuration } from "@/components/hooks/useElapsed";
 import { statusKeyForEntry } from "@/components/shared/status-styles.js";
-import { resolvePersonNameFromData } from "../../../domain/queue-row-presentation.js";
+import { resolvePersonNameFromData } from "@hr-automation/domain/queue-row-presentation";
 
 export interface OperationCounts {
   done: number;

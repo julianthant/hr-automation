@@ -17,7 +17,7 @@ import type {
   StepDisplayConfig,
   StepDisplayRule,
   DelegationDisplayConfig,
-} from "../../../../domain/workflow-presentation/types.js";
+} from "@hr-automation/domain/workflow-presentation/types";
 import { formatStepName } from "../../shared/types.js";
 import {
   buildSampleVars,

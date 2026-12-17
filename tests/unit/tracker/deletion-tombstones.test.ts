@@ -13,17 +13,17 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { buildDeleteEntryHandler } from "../../../src/control/ops/delete.js";
-import { emitTrackerRowForDate } from "../../../src/tracker/jsonl.js";
-import { deletionFilePath } from "../../../src/tracker/paths.js";
-import { readDeletedRunKeys } from "../../../src/tracker/deletions/visible.js";
-import { replayDeletionManifests } from "../../../src/tracker/deletions/store.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { emitTrackerRowForDate } from "@hr-automation/tracker/jsonl";
+import { deletionFilePath } from "@hr-automation/tracker/paths";
+import { readDeletedRunKeys } from "@hr-automation/tracker/deletions/visible";
+import { replayDeletionManifests } from "@hr-automation/tracker/deletions/store";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {
   queryEntriesPayload,
   queryRunsForItem,
   querySessionEventsForRun,
-} from "../../../src/tracker/state/queries.js";
-import { rebuildProjectionForDate } from "../../../src/tracker/state/rebuild.js";
+} from "@hr-automation/tracker/state/queries";
+import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 
 const DATE = "2026-07-16";
 let dir: string;

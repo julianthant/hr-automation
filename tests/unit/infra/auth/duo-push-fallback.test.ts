@@ -2,7 +2,7 @@ import { describe, it, vi, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
 import { pollDuoApproval } from "../../../../src/infra/auth/duo-poll.js";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /**
  * Regression: Duo's Universal Prompt now defaults to a device factor ("Use

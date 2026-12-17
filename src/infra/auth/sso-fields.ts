@@ -1,6 +1,6 @@
 import type { Locator, Page } from "playwright";
 import { validateEnv } from "../../utils/env.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { armDuoBeforeSsoNavigation } from "./duo-webauthn.js";
 
 /**

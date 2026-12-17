@@ -1,4 +1,4 @@
-import { normalizeUcpathEmployeeId } from "../../domain/identity/eid.js";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
 import type { AnyOcrFormSpec } from "./types.js";
 
 /**

@@ -1,4 +1,4 @@
-import type { LogOccasion, StructuredLogEvent } from "./log-events.js";
+import type { LogOccasion, StructuredLogEvent } from "@hr-automation/domain/log-events";
 
 /**
  * Data-provenance primitive — the structured record behind `ctx.recordData`

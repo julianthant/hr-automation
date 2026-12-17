@@ -8,9 +8,9 @@ import {
   appendFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { buildSelectorWarningsHandler } from "../../../src/tracker/dashboard/selector-warnings.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { logsDir, logFilePath } from "../../../src/tracker/paths.js";
+import { buildSelectorWarningsHandler } from "@hr-automation/tracker/dashboard/selector-warnings";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { logsDir, logFilePath } from "@hr-automation/tracker/paths";
 
 const TEST_DIR = ".tracker-selector-warnings-test";
 

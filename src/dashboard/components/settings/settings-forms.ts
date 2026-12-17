@@ -2,7 +2,7 @@ import {
   diffOperatorSettings,
   type OperatorSettings,
   type OperatorSettingsOverride,
-} from "../../../domain/settings/types.js";
+} from "@hr-automation/domain/settings/types";
 
 // Search uses the same labels and targets as the inputs, never their values.
 export const FIELDS = {

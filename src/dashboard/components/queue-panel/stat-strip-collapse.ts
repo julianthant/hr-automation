@@ -1,5 +1,5 @@
 import type { TrackerEntry } from "@/components/shared/types";
-import { collapseMergedPrimariesForQueueStrip } from "../../../tracker/queue-row-count.js";
+import { collapseMergedPrimariesForQueueStrip } from "@hr-automation/domain/queue-row-count";
 
 /**
  * Reduces merge primaries for StatPills **per-status** bucketing on collapsed

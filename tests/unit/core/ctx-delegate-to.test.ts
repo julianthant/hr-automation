@@ -20,9 +20,9 @@ import {
   delegateToAllImpl,
   delegateToImpl,
 } from "../../../src/core/delegate.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { rowFilePath } from "../../../src/tracker/paths.js";
-import { runIdFragment, tracePrefix } from "../../../src/domain/queue-trace-id.js";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { rowFilePath } from "@hr-automation/tracker/paths";
+import { runIdFragment, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 
 interface TrackerLine {
   workflow: string;

@@ -5,8 +5,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { trackEvent, appendLogEntry } from "../../../src/tracker/jsonl.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { trackEvent, appendLogEntry } from "@hr-automation/tracker/jsonl";
 import {
   queryEntriesPayload,
   queryProjectionHealth,
@@ -15,7 +15,7 @@ import {
   selectLogsForRun,
   selectRunEventsForRun,
   mapRunEventRowToWire,
-} from "../../../src/tracker/state/queries.js";
+} from "@hr-automation/tracker/state/queries";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "state-query-"));

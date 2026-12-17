@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { openStateDb } from "../../../../src/tracker/state/db.js";
-import { registerLocalFile } from "../../../../src/tracker/files/files.js";
+import { openStateDb } from "@hr-automation/tracker/state/db";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { runOcrOrchestrator } from "../../../../src/workflows/ocr/orchestrator.js";
 import {
   requestOcrPrepareAbort,

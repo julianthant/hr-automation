@@ -1,5 +1,5 @@
-import type { TrackerEntry } from "../../jsonl.js";
-import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { parseParallelWorkers } from "@hr-automation/contracts/run-options";
 
 const WORKFLOW = "ocr";

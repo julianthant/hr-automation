@@ -4,9 +4,9 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { registerLocalFile } from "../../../src/tracker/files/files.js";
-import { ensurePdfPageCache, getCachedPage } from "../../../src/tracker/files/pdf-cache.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
+import { ensurePdfPageCache, getCachedPage } from "@hr-automation/tracker/files/pdf-cache";
 
 test("ensurePdfPageCache renders page rows and reuses cache hits", async () => {
   const dir = mkdtempSync(join(tmpdir(), "pdf-cache-"));

@@ -1,6 +1,6 @@
 import { getAll, getByName } from "../../core/kernel/registry.js";
-import { SCHEME_LIBRARY } from "../../domain/workflow-presentation/schemes.js";
-import { resolveNaming } from "../../domain/workflow-presentation/resolve.js";
+import { SCHEME_LIBRARY } from "@hr-automation/domain/workflow-presentation/schemes";
+import { resolveNaming } from "@hr-automation/domain/workflow-presentation/resolve";
 import { applyStepDisplay } from "../../domain/workflow-presentation/step-display.js";
 import { applyOverride, effectiveMetadata } from "../workflow-presentation/effective.js";
 import { deleteOverride, readOverride, writeOverride } from "../workflow-presentation/override-store.js";

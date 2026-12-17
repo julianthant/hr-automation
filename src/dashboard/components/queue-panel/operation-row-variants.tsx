@@ -14,7 +14,7 @@ import {
 import { OperationCancelButton } from "./OperationCancelButton";
 import { useMemo, useState, type ReactNode } from "react";
 import type { TrackerEntry } from "@/components/shared/types";
-import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
+import type { WorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/types";
 import type { OperationOcrLink } from "./queue-surface-classifier";
 import { QueueRowCard } from "./QueueRowCard";
 import { EntryItem } from "./EntryItem";

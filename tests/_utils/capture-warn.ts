@@ -1,4 +1,4 @@
-import { log } from '../../src/utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 /**
  * Stub `log.warn` for the duration of `fn`, collecting message strings.

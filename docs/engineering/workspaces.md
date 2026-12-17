@@ -8,14 +8,15 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
 | `apps/server` | Dashboard CLI, HTTP and Capture listeners, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
 | `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
-| `packages/contracts` | Shared run launch and worker count validation and types |
-| `packages/domain` | Pure person matching rules |
-| `packages/platform` | Resolution of the existing operator, tracker and project paths |
+| `packages/contracts` | Run launch, task and session types, file IDs and worker count validation |
+| `packages/domain` | Pure person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy and settings defaults |
+| `packages/platform` | Operator, tracker and project paths, profile validation, safe output publication, URL validation and the Node SQLite adapter |
 | `src/dashboard` | React features, HTML and assets |
-| `src/tracker/dashboard` | Tracker queries, startup maintenance, profile operations and legacy workflow services |
+| `packages/tracker` | Node persistence, tracker paths, logging, projection and history queries, files, preferences and maintenance |
+| `src/tracker` | Tracked workflow execution, scheduling, recovery actions, editor, exports, authorization observers and upload services |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
-Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker still imports the daemon, workflow loader and logger from the original runtime. Remove those exceptions when the runtime moves.
+Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker still imports the daemon and workflow loader from the original runtime. Remove those exceptions when the runtime moves.
 
 The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check these rules for JavaScript and TypeScript under `apps` and `packages`. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
 
@@ -33,13 +34,26 @@ Both the source CLI and the [staged bootstrap](../../src/desktop-server.ts) impo
 
 The listener replaces the remote-address header with the socket address before Hono sees a request. The [app](../../apps/server/src/http/app.ts) registers access and configuration checks before route families. The phone app has a separate route filter and CORS policy. The [hub](../../apps/server/src/http/routes/hub.ts) multiplexes subscriptions, with framing, backpressure and cleanup in [sse.ts](../../apps/server/src/http/sse.ts).
 
-The listener's single runtime import is [dashboard-runtime.ts](../../src/dashboard-runtime.ts). It builds services for the selected tracker and profile. The HTTP context exposes commands and queries without a database handle. [Tracker maintenance](../../src/tracker/dashboard/maintenance.ts) rebuilds retained dates, checks configuration before recovery and returns a stop function for timers and the scheduler. [Live queries](../../src/tracker/dashboard/live-queries.ts) handle projection revisions, JSONL fallback and coordinator attribution. [Queue control](../../src/control/dashboard.ts) owns cancellation, retries and daemon shutdown. Plans keep their tokens per app. The server passes request values to these services and translates results to the existing wire format.
+The listener's single runtime import is [dashboard-runtime.ts](../../src/dashboard-runtime.ts). It builds services for the selected tracker and profile. The HTTP context exposes commands and queries without a database handle. [Tracker maintenance](../../packages/tracker/src/dashboard/maintenance.ts) rebuilds retained dates, checks configuration before recovery and returns a stop function for timers and the scheduler. [Live queries](../../packages/tracker/src/dashboard/live-queries.ts) handle projection revisions, JSONL fallback and coordinator attribution. [Queue control](../../src/control/dashboard.ts) owns cancellation, retries and daemon shutdown. Plans keep their tokens per app. The server passes request values to these services and translates results to the existing wire format.
+
+### Tracker storage
+
+Use named entries from [@hr-automation/tracker](../../packages/tracker/package.json). Its internal dependencies are contracts, domain and platform. The source CLI, worker, migration command, dashboard composition and offline tools share the same path and storage implementations. React imports queue rules and row types from domain. The server command and worker entry use the tracker logger. HTTP routes receive services and never open SQLite.
+
+- `/jsonl`, `/session-events` and `/log` append audit records. Logging context uses one async store. Persistence failures use a separate diagnostic sink so they cannot re-enter the failing writer.
+- `/state/db`, `/state/rebuild` and `/state/queries` share the existing versioned database. Rebuilds replay canonical JSONL paths, generations, offsets and deletion manifests. Task and attempt writes and OCR approval leases remain durable. The [dependency store](../../packages/tracker/src/tasks/store.ts) owns dependency records. Daemon claims and cancellation decisions remain in core and control.
+- `/dashboard/scope`, `/dashboard/history` and `/dashboard/live-queries` use the selected root. Projection reads resolve the current file identity. Prepared statements and cached entry payloads distinguish replacement connections. The [inbox](../../packages/tracker/src/dashboard/inbox.ts) opens its own notification database and closes it on each operation.
+- `/dashboard/documents` owns uploads and previews. Attachments have separate owner IDs and immutable content hashes. `/dashboard/preferences` validates profile updates, checks queue activity and accepts a download activity probe. Profile initialization stays in the staged bootstrap before settings load.
+- `/dashboard/maintenance` prunes, rebuilds and starts the existing timers. [Runtime composition](../../src/dashboard-runtime.ts) supplies the scheduler, failure and orphan scans, Capture expiry and OCR and oath recovery. A settings fault pauses workflow mutations. The listener stops maintenance on shutdown and port conflicts.
+
+[Boundary tests](../../tests/unit/tracker/workspace.test.ts) exercise database replacement with a warm cache, notification persistence through replay and maintenance shutdown.
 
 ### Remaining runtime dependencies
 
-- Move the tracker scope, projection, files, preferences and maintenance together behind named Node package exports. Preserve per-request projection reopening after database replacement. Keep notification state separate from rebuildable projections.
+- `src/dashboard-runtime.ts` still composes roster lookup, workflow definitions and presentation overrides with kernel metadata. The editor owns design files and its optional Data Bank depends on the development private loader. Capture sessions, account access and AI helpers depend on runtime services.
+- Dependency scheduling still calls OCR continuations. Orphan recovery loads workflows, reads daemon state, transitions queue tasks and wakes parents. Tracked workflow lifecycle and signal handling, browser observers and workbook exports remain with their callers.
 - Extract the shared typed-input registry from `src/dashboard/lib/input-run-registry.ts` with its workflow schemas. The planner still uses these parsers. Move planner dispatch, OCR and oath upload operations with their control and worker dependencies. Their legacy result objects still carry status and body fields. Translate typed service results in the server routes when removing that coupling.
-- Replace the runtime import once those packages supply the services. Move the parser, logger and Capture tunnel used by the CLI to named exports and remove the two server composition entries in [the workspace guard](../../scripts/architecture/workspaces.ts). Keep desktop profile initialization ahead of settings imports.
+- Replace the runtime import once those packages supply the services. Move the parser and Capture tunnel used by the CLI to named exports and remove the two server composition entries in [the workspace guard](../../scripts/architecture/workspaces.ts). Keep desktop profile initialization ahead of settings imports.
 
 ## Desktop worker
 

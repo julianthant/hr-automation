@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import { test, vi } from "vitest";
-import { log } from "../../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { buildWorkStudyPlan, parsePayPathJob, parsePayPathReceipt } from "../../../../src/workflows/work-study/enter.js";
 import { WorkStudyInputSchema } from "../../../../src/workflows/work-study/schema.js";
 

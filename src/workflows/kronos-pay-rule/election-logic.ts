@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 export interface EmployeeElectionData {
   employeeName: string;

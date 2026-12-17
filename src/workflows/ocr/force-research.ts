@@ -2,8 +2,8 @@
  * Drops resolved fields on selected records, re-fans-out eid-lookup, watches
  * for completions, patches the OCR row's records progressively.
  */
-import { emitTrackerRow, dateLocal } from "../../tracker/jsonl.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
+import { emitTrackerRow, dateLocal } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
 import { fanOutAndWatch } from "../../services/ocr/fan-out.js";
 import { emitOcrReviewSnapshot } from "../../services/ocr/review-snapshot.js";
@@ -12,7 +12,7 @@ import {
   patchOcrRecordFromEidLookupOutcome,
   patchOcrRecordUnresolved,
 } from "../../services/ocr/eid-lookup-results.js";
-import { readQueueTitle } from "../../domain/queue-title.js";
+import { readQueueTitle } from "@hr-automation/domain/queue-title";
 
 const WORKFLOW = "ocr";
 

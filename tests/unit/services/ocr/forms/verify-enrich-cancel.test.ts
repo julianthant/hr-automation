@@ -40,7 +40,7 @@ vi.mock("../../../../../src/tracker/delegation/watch-child-runs.js", () => ({
 }));
 
 // Capture the cascade-cancel call instead of touching real SQLite.
-vi.mock("../../../../../src/tracker/tasks/store.js", () => ({
+vi.mock("@hr-automation/tracker/tasks/store", () => ({
   openTaskStore: vi.fn(() => ({ db: {} })),
   cancelQueuedChildTasksForParentRun: vi.fn(
     (_store: unknown, input: { parentRunId: string }) => {

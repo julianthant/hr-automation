@@ -6,5 +6,8 @@
   "exports": "./src/main.ts",
   "scripts": {
     "build": "node ../../tooling/desktop/build.mjs worker"
+  },
+  "dependencies": {
+    "@hr-automation/tracker": "0.1.0"
   }
 }

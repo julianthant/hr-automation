@@ -1,21 +1,21 @@
+import { daemonsDir } from "@hr-automation/tracker/paths";
 /**
  * Shared private helpers used by two or more handler-bucket files in this
  * folder. Not part of the public surface — not re-exported from index.ts.
  */
 import { appendFileSync, mkdirSync } from "fs";
-import { appendLogEntry } from "../../tracker/jsonl.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
-import { emitItemCancelled } from "../../tracker/session-events.js";
+import { appendLogEntry } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
+import { emitItemCancelled } from "@hr-automation/tracker/session-events";
 import {
-  daemonsDir,
 } from "../../core/daemon/registry.js";
 import { queueFilePath } from "../../core/daemon/queue.js";
 import type { QueueEvent } from "../../core/daemon/types.js";
 import { openControlDb } from "../../core/control-db.js";
 import { createTaskStore, type ControlTaskStore, type TaskRow } from "../../core/task-store/index.js";
 import { createWorkerStore, type ControlWorkerStore } from "../../core/daemon/worker-store.js";
-import type { Database } from "../../infra/sqlite/index.js";
-import { emitInheritedRow } from "../../tracker/emit-inherited.js";
+import type { Database } from "@hr-automation/platform/sqlite";
+import { emitInheritedRow } from "@hr-automation/tracker/emit-inherited";
 
 export const DASHBOARD_CANCEL_ERROR = "cancelled by user from dashboard";
 

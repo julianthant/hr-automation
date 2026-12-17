@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { classifyPlaywrightError } from "../../utils/errors.js";
 import { I9_APP_URL } from "../../config.js";
 import { dismissTrainingNotification } from "./login.js";

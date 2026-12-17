@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { defineWorkflow, runWorkflow } from '../../../src/core/index.js'
 import { buildInitialTrackerData } from '../../../src/core/kernel/workflow.js'
 import type { SystemConfig } from '../../../src/core/kernel/types.js'
-import { rowsDir } from '../../../src/tracker/paths.js'
+import { rowsDir } from '@hr-automation/tracker/paths'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-initdata-'))
 

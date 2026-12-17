@@ -40,7 +40,7 @@ function isAllowedDashboardBasename(basename: string): boolean {
 
 describe("codebase conventions", () => {
   it("does not add default exports in src", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]
       .filter((file) => !rel(file).startsWith("src/dashboard/"))
       .filter((file) => /\bexport\s+default\b/.test(readFileSync(file, "utf8")))
       .map(rel)
@@ -49,7 +49,7 @@ describe("codebase conventions", () => {
   });
 
   it("does not call process.removeAllListeners for SIGINT or SIGTERM", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]
       .filter((file) => /removeAllListeners\(["']SIG(INT|TERM)["']\)/.test(readFileSync(file, "utf8")))
       .map(rel)
       .sort();
@@ -58,7 +58,7 @@ describe("codebase conventions", () => {
 
   it("keeps production console logging behind the shared logger or explicit CLI/scripts", () => {
     const allowed = [
-      "src/utils/log.ts",
+      "packages/tracker/src/log.ts",
       "src/cli.ts",
       "src/cli-daemon.ts",
       "src/scripts/",
@@ -68,11 +68,11 @@ describe("codebase conventions", () => {
       "src/dashboard/",
       // render-pages.ts monkey-patches console.warn to suppress noisy pdfjs "Indexing all
       // PDF objects" warnings — this is intentional and tested in ocr/orchestrator.test.ts.
-      "src/services/ocr/render-pages.ts",
+      "packages/tracker/src/files/render-pages.ts",
     ];
     // Broadened from (log|warn|error|info|debug) to \w+ to catch all console methods:
     // table/dir/trace/group/time/count/assert/clear/groupCollapsed/groupEnd, etc.
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]
       .filter((file) => {
         const path = rel(file);
         return !allowed.some((prefix) => path.startsWith(prefix) || path.includes(prefix) || path === prefix);
@@ -98,7 +98,7 @@ describe("codebase conventions", () => {
   it("does not place .tsx files outside src/dashboard/", () => {
     // .tsx is React/JSX syntax — it must only appear under src/dashboard/.
     // Anything outside the dashboard that uses JSX should be refactored to .ts.
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]
+    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]
       .filter((file) => !rel(file).startsWith("src/dashboard/"))
       .filter((file) => file.endsWith(".tsx"))
       .map(rel)
@@ -108,7 +108,7 @@ describe("codebase conventions", () => {
 
   it("keeps src filenames aligned with naming rules (kebab-case outside dashboard; React patterns inside dashboard)", () => {
     const violations: string[] = [];
-    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src"))]) {
+    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "packages"))]) {
       const path = rel(file);
       const basename = path.split("/").pop() ?? "";
       const inDashboard = path.startsWith("src/dashboard/");

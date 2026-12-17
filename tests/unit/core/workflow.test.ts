@@ -1,6 +1,6 @@
 import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { log } from '../../../src/utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

@@ -20,8 +20,8 @@ import assert from "node:assert";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { openStateDb } from "../../../../src/tracker/state/db.js";
-import { registerLocalFile } from "../../../../src/tracker/files/files.js";
+import { openStateDb } from "@hr-automation/tracker/state/db";
+import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 
 // Since 2026-07-16, i9 enrichment fans out NO person-match children — the

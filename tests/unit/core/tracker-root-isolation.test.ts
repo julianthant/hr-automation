@@ -13,8 +13,8 @@ import {
   readQueueStateIncludingTerminals,
 } from '../../../src/core/daemon/queue.js'
 import { findAliveDaemons } from '../../../src/core/daemon/registry.js'
-import { closeStateDbForTests } from '../../../src/tracker/state/db.js'
-import { rowsDir, screenshotsDir } from '../../../src/tracker/paths.js'
+import { closeStateDbForTests } from '@hr-automation/tracker/state/db'
+import { rowsDir, screenshotsDir } from '@hr-automation/tracker/paths'
 import type { SystemConfig } from '../../../src/core/kernel/types.js'
 
 // Fake Session with no browsers — the test workflow uses `systems: []`, so

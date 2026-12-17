@@ -11,7 +11,7 @@
 import { privateValue } from "../../../src/private-data.js";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { resolveQueueRowPresentation, resolvePersonNameFromData } from "../../../src/domain/queue-row-presentation.js";
+import { resolveQueueRowPresentation, resolvePersonNameFromData } from "@hr-automation/domain/queue-row-presentation";
 
 describe("resolveQueueRowPresentation — returns undefined for unmigrated rows", () => {
   it("returns undefined when queueRowKind is absent from data", () => {

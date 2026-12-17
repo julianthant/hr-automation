@@ -17,7 +17,7 @@
  * is STRUCTURAL — there is no termination handler here to reach.
  */
 import { defineWorkflow } from "../../core/index.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 import type { Ctx } from "../../core/kernel/types.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
 import { i9CheckStatusExtensions } from "../../domain/i9-check-status.js";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rowFilePath, rowsDir } from "../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 import {
   buildRowLifecycles,
@@ -11,10 +11,10 @@ import {
   buildTransitionTrail,
   runRowLifecycleDebugSweep,
   type RowLifecycle,
-} from "../../../src/tracker/row-lifecycle-debug.js";
-import { dateLocal } from "../../../src/tracker/jsonl-io.js";
-import { __resetParseCacheForTests } from "../../../src/tracker/jsonl.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+} from "@hr-automation/tracker/row-lifecycle-debug";
+import { dateLocal } from "@hr-automation/tracker/jsonl-io";
+import { __resetParseCacheForTests } from "@hr-automation/tracker/jsonl";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 function ts(sec: number): string {
   return new Date(Date.UTC(2026, 4, 22, 6, 0, sec)).toISOString();

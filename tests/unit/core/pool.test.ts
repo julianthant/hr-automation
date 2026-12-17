@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { defineWorkflow } from '../../../src/core/kernel/workflow.js'
 import { runWorkflowPool } from '../../../src/core/kernel/pool.js'
-import { dateLocal } from '../../../src/tracker/jsonl.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
-import { rowFilePath, rowsDir } from '../../../src/tracker/paths.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
+import { rowFilePath, rowsDir } from '@hr-automation/tracker/paths'
 
 const fakeLaunch = () => Promise.resolve({
   page: { bringToFront: async () => {} } as unknown as import('playwright').Page,

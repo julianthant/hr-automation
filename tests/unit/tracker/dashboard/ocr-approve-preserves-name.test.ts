@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildOcrApproveHandler } from "../../../../src/tracker/dashboard/ocr/approve.js";
 import { openControlDb } from "../../../../src/core/control-db.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 function todayLocal(): string {
   const d = new Date();

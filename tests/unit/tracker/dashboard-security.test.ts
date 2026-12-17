@@ -12,7 +12,7 @@ import {
   REMOTE_ADDRESS_HEADER,
   resolveDashboardBindHost,
 } from "../../../apps/server/src/http/security.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 const dirs: string[] = [];
 

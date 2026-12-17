@@ -7,16 +7,16 @@
  * discard path.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { openStateDb } from "../../tracker/state/db.js";
-import { transaction } from "../../infra/sqlite/index.js";
+import { openStateDb } from "@hr-automation/tracker/state/db";
+import { transaction } from "@hr-automation/platform/sqlite";
 import { listTaskTreeByRunIds } from "../../core/task-store/queries.js";
 import { TERMINAL_CONTROL_STATES } from "../../core/daemon/queue.js";
-import { persistDeletionManifest } from "../../tracker/deletions/store.js";
+import { persistDeletionManifest } from "@hr-automation/tracker/deletions/store";
 import {
   rowFilePath,
   rowsDir,
   parseWorkflowDateFilename,
-} from "../../tracker/paths.js";
+} from "@hr-automation/tracker/paths";
 
 export interface DeleteEntryRequest {
   workflow: string;

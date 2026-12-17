@@ -36,7 +36,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
+const SCAN_DIRS = ["packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "src/workflows", "src/systems", "src/services"];
 
 // Data-shaped LHS identifiers, per the task heuristic: property access like
 // data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
@@ -67,7 +67,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "`input.workflow ?? \"\"` / `input.instance ?? \"\"` — empty string fails downstream lookups safely (no such workflow/instance found) rather than being treated as a real name.",
   },
-  "src/tracker/dashboard/entries-payload.ts": {
+  "packages/tracker/src/dashboard/entries-payload.ts": {
     count: 1,
     reason: "`row.n ?? 0` — a SQL aggregate count from a LEFT JOIN with no matching rows; 0 is the semantically correct count, not a fabricated value.",
   },
@@ -75,7 +75,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 4,
     reason: "`input.hash ?? \"\"` / `input.pdfHash ?? \"\"` are immediately regex-validated as a 64-char hex hash and rejected (400) when empty; `input.mode ?? \"upload-only\"` is a declared API default; `opts.trackerDir ?? \".tracker\"` is the standard app-level default.",
   },
-  "src/tracker/dashboard/selector-warnings.ts": {
+  "packages/tracker/src/dashboard/selector-warnings.ts": {
     count: 4,
     reason: "`entry.workflow/level/message/ts ?? \"\"` — display fields for a selector-warning log entry; an absent field renders as blank, not a fabricated value.",
   },
@@ -83,7 +83,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "`opts.workflow ?? \"onboarding\"` is a declared CLI/server option default, not a failure-recovery fallback.",
   },
-  "src/tracker/dashboard/session-state.ts": {
+  "packages/tracker/src/dashboard/session-state.ts": {
     count: 1,
     reason: "`e.data.level ?? \"step\"` — a log-event's own default severity level when unspecified; a display/classification default, not fabricated transaction data.",
   },
@@ -95,23 +95,31 @@ const ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "`entry.step ?? \"\"` / `entry.error ?? \"\"` — spreadsheet export display columns for an entry with no step/error; blank cells, not fabricated values.",
   },
-  "src/tracker/files/register-download.ts": {
+  "packages/tracker/src/files/register-download.ts": {
     count: 1,
     reason: "`input.trackerDir ?? \".tracker\"` is the standard app-level tracker-dir default.",
   },
-  "src/tracker/find-latest-entry.ts": {
+  "packages/tracker/src/find-latest-entry.ts": {
     count: 1,
     reason: "`opts.trackerDir ?? \".tracker\"` is the standard app-level tracker-dir default.",
   },
-  "src/tracker/jsonl-io.ts": {
+  "packages/tracker/src/jsonl-io.ts": {
     count: 2,
     reason: "`entry.message ?? \"\"` coerces a log message for scrubbing; `entry.runId ?? \"\"` feeds a composite dedup key — both display/keying, not decision data.",
   },
-  "src/tracker/queue-surfaces.ts": {
+  "packages/domain/src/queue-row-presentation.ts": {
+    count: 1,
+    reason: "An empty optional trace label renders no subtitle and never supplies an identity to control.",
+  },
+  "packages/domain/src/row-archetype.ts": {
+    count: 1,
+    reason: "The missing parent marker appears only in the error thrown for an invalid archetype.",
+  },
+  "packages/domain/src/queue-surfaces.ts": {
     count: 1,
     reason: "`entry.runId ?? \"\"` feeds a composite queue-surface key for a root (non-delegated) row that has no runId scope segment.",
   },
-  "src/tracker/state/ocr-approval-store.ts": {
+  "packages/tracker/src/state/ocr-approval-store.ts": {
     count: 2,
     reason: "`row.error ?? \"approval failed\"` supplies a generic message only when an ALREADY-failed approval row stored no explicit error (a valid state, not a masked check); `(row.lease_expires_at_ms ?? 0) <= nowMs` treats a null lease as expired/reclaimable — the safe direction, mirrored by the atomic `COALESCE(lease_expires_at_ms, 0)` UPDATE guard that is the authoritative gate. Both read the authoritative SQLite ocr_approvals row, never employee/transaction data.",
   },
@@ -123,7 +131,7 @@ const ALLOWLIST: CountAllowlist = {
     count: 2,
     reason: "`args.childRun.runId ?? \"\"` feeds a display/log field for a continuation record, not a decision.",
   },
-  "src/tracker/tasks/store.ts": {
+  "packages/tracker/src/tasks/store.ts": {
     count: 1,
     reason: "`input.reason ?? \"Cancelled by user\"` is the declared default audit reason when the operator/caller doesn't supply one — a UI-facing default string, not fabricated transaction data.",
   },

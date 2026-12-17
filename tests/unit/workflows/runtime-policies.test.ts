@@ -12,7 +12,7 @@ import { kronosReportsWorkflow } from "../../../src/workflows/old-kronos-reports
 import { separationsWorkflow } from "../../../src/workflows/separations/workflow.js";
 import { sharepointDownloadWorkflow } from "../../../src/workflows/sharepoint-download/workflow.js";
 import { workStudyWorkflow } from "../../../src/workflows/work-study/workflow.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../../src/domain/workflow-runtime/default-policy.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
 
 const ALL_WORKFLOWS = [
   ["person-lookup", personLookupWorkflow],

@@ -20,7 +20,7 @@
  * `needsLookup` always returning null).
  */
 import { z } from "zod/v4";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import {
   displayPersonName,
   normalizePersonNameForCompare,

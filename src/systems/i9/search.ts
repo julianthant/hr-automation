@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import type { I9SearchCriteria, I9SearchResult } from "./types.js";
 import { dashboard, search as searchSelectors } from "./selectors.js";
 import {

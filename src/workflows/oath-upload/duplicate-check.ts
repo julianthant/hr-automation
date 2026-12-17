@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { promises as fsp } from "node:fs";
 import { createHash } from "node:crypto";
 import { openControlDb } from "../../core/control-db.js";
-import { readEntriesForDate, rowsDir, type TrackerEntry } from "../../tracker/jsonl.js";
+import { readEntriesForDate, rowsDir, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 export interface PriorRunSummary {
   sessionId: string;

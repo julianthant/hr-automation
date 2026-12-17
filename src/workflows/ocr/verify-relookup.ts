@@ -20,8 +20,8 @@
  * the resolved identity and target either underlying lookup.
  */
 import { randomUUID } from "node:crypto";
-import { dateLocal } from "../../tracker/jsonl.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { type ChildOutcome, type WatchChildRunsOpts } from "../../tracker/delegation/watch-child-runs.js";
 import { fanOutAndWatch } from "../../services/ocr/fan-out.js";
 import { emitOcrReviewSnapshot } from "../../services/ocr/review-snapshot.js";
@@ -36,9 +36,9 @@ import {
   type VerifyPreviewRecord,
 } from "../../services/ocr/forms/verify.js";
 import { parsePersonOrgNameInput } from "../../systems/ucpath/person-org-summary.js";
-import { readQueueTitle } from "../../domain/queue-title.js";
-import { tracePrefix } from "../../domain/queue-trace-id.js";
-import { log } from "../../utils/log.js";
+import { readQueueTitle } from "@hr-automation/domain/queue-title";
+import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
+import { log } from "@hr-automation/tracker/log";
 
 const WORKFLOW = "ocr";
 

@@ -1,14 +1,13 @@
 import {
   listWorkflows,
   emitTrackerRow,
-  dateLocal,
   DEFAULT_DIR,
-} from "../jsonl.js";
-import { readVisibleEntries } from "../deletions/visible.js";
-import type { StampedData, TrackerEntry } from "../jsonl.js";
+} from "@hr-automation/tracker/jsonl";
+import { readFailedEntriesForScan } from "@hr-automation/tracker/state/queries";
+import type { StampedData } from "@hr-automation/tracker/jsonl";
 import { loadWorkflow } from "../../core/workflow-loaders.js";
-import { deriveRowArchetype, resolveArchetype } from "../../domain/row-archetype.js";
-import { log } from "../../utils/log.js";
+import { deriveRowArchetype, resolveArchetype } from "@hr-automation/domain/row-archetype";
+import { log } from "@hr-automation/tracker/log";
 import { detectFailurePattern } from "../alerts/failure-detector.js";
 import { notify } from "../alerts/notify.js";
 import { filterDaemonsNotShuttingDown, findAliveDaemons } from "../../core/daemon/registry.js";
@@ -17,7 +16,7 @@ import { readQueueState, markItemFailed } from "../../core/daemon/queue.js";
 import { buildTrackerDataForInput } from "../../core/daemon/enqueue-dispatch.js";
 import { openControlDb } from "../../core/control-db.js";
 import { createTaskStore } from "../../core/task-store/index.js";
-import type { Database } from "../../infra/sqlite/index.js";
+import type { Database } from "@hr-automation/platform/sqlite";
 
 /**
  * Cooldown map for failure-pattern alerts. Module-level so it survives the
@@ -33,64 +32,6 @@ const failureAlertCooldown = new Map<string, number>();
  */
 export function __resetFailureAlertCooldown(): void {
   failureAlertCooldown.clear();
-}
-
-/**
- * Read today's failed entries for failure-pattern detection.
- *
- * SQLite path (when projection is ready): one indexed SELECT on
- * `run_events WHERE status = 'failed' AND error IS NOT NULL` for all workflows
- * on today's date. Uses `idx_run_events_workflow_date` so the scan is bounded
- * to today's rows only — avoids the full-table read the JSONL path incurs.
- *
- * JSONL fallback: per-workflow `readEntries` (unchanged behavior).
- */
-function readFailedEntriesForScan(
-  stateDb: Database | null,
-  projectionReady: boolean,
-  dir: string,
-): TrackerEntry[] {
-  if (projectionReady && stateDb) {
-    try {
-      const today = dateLocal();
-      const rows = stateDb.prepare(`
-        SELECT workflow, item_id AS id, run_id AS runId, event_ts AS timestamp, error
-        FROM run_events
-        WHERE tracker_date = @date
-          AND status = 'failed'
-          AND error IS NOT NULL
-          AND error != ''
-          AND EXISTS (
-            SELECT 1 FROM runs r
-            WHERE r.workflow = run_events.workflow AND r.tracker_date = run_events.tracker_date
-              AND r.item_id = run_events.item_id AND r.run_id = run_events.run_id
-              AND r.deleted_at IS NULL
-          )
-      `).all({ date: today }) as Array<{
-        workflow: string;
-        id: string;
-        runId: string;
-        timestamp: string;
-        error: string;
-      }>;
-      return rows.map((r) => ({
-        workflow: r.workflow,
-        id: r.id,
-        runId: r.runId,
-        timestamp: r.timestamp,
-        status: "failed" as const,
-        error: r.error,
-        data: {},
-      }));
-    } catch (err) {
-      log.warn(
-        `[sweeps] SQLite failed-entries read error, falling back to JSONL: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-  }
-  // JSONL fallback — same as before.
-  const workflows = listWorkflows(dir);
-  return workflows.flatMap((w) => readVisibleEntries(w, dir));
 }
 
 /**

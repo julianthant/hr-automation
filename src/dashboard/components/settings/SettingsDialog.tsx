@@ -14,7 +14,7 @@ import {
   DEFAULT_OPERATOR_SETTINGS,
   cloneOperatorSettings,
   type OperatorSettings,
-} from "../../../domain/settings/types.js";
+} from "@hr-automation/domain/settings/types";
 import { useConfirm } from "@/components/shared/useConfirm";
 import { Card, InputField, SectionHead, ToggleField } from "./SettingsField.js";
 import { SettingsNav, type SectionId } from "./SettingsNav.js";

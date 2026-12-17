@@ -6,7 +6,7 @@ import type { RegisteredWorkflow } from '../kernel/types.js'
 import { Session } from '../kernel/session.js'
 import { runOneItem } from '../kernel/run-one-item.js'
 import { withBatchLifecycle } from '../kernel/batch-lifecycle.js'
-import { log, enterDaemonLogContext } from '../../utils/log.js'
+import { log, enterDaemonLogContext } from '@hr-automation/tracker/log'
 import { numEnv } from '../../utils/env.js'
 import {
   lockfilePath,
@@ -39,11 +39,11 @@ import {
   emitDaemonPhase,
   emitIdleSignal,
   generateInstanceName,
-} from '../../tracker/session-events.js'
-import { emitTrackerRow, type StampedData } from '../../tracker/jsonl.js'
-import { isIdleRefreshSystem } from '../../domain/idle-refresh.js'
-import { screenshotsDir } from '../../tracker/paths.js'
-import { findFrozenTraceId } from '../../tracker/find-latest-entry.js'
+} from '@hr-automation/tracker/session-events'
+import { emitTrackerRow, type StampedData } from '@hr-automation/tracker/jsonl'
+import { isIdleRefreshSystem } from '@hr-automation/domain/idle-refresh'
+import { screenshotsDir } from '@hr-automation/tracker/paths'
+import { findFrozenTraceId } from '@hr-automation/tracker/find-latest-entry'
 import { openControlDb } from '../control-db.js'
 import { createTaskStore } from '../task-store/index.js'
 import { createWorkerStore } from './worker-store.js'
@@ -73,7 +73,7 @@ import { terminalizeWithReconciliation, type TerminalizationResult } from './ter
 import {
   OperatorSettingsFaultError,
   readOperatorSettingsFileState,
-} from '../../tracker/settings/store.js'
+} from '@hr-automation/tracker/settings/store'
 
 export interface DaemonOpts {
   trackerDir?: string

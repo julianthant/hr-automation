@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
-import { ttlMemoize } from "../../../src/tracker/dashboard/memo.js";
+import { ttlMemoize } from "@hr-automation/tracker/dashboard/memo";
 import { sseResponse } from "../../../apps/server/src/http/sse.js";
 
 test("one timer expires idle snapshots without expiring newer keys early", () => {

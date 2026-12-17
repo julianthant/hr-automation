@@ -19,8 +19,8 @@ import { resolveActionTargets } from "../../../src/control/actions/resolve-targe
 import type { WorkflowActionRequest } from "../../../src/control/actions/types.js";
 import { openControlDb } from "../../../src/core/control-db.js";
 import { createTaskStore } from "../../../src/core/task-store/index.js";
-import { readEntries, trackEvent } from "../../../src/tracker/jsonl.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { readEntries, trackEvent } from "@hr-automation/tracker/jsonl";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 import {
   resetDaemonSpawnStubs,
   stubDaemonSpawn,

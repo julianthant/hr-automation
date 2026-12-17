@@ -1,3 +1,4 @@
+import { daemonsDir } from "@hr-automation/tracker/paths";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { request as httpRequest } from "http";
 import { join } from "path";
@@ -7,7 +8,6 @@ import {
   findAliveDaemons,
   filterPeersAvailableForHandoff,
   spawnDaemon,
-  daemonsDir,
   invalidateAliveDaemonsCache,
 } from "../../core/daemon/registry.js";
 import {
@@ -24,11 +24,11 @@ import {
   emitWorkflowEnd,
   workflowNameFromInstance,
   type SessionEvent,
-} from "../../tracker/session-events.js";
-import { log } from "../../utils/log.js";
+} from "@hr-automation/tracker/session-events";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { openControlStores } from "./shared.js";
-import { emitInheritedRow, PriorTrackerRowNotFoundError } from "../../tracker/emit-inherited.js";
+import { emitInheritedRow, PriorTrackerRowNotFoundError } from "@hr-automation/tracker/emit-inherited";
 
 export interface WorkerCommandRequest {
   workerId: string;

@@ -2,9 +2,9 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { rowFilePath } from "../../../src/tracker/paths.js";
+import { rowFilePath } from "@hr-automation/tracker/paths";
 import { tmpdir } from "node:os";
-import { trackEvent, dateLocal } from "../../../src/tracker/jsonl.js";
+import { trackEvent, dateLocal } from "@hr-automation/tracker/jsonl";
 import {
   buildOathUploadDuplicateCheckHandler,
   buildOathUploadStartHandler,

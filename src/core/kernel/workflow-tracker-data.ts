@@ -1,10 +1,10 @@
 import type { RegisteredWorkflow } from './types.js'
 import { normalizeDetailField } from './registry.js'
-import type { WithTrackedWorkflowOpts } from '../../tracker/jsonl.js'
-import { serializeValue } from '../../tracker/jsonl-core.js'
+import type { WithTrackedWorkflowOpts } from '../../tracker/tracked-workflow.js'
+import { serializeValue } from '@hr-automation/tracker/jsonl-core'
 import { operatorSubjectData } from '../../domain/operator-subject.js'
-import { queueTitleData } from '../../domain/queue-title.js'
-import { isMemberRowShape, type MemberRowShape } from '../../domain/row-archetype.js'
+import { queueTitleData } from '@hr-automation/domain/queue-title'
+import { isMemberRowShape, type MemberRowShape } from '@hr-automation/domain/row-archetype'
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))

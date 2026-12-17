@@ -1,6 +1,6 @@
 import type { RegisteredWorkflow } from "./kernel/types.js";
 import { buildPendingTrackerData } from "./pending-data.js";
-import { emitTrackerRow } from "../tracker/jsonl.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 
 /**
  * Build an `onPreEmitPending` callback for use with `runWorkflowBatch`.

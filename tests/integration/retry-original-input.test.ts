@@ -29,11 +29,11 @@ import { z } from "zod";
 
 import { defineWorkflow, runOneItem } from "../../src/core/kernel/workflow.js";
 import { Session } from "../../src/core/kernel/session.js";
-import { readEntries } from "../../src/tracker/jsonl.js";
-import { closeStateDbForTests } from "../../src/tracker/state/db.js";
+import { readEntries } from "@hr-automation/tracker/jsonl";
+import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { openControlDb } from "../../src/core/control-db.js";
 import { createTaskStore } from "../../src/core/task-store/index.js";
-import { emitTrackerRow } from "../../src/tracker/jsonl-io.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 
 // ─── Workflow under test ──────────────────────────────────────────────────────
 

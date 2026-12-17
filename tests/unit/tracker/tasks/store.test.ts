@@ -15,7 +15,7 @@ import {
   openTaskStore,
   openTaskStoreForTests,
   type TaskStore,
-} from "../../../../src/tracker/tasks/store.js";
+} from "@hr-automation/tracker/tasks/store";
 
 function tempDbPath(): string {
   const dir = mkdtempSync(join(tmpdir(), "task-store-"));

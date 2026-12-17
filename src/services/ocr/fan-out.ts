@@ -33,7 +33,7 @@ import { isOcrPrepareAbortRequested, isOperatorDiscardAbortError } from "../../t
 import {
   openTaskStore,
   cancelQueuedChildTasksForParentRun,
-} from "../../tracker/tasks/store.js";
+} from "@hr-automation/tracker/tasks/store";
 
 // The delegate module is imported dynamically to avoid an import cycle, and
 // MEMOIZED so concurrent fanOutAndWatch calls (verify runs its person + i9

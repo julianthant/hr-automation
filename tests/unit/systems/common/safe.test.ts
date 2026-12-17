@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator } from "playwright";
 import { clickIfPresent, safeClick, safeFill } from "../../../../src/systems/common/safe.js";
-import { withLogContext } from "../../../../src/utils/log.js";
-import { logsDir } from "../../../../src/tracker/jsonl.js";
+import { withLogContext } from "@hr-automation/tracker/log";
+import { logsDir } from "@hr-automation/tracker/jsonl";
 
 /**
  * These tests use lightweight duck-typed fakes for Playwright's Locator

@@ -865,7 +865,7 @@
     {
       "id": "legacy-route-entries-payload",
       "sourcePaths": [
-        "src/tracker/dashboard/entries-payload.ts"
+        "packages/tracker/src/dashboard/entries-payload.ts"
       ],
       "kind": "route",
       "knownConsumers": [
@@ -877,7 +877,7 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/tracker/dashboard/entries-payload.ts"
+        "legacy-source-present:packages/tracker/src/dashboard/entries-payload.ts"
       ],
       "status": "open"
     },

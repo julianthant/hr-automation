@@ -1,4 +1,4 @@
-import type { WorkflowStatusExtensions } from "./queue-row-status.js";
+import type { WorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 
 /**
  * Process EID business outcomes are terminal successful reads, not automation

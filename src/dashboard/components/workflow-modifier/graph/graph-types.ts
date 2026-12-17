@@ -18,7 +18,7 @@ import type {
   NamingPartSubtitle,
   NamingPartTrace,
   StepDisplayRule,
-} from "../../../../domain/workflow-presentation/types.js";
+} from "@hr-automation/domain/workflow-presentation/types";
 import type { DataBankOpKind } from "../../../../domain/workflow-design/data-bank.js";
 
 // ── Node type names (the React Flow `type` discriminant + nodeTypes keys) ──────

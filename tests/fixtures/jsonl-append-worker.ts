@@ -1,4 +1,4 @@
-import { appendJsonlWithSource } from "../../src/tracker/state/jsonl-source.js";
+import { appendJsonlWithSource } from "@hr-automation/tracker/state/jsonl-source";
 
 const path = process.argv[2];
 const worker = process.argv[3];

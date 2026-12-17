@@ -36,7 +36,7 @@ import {
   EDGE_FOLD,
 } from "../../../../src/dashboard/components/workflow-modifier/graph/graph-types.js";
 import type { WorkflowMetadata } from "../../../../src/dashboard/lib/workflows-context.js";
-import type { WorkflowOverride } from "../../../../src/domain/workflow-presentation/types.js";
+import type { WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
 
 const STEPS = ["auth:ucpath", "search", "verify", "submit"];
 

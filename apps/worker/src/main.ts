@@ -1,5 +1,5 @@
 import { runWorkflowDaemon } from "../../../src/core/daemon/daemon.js";
-import { log } from "../../../src/utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { loadWorkflow, listWorkflowNames } from "../../../src/core/workflow-loaders.js";
 
 async function main(): Promise<void> {

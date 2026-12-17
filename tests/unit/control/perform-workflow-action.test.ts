@@ -45,7 +45,7 @@ vi.mock("../../../src/control/actions/resolve-targets.js", () => ({
 // reads a prior tracker row before falling through to cancelTarget. Mock it
 // to "no prior row" so those tests exercise cancelDescendantTargets directly
 // without a real SQLite/tracker dir.
-vi.mock("../../../src/tracker/emit-inherited.js", () => ({
+vi.mock("@hr-automation/tracker/emit-inherited", () => ({
   findInheritedPriorEntry: vi.fn().mockReturnValue(null),
 }));
 

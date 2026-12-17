@@ -5,7 +5,7 @@ import {
   buildOcrReviewSnapshotData,
   emitOcrReviewSnapshot,
 } from "../../../../src/services/ocr/review-snapshot.js";
-import type { TrackerRowEmission } from "../../../../src/tracker/jsonl.js";
+import type { TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 
 // BM-5: the OCR preview-row re-emit envelope (mode:"prepare"/archetype:"preview"/
 // __id/__name/parentSubject + records) was hand-rolled in 4 re-fan paths. These

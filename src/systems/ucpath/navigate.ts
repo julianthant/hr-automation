@@ -1,5 +1,5 @@
 import type { Page, FrameLocator } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { UCPATH_SMART_HR_URL } from "../../config.js";
 import { errorMessage } from "../../utils/errors.js";
 import { debugScreenshot } from "../../utils/screenshot.js";

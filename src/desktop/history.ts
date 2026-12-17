@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { readOfflineSnapshot, type Database } from "../infra/sqlite/index.js";
-import { isDeletionManifest } from "../tracker/deletions/types.js";
-import { getRunIdOr, isTrackerEntry } from "../tracker/jsonl-core.js";
+import { readOfflineSnapshot, type Database } from "@hr-automation/platform/sqlite";
+import { isDeletionManifest } from "@hr-automation/tracker/deletions/types";
+import { getRunIdOr, isTrackerEntry } from "@hr-automation/tracker/jsonl-core";
 import {
   compactionJournalFile, compactionLockFile, compactionPendingFile, deletionsDir, parseWorkflowDateFilename, rowsDir,
-} from "../tracker/paths.js";
-import { LATEST_SCHEMA_VERSION } from "../tracker/state/schema.js";
-import { inspect, requireProfile } from "./profile.js";
+} from "@hr-automation/tracker/paths";
+import { LATEST_SCHEMA_VERSION } from "@hr-automation/tracker/state/schema";
+import { inspect, requireProfile } from "@hr-automation/platform/profile";
 
 const busy = "Tracker is active or unresolved. Finish work, quit both apps and workers and verify a clean SQLite shutdown.";
 const invalid = "Invalid or unsupported tracker. Verify the source schema, history and deletion records.";

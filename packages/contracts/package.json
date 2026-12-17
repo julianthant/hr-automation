@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./session-state": "./src/session-state.ts",
     "./run-options": "./src/run-options.ts",
-    "./run-launch": "./src/run-launch.ts"
+    "./run-launch": "./src/run-launch.ts",
+    "./file-id": "./src/file-id.ts",
+    "./session-events": "./src/session-events.ts",
+    "./tasks": "./src/tasks.ts"
   },
   "dependencies": {
     "zod": "^4.3.6"

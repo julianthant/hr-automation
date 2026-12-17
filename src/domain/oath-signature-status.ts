@@ -18,7 +18,7 @@
  * oath-signature `defineWorkflow` call re-exports this object as its
  * `statusExtensions`, and `queue-row-status-index.ts` registers it for the client.
  */
-import type { WorkflowStatusExtensions } from "./queue-row-status.js";
+import type { WorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 
 /** True when a row was intentionally skipped (any of the three cases above). */
 export function isOathSignatureSkipped(entry: { data?: Record<string, string> }): boolean {

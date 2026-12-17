@@ -1,7 +1,7 @@
 import type { CollapsedLogEntry } from "@/components/hooks/useLogs";
 import type { LogEntry, TrackerEntry } from "@/components/shared/types";
 import { isTerminalMemberStatus, rollupOperationStatus } from "../../../domain/operation-status.js";
-import { resolveRowArchetype } from "../../../domain/row-archetype.js";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 
 export { isTerminalMemberStatus };
 

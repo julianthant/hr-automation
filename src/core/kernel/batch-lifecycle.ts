@@ -1,11 +1,11 @@
 import type { RegisteredWorkflow, SessionObserver, SystemConfig } from './types.js'
-import { emitTrackerRow, type StampedData } from '../../tracker/jsonl.js'
+import { emitTrackerRow, type StampedData } from '@hr-automation/tracker/jsonl'
 import {
   deriveRowArchetype,
   resolveArchetypeFromValue,
   type WorkflowArchetype,
   type WorkflowArchetypeOrResolver,
-} from '../../domain/row-archetype.js'
+} from '@hr-automation/domain/row-archetype'
 import { buildPendingTrackerData } from '../pending-data.js'
 import {
   generateInstanceName,
@@ -16,9 +16,9 @@ import {
   emitAuthStart,
   emitAuthComplete,
   emitAuthFailed,
-} from '../../tracker/session-events.js'
+} from '@hr-automation/tracker/session-events'
 import { buildIdleRefreshHooks, buildBrowserHealthHooks } from './idle-refresh-hooks.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 
 /**
  * Per-system auth duration captured by `createBatchObserver`. `startTs` and

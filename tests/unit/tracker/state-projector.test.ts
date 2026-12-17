@@ -5,14 +5,14 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import {
   rebuildProjectionForAllDates,
   rebuildProjectionForDate,
-} from "../../../src/tracker/state/rebuild.js";
-import { applyTrackerEntry } from "../../../src/tracker/state/apply.js";
-import { dateLocal } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, logFilePath, sessionFilePath, rowsDir, logsDir, sessionsDir } from "../../../src/tracker/paths.js";
+} from "@hr-automation/tracker/state/rebuild";
+import { applyTrackerEntry } from "@hr-automation/tracker/state/apply";
+import { dateLocal } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, logFilePath, sessionFilePath, rowsDir, logsDir, sessionsDir } from "@hr-automation/tracker/paths";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "state-rebuild-"));

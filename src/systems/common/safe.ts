@@ -1,5 +1,5 @@
 import type { Locator } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 
 export interface SafeActionOpts {

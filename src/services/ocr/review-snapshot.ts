@@ -16,7 +16,7 @@
  * emits one tracker row with it. The running/done PAIR stays at the call site —
  * each path decides when to emit `running` (in progress) vs `done` (terminal).
  */
-import { emitTrackerRow, type StampedData, type TrackerRowEmission } from "../../tracker/jsonl.js";
+import { emitTrackerRow, type StampedData, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 import { flattenForData } from "./tracker-data.js";
 
 /** The parent context carried onto a re-emitted OCR review row. */

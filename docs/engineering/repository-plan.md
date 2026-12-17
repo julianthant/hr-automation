@@ -12,7 +12,7 @@ This table tracks work on the development branches. It does not describe what a 
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
-| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain and paths. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Move remaining runtime services and browser features incrementally. Review distribution, sign and verify on clean machines. |
+| 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform and tracker storage. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Move remaining runtime services and browser features incrementally. Review distribution, sign and verify on clean machines. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
 | 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
 
@@ -39,7 +39,7 @@ Follow [AGENTS.md](https://agents.md/). Keep setup, commands, conventions, priva
 | `src/core/AGENTS.md` | Session ownership, worker shutdown, queue claims and cancellation |
 | `src/dashboard/AGENTS.md` | Frontend map, app state, browser boundary, accessibility and isolated preview |
 | `src/systems/AGENTS.md` | Selector registry, verification evidence, site adapters and login boundaries |
-| `src/tracker/AGENTS.md` | Tracker roots, persistence, route contracts and sensitive data |
+| `packages/tracker/AGENTS.md` | Tracker roots, persistence, recovery and sensitive data |
 | `src/workflows/AGENTS.md` | Workflow registration, input validation, dry runs and write boundaries |
 | `tests/AGENTS.md` | Fixtures, isolation, serial tests, timing and opt-in live checks |
 
@@ -116,6 +116,8 @@ Inputs is optional. Keep the file picker and allow in-place selection. Do not co
 
 - [x] Move the browser entry and Vite build to `apps/dashboard` and the dashboard command and desktop server build to `apps/server`. Preserve the CLI, Windows fallback build, operator authentication and tracker paths.
 - [x] Move the dashboard and phone listeners, Hono routes, authentication and SSE delivery into `apps/server`. The [HTTP boundary](workspaces.md#dashboard-http-boundary) lists the tracker and workflow dependencies that remain.
+- [x] Move [tracker storage](workspaces.md#tracker-storage), projection and history queries, notifications, files, preferences and maintenance to the Node tracker workspace. Share portable types and queue rules through contracts and domain. Keep workflow execution and recovery decisions in the runtime.
+- [ ] Extract the typed input registry, workflow control and worker services listed under [remaining runtime dependencies](workspaces.md#remaining-runtime-dependencies). Remove the server composition imports as their dependencies move. Prebuilt distribution is deferred to Step 18.
 - [x] Remove private value injection and use synthetic browser and editor examples. Verify an isolated production build without the values table and cover forbidden imports in [build tests](../../tests/unit/dashboard/browser-build.test.ts).
 - [x] Build the server and worker side by side. Use the built worker for desktop launches and delegation. [Exercise workflow imports](../../tests/unit/core/daemon/worker-launch.test.ts) outside the checkout without starting a daemon. See [worker launch behavior](workspaces.md#desktop-worker).
 - [x] Stage an unsigned local x64 application with a pinned Node 26 runtime, explicit external modules, Windows bindings and a per-file inventory. Check WebView2 and verify dashboard connection, settings writes, tray restore and all worker imports after relocation with fresh synthetic storage. See [staging boundaries and size](workspaces.md#staged-windows-folder).

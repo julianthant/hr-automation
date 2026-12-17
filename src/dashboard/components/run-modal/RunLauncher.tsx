@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { parseRunResponse, type BrowserMode, type RunDraft, type RunResults, type RunTarget } from "@hr-automation/contracts/run-launch";
-import { isDashboardUploadRunWorkflow } from "../../../domain/dashboard-run-surfaces";
+import { isDashboardUploadRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 import { getInputRunConfig, parseRunEntries } from "@/lib/input-run-registry";
 import { autoLabel, useWorkflow } from "@/lib/workflows-context";
 import { cn } from "@/lib/utils";

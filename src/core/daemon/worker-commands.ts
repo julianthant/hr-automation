@@ -1,5 +1,5 @@
 import type { RegisteredWorkflow } from '../kernel/types.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { findAliveDaemons } from './registry.js'
 import { recoverOrphanedClaims } from './queue.js'
 import type { ControlTaskStore } from '../task-store/index.js'

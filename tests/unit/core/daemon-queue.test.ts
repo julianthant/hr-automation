@@ -18,8 +18,8 @@ import {
 } from '../../../src/core/daemon/queue.js'
 import { openControlDb } from '../../../src/core/control-db.js'
 import { createTaskStore } from '../../../src/core/task-store/index.js'
-import { createOcrEidLookupDependencyBatch } from '../../../src/tracker/tasks/store.js'
-import { emitTrackerRow } from '../../../src/tracker/jsonl-io.js'
+import { createOcrEidLookupDependencyBatch } from '@hr-automation/tracker/tasks/store'
+import { emitTrackerRow } from '@hr-automation/tracker/jsonl-io'
 
 const TMP = (): string => mkdtempSync(join(tmpdir(), 'daemon-q-'))
 

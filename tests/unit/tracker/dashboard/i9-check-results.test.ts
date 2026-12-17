@@ -23,7 +23,7 @@ import {
 } from "../../../../src/tracker/dashboard/ocr/index.js";
 import { i9CheckResultTag } from "../../../../src/domain/i9-check-status.js";
 import { buildWorkflowRunProjection } from "../../../../src/domain/workflow-runtime/projection.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import type { I9PreviewRecord } from "../../../../src/services/ocr/forms/i9.js";
 import type { I9CheckMemberInput } from "../../../../src/workflows/i9-check/schema.js";
 

@@ -281,7 +281,7 @@ The display rule for one of the three naming slots:
 | **subtitle scheme** | Footer text beside the run number | `eid-else-trace` (person), `trace-only` (file/catalog) |
 | **trace scheme** | How new runs compose their `__traceId` | `code-time-runid` — `{code}-{HHMMSS}-{runId4}` |
 
-Each slot accepts a curated scheme id or `custom-template` (a `{token}`-interpolated string). The available scheme ids live in `SCHEME_LIBRARY` (`src/domain/workflow-presentation/schemes.ts`) and are exposed to the frontend via `GET /api/workflow-presentation/:workflow` → `schemeLibrary`. The titleless person-anchor scheme is `operation-anchor` (formerly `batch-anchor`). Changing a trace scheme only affects **new** runs — it never rewrites a row's frozen `data.__traceId`.
+Each slot accepts a curated scheme id or `custom-template` (a `{token}`-interpolated string). The available scheme ids live in `SCHEME_LIBRARY` (`packages/domain/src/workflow-presentation/schemes.ts`) and are exposed to the frontend via `GET /api/workflow-presentation/:workflow` → `schemeLibrary`. The titleless person-anchor scheme is `operation-anchor` (formerly `batch-anchor`). Changing a trace scheme only affects **new** runs — it never rewrites a row's frozen `data.__traceId`.
 
 ### override store / effective presentation
 

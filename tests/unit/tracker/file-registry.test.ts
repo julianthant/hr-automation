@@ -5,8 +5,8 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { registerLocalFile, getRegisteredFile } from "../../../src/tracker/files/files.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { registerLocalFile, getRegisteredFile } from "@hr-automation/tracker/files/files";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "file-reg-"));

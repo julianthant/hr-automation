@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
-import { buildTraceId } from "../src/domain/queue-trace-id.js";
+import { buildTraceId } from "@hr-automation/domain/queue-trace-id";
 import {
   buildI9DisplayName,
   buildI9Checks,
@@ -25,8 +25,8 @@ import {
   type I9PreviewRecord,
 } from "../src/services/ocr/forms/i9.js";
 import { enqueueI9CheckMemberTasks } from "../src/tracker/dashboard/ocr/i9-check-results.js";
-import { emitTrackerRow } from "../src/tracker/jsonl.js";
-import { log } from "../src/utils/log.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { log } from "@hr-automation/tracker/log";
 
 type MergedSourcePage = {
   current: number;

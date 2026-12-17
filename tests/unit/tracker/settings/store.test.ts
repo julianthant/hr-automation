@@ -22,7 +22,7 @@ import path from "node:path";
 import {
   operatorSettingsBackupFile,
   operatorSettingsFile,
-} from "../../../../src/tracker/paths.js";
+} from "@hr-automation/tracker/paths";
 import {
   applyOperatorSettingsEnv,
   deleteOperatorSettings,
@@ -30,7 +30,7 @@ import {
   readOperatorSettingsFileState,
   recoverOperatorSettingsBackup,
   writeOperatorSettings,
-} from "../../../../src/tracker/settings/store.js";
+} from "@hr-automation/tracker/settings/store";
 
 let root: string;
 

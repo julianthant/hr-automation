@@ -5,7 +5,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { defineWorkflow, runWorkflowBatch } from "../../../../src/core/index.js";
-import { DEFAULT_DIR, dateLocal } from "../../../../src/tracker/jsonl.js";
+import { DEFAULT_DIR, dateLocal } from "@hr-automation/tracker/jsonl";
 /**
  * Tests covering the onboarding pool-mode contract:
  * - `runWorkflowBatch` in pool mode pairs `onPreEmitPending` with per-item runIds

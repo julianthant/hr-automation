@@ -21,9 +21,9 @@ import { join } from "node:path";
 
 import { resolveActionTargets } from "../../../src/control/actions/resolve-targets.js";
 import type { WorkflowActionRequest } from "../../../src/control/actions/types.js";
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { applyTrackerEntry } from "../../../src/tracker/state/apply.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl-io.js";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { applyTrackerEntry } from "@hr-automation/tracker/state/apply";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl-io";
 import { openControlStores } from "../../../src/control/ops/shared.js";
 
 let tmp: string;

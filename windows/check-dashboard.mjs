@@ -22,7 +22,7 @@ process.env.HRAUTO_E2E_STUBS = "1";
 const { createDashboardContext } = await import("@hr-automation/server/listener");
 const { createDashboardHonoApp } = await import("../apps/server/src/http/app.ts");
 const { createDashboardAccessPolicy, REMOTE_ADDRESS_HEADER } = await import("../apps/server/src/http/security.ts");
-const { openStateDb, closeStateDb } = await import("../src/tracker/state/db.ts");
+const { openStateDb, closeStateDb } = await import("@hr-automation/tracker/state/db");
 const host = "127.0.0.1";
 const server = createServer().listen(0, host);
 await once(server, "listening");
@@ -41,10 +41,10 @@ const app = createDashboardHonoApp(createDashboardContext({
 if (integrated) {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { randomUUID } = await import("node:crypto");
-  const { rowFilePath, rowsDir } = await import("../src/tracker/paths.ts");
-  const { rebuildProjectionForAllDates } = await import("../src/tracker/state/rebuild.ts");
-  const { dateLocal } = await import("../src/tracker/jsonl.ts");
-  const { buildTraceId } = await import("../src/domain/queue-trace-id.ts");
+  const { rowFilePath, rowsDir } = await import("@hr-automation/tracker/paths");
+  const { rebuildProjectionForAllDates } = await import("@hr-automation/tracker/state/rebuild");
+  const { dateLocal } = await import("@hr-automation/tracker/jsonl");
+  const { buildTraceId } = await import("@hr-automation/domain/queue-trace-id");
   const { buildOperatorSubject, operatorSubjectData } = await import("../src/domain/operator-subject.ts");
   mkdirSync(rowsDir(dir), {recursive:true});
   const day = dateLocal();

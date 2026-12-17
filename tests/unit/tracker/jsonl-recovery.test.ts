@@ -8,16 +8,16 @@ import { spawn } from "node:child_process";
 import {
   recoverTornJsonlTails,
   truncateToLastNewline,
-} from "../../../src/tracker/jsonl-recovery.js";
+} from "@hr-automation/tracker/jsonl-recovery";
 import {
   dateLocal,
   emitTrackerRow,
   readEntriesForDate,
   __resetParseCacheForTests,
-} from "../../../src/tracker/jsonl.js";
-import { logsDir, rowFilePath, rowsDir, sessionFilePath, sessionsDir, logFilePath } from "../../../src/tracker/paths.js";
-import { openStateDb, closeStateDbForTests } from "../../../src/tracker/state/db.js";
-import { rebuildProjectionForDate } from "../../../src/tracker/state/rebuild.js";
+} from "@hr-automation/tracker/jsonl";
+import { logsDir, rowFilePath, rowsDir, sessionFilePath, sessionsDir, logFilePath } from "@hr-automation/tracker/paths";
+import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
+import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 
 const ROW_A = JSON.stringify({
   workflow: "x", timestamp: "2026-07-16T10:00:00.000Z", id: "item-1", runId: "r1",

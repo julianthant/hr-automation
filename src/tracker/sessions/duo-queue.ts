@@ -2,8 +2,8 @@ import type { Page } from "playwright";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pollDuoApproval, type DuoPollOptions } from "../../infra/auth/duo-poll.js";
 import { finishDuoWebAuthn } from "../../infra/auth/duo-webauthn.js";
-import { emitSessionEvent, readSessionEvents, type SessionEvent } from "../session-events.js";
-import { log } from "../../utils/log.js";
+import { emitSessionEvent, readSessionEvents, type SessionEvent } from "@hr-automation/tracker/session-events";
+import { log } from "@hr-automation/tracker/log";
 
 /** Options for requestDuoApproval — extends DuoPollOptions with queue metadata. */
 export interface DuoQueueOptions extends DuoPollOptions {

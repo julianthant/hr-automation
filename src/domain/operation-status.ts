@@ -1,4 +1,4 @@
-import type { TrackerEntry } from "../tracker/jsonl.js";
+import type { TrackerEntry } from "@hr-automation/domain/tracker-entry";
 
 /**
  * Shared operation effective-status rollup, used by BOTH the queue-surface

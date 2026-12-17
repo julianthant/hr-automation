@@ -1,5 +1,5 @@
-import { emitTrackerRow, readLatestTrackerEntriesByRunKey } from "../../jsonl.js";
-import { resolveRowArchetype } from "../../../domain/row-archetype.js";
+import { emitTrackerRow, readLatestTrackerEntriesByRunKey } from "@hr-automation/tracker/jsonl";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
 
 const WORKFLOW = "ocr";
 

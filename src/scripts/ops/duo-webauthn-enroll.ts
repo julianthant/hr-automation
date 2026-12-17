@@ -12,7 +12,7 @@ import {
   type DuoWebAuthnCredential,
   type DuoWebAuthnTransport,
 } from "../../infra/auth/duo-webauthn.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { isMainModule } from "../main-module.js";
 
 /**

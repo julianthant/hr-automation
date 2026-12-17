@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { withTrackedWorkflow, dateLocal } from '../../../src/tracker/jsonl.js'
-import { readSessionEvents } from '../../../src/tracker/session-events.js'
-import { rowFilePath } from '../../../src/tracker/paths.js'
+import { withTrackedWorkflow } from '../../../src/tracker/tracked-workflow.js'
+import { dateLocal } from '@hr-automation/tracker/jsonl'
+import { readSessionEvents } from '@hr-automation/tracker/session-events'
+import { rowFilePath } from '@hr-automation/tracker/paths'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-preassigned-instance-'))
 

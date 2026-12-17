@@ -17,7 +17,7 @@ import {
   _resetSessionLockForTests,
 } from "../../../../src/tracker/dashboard/ocr/index.js";
 import { readOperationWorkflow } from "../../../../src/tracker/dashboard/ocr/shared.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 function todayLocal(): string {
   const d = new Date();

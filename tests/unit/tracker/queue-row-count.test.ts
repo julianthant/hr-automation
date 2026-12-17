@@ -2,13 +2,13 @@ import { privateValue } from "../../../src/private-data.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import {
   countSidebarRowsFromTrackerHistory,
   dedupeLatestByIdWithCarriedEmplId,
   groupMergedTrackerEntries,
-} from "../../../src/tracker/queue-row-count.js";
-import { isResolvedPrepEntry } from "../../../src/tracker/dashboard/prep-rows.js";
+} from "@hr-automation/domain/queue-row-count";
+import { isResolvedPrepEntry } from "@hr-automation/domain/prep-rows";
 
 test("groupMergedTrackerEntries: two item ids, same emplId → one group", () => {
   const rows: TrackerEntry[] = [

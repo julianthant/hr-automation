@@ -8,7 +8,7 @@ import { openControlDb } from "../../../src/core/control-db.js";
 import { reEnqueueOcrEntry } from "../../../src/control/ops/retry.js";
 import {
   persistOcrPrepareInput,
-} from "../../../src/tracker/state/ocr-prepare-input-store.js";
+} from "@hr-automation/tracker/state/ocr-prepare-input-store";
 import type { PrepareInput } from "../../../src/tracker/dashboard/ocr/prepare-contract.js";
 
 const dirs: string[] = [];

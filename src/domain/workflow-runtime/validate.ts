@@ -5,7 +5,7 @@ import type {
   WorkflowActionSource,
   WorkflowRunProjection,
   WorkflowRuntimePolicy,
-} from "./types.js";
+} from "@hr-automation/domain/workflow-runtime/types";
 
 export const WORKFLOW_ACTION_KINDS = [
   "cancel",

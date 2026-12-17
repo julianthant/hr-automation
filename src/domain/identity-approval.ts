@@ -56,7 +56,7 @@
  * dismiss}` routes are already workflow-agnostic — no per-workflow UI or route
  * work is needed to adopt.
  */
-import type { WorkflowStatusExtensions } from "./queue-row-status.js";
+import type { WorkflowStatusExtensions } from "@hr-automation/domain/queue-row-status";
 
 /** Default status label shown while a row is paused awaiting approval. */
 export const IDENTITY_APPROVAL_PENDING_STATUS = "Awaiting EID Approval";

@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import { getActiveHonoCaptureSseSubscriberCountForTests } from "../../../apps/server/src/http/sse.js";
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
-import { dateLocal, type TrackerEntry } from "../../../src/tracker/jsonl.js";
-import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "../../../src/tracker/paths.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
+import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, rowsDir, logFilePath, logsDir, sessionFilePath, sessionsDir } from "@hr-automation/tracker/paths";
 
 let dir: string;
 

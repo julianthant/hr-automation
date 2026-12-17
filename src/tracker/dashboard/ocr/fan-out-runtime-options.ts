@@ -4,7 +4,7 @@
  * member enqueue (`i9-check-results.ts`). Extracted 2026-07-16 when the second
  * caller appeared (repo rule: promote shared helpers).
  */
-import { runIdFragment } from "../../../domain/queue-trace-id.js";
+import { runIdFragment } from "@hr-automation/domain/queue-trace-id";
 
 /**
  * Merge the OCR root's trace PREFIX onto an enqueued child's `__runtimeOptions`

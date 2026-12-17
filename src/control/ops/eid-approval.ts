@@ -24,11 +24,11 @@
  * reuse them by adding the workflow to `EID_APPROVAL_WORKFLOWS`.
  */
 import { enqueueFromHttp } from "../../core/daemon/enqueue-dispatch.js";
-import { isUcpathEmployeeId, normalizeEid } from "../../domain/identity/eid.js";
+import { isUcpathEmployeeId, normalizeEid } from "@hr-automation/domain/identity/eid";
 import { findEntryInput } from "./retry.js";
-import { emitInheritedRow, PriorTrackerRowNotFoundError } from "../../tracker/emit-inherited.js";
+import { emitInheritedRow, PriorTrackerRowNotFoundError } from "@hr-automation/tracker/emit-inherited";
 import { errorMessage } from "../../utils/errors.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 /**
  * Workflows that adopt the identity-approval gate. A re-enqueue drives a REAL

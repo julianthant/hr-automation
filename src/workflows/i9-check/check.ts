@@ -10,7 +10,7 @@
  * modules, so an i9-check task cannot mutate any live HR system. Pinned by
  * `tests/unit/architecture/i9-check-import-guard.test.ts`.
  */
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { getTimekeeperName, PATHS } from "../../config.js";
 import type { Ctx } from "../../core/kernel/types.js";
 import { searchPerson } from "../../systems/ucpath/navigate.js";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { WorkflowMetadata } from "../../lib/workflows-context.js";
-import type { WorkflowOverride } from "../../../domain/workflow-presentation/types.js";
-import type { SchemeMeta } from "../../../domain/workflow-presentation/schemes.js";
+import type { WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
+import type { SchemeMeta } from "@hr-automation/domain/workflow-presentation/schemes";
 import type { DisplayStep } from "../../../domain/workflow-presentation/step-display.js";
 
 export type { WorkflowOverride };

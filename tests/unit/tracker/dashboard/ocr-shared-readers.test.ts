@@ -8,7 +8,7 @@ import {
   readParentRunId,
   readDryRun,
 } from "../../../../src/tracker/dashboard/ocr/shared.js";
-import { rowFilePath, rowsDir } from "../../../../src/tracker/paths.js";
+import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 
 function yesterdayLocal(): string {
   const d = new Date();

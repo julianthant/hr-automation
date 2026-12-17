@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { join } from "node:path";
-import { workflowPresentationDir, workflowPresentationFile } from "../../../src/tracker/paths.js";
+import { workflowPresentationDir, workflowPresentationFile } from "@hr-automation/tracker/paths";
 
 describe("workflow presentation paths", () => {
   it("dir resolves under config/workflow-presentation", () => {

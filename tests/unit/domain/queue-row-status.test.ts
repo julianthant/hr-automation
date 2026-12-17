@@ -8,9 +8,9 @@ import {
   isDryRunEntry,
   __resetWorkflowStatusExtensionsForTests,
   type StatusExtensionEntry,
-} from "../../../src/domain/queue-row-status.js";
+} from "@hr-automation/domain/queue-row-status";
 import { personLookupStatusExtensions } from "../../../src/domain/person-lookup-status.js";
-import { ocrStatusExtensions } from "../../../src/tracker/dashboard/ocr-status.js";
+import { ocrStatusExtensions } from "@hr-automation/domain/ocr-status";
 
 function reRegister(): void {
   __resetWorkflowStatusExtensionsForTests();

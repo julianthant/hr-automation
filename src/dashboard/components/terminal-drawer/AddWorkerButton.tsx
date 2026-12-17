@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useWorkflows, type WorkflowMetadata } from "@/lib/workflows-context";
 import { getWorkflowIcon } from "@/lib/workflow-icons";
-import { isRetiredDashboardWorkflow } from "../../../domain/dashboard-run-surfaces.js";
+import { isRetiredDashboardWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 
 /** One row in the add-worker picker — a workflow plus its live capacity hints. */
 export interface AddWorkerOption {

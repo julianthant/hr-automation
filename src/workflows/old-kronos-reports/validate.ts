@@ -1,6 +1,6 @@
 import { createRequire } from "module";
 import { readFile, stat, unlink } from "fs/promises";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 const require = createRequire(import.meta.url);
 

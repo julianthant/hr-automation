@@ -5,15 +5,15 @@ import {
   buildWorkflowRunProjection,
   type WorkflowProjectionContext,
 } from "../../../domain/workflow-runtime/projection.js";
-import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
+import type { WorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/types";
 import {
   buildTrackerQueueSurfaces,
   countTopLevelQueueSurfaceRows,
   type TrackerQueueGroupSurface,
-} from "../../../tracker/queue-surfaces.js";
-import type { TrackerEntry as TrackerEntryJsonl } from "../../../tracker/jsonl.js";
-import type { WorkflowRuntimePolicyLookup } from "../../../domain/workflow-runtime/registry.js";
-import type { WorkflowPresentationConfig } from "../../../domain/workflow-presentation/types.js";
+} from "@hr-automation/domain/queue-surfaces";
+import type { TrackerEntry as TrackerEntryJsonl } from "@hr-automation/domain/tracker-entry";
+import type { WorkflowRuntimePolicyLookup } from "@hr-automation/domain/workflow-runtime/registry";
+import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types";
 
 /**
  * Identity cast. `TrackerEntry` (dashboard) is a structural superset of

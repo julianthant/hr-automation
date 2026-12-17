@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { diffAddressFields, formatAddressOneLine, titleCaseSegment } from "./format.js";
 import { waitForNominatimSlot } from "./rate-limit.js";
 import { composeResolvedStreet } from "./street.js";

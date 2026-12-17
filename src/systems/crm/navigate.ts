@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { CRM_SECTION_URLS } from "../../config.js";
 import { sectionNav } from "./selectors.js";
 import { safeClick } from "../common/index.js";

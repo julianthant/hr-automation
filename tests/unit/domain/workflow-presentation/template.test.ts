@@ -1,6 +1,6 @@
 import { privateValue } from "../../../../src/private-data.js";
 import { describe, it, expect } from "vitest";
-import { renderTemplate, extractTokens, KNOWN_TOKENS } from "../../../../src/domain/workflow-presentation/template.js";
+import { renderTemplate, extractTokens, KNOWN_TOKENS } from "@hr-automation/domain/workflow-presentation/template";
 
 describe("renderTemplate", () => {
   it("interpolates known tokens", () => {

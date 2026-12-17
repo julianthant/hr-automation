@@ -1,13 +1,13 @@
 import { matchesSeparationJob, normalizeSeparationJobCode, type SeparationJob } from "../../domain/separation-job.js";
 import { z } from "zod/v4";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { defineWorkflow } from "../../core/index.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import type { Ctx } from "../../core/kernel/types.js";
-import { isUcpathEmployeeId, normalizeEid } from "../../domain/identity/eid.js";
+import { isUcpathEmployeeId, normalizeEid } from "@hr-automation/domain/identity/eid";
 import { displayPersonName } from "../../domain/identity/person-name.js";
 import {
   classifyNameSimilarity,

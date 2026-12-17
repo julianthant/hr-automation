@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { digest, names } from "./history.js";
 import { preview, type Locations } from "./legacy.js";
-import { inspect, profileMetadata, requireProfile, separate, versionFile } from "./profile.js";
+import { inspect, profileMetadata, requireProfile, separate, versionFile } from "@hr-automation/platform/profile";
 
 type Plan = ReturnType<typeof preview>;
 type Files = Record<string, string>;

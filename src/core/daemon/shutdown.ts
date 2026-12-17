@@ -2,7 +2,7 @@ import { taskBrowserMode, workerBrowserMode } from '../worker-browser-mode.js'
 import { randomUUID } from 'node:crypto'
 import { unlinkSync } from 'node:fs'
 import type { RegisteredWorkflow } from '../kernel/types.js'
-import { log } from '../../utils/log.js'
+import { log } from '@hr-automation/tracker/log'
 import { runRegistry } from '../run-registry.js'
 import {
   findAliveDaemons,
@@ -21,10 +21,10 @@ import {
   findLatestEntryForRunOnDate,
   isTerminalTrackerEntryStatus,
   type StampedData,
-} from '../../tracker/jsonl.js'
-import { isStateDbReady, openStateDb } from '../../tracker/state/db.js'
+} from '@hr-automation/tracker/jsonl'
+import { isStateDbReady, openStateDb } from '@hr-automation/tracker/state/db'
 import type { ControlTaskStore } from '../task-store/index.js'
-import { emitItemCancelled } from '../../tracker/session-events.js'
+import { emitItemCancelled } from '@hr-automation/tracker/session-events'
 import type { Daemon } from './types.js'
 import type { DaemonPhase, DaemonState } from './daemon-types.js'
 import {

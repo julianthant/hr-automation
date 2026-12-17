@@ -1,5 +1,5 @@
-import type { TrackerEntry } from "../tracker/jsonl.js";
-import { readVisibleEntries, readVisibleEntriesForDate } from "../tracker/deletions/visible.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
+import { readVisibleEntries, readVisibleEntriesForDate } from "@hr-automation/tracker/deletions/visible";
 import { createTaskStore } from "./task-store/index.js";
 import { openControlDb } from "./control-db.js";
 

@@ -1,5 +1,5 @@
 import type { TrackerEntry } from "@/components/shared/types";
-import { isTerminalNotFoundEntry } from "../../../domain/tracker-terminal-display.js";
+import { isTerminalNotFoundEntry } from "@hr-automation/domain/tracker-terminal-display";
 import { resolveEntryName } from "../shared/entry-display.js";
 import { resolveDaemonOperationQueueTitle } from "./operation-queue-view.js";
 

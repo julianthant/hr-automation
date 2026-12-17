@@ -1,8 +1,8 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import Papa from "papaparse";
-import { loadMergedOperatorSettings } from "../../tracker/settings/store.js";
-import { log } from "../../utils/log.js";
+import { loadMergedOperatorSettings } from "@hr-automation/tracker/settings/store";
+import { log } from "@hr-automation/tracker/log";
 import type { EmployeeElectionData } from "./election-logic.js";
 
 declare const __HRAUTO_STAGED__: boolean;

@@ -29,7 +29,7 @@ import {
   deleteOverride,
 } from "../../../../src/tracker/workflow-presentation/override-store.js";
 import { getAll } from "../../../../src/core/kernel/registry.js";
-import type { TrackerEntry } from "../../../../src/tracker/jsonl.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 // Side-effect imports register every kernel workflow in the metadata registry.
 import "../../../../src/workflows/person-lookup/workflow.js";

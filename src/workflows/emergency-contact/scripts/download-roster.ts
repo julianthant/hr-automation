@@ -11,7 +11,7 @@
 import { downloadSharePointFile } from "../../sharepoint-download/index.js";
 import { ROSTERS_DIR } from "../config.js";
 import { validateEnv } from "../../../utils/env.js";
-import { log } from "../../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 
 const url = process.argv[2];
 if (!url) {

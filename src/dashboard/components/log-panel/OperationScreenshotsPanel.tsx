@@ -5,7 +5,7 @@ import { resolveEntryName } from "@/components/shared/entry-display";
 import type { TrackerEntry } from "@/components/shared/types";
 import { useRunScreenshots } from "@/components/hooks/useRunScreenshots";
 import { useInterval } from "@/components/hooks/resource-factory";
-import { queueStatusDisplayLabel } from "../../../domain/tracker-terminal-display.js";
+import { queueStatusDisplayLabel } from "@hr-automation/domain/tracker-terminal-display";
 
 export function OperationScreenshotsPanel({
   members,

@@ -4,7 +4,7 @@ import { RetryButton } from "@/components/shared/RetryButton";
 import { RowCancelButton } from "@/components/shared/RowCancelButton";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import { OperationFooterActions } from "./OperationFooterActions";
-import type { WorkflowRunProjection } from "../../../domain/workflow-runtime/types.js";
+import type { WorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/types";
 
 export interface ApprovalDelegationFooterActionsProps {
   parent: TrackerEntry;

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { closeStateDbForTests, openStateDb } from "../../../src/tracker/state/db.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 describe("file registration snapshot integrity", () => {
   let dir: string;
@@ -46,7 +46,7 @@ describe("file registration snapshot integrity", () => {
         },
       };
     });
-    const { registerLocalFile } = await import("../../../src/tracker/files/files.js");
+    const { registerLocalFile } = await import("@hr-automation/tracker/files/files");
 
     const registered = registerLocalFile(openStateDb(dir), {
       trackerDir: dir,

@@ -11,8 +11,8 @@ import {
   shouldFailQueuedItemsOnLastDaemonExit,
 } from '../../../../src/core/daemon/shutdown.js'
 import { buildHttpPendingData } from '../../../../src/core/daemon/enqueue-dispatch.js'
-import { emitTrackerRow } from '../../../../src/tracker/jsonl.js'
-import { runIdFragment, tracePrefix } from '../../../../src/domain/queue-trace-id.js'
+import { emitTrackerRow } from '@hr-automation/tracker/jsonl'
+import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 
 // buildShutdownTrackerData rebuilds the cancelled/shutdown row's `data` from
 // `input`. That re-derives name/EID/archetype/queueRowKind, but it CANNOT

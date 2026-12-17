@@ -3,12 +3,12 @@ import {
   runWorkflow,
 } from "../../core/index.js";
 import { buildCliAdapter } from "../../core/cli-adapter.js";
-import { log } from "../../utils/log.js";
+import { log } from "@hr-automation/tracker/log";
 import { errorMessage } from "../../utils/errors.js";
 import { loginToNewKronos, loginToUCPath } from "../../infra/auth/login.js";
 import { buildOperatorSubject } from "../../domain/operator-subject.js";
-import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "../../domain/workflow-runtime/default-policy.js";
-import type { WorkflowRuntimePolicy } from "../../domain/workflow-runtime/types.js";
+import { DEFAULT_WORKFLOW_RUNTIME_POLICY } from "@hr-automation/domain/workflow-runtime/default-policy";
+import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types";
 import { NEW_KRONOS_URL, readLastTimecardWorkDate, toIsoDate } from "../../systems/new-kronos/navigate.js";
 import { lookupPersonInUcpath } from "../person-lookup/index.js";
 import { buildWorkStudyPlan, type WorkStudyContext } from "./enter.js";

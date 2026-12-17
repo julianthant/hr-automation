@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inbox } from "../../../src/tracker/dashboard/inbox.js";
+import { inbox } from "@hr-automation/tracker/dashboard/inbox";
 
 it("keeps read, unread and dismissal across database reopen and duplicate delivery", () => {
   const dir = mkdtempSync(join(tmpdir(), "test-inbox-"));

@@ -5,8 +5,8 @@ import { randomBytes } from "node:crypto";
 import type { CaptureSession, CaptureSessionStore } from "./sessions.js";
 import { qrSvgFor } from "./qr.js";
 import { bundlePhotosToPdf } from "./pdf-bundle.js";
-import { validWebUrl } from "../../utils/web-url.js";
-import { log } from "../../utils/log.js";
+import { validWebUrl } from "@hr-automation/platform/web-url";
+import { log } from "@hr-automation/tracker/log";
 
 export interface RouteResult {
   status: number;

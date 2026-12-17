@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { emitTrackerRow } from "../../jsonl.js";
-import { findLatestEntryForPredicate } from "../../find-latest-entry.js";
-import { resolveRowArchetype } from "../../../domain/row-archetype.js";
-import { buildTraceId, tracePrefix } from "../../../domain/queue-trace-id.js";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
+import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
+import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { serializeRunOptionsForData, type RunOptions } from "@hr-automation/contracts/run-options";
-import { log, withLogContext, setLogRunId } from "../../../utils/log.js";
+import { log, withLogContext, setLogRunId } from "@hr-automation/tracker/log";
 import { getFormSpec } from "../../../services/ocr/forms/registry.js";
 import { operationTraceCode, runOcrOrchestrator, type OcrOrchestratorOpts } from "../../../workflows/ocr/orchestrator.js";
 import { errorMessage } from "../../../utils/errors.js";
@@ -18,9 +18,9 @@ import {
 import { clearOcrPrepareAbort, isOperatorDiscardAbortError } from "../../ocr-prepare-abort.js";
 import { runRegistry, type RunHandle } from "../../../core/run-registry.js";
 import { openControlDb } from "../../../core/control-db.js";
-import { getRegisteredFile } from "../../files/files.js";
+import { getRegisteredFile } from "@hr-automation/tracker/files/files";
 import { findPriorRunsForHash } from "../../../workflows/oath-upload/duplicate-check.js";
-import { persistOcrPrepareInput } from "../../state/ocr-prepare-input-store.js";
+import { persistOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
 import { OcrPrepareInputSchema, type PrepareInput } from "./prepare-contract.js";
 
 const WORKFLOW = "ocr";

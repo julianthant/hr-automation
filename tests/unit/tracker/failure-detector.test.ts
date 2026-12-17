@@ -4,7 +4,7 @@ import {
   detectFailurePattern,
   type FailurePattern,
 } from "../../../src/tracker/alerts/failure-detector.js";
-import type { TrackerEntry } from "../../../src/tracker/jsonl.js";
+import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 // Fixed "now" so we can reason about timestamps in ms offsets.
 const NOW_MS = Date.UTC(2026, 3, 18, 12, 0, 0); // 2026-04-18T12:00:00Z

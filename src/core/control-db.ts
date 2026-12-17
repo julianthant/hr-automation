@@ -1,7 +1,7 @@
-import { openDatabase, transaction, type Database } from '../infra/sqlite/index.js'
+import { openDatabase, transaction, type Database } from '@hr-automation/platform/sqlite'
 
-import { openStateDb, runMigrations, stateDbPath } from '../tracker/state/db.js'
-import { DEFAULT_DIR } from '../tracker/jsonl.js'
+import { openStateDb, runMigrations, stateDbPath } from '@hr-automation/tracker/state/db'
+import { DEFAULT_DIR } from '@hr-automation/tracker/jsonl'
 
 export interface OpenControlDbOpts {
   path?: string

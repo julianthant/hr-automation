@@ -19,9 +19,9 @@ import { randomUUID, type UUID } from "node:crypto";
 import { ensureDaemonsAndEnqueue } from "../src/core/daemon/client.js";
 import { buildHttpPendingData } from "../src/core/daemon/enqueue-dispatch.js";
 import { loadWorkflow } from "../src/core/workflow-loaders.js";
-import { normalizeUcpathEmployeeId } from "../src/domain/identity/eid.js";
-import { tracePrefix } from "../src/domain/queue-trace-id.js";
-import { deriveRowArchetype, resolveArchetype } from "../src/domain/row-archetype.js";
+import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
+import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
+import { deriveRowArchetype, resolveArchetype } from "@hr-automation/domain/row-archetype";
 import { runOptionsToDaemonFlags } from "@hr-automation/contracts/run-options";
 import { PreviewRecordSchema } from "../src/services/ocr/forms/emergency-contact.js";
 import { onbaseEmergencyContactOcrFormSpec } from "../src/services/ocr/forms/onbase-emergency-contact.js";
@@ -31,9 +31,9 @@ import {
   withMemberShapeRuntimeOption,
   withRootTracePrefixRuntimeOption,
 } from "../src/tracker/dashboard/ocr/fan-out-runtime-options.js";
-import { findLatestEntryForPredicate } from "../src/tracker/find-latest-entry.js";
-import { emitTrackerRow } from "../src/tracker/jsonl.js";
-import { log } from "../src/utils/log.js";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
+import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
+import { log } from "@hr-automation/tracker/log";
 import type { OcrApproveRecordContext } from "../src/workflows/ocr/types.js";
 
 async function main(): Promise<void> {

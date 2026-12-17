@@ -6,7 +6,7 @@ import {
   buildBulkWorkflowActionRequest,
   buildWorkflowActionRequest,
 } from "../../../src/dashboard/components/hooks/useWorkflowActionDispatcher.js";
-import type { WorkflowActionDescriptor } from "../../../src/domain/workflow-runtime/types.js";
+import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 
 const treeCancelAction: WorkflowActionDescriptor = {
   kind: "cancel",

@@ -16,7 +16,7 @@ import { buildIdleRefreshHooks, buildBrowserHealthHooks } from './idle-refresh-h
  */
 export function buildSessionObserver<TData, TSteps extends readonly string[]>(
   wf: RegisteredWorkflow<TData, TSteps>,
-  sessionCtx: import('../../tracker/jsonl.js').SessionContext,
+  sessionCtx: import('../../tracker/tracked-workflow.js').SessionContext,
   setStep: (step: string) => void,
   emitFailed: (step: string, error: string) => void = () => {},
   screenshotFnPromise: Promise<ScreenshotFn> = Promise.resolve(

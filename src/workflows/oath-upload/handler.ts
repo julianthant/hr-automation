@@ -1,7 +1,7 @@
 import type { Ctx } from "../../core/kernel/types.js";
 import { CancelledError } from "../../core/kernel/types.js";
-import { log } from "../../utils/log.js";
-import { findLatestEntryForPredicate } from "../../tracker/find-latest-entry.js";
+import { log } from "@hr-automation/tracker/log";
+import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
 import { watchChildRuns, type ChildOutcome } from "../../tracker/delegation/watch-child-runs.js";
 import {
   subscribeToApproval,
@@ -10,7 +10,7 @@ import {
   type ApprovedPayload,
 } from "../../services/ocr/approval-signal.js";
 import { openControlDb } from "../../core/control-db.js";
-import { getRegisteredFile, hashFile } from "../../tracker/files/files.js";
+import { getRegisteredFile, hashFile } from "@hr-automation/tracker/files/files";
 import { errorMessage } from "../../utils/errors.js";
 import { loginToServiceNow } from "../../infra/auth/login.js";
 import {

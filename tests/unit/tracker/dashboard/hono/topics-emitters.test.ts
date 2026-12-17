@@ -13,15 +13,15 @@ import {
   getLogsJsonlPathForDate,
   trackEvent,
   type LogEntry,
-} from "../../../../../src/tracker/jsonl.js";
-import { emitSessionEvent, type SessionEvent } from "../../../../../src/tracker/session-events.js";
+} from "@hr-automation/tracker/jsonl";
+import { emitSessionEvent, type SessionEvent } from "@hr-automation/tracker/session-events";
 import {
   logsTopic,
   makeDeltaTopic,
   makeSnapshotTopic,
   runEventsTopic,
 } from "../../../../../apps/server/src/http/topics-emitters.js";
-import { closeStateDbForTests, openStateDb } from "../../../../../src/tracker/state/db.js";
+import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
 
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "topics-emitters-"));

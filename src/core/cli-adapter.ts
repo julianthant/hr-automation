@@ -3,8 +3,8 @@ import type { DaemonFlags } from "./daemon/types.js";
 import type { ensureDaemonsAndEnqueue as ensureDaemonsAndEnqueueFn } from "./daemon/client.js";
 import { ensureDaemonsAndEnqueue } from "./daemon/client.js";
 import { buildPendingTrackerData } from "./pending-data.js";
-import { emitTrackerRow, type TrackerRowEmission } from "../tracker/jsonl.js";
-import { log } from "../utils/log.js";
+import { emitTrackerRow, type TrackerRowEmission } from "@hr-automation/tracker/jsonl";
+import { log } from "@hr-automation/tracker/log";
 
 type EnqueueFn<TInput> = (
   workflow: RegisteredWorkflow<TInput, readonly string[]>,
