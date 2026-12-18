@@ -43,6 +43,7 @@ export function measure(
 export function regressions(before: Finding[], after: Finding[]): Finding[] {
   const existing = new Map<string, number[]>();
   for (const item of before) {
+    if (item.key.startsWith("comment:") || item.key.startsWith("effect:")) continue;
     const list = existing.get(item.key) ?? [];
     list.push(item.size ?? 0);
     existing.set(item.key, list);

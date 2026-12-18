@@ -1,6 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { join } from "node:path";
 import {
   REPO_ROOT,
@@ -9,32 +10,8 @@ import {
   type CountAllowlist,
 } from "./helpers/guard-files.js";
 
-/**
- * Guard: "fail loud — no unverified silent fallbacks" (root CLAUDE.md, "Fail
- * loud — no unverified silent fallbacks" section).
- *
- * A `catch` that swallows an error and returns/assigns a bare default
- * (`null|undefined|[]|{}|true|false|0|""`) with NO other statement in its
- * body is the exact "catch { return [] }" / "catch { won = true }" shape the
- * rule calls out as the single most dangerous pattern in this codebase — it
- * makes "the operation failed" indistinguishable from "the operation
- * succeeded with an empty/negative result". Same idea for the promise-chain
- * form `.catch(() => <bareDefault>)`.
- *
- * This is a RATCHET, not a rewrite: every catch of this shape that exists in
- * the tree today has been read in context and is allowlisted below with a
- * one-line reason (documented best-effort contract, cosmetic UI/localStorage
- * state, or a value that's validated/branched-on immediately after — never
- * trusted as real data). New occurrences must get the same review, not a
- * silent add to the allowlist.
- */
-
 const ROOT = REPO_ROOT;
 const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
-
-// ---------------------------------------------------------------------------
-// Pattern A: `catch { <single bare-default statement> }` (try/catch form)
-// ---------------------------------------------------------------------------
 
 const BARE_DEFAULT_STATEMENT =
   /^\s*(return\s+(null|undefined|\[\]|\{\}|true|false|0|"")|(\w+)\s*=\s*(null|undefined|\[\]|\{\}|true|false|0|""))\s*;?\s*$/;
@@ -61,11 +38,10 @@ function findCatchBlocks(content: string): CatchBody[] {
   return out;
 }
 
-/** file (relative to repo root) -> { count, reason } */
 const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   "packages/operations/src/control/actions/perform-workflow-action.ts": {
     count: 1,
-    reason: "emitDashboardCancelTrackerRow's catch is commented in place: falls back to the caller's original error rather than claiming success.",
+    reason: "emitDashboardCancelTrackerRow falls back to the caller's original error rather than claiming success.",
   },
   "packages/runtime/src/control/worker-control.ts": {
     count: 1,
@@ -73,7 +49,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "packages/runtime/src/daemon/registry.ts": {
     count: 4,
-    reason: "readLockfile/isProcessAlive: documented contract ('Never throws — callers treat null/false as invalid/dead, ignore') — see the function's own doc comment.",
+    reason: "readLockfile/isProcessAlive: documented contract ('Never throws — callers treat null/false as invalid/dead, ignore').",
   },
   "packages/browser/src/session-health.ts": {
     count: 6,
@@ -93,7 +69,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "apps/dashboard/src/components/hooks/usePostAction.ts": {
     count: 1,
-    reason: "Deliberate fail-loud shape: body defaults to undefined so the immediately-following `bodyOk = body && ok === true` check treats a malformed response as failure, never success (see inline 'Fail loud' comment).",
+    reason: "Deliberate fail-loud shape: body defaults to undefined so the immediately-following `bodyOk = body && ok === true` check treats a malformed response as failure, never success.",
   },
   "apps/dashboard/src/components/hooks/useTerminalDrawer.tsx": {
     count: 1,
@@ -105,15 +81,15 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "apps/dashboard/src/components/log-panel/EidApprovalBanner.tsx": {
     count: 1,
-    reason: "Same fail-loud shape: json -> null so `res.ok && json?.ok === true` treats an unparseable body as failure on the highest-stakes (wrong-EID) gate — see inline 'Fail loud' comment.",
+    reason: "Same fail-loud shape: json -> null so `res.ok && json?.ok === true` treats an unparseable body as failure on the highest-stakes (wrong-EID) gate.",
   },
   "apps/dashboard/src/components/navigation/NotificationBell.tsx": {
     count: 2,
     reason: "Cosmetic UI: localStorage counter read + relative-time formatting. Not transactional data.",
   },
   "apps/dashboard/src/components/ocr/types.ts": {
-    count: 1,
-    reason: "Malformed `records` JSON on an OCR preview row -> null (the whole preview row fails to render); it is a read-side preview projection, not the authoritative tracker record. The four per-form parsers now share one parseRecordsField helper (2026-07-17 lint burn-down), so the shape occurs once.",
+    count: 4,
+    reason: "Malformed records invalidate the preview. Three optional page metadata fields may be unavailable on historical rows.",
   },
   "apps/dashboard/src/components/ui/calendar.tsx": {
     count: 1,
@@ -121,7 +97,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "apps/dashboard/src/components/workflow-modifier/graph/data-bank-dnd.ts": {
     count: 1,
-    reason: "Documented in the function's own doc comment: a drag payload that isn't ours yields null so an errant drop is a no-op, not a crash.",
+    reason: "A drag payload that isn't ours yields null so an errant drop is a no-op, not a crash.",
   },
   "apps/dashboard/src/components/workflow-modifier/graph/useRecentOps.ts": {
     count: 1,
@@ -173,11 +149,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "packages/systems/src/crm/onboarding-records.ts": {
     count: 1,
-    reason: "Pure helper documented in its own doc comment: an unparseable URL fails the host-equality check (false), the correct behavior for an invalid URL.",
+    reason: "An unparseable URL fails the host-equality check (false), the correct behavior for an invalid URL.",
   },
   "packages/systems/src/onbase/page-state.ts": {
     count: 1,
-    reason: "Doc comment: 'a frame detached mid-read degrades to not seen' — a session-contention probe across every frame, best-effort by design.",
+    reason: "'a frame detached mid-read degrades to not seen' — a session-contention probe across every frame, best-effort by design.",
   },
   "packages/operations/src/ocr/reocr-whole-pdf.ts": {
     count: 1,
@@ -201,7 +177,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "packages/tracker/src/session-events.ts": {
     count: 1,
-    reason: "isPidAlive: doc comment explicitly documents treating EPERM as dead 'so stale orphans from other users/containers don't block instance numbering' — a verified, deliberate trade-off.",
+    reason: "isPidAlive treats EPERM as dead 'so stale orphans from other users/containers don't block instance numbering' — a verified, deliberate trade-off.",
   },
   "packages/browser/src/auth/duo-queue.ts": {
     count: 1,
@@ -221,7 +197,7 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "packages/workflows/src/definitions/oath-signature/enter.ts": {
     count: 1,
-    reason: "Doc comment: 'Best-effort: a miss leaves it empty and the handler falls back to the CRM signed date' — the fallback is documented and verified.",
+    reason: "'Best-effort: a miss leaves it empty and the handler falls back to the CRM signed date' — the fallback is documented and verified.",
   },
   "packages/workflows/src/definitions/oath-upload/duplicate-check.ts": {
     count: 1,
@@ -237,24 +213,13 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
   },
   "packages/workflows/src/definitions/old-kronos-reports/workflow.ts": {
     count: 1,
-    reason: "Inline comment: 'Both attempts failed — fall through to the tracker write below' — already retried (attempts: 2) above; success=false feeds the row-failure write immediately after.",
+    reason: "'Both attempts failed — fall through to the tracker write below' — already retried (attempts: 2) above; success=false feeds the row-failure write immediately after.",
   },
 };
-
-// ---------------------------------------------------------------------------
-// Pattern B: `.catch(() => <bareDefault>)` promise-chain arrow form
-// ---------------------------------------------------------------------------
 
 const CATCH_ARROW_DEFAULT =
   /\.catch\(\s*(?:\([^)]*\)|\w+)\s*=>\s*(null|undefined|false|true|0|""|''|\[\]|\(\{\}\))\s*\)/g;
 
-// Playwright/Node query-or-action method names whose OWN promise this catch
-// is guarding. Swallowing a rejection from one of these (isVisible/count/
-// textContent/evaluate/click/goto/...) and substituting `false`/`""`/`0`/
-// `null` is the well-established "optional/best-effort UI probe" idiom this
-// codebase uses pervasively (hundreds of call sites) — see root CLAUDE.md's
-// "Not a fallback" carve-out. Excluded here so the guard focuses on
-// `.catch(() => <default>)` on business/data-shaped promises instead.
 const PLAYWRIGHT_PROBE_METHODS = [
   "isVisible", "isEnabled", "isChecked", "isDisabled", "isEditable", "count",
   "textContent", "innerText", "inputValue", "getAttribute", "evaluate",
@@ -357,6 +322,26 @@ const FIX_GUIDANCE =
   "justification citing what makes it safe.";
 
 describe("fail-loud guard: catch blocks returning a bare default", () => {
+  it("pins the four OCR preview fallbacks to their exact field readers", () => {
+    const file = "apps/dashboard/src/components/ocr/types.ts";
+    const tree = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+    const fallbacks: string[] = [];
+    function visit(node: ts.Node): void {
+      if (ts.isCatchClause(node)) {
+        const owner = ts.findAncestor(node, ts.isFunctionDeclaration);
+        fallbacks.push([owner?.name?.text, ...node.block.statements.map(s => s.getText(tree))].join(" "));
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(tree);
+    assert.deepEqual(fallbacks, [
+      "parseRecordsField return null;",
+      "parseFailedPagesField return undefined;",
+      "parsePageStatusSummaryField return undefined;",
+      "parseEmptyPagesField return undefined;",
+    ]);
+  });
+
   it("every `catch { <bare default> }` in src/ is allowlisted with a justification", () => {
     const found = scanStatementCatches();
     const violations = checkAgainstAllowlist(found, STATEMENT_CATCH_ALLOWLIST, "catch { bare default }");

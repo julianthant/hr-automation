@@ -3,6 +3,13 @@ import { parseAndGenerateServices } from "@typescript-eslint/typescript-estree";
 import ts from "typescript";
 import { fileBudget, measure, type Finding } from "./limits.js";
 
+const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
+
+function callName(expression: ts.Expression): string {
+  if (!ts.isParenthesizedExpression(expression)) return expression.getText().slice(0, 80);
+  return printer.printNode(ts.EmitHint.Expression, expression, expression.getSourceFile()).slice(0, 80);
+}
+
 function owner(node: ts.Node): string {
   const parts: string[] = [];
   for (let parent: ts.Node | undefined = node; parent; parent = parent.parent) {
@@ -11,7 +18,7 @@ function owner(node: ts.Node): string {
         ts.isPropertyDeclaration(parent)) {
       if (parent.name) parts.push(parent.name.getText());
     } else if (ts.isCallExpression(parent)) {
-      parts.push(parent.expression.getText().slice(0, 80));
+      parts.push(callName(parent.expression));
     }
   }
   return parts.reverse().join(".") || "<anonymous>";

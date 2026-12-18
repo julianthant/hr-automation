@@ -11,6 +11,17 @@ import {
 } from "../../../apps/dashboard/src/components/shared/PdfPagePreview.js";
 import { getOcrDownstream } from "../../../apps/dashboard/src/lib/ocr-downstream-registry.js";
 
+test("corrupt records invalidate the preview while corrupt optional metadata stays unavailable", () => {
+  const row = { mode: "prepare", records: "[{}]" };
+  assert.equal(parsePrepareRowData({ ...row, records: "[" }), null);
+  const preview = parsePrepareRowData({ ...row, failedPages: "[", pageStatusSummary: "{", emptyPages: "[" });
+  assert.ok(preview);
+  assert.deepEqual(preview.records, [{}]);
+  assert.equal(preview.failedPages, undefined);
+  assert.equal(preview.pageStatusSummary, undefined);
+  assert.equal(preview.emptyPages, undefined);
+});
+
 test("parsePrepareRowData preserves pdfFileId for cached page previews", () => {
   const parsed = parsePrepareRowData({
     mode: "prepare",

@@ -10,42 +10,12 @@ import {
   type CountAllowlist,
 } from "./helpers/guard-files.js";
 
-/**
- * Guard: root CLAUDE.md "Fail loud — no unverified silent fallbacks" calls
- * out `?? "SDCMP"` / `?? "queued"` on corrupted input as bugs, not
- * resilience — a nullish-coalescing default that substitutes a
- * plausible-looking business VALUE for missing data-shaped input hides the
- * absence instead of surfacing it.
- *
- * This flags `?? "<string literal>"` / `?? 0` / `?? true` where the left
- * side is a data-shaped property access (`data.foo`, `row.bar`, `input.baz`,
- * `item.x`, `entry.x`, `record.x`, `payload.x`, `fields.x`, `opts.x`,
- * `args.x`) in the layers that touch real HR/tracker data: src/core,
- * src/control, src/tracker, src/workflows, src/systems, src/services.
- * src/dashboard is deliberately excluded — plain display/label fallbacks
- * there are legitimate presentation defaults, not HR transaction data.
- *
- * Every survivor below was read in context: the literal is either an empty
- * string / generic display sentinel ("", "unknown", "N/A", "<none>", "?")
- * that is validated or branched-on immediately after (never trusted as a
- * real value), an app-level config default (".tracker", a boolean function
- * option), or a schema-defined enum default — never a plausible-but-wrong
- * substitute for real employee/transaction data. This is a RATCHET
- * (per-file count): new nullish-literal data fallbacks fail immediately and
- * need the same read-in-context review, not a silent allowlist add.
- */
-
 const ROOT = REPO_ROOT;
 const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "packages/operations/src", "packages/workflows/src", "packages/systems/src", "src/services"];
 
-// Data-shaped LHS identifiers, per the task heuristic: property access like
-// data.foo / row.bar / input.baz. `?? "<string>"` / `?? 0` / `?? true` only
-// (not `?? null/undefined/[]/{}` — those don't fabricate a plausible value,
-// and not `?? otherVariable` — that's a different, already-covered pattern).
 const NULLISH_LITERAL_RE =
   /\b(data|row|input|item|entry|record|payload|fields|opts|args)\.[A-Za-z0-9_.]+\s*\?\?\s*("(?:[^"\\]|\\.)*"|0|true)(?!\s*[?:.\w])/g;
 
-/** file (relative to repo root) -> { count, reason } */
 const ALLOWLIST: CountAllowlist = {
   "packages/runtime/src/daemon/in-flight-shutdown.ts": {
     count: 1,
@@ -205,7 +175,7 @@ const ALLOWLIST: CountAllowlist = {
   },
   "packages/workflows/src/forms/oath.ts": {
     count: 16,
-    reason: "OCR-extracted optional fields (printedName/employeeId/rowIndex/documentType) default to \"\" or the OCR prompt schema's own literal enum sentinels (\"expected\"/\"?\") — every consumer validates format (EID regex) or branches on emptiness before use; documentType's default of \"expected\" is one of exactly two values the OCR prompt schema requires the model to emit (see the prompt's own doc comment).",
+    reason: "OCR-extracted optional fields (printedName/employeeId/rowIndex/documentType) default to \"\" or the OCR prompt schema's own literal enum sentinels (\"expected\"/\"?\") — every consumer validates format (EID regex) or branches on emptiness before use; documentType's default of \"expected\" is one of exactly two values the OCR prompt schema requires the model to emit.",
   },
   "packages/workflows/src/forms/onbase-emergency-contact.ts": {
     count: 1,

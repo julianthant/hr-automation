@@ -35,7 +35,15 @@ describe("source policy", () => {
     assert.equal(sourceMoves([tool], [setup]).get(tool), setup);
     const existing = inspect(original, "// baseline\n" + sized(501));
     const current = inspect(moved, "// baseline\n// extra\n" + sized(502));
-    assert.equal(regressions(existing, current).length, 2);
+    assert.equal(regressions(existing, current).length, 3);
+  });
+
+  it("tracks an invoked function through comment removal and still rejects later growth", () => {
+    const body = (note: string, count: number) => findings("(() => {\n" + note + sized(count) + "\n})();");
+    const before = body("// setup\n", 61);
+    const cleaned = body("", 61);
+    assert.deepEqual(regressions(before, cleaned), []);
+    assert.equal(regressions(cleaned, body("", 62)).length, 1);
   });
 
   it("keeps the frontend map in sync with every dashboard TSX file", () => {
@@ -53,8 +61,12 @@ describe("source policy", () => {
     const two = findings("const node = <div>{/* text */}</div>; // note");
     assert.equal(two.length, 2);
     assert.equal(regressions(two, findings("// replacement")).length, 1);
-    assert.equal(regressions(two, findings("// note\n// note")).length, 1);
-    assert.deepEqual(regressions(two, findings("\n// note")), []);
+    assert.equal(regressions(two, findings("// note\n// note")).length, 2);
+    assert.equal(regressions(two, findings("\n// note")).length, 1);
+    assert.deepEqual(findings('const raw = `/* literal */ ${"// data"}`;'), []);
+    assert.deepEqual(inspect("cli.mjs", "#!/usr/bin/env node\nrun();"), []);
+    assert.deepEqual(inspect("host.cs", '#if STAGED\nvar url = @"https://example.org";\n#endif'), []);
+    assert.equal(inspect("host.cs", 'var value = "/* text */"; // note').length, 1);
     assert.equal(inspect("a.css", 'a{content:"/* text */"} /* note */').length, 1);
     assert.equal(inspect("a.html", "<!-- a --><script>// b\n</script>").length, 2);
     assert.equal(inspect("a.sh", "#!/bin/sh\necho '# text' # note").length, 1);
@@ -71,7 +83,7 @@ describe("source policy", () => {
     ]) assert.ok(findings(code).length > 0, code);
     const first = findings("useEffect(run, []);");
     assert.equal(regressions(first, findings("useEffect(other, []);")).length, 1);
-    assert.equal(regressions(first, findings("useEffect(run, []);useEffect(run, []);")).length, 1);
+    assert.equal(regressions(first, findings("useEffect(run, []);useEffect(run, []);")).length, 2);
     assert.deepEqual(findings('import {Calendar} from "@heroui/react"; useSyncExternalStore(sub, get);'), []);
   });
 
