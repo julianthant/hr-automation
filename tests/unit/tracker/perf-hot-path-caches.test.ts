@@ -301,7 +301,6 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
     openStateDb(dir);
     const db = openStateDb(dir);
     try {
-      const day = "2026-05-22"; // use a fixed past date so dateLocal() won't match
       // We need today's date to match the query. We write entries on today.
       const today = new Date().toISOString().slice(0, 10);
       const ts = (offsetMs: number) => new Date(Date.now() - offsetMs).toISOString();

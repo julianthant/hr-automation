@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "vitest";
+import { vi, test, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
 import { createHistoryStore } from "../../../apps/dashboard/src/components/hooks/useSseHistoryStream.js";
@@ -51,25 +51,19 @@ function flushMicrotasks(): Promise<void> {
 // Test lifecycle — install/restore the mock per test
 // ---------------------------------------------------------------------------
 
-const originalEventSource = globalThis.EventSource;
-const originalWindow = globalThis.window;
 let hub: SseHub;
 
 beforeEach(() => {
   constructorCallCount = 0;
   lastInstance = null;
   allInstances.length = 0;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).EventSource = MockEventSource;
+  vi.stubGlobal("EventSource", MockEventSource);
   hub = new SseHub();
 });
 
 afterEach(() => {
   hub.dispose();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).EventSource = originalEventSource;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).window = originalWindow;
+  vi.unstubAllGlobals();
 });
 
 // ---------------------------------------------------------------------------
@@ -110,10 +104,9 @@ test("4. after the microtask the URL contains the encoded subs JSON with both su
 });
 
 test("4b. Vite dev dashboard connects EventSource directly to the Hono backend", async () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).window = {
+  vi.stubGlobal("window", {
     location: { protocol: "http:", hostname: "localhost", port: "5173" },
-  };
+  });
 
   hub.subscribe("entries", { workflow: "active-check" }, () => {});
   await flushMicrotasks();
@@ -268,8 +261,7 @@ test("10. unsubscribing the last sub closes the EventSource and sets es to null"
 
   assert.equal(instance.closed, true);
   // Access private field via type cast for test verification.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  assert.equal((hub as any).es, null);
+  assert.equal(hub["es"], null);
 });
 
 test("12. listener that throws does not prevent a second sub's listener from being called", async () => {

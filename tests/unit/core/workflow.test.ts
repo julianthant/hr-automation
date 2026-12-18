@@ -1,4 +1,4 @@
-import { test, vi } from 'vitest'
+import { test, vi, expectTypeOf } from 'vitest'
 import assert from 'node:assert/strict'
 import { log } from '@hr-automation/tracker/log'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -103,16 +103,19 @@ test('defineWorkflow: presets surface on metadata with normalized shape', () => 
 
 test('defineWorkflow: rejects preset with unknown step name', () => {
   clear()
+  const steps = ['a', 'b'] as const
+  type Config = Parameters<typeof defineWorkflow<unknown, typeof steps>>[0]
+  type PresetStep = NonNullable<Config['presets']>[number]['skipSteps'][number]
+  expectTypeOf<PresetStep>().toEqualTypeOf<'a' | 'b'>()
   assert.throws(
     () =>
       defineWorkflow({
         name: 'bad-preset',
         systems: [],
-        steps: ['a', 'b'] as const,
+        steps,
         schema: z.object({}),
         presets: [
-          // @ts-expect-error — 'c' is not in steps; compile-time error pinned here
-          { id: 'bad', label: 'Bad', skipSteps: ['c'] },
+          { id: 'bad', label: 'Bad', skipSteps: ['c' as unknown as PresetStep] },
         ],
         handler: async () => {},
       }),
@@ -195,9 +198,7 @@ test('defineWorkflow: step tuple is typed — typo would be a compile error', ()
     steps: ['only-step'] as const,
     schema: z.object({}),
     handler: async (ctx) => {
-      // @ts-expect-error — 'typo' is not in steps
-      await ctx.step('typo', async () => {})
-      // legal:
+      expectTypeOf<typeof ctx.step>().parameter(0).toEqualTypeOf<'only-step'>()
       await ctx.step('only-step', async () => {})
     },
   })
@@ -212,8 +213,10 @@ test('runWorkflow: validates data against schema before launching', async () => 
     schema: z.object({ n: z.number() }),
     handler: async () => {},
   })
-  // @ts-expect-error — deliberately wrong type to test runtime validation
-  await assert.rejects(() => runWorkflow(wf, { n: 'not-a-number' }), /validation/i)
+  type Data = z.infer<typeof wf.config.schema>
+  type Input = Parameters<typeof runWorkflow<Data, typeof wf.config.steps>>[1]
+  expectTypeOf<Input>().toEqualTypeOf<{ n: number }>()
+  await assert.rejects(() => runWorkflow(wf, { n: 'not-a-number' } as unknown as Input), /validation/i)
 })
 
 test('runWorkflow: invokes handler with ctx.step typed to step names', async () => {

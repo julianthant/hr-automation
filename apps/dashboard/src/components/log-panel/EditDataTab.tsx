@@ -180,11 +180,7 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
     [meta],
   );
   const resetKey = buildEditDataResetKey(entry, editableFields);
-  const initial = useMemo(() => {
-    return buildEditDataInitialValues(entry, editableFields);
-    // Reset defaults only when the operator picks a different row or editable set.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetKey]);
+  const [initial] = useScopedState(resetKey, buildEditDataInitialValues(entry, editableFields));
 
   const [values, setValues] = useScopedState(resetKey, initial);
   const [touched, setTouched] = useScopedState<Record<string, boolean>>(resetKey, {});

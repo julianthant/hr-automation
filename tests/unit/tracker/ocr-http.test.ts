@@ -634,17 +634,16 @@ test("buildOcrReocrWholePdfHandler replaces records and clears failedPages", asy
     const handler = buildOcrReocrWholePdfHandler({
       trackerDir: dir,
       _emitOverride: (e) => writtenEntries.push(e),
-      _wholePdfOverride: (async () => ({
-        data: [{
+      _wholePdfOverride: async ({ schema }) => ({
+        data: schema.parse([{
           sourcePage: 1, rowIndex: 0,
           printedName: "Carla", employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
           notes: [], documentType: "expected", originallyMissing: [],
-        }],
+        }]),
         provider: "whole-pdf-stub",
         attempts: 1,
         cached: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      })) as any,
+      }),
       _loadRosterOverride: async () => [{ eid: "10000003", name: "Carla" }],
       _watchChildRunsOverride: async () => [],
       _enqueueEidLookupOverride: async () => {},
@@ -696,20 +695,19 @@ test("buildOcrReocrWholePdfHandler assigns distinct itemIds to eid-lookup fan-ou
     const handler = buildOcrReocrWholePdfHandler({
       trackerDir: dir,
       _emitOverride: () => {},
-      _wholePdfOverride: (async () => ({
-        data: [
+      _wholePdfOverride: async ({ schema }) => ({
+        data: schema.parse([
           { sourcePage: 1, rowIndex: 0, printedName: "Alice One",
             employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
             notes: [], documentType: "expected", originallyMissing: [] },
           { sourcePage: 2, rowIndex: 0, printedName: "Bob Two",
             employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
             notes: [], documentType: "expected", originallyMissing: [] },
-        ],
+        ]),
         provider: "whole-pdf-stub",
         attempts: 1,
         cached: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      })) as any,
+      }),
       _loadRosterOverride: async () => [],
       _watchChildRunsOverride: async () => [],
       _enqueueEidLookupOverride: async (items) => {
@@ -758,17 +756,16 @@ test("buildOcrReocrWholePdfHandler parents lookup children under the operation/O
     const handler = buildOcrReocrWholePdfHandler({
       trackerDir: dir,
       _emitOverride: () => {},
-      _wholePdfOverride: (async () => ({
-        data: [{
+      _wholePdfOverride: async ({ schema }) => ({
+        data: schema.parse([{
           sourcePage: 1, rowIndex: 0, printedName: "Alice One",
           employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
           notes: [], documentType: "expected", originallyMissing: [],
-        }],
+        }]),
         provider: "whole-pdf-stub",
         attempts: 1,
         cached: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      })) as any,
+      }),
       _loadRosterOverride: async () => [],
       _watchChildRunsOverride: async () => [],
       _enqueueEidLookupOverride: async (_items, context) => {
@@ -830,8 +827,8 @@ test("buildOcrReocrWholePdfHandler runs verify enrichRecords before final emit",
     const handler = buildOcrReocrWholePdfHandler({
       trackerDir: dir,
       _emitOverride: (e) => writtenEntries.push(e as typeof writtenEntries[number]),
-      _wholePdfOverride: (async () => ({
-        data: [{
+      _wholePdfOverride: async ({ schema }) => ({
+        data: schema.parse([{
           formKind: "oath",
           sourcePage: 1,
           printedName: "Mira Test",
@@ -843,12 +840,11 @@ test("buildOcrReocrWholePdfHandler runs verify enrichRecords before final emit",
           documentType: "expected",
           originallyMissing: [],
           notes: [],
-        }],
+        }]),
         provider: "whole-pdf-stub",
         attempts: 1,
         cached: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      })) as any,
+      }),
       _loadRosterOverride: async () => [],
       _watchChildRunsOverride: async () => [],
     });

@@ -75,15 +75,14 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
       const handler = buildOcrReocrWholePdfHandler({
         trackerDir: dir,
         _emitOverride: () => {},
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        _wholePdfOverride: (async () => ({
-          data: [{
+        _wholePdfOverride: async ({ schema }) => ({
+          data: schema.parse([{
             sourcePage: 1, rowIndex: 0, printedName: "Alice One",
             employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
             notes: [], documentType: "expected", originallyMissing: [],
-          }],
+          }]),
           provider: "whole-pdf-stub", attempts: 1, cached: false,
-        })) as any,
+        }),
         _loadRosterOverride: async () => [],
         _watchChildRunsOverride: async () => [],
         // No _enqueueEidLookupOverride → exercises the REAL delegateToAllImpl path.
@@ -141,15 +140,14 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
       const handler = buildOcrReocrWholePdfHandler({
         trackerDir: dir,
         _emitOverride: () => {},
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        _wholePdfOverride: (async () => ({
-          data: [{
+        _wholePdfOverride: async ({ schema }) => ({
+          data: schema.parse([{
             sourcePage: 1, rowIndex: 0, printedName: "Alice One",
             employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
             notes: [], documentType: "expected", originallyMissing: [],
-          }],
+          }]),
           provider: "whole-pdf-stub", attempts: 1, cached: false,
-        })) as any,
+        }),
         _loadRosterOverride: async () => [],
         _watchChildRunsOverride: async () => [],
       });

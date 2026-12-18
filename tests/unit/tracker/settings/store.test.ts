@@ -7,7 +7,7 @@
  * survives.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expectTypeOf, expect, beforeEach, afterEach } from "vitest";
 import {
   existsSync,
   mkdirSync,
@@ -125,8 +125,10 @@ describe("read/write/delete round-trip", () => {
   });
 
   it("fail-loud WRITE: an unknown key is rejected (strict schema)", () => {
-    // @ts-expect-error — exercising the strict-object rejection at runtime
-    expect(() => writeOperatorSettings(root, { display: { bogus: 1 } })).toThrow();
+    type Override = Parameters<typeof writeOperatorSettings>[1];
+    type DisplayKey = keyof NonNullable<Override["display"]>;
+    expectTypeOf<"bogus">().not.toExtend<DisplayKey>();
+    expect(() => writeOperatorSettings(root, { display: { bogus: 1 } } as Override)).toThrow();
   });
 });
 
