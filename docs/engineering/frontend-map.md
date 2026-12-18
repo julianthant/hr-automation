@@ -26,6 +26,8 @@ Keep the Tailwind import first, followed by HeroUI and React Flow base styles in
 
 [Edit data](../../apps/dashboard/src/components/log-panel/EditDataTab.tsx) captures the initial editable values, draft and touched flags under the same entry ID, run ID and ordered field keys. A fresh stream object for that identity must preserve both the draft and the reset target. A different identity starts a new baseline. [Preview parsing](../../tests/unit/dashboard/pdf-page-preview-types.test.ts) rejects corrupt records. Missing or malformed optional page metadata stays unavailable.
 
+Keep an explicit run ID selected through refresh. An absent attempt has no retry or delete controls in the selector. Skip virtual rows whose positions have disappeared. In OCR review, use the source PDF page count when available. The number of rendered groups can differ from the document length. A missing or invalid page cannot borrow proof from a different page. See [Step 11F](repository-plan.md#step-11f-dashboard-indexed-access).
+
 The synthetic archive keeps the audit ledger visible across version changes. Relaunch starts a new run from the archived input after confirmation. Keep the source run ID with its result. Member status describes execution, while the outcome describes what the run found.
 
 ## Design decisions

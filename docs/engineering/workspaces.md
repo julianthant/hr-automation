@@ -42,7 +42,7 @@ Later work from Step 11 onward is separate. Prebuilt distribution remains deferr
 
 The dashboard and server use declared workspace imports. The [source checker](../../scripts/architecture/changes.ts) carries budgets from removed originals and the [preservation guard](../../tests/unit/architecture/legacy-preservation.test.ts) resolves reviewed moves against the original paths and hashes. The [capability inventory](../../config/rebuild/legacy-capabilities.json) follows current UI owners. Leave general effect cleanup to Step 11.
 
-Both original dashboard type projects passed with TypeScript 5.9.3. The consolidated project includes every browser TS and TSX file and the Vite configuration. An extra run with `--noUncheckedIndexedAccess` found five diagnostics in RunModal and two in StepPipeline. All seven are resolved. This optional flag still reports 399 diagnostics elsewhere in the project, primarily unchecked array and map access. It is outside the configured strict type gate.
+Both original dashboard type projects passed with TypeScript 5.9.3. The consolidated project includes every browser TS and TSX file and the Vite configuration. An extra run with `--noUncheckedIndexedAccess` found five diagnostics in RunModal and two in StepPipeline. All seven are resolved. At Task 10H, the optional check reported 399 other diagnostics. [Step 11F](repository-plan.md#step-11f-dashboard-indexed-access) records the new baseline and resolution.
 
 Task 10H verification on Windows with Node 26.1.0 passed 5,015 unit tests, 34 serial tests and 188 standalone architecture tests. A concurrent run hit the 60-second source-policy timeout. The standalone suite and full rerun passed in sequence with the original limits. The Vite proxy and demo loaded, and the production integration exercised the queue, logs, keyboard, search, settings, setup, synthetic Account, notifications and an authenticated multipart upload intercepted before OCR. Screenshots covered 1024 × 720 light and 1366 × 768 dark layouts. The relocated desktop passed the offline profile, browser and restore checks with 254 app files and 308 browser files unchanged.
 
@@ -52,7 +52,7 @@ The [server CLI](../../apps/server/src/cli.ts) owns dashboard, export, test-logi
 
 The [server](../../apps/server/src/desktop.ts) and [worker](../../apps/worker/src/desktop.ts) import [profile initialization](../../packages/platform/src/desktop-profile.ts) first. The separate [migration command](../../apps/desktop/src/migrate.ts) owns preview, apply and rollback. The [source resolver](../../packages/platform/src/private-data.ts) normalizes Windows path separators for listed Data Bank files. The staged bundles exclude that resolver and fixture handlers.
 
-The 20 supplemental errors from 10H are resolved. `npm run lint` now includes `scripts/architecture` and `tooling`. The queue benchmark reads browser globals inside the Playwright callback. Node globals are scoped to Node tooling. The optional 399 dashboard diagnostics remain outside the configured checks.
+The 20 supplemental errors from 10H are resolved. `npm run lint` now includes `scripts/architecture` and `tooling`. The queue benchmark reads browser globals inside the Playwright callback. Node globals are scoped to Node tooling. The 399 dashboard diagnostics were still outside the configured checks at Task 10I.
 
 On Windows with Node 26.1.0, `npm test` passed 5,018 unit and 34 serial tests. The standalone architecture run passed 188 tests. Earlier runs hit the 60-second source-policy limit. The checker now gets comments and the TypeScript tree directly from the TypeScript ESLint parser without computing scopes or token lists. It compares against the old file only when the new one has findings. Both suites passed with the original limit. Run them in sequence.
 
@@ -116,7 +116,7 @@ npm.cmd run verify:installer
 - **Builds and isolation** passed for the dashboard, server, worker and Windows host. The isolated browser integration used 250 synthetic rows. Source, development and relocated workers loaded all 15 registrations. Dashboard and release checks found no private markers or fixture leakage. Relocation exercised profile initialization, migration, rollback, tray restore and offline Chromium in ephemeral and persistent contexts. All 254 application and 308 browser files remained unchanged.
 - **Installer** verification passed with redirected known folders and file-backed registration, including interrupted activation, upgrade, browser reuse, repair, rollback, uninstall, reinstall and preservation of user files. A nested temporary path exceeded the installer’s path limit during first-install staging. The same check passed with a fresh fixture directly under the standard temporary root.
 
-npm reported 36 dependency vulnerabilities at install time (23 moderate, 11 high and two critical). Dependency review remains open. The optional dashboard diagnostics and legacy test lint debt remain separate. Verification excluded live systems, credentials, real migration, actual installation, signing and distribution. Prebuilt distribution stays deferred to Step 18.
+npm reported 36 dependency vulnerabilities at install time (23 moderate, 11 high and two critical). Dependency review remains open. Step 11F resolved the dashboard diagnostics. Legacy test lint remains separate. Verification excluded live systems, credentials, real migration, actual installation, signing and distribution. Prebuilt distribution stays deferred to Step 18.
 
 ## Typed workflow inputs
 
@@ -167,7 +167,7 @@ Exercise these paths with [worker shutdown](../../tests/integration/worker-signa
 
 ### Browser dependencies
 
-The dashboard imports shared code through named [domain](../../packages/domain/package.json) and [contracts](../../packages/contracts/package.json) exports. Domain owns OCR steps, operation status, queue status registration, settings reference, workflow design types, Data Bank and dry-run differences, step display and [runtime projection](../../packages/domain/src/workflow-runtime/projection.ts). Keep the editor and demo in the [frontend map](frontend-map.md). Browser modules cannot import workflow implementations, the planner or Node services.
+The dashboard imports shared code through named [domain](../../packages/domain/package.json) and [contracts](../../packages/contracts/package.json) exports. Domain owns OCR steps, operation status, queue status registration, settings reference, workflow design types, Data Bank and dry-run differences, step display and [runtime projection](../../packages/domain/src/workflow-runtime/projection.ts). The [dashboard type project](../../apps/dashboard/tsconfig.json) checks indexed access throughout its import graph, including shared TypeScript sources in contracts and domain. Run `npm run typecheck:dashboard` to verify it. Keep the editor and demo in the [frontend map](frontend-map.md). Browser modules cannot import workflow implementations, the planner or Node services.
 
 ### Browser sessions and operational services
 

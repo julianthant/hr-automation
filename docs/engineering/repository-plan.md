@@ -8,7 +8,7 @@ This table tracks work on the development branches. It does not describe what a 
 
 | Area | In place | Still open |
 | --- | --- | --- |
-| 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. | The private-path hook protects the extension. Optional types and test lint follow in 11F and 11G. |
+| 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. | The private-path hook protects the extension. The [dashboard type gate](#step-11f-dashboard-indexed-access) is active. Legacy test lint remains for 11G. |
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
@@ -26,6 +26,7 @@ This table tracks work on the development branches. It does not describe what a 
 - [x] Step 11C migrated requests and files. See [request ownership](#step-11c-dashboard-requests-and-files).
 - [x] Step 11D moved the final 37 calls into navigation, event handlers, browser resources and component lifecycles. See [dashboard lifecycles](#step-11d-dashboard-lifecycles).
 - [x] Step 11E replaced the selector and type directives, preserved the generated dashboard CSS and moved operating constraints into guides and tests.
+- [x] Step 11F resolved the dashboard project’s indexed access diagnostics and enabled the check in its local configuration.
 - [ ] Resolve the [protected extension](#step-11e-source-comments-and-directives) separately under the private-data policy.
 
 Check with `npm run check:architecture`, `npm run typecheck:all`, `npm run test:architecture`, `npm test`, the test lint check, the dashboard build and the isolated browser test. Use synthetic records. Never start live workflows to validate repository cleanup.
@@ -142,7 +143,27 @@ Node 26.1.0 on Windows passed 198 focused Vitest cases in 25 files and 43 offlin
 
 The mechanical pass compared parsed trees, raw tokens and line-break boundaries, including templates, regexes and automatic semicolon insertion. All 131 affected TSX files also matched after JSX transformation. PostCSS syntax and token comparisons covered styles. The dashboard Tailwind compile produced identical CSS after making the utility list explicit. A five-render React probe checked edits, streamed refresh, reset and row changes. Shell helpers passed Bash syntax checks. Extension markup and embedded code passed candidate comparisons before restoration. Application `useEffect` remains at zero and existing layout effects stayed in place.
 
-Step 11F owns optional dashboard diagnostics and 11G owns legacy test lint debt. Defer full test and architecture suites, type projects, repository lint, the full ratchet, builds, general integration and desktop verification until after 11G. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root.
+### Step 11F dashboard indexed access
+
+TypeScript 5.9.3 reported 406 diagnostics in 58 files at `aa59c285`, seven more than the 399 recorded at Task 10H. Reproduce the count with `node node_modules/typescript/bin/tsc -p apps/dashboard/tsconfig.json --noEmit --noUncheckedIndexedAccess --pretty false`. Count each diagnostic once, including imported workspace source. The [dashboard project](../../apps/dashboard/tsconfig.json) now enables the flag. The base and other projects are unchanged.
+
+| Source | Files with diagnostics before → after | Diagnostics before → after |
+| --- | ---: | ---: |
+| Dashboard features, app and Vite configuration | 21 → 0 | 83 → 0 |
+| Workflow editor | 4 → 0 | 12 → 0 |
+| Local demos and gallery | 24 → 0 | 291 → 0 |
+| Imported contracts and domain | 9 → 0 | 20 → 0 |
+| Total | 58 → 0 | 406 → 0 |
+
+- Merged reads retain the member ID of each failed request. The selector follows the exact attempt and hides its controls for an absent explicit ID. Virtual rows skip stale positions. Logs still precede events at the same timestamp.
+- OCR carries each ordinal with its original record. Missing or invalid source pages block approval even if the other previews loaded. The gate checks a known PDF length and accepts older records without that metadata when every required page has proof.
+- Invalid step moves preserve the original order. Sequence edges follow the rendered nodes. The synthetic demo keeps missing signers unverified, refuses an empty version target and blocks a document batch with an invalid page count.
+
+#### Step 11F verification and handoff
+
+On Windows with Node 26.1.0, the explicit compiler check and `npm run typecheck:dashboard` both passed. The 55 focused Vitest files passed 570 tests, including 14 new cases covering [attempts and status keys](../../tests/unit/dashboard/run-selection.test.ts), [source proof](../../tests/unit/dashboard/ocr-preview-gate.test.ts), [step order](../../tests/unit/dashboard/workflow-graph/step-order.test.ts) and [demo references](../../tests/unit/dashboard/rebuild-demo-missing-entries.test.ts). The selection included merged reads, subscriptions, queue ordering, log merging, upload ownership, editor graphs, demo launch and archive behavior, shared parsers and synthetic Vite import rejection. Three additional source-policy cases passed for effects, the frontend map and browser boundaries. Changed-file ESLint passed on 66 TS and TSX files across the commit groups. The staged private-data and architecture guards passed. Application-owned `useEffect` remains at zero. The protected extension and private-data hook are unchanged.
+
+Step 11G owns legacy test lint. Defer full test and architecture suites, repository-wide types and lint, the full ratchet, builds, general integration and desktop verification until after 11G. Guide and lesson consolidation remains with Step 12. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root.
 
 ## 2. Replace the instruction tree and retire lessons
 
