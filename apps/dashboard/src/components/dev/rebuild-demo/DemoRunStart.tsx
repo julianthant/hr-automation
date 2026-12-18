@@ -1,15 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import {
-  ArrowRight,
-  Check,
-  FileSpreadsheet,
-  FileText,
-  Keyboard,
-  LockKeyhole,
-  Play,
-  Search,
-  Upload,
-} from "lucide-react";
+import { ArrowRight, Check, FileSpreadsheet, FileText, Keyboard, LockKeyhole, Play, Search, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Badge,
@@ -376,7 +366,6 @@ function TypedInput({
       >
         <Textarea
           key={workflowId}
-          autoFocus
           rows={method.accepts.includes("personMatch") ? 4 : 2}
           value={text}
           placeholder={method.placeholder}
@@ -1019,7 +1008,13 @@ export function DemoRunStartSurfaces({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" title="Start a run" className="h-[min(86dvh,720px)]">
+        <DialogContent size="lg" title="Start a run" className="h-[min(86dvh,720px)]"
+          onOpenAutoFocus={event => {
+            const input = (event.currentTarget as HTMLElement).querySelector("textarea");
+            if (!input) return;
+            event.preventDefault();
+            input.focus();
+          }}>
           <DemoRunModal
             key={panelWorkflowLabel}
             formContract={formContract}

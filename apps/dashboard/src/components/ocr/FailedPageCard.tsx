@@ -1,3 +1,4 @@
+import { pagePosition } from "./page-position.js";
 import { useState } from "react";
 import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "@/lib/notify";
@@ -6,7 +7,7 @@ import type { FailedPage } from "./types";
 
 export interface FailedPageCardProps {
   failedPage: FailedPage;
-  totalPages: number;
+  totalPages: number | undefined;
   sessionId: string;
   runId: string;
   onRetryComplete?: () => void;
@@ -65,7 +66,7 @@ export function FailedPageCard({ failedPage, totalPages, sessionId, runId, onRet
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold">
-              Page {failedPage.page} of {totalPages} in pile · OCR failed
+              {pagePosition(failedPage.page, totalPages)} in pile · OCR failed
             </span>
             <span className="font-mono text-[10px] text-muted-foreground">
               Tried {failedPage.attempts}×

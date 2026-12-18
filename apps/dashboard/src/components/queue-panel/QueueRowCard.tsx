@@ -20,6 +20,19 @@ export interface QueueRowCardProps {
   footer: RowFooterProps;
 }
 
+function retainRowFocus(row: HTMLDivElement | null) {
+  if (!row) return;
+  return () => {
+    const id = row.dataset.queueEntryId;
+    if (!id || row !== document.activeElement) return;
+    const list = row.closest(".relay-queue-body");
+    requestAnimationFrame(() => {
+      if (!list?.isConnected || document.activeElement !== document.body) return;
+      list.querySelector<HTMLElement>(`[data-queue-entry-id="${CSS.escape(id)}"]`)?.focus();
+    });
+  };
+}
+
 export function QueueRowCard({
   accent,
   selected,
@@ -33,6 +46,7 @@ export function QueueRowCard({
   return (
     <div className="px-3 pt-2 first:pt-3">
       <div
+        ref={retainRowFocus}
         {...rootProps}
         onKeyDown={event => { if (event.target === event.currentTarget) rootProps?.onKeyDown?.(event); }}
         className={cn(

@@ -21,6 +21,7 @@ import { FailedPageCard } from "./FailedPageCard";
 import { PrepReviewPair } from "./PrepReviewPair";
 import { PrepReviewMultiPair } from "./PrepReviewMultiPair";
 import { PrepReviewPersonSection } from "./PrepReviewPersonSection";
+import { recordPageLocation } from "./page-position.js";
 import { buildI9RenderList, i9SectionPages, type I9RenderEntry } from "./i9-person-groups";
 import {
   isApprovable,
@@ -390,8 +391,7 @@ function useOcrReviewPrepApi(
     });
   }, [renderList]);
 
-  const sourcePageCount = data?.pageStatusSummary?.total;
-  const totalPages = sourcePageCount ?? renderList.length;
+  const totalPages = data?.pageStatusSummary?.total;
   const approvableRecords = useMemo(() => records.filter(r => isApprovable(r)), [records]);
   const selectedCount = useMemo(
     () => approvableRecords.filter((r) => r.selected).length,
@@ -414,11 +414,11 @@ function useOcrReviewPrepApi(
   const previewApprovalGate = useMemo(
     () => derivePreviewApprovalGate({
       requiredPages: requiredPreviewPages,
-      sourcePageCount,
+      sourcePageCount: totalPages,
       previewStatusByPage,
       selectedCount,
     }),
-    [requiredPreviewPages, sourcePageCount, previewStatusByPage, selectedCount],
+    [requiredPreviewPages, totalPages, previewStatusByPage, selectedCount],
   );
 
   const approveBlockedReason: string | undefined = dependenciesUnknown
@@ -1070,7 +1070,7 @@ function pendingLookupKeysFor(keys: ReadonlySet<string>, idx: number): VerifyLoo
 function renderFormCard(args: {
   record: AnyPreviewRecord;
   cfg: OcrDownstreamConfigType;
-  totalPages: number;
+  totalPages: number | undefined;
   originalIndex: number;
   rowOrdinal: number;
   ocrRunId: string;
@@ -1090,9 +1090,7 @@ function renderFormCard(args: {
 }): ReactNode {
   const r = args.record;
   const sourcePage = (r as { sourcePage: number }).sourcePage;
-  const pageLocation = args.totalRowsOnPage
-    ? `Page ${sourcePage} of ${args.totalPages}, Row ${args.rowOnPage} of ${args.totalRowsOnPage} in pile`
-    : `Page ${sourcePage} of ${args.totalPages} in pile`;
+  const pageLocation = recordPageLocation(sourcePage, args.totalPages, args.rowOnPage, args.totalRowsOnPage);
   const recordName = args.cfg.recordName(r);
 
   const lookupTracker = args.lookupTracker;
@@ -1245,7 +1243,7 @@ function recordScreenshotStrip(args: {
 function renderFormCardNav(args: {
   record: AnyPreviewRecord;
   cfg: OcrDownstreamConfigType;
-  totalPages: number;
+  totalPages: number | undefined;
   rowOrdinal: number;
   lookupTracker: OcrRecordLookupTracker;
   rowOnPage?: number;
@@ -1253,9 +1251,7 @@ function renderFormCardNav(args: {
   onOperationSelectedChange: (selected: boolean) => void;
 }): ReactNode {
   const sourcePage = (args.record as { sourcePage: number }).sourcePage;
-  const pageLocation = args.totalRowsOnPage
-    ? `Page ${sourcePage} of ${args.totalPages}, Row ${args.rowOnPage} of ${args.totalRowsOnPage} in pile`
-    : `Page ${sourcePage} of ${args.totalPages} in pile`;
+  const pageLocation = recordPageLocation(sourcePage, args.totalPages, args.rowOnPage, args.totalRowsOnPage);
   const isUnknown = args.record.documentType === "unknown";
   return (
     <PrepReviewRecordNav

@@ -16,6 +16,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "./index.css";
 import { DashboardApp } from "./App.js";
+import { SettingsContext } from "./components/hooks/useSettings.js";
 import { DEFAULT_OPERATOR_SETTINGS } from "@hr-automation/domain/settings/types";
 import { sseHub } from "./lib/sse-hub.js";
 import { toast } from "./lib/notify.js";
@@ -45,6 +46,7 @@ function review(width, id, count) {
   }));
   const data = { mode: "prepare", formType: "oath", records: JSON.stringify(records), emptyPages: count > 1 ? "[2]" : "[]",
     failedPages: count > 1 ? JSON.stringify([{page: 3, error: "Unreadable " + "line".repeat(32), attempts: 1, attemptedKeys: []}]) : "[]",
+    pageStatusSummary: count === 1 ? JSON.stringify({total: 1}) : undefined,
     pdfFileId: id, pdfOriginalName: "Source " + id + ".pdf" };
   const entry = { id, workflow: "ocr", runId: id, parentRunId: "fixture", status: "running", step: "awaiting-approval", data };
   render(<div style={{width}} className="relay-detail flex h-screen">
@@ -70,8 +72,8 @@ globalThis.fixture = {
   </div></TooltipProvider>),
   person: width => render(<div style={{width}}><PrepReviewPersonSection workflow="ocr" parentRunId="fixture"
     pages={[{page: 1, label: "Section A"}, {page: 2, label: "Section B"}]} fileId="person" formCard={<button>Review</button>} /></div>),
-  upload: () => render(<WorkflowsProvider><RunModal open workflow="ocr" onOpenChange={() => {}}
-    reuploadFor={{sessionId: "fixture", previousRunId: "fixture"}} /></WorkflowsProvider>),
+  upload: () => render(<WorkflowsProvider><SettingsContext.Provider value={{}}><RunModal open workflow="ocr" onOpenChange={() => {}}
+    reuploadFor={{sessionId: "fixture", previousRunId: "fixture"}} /></SettingsContext.Provider></WorkflowsProvider>),
 };
 `;
 
@@ -213,6 +215,61 @@ async function checkRows(page, state, shot, full, empty) {
   await page.getByText("No runs on this day").waitFor();
 }
 
+async function checkKeyboard(page, shot) {
+  const entries = Array.from({length: 81}, (_, i) => ({
+    workflow: "ocr", id: "row-" + i, runId: "attempt-" + i, status: "done", timestamp: new Date(i * 1000).toISOString(),
+  }));
+  const publish = list => run(page, "emit", {entries: list, workflows: ["ocr"], wfCounts: {ocr: list.length}, failureCounts: {}});
+  const rows = page.locator("[data-queue-entry-id]");
+  await publish(entries.slice(0, 80));
+  assert.equal(await rows.count(), 80);
+  await rows.last().press("Enter");
+  await publish(entries);
+  await page.locator('[data-queue-entry-id="row-0"]:focus').waitFor();
+  assert.ok(await rows.count() < 60);
+  await page.keyboard.press("ArrowUp");
+  await page.locator('[data-queue-entry-id="row-1"]:focus').waitFor();
+  await publish(entries.slice(0, 80));
+  await page.locator('[data-queue-entry-id="row-1"]:focus').waitFor();
+  await button(page, "Log category: All").press("Enter");
+  await page.getByRole("menu").waitFor();
+  const route = page.url();
+  for (const key of ["]", "Control+j", "ArrowDown"]) await page.keyboard.press(key);
+  assert.equal(page.url(), route);
+  assert.equal(await page.locator("#terminal-drawer").getAttribute("aria-hidden"), "true");
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({state: "detached"});
+  const viewport = page.viewportSize();
+  await page.setViewportSize({width: 683, height: 384});
+  await page.getByRole("separator", {name: "Resize queue"}).press("Home");
+  assert.ok((await page.locator(".relay-queue-body").boundingBox()).width >= 180);
+  await button(page, "Queue options").press("Enter");
+  const remove = button(page, /Delete all 80 queue entries/);
+  await remove.focus();
+  const options = page.getByRole("dialog", {name: "Queue options"});
+  await page.waitForFunction(() => globalThis.document.querySelector(".relay-options")?.scrollTop > 0);
+  const rect = await options.boundingBox();
+  assert.ok(rect.y + rect.height <= 384);
+  await shot("zoom-options");
+  await remove.press("Enter");
+  await button(page, "Cancel").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator('.relay-options button[aria-label^="Delete all"]:focus').waitFor();
+  await page.keyboard.press("Escape");
+  await options.waitFor({state: "detached"});
+  await page.setViewportSize(viewport);
+  const parent = {...entries[0], step: "approved", data: {archetype: "preview", mode: "prepare", pdfOriginalName: "pile.pdf"}};
+  await publish([parent, ...entries.slice(1, 3).map(entry => ({...entry, parentRunId: parent.runId}))]);
+  const group = button(page, /pile.pdf - 2 of 2 done/);
+  await group.press("Enter");
+  await page.locator('[aria-label="Back to queue"]:focus').waitFor();
+  assert.ok(await fits(page.locator(".dashboard-queue-column")));
+  await shot("batch");
+  await page.keyboard.press("Enter");
+  await page.locator("[data-queue-group-id]:focus").waitFor();
+  await publish([]);
+}
+
 async function checkSettings(page, state, shot) {
   const rail = await page.locator(".workspace-rail").boundingBox();
   await button(page, "Collapse sidebar").press("Enter");
@@ -256,6 +313,7 @@ async function checkSettings(page, state, shot) {
   await shot("account-compact");
   await page.setViewportSize(viewport);
   await page.keyboard.press("Escape");
+  await page.locator('button[aria-label="Settings"]:focus').waitFor();
   await button(page, "Expand sidebar").press("Enter");
 }
 
@@ -291,6 +349,7 @@ async function checkFeedback(page, state, shot) {
   await page.setViewportSize(viewport);
   await page.keyboard.press("Enter");
   await page.locator(".notice-row").waitFor({state: "detached"});
+  assert.ok(await focused(page.locator(".notice-popover")));
   await page.keyboard.press("Escape");
   await page.evaluate(() => globalThis.fixture.toast.error("Fixture failed", {
     description: "Check log details", action: {label: "Open", onClick: () => { globalThis.clicked = true; }},
@@ -361,11 +420,16 @@ async function checkReview(page, width, shot) {
   await shot("blank");
   await button(page, "Retry page").focus();
   await shot("retry-page");
+  await button(page, "Mark as blank").press("Enter");
+  await button(page, "Mark as blank").waitFor({state: "detached"});
+  await page.getByText(/Page 3 in pile/).waitFor();
+  assert.doesNotMatch(await body(page), /Page 3 of 2/);
   assert.ok(await fits(page.locator(".prep-pages")));
   await run(page, "review", width, "good", 1);
+  await page.getByText(/Page 1 of 1 in pile/i).waitFor();
   await page.locator('button[aria-label="Approve 1 record"]:enabled').waitFor();
   await run(page, "review", width, "broken", 1);
-  await page.getByText("PDF preview unavailable").waitFor();
+  await page.getByRole("status").filter({hasText: "PDF preview unavailable"}).waitFor();
   assert.ok(await button(page, "Approve 1 record").isDisabled());
   await shot("failed");
   await run(page, "person", width);
@@ -389,6 +453,7 @@ async function check(browser, html, width, height, theme) {
   }, theme);
   const shot = name => page.screenshot({path: join(shots, theme + "-" + width + "-" + name + ".png"), animations: "disabled"});
   await checkQueue(page, state, shot);
+  await checkKeyboard(page, shot);
   await checkSettings(page, state, shot);
   await checkFeedback(page, state, shot);
   const start = button(page, "Start run: OCR");
@@ -401,6 +466,9 @@ async function check(browser, html, width, height, theme) {
   await page.getByRole("dialog").waitFor();
   assert.ok(await button(page, "Run").isDisabled());
   await shot("reupload");
+  await page.locator('input[type="file"]').setInputFiles({name: "test.pdf", mimeType: "application/pdf", buffer: Buffer.from("test")});
+  await page.getByRole("alert").filter({hasText: "Form type unavailable"}).waitFor();
+  assert.ok(await button(page, "Run").isDisabled());
   await page.setViewportSize({width: 380, height: 420});
   await button(page, "Cancel").focus();
   assert.ok(await fits(page.getByRole("dialog")));

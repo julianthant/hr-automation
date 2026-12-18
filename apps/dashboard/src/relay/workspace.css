@@ -6,7 +6,7 @@
 }
 body { font-family: var(--font-sans); }
 .relay-main { margin-left: var(--shell-rail-width); }
-.relay-columns { padding: 12px; }
+.relay-columns { min-width: 792px; padding: 12px; }
 .relay-main .relay-split { width: 12px; background: transparent; }
 .relay-split::after { background: transparent; }
 .relay-split:hover::after, .relay-split:focus-visible::after { background: var(--ui-info); }
@@ -61,9 +61,9 @@ body { font-family: var(--font-sans); }
 .relay-start p { margin: 4px 0 18px; color: var(--ui-secondary); font-size: 14px; }
 .relay-start .relay-submit { background: var(--ds-brand-solid-bg); color: var(--ds-brand-solid-fg); border: none; }
 .relay-submit:enabled:hover { background: var(--ds-brand-solid-hover); }
-.relay-options { padding: 14px; border-radius: 12px; }
+.relay-options { padding: 14px; border-radius: 12px; max-height: var(--radix-popover-content-available-height); overflow-y: auto; }
 .relay-options [aria-label="Filter queue by status"] { grid-template-columns: 1fr; gap: 2px; }
-.relay-options [aria-label="Filter queue by status"] button { flex-direction: row-reverse; justify-content: space-between; padding: 8px; }
+.relay-options [aria-label="Filter queue by status"] button { opacity: 1; flex-direction: row-reverse; justify-content: space-between; padding: 8px; }
 .relay-options [aria-label="Filter queue by status"] span { font: 13px/1.2 var(--font-sans); letter-spacing: normal; text-transform: none; }
 .settings-tab-body .ds-body-row:has(.relay-secondary) { grid-template-columns: 1fr auto; }
 .settings-tab-body .ds-body-row .ds-field-label:has(svg) { display: flex; }

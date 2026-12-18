@@ -313,6 +313,10 @@ The [seven findings and fixture results](frontend-map.md#step-14b-visual-fixes) 
 
 **14C handoff.** Exercise the production entry and stream lifecycle with synthetic data, complete the [keyboard, zoom and integration cases](frontend-map.md#step-14c-verification) and run the full checkpoint once. Chromium focus and accessibility tree checks leave spoken announcements unverified.
 
+### Step 14C checkpoint
+
+The [synthetic review](frontend-map.md#step-14c-findings-and-repeat-checks) records responsive, focus and contrast fixes and their verification boundaries.
+
 ## 5. Separate the Windows application, operator profile and work files
 
 ### Launch experience

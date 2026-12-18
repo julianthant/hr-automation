@@ -1,6 +1,15 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
+export function focusQueueControl(list: HTMLElement | null, selector: string) {
+  requestAnimationFrame(() => {
+    if (document.activeElement !== document.body) return;
+    const column = list?.closest(".dashboard-queue-column");
+    const target = column?.querySelector<HTMLElement>(selector) ?? column?.querySelector<HTMLElement>(".queue-header-actions button");
+    target?.focus();
+  });
+}
+
 export const queueItemKey = (row: { sortKey: string }) => row.sortKey;
 export const memberKey = (row: { id: string }) => row.id;
 

@@ -1,3 +1,4 @@
+import { shortcutBlocked } from "@/lib/window-shortcuts.js";
 import {
   createContext,
   useCallback,
@@ -49,16 +50,13 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
     if (!node) return;
     const document = node.ownerDocument;
     const handler = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      if (e.key.toLowerCase() !== "j") return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const editable =
-        tag === "INPUT" ||
-        tag === "TEXTAREA" ||
-        target?.isContentEditable === true;
-      if (editable || document.querySelector('[role="dialog"][data-state="open"]')) return;
+      if (shortcutBlocked(e)) return;
+      const toggleKey = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j";
+      const trigger = document.querySelector<HTMLElement>('[aria-controls="terminal-drawer"]');
+      const inside = e.target instanceof Node && node.contains(e.target);
+      if (!toggleKey && !(e.key === "Escape" && current.current && (inside || e.target === trigger))) return;
       e.preventDefault();
+      if (current.current && inside) trigger?.focus();
       change(!current.current);
     };
     document.addEventListener("keydown", handler);

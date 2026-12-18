@@ -43,8 +43,8 @@ import {
 const authColor: Record<AuthState, string> = {
   idle: "text-muted-foreground",
   authenticating: "text-info",
-  authed: "text-[#4ade80]",
-  duo_waiting: "text-[#fbbf24]",
+  authed: "text-ui-positive",
+  duo_waiting: "text-ui-warning",
   failed: "text-destructive",
 };
 
@@ -347,8 +347,8 @@ function StopPill({
           "rounded-md border inline-flex items-center justify-center gap-[3px]",
           "tracking-tight cursor-pointer select-none",
           "transition-colors",
-          "border-[hsl(0_84%_60%/0.30)] text-[hsl(0_84%_70%/0.85)] bg-transparent",
-          "hover:bg-[hsl(0_84%_60%/0.12)] hover:text-[hsl(0_84%_75%)] hover:border-[hsl(0_84%_60%/0.55)]",
+          "border-ui-danger/40 text-ui-danger bg-transparent",
+          "hover:bg-ui-danger/10 hover:border-ui-danger",
           sending && "opacity-60 cursor-wait",
         )}
       >
@@ -817,7 +817,7 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
                   /^([1-9]\d*|0)m \d{2}s$/.test(elapsed) &&
                   parseInt(elapsed.split("m")[0] || "0", 10) >= 1 &&
                   active &&
-                  "text-[#fbbf24] bg-[#fbbf24]/10",
+                  "text-ui-warning bg-ui-warning/10",
               )}
               aria-label="Elapsed since session started"
             >

@@ -23,7 +23,7 @@ export function DayPicker({date, onDateChange}: {date: string; onDateChange: (da
     <button type="button" aria-label="Previous day" onClick={() => move(-1)}><ChevronLeft aria-hidden /></button>
     <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
       <PopoverTrigger asChild><button type="button" aria-label={"Calendar, currently "+label}>{label}</button></PopoverTrigger>
-      <PopoverContent align="center" className="p-4"><Calendar selected={date} onSelect={value => { onDateChange(value); setCalendarOpen(false); }}/></PopoverContent>
+      <PopoverContent aria-label="Choose a day" align="center" className="p-4"><Calendar selected={date} onSelect={value => { onDateChange(value); setCalendarOpen(false); }}/></PopoverContent>
     </Popover>
     <button type="button" aria-label="Next day" onClick={() => move(1)}><ChevronRight aria-hidden /></button>
   </div>;

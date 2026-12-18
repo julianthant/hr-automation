@@ -35,7 +35,7 @@ export function MatchWarnings({ matchState, warnings, matchConfidence }: MatchWa
     <div className="flex flex-col gap-1.5">
       {hasConfidence && <MatchConfidenceBadge confidence={matchConfidence} />}
       {hasWarnings && (
-        <div className="text-xs text-muted-foreground/80">
+        <div className="text-xs text-ui-secondary">
           {matchState === "unresolved" && <span className="mr-2">Could not resolve employee.</span>}
           {warnings?.map((w, i) => (
             <span key={i}>
