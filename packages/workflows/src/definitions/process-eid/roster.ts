@@ -63,7 +63,6 @@ function normalizedSheetName(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-/** Newest local `.xlsx` whose filename explicitly identifies it as onboarding. */
 export function findLatestProcessEidRosterPath(
   trackerDir?: string,
 ): string | undefined {
@@ -90,29 +89,11 @@ function isMissingEid(value: string, rowNumber: number): boolean {
   );
 }
 
-/**
- * One roster table, however it was stored: an `.xlsx` worksheet or a `.csv`
- * file. `cells[n]` is file/sheet row `n + 1`, so every message and every
- * `rosterRow` the operator sees counts the way the source does.
- */
 export interface ProcessEidRosterTable {
-  /** Worksheet name, or the CSV's filename — the label rows are grouped under. */
   label: string;
   cells: string[][];
 }
 
-/**
- * Select rows to look up: a transaction number present, an EID column that is
- * still empty (blank / `Requested` / `Pending` / `New`), and a name to prove
- * the transaction against. A row whose EID is already filled is never
- * re-processed.
- *
- * Transaction numbers are indexed across EVERY row, not just the unassigned
- * ones, so a number the roster lists twice is caught even when the other
- * occurrence is already done. A repeat does NOT abort the whole roster — the
- * ambiguity belongs to those rows, so each one carries a `rosterConflict` and
- * fails loud on its own while the unambiguous rows still run.
- */
 export function extractProcessEidCandidates(
   table: ProcessEidRosterTable,
 ): ProcessEidPersonInput[] {
@@ -152,7 +133,6 @@ export function extractProcessEidCandidates(
   const cellAt = (rowNumber: number, column: number): string =>
     column ? (table.cells[rowNumber - 1]?.[column - 1] ?? "").trim() : "";
 
-  // Pass 1 — index every transaction number in the table, assigned or not.
   const transactionRows = new Map<string, number[]>();
   for (let rowNumber = headerRow + 1; rowNumber <= table.cells.length; rowNumber++) {
     const transactionValue = cellAt(rowNumber, transactionColumn);
@@ -168,7 +148,6 @@ export function extractProcessEidCandidates(
     else transactionRows.set(transactionId, [rowNumber]);
   }
 
-  // Pass 2 — keep only the rows that still need an EID.
   const candidates: ProcessEidPersonInput[] = [];
   for (const [transactionId, rows] of transactionRows) {
     for (const rowNumber of rows) {
@@ -180,9 +159,6 @@ export function extractProcessEidCandidates(
           `Process EID roster row ${rowNumber} has transaction ${transactionId} but no Lived Name or Legal Name`,
         );
       }
-      // A row with only one name spelling carries only `livedName` — the lived
-      // name is what the roster shows the operator, and a duplicate legal name
-      // adds nothing to search or to proof.
       const searchName = livedName || legalName;
       const others = rows.filter((row) => row !== rowNumber);
       candidates.push({
@@ -272,10 +248,6 @@ function selectWorksheet(
   return matching[0];
 }
 
-/**
- * Read one roster table — a named `.xlsx` worksheet or a `.csv` file — and
- * return only the rows that still need an EID. No roster value is modified.
- */
 export async function loadProcessEidCandidates(
   input: ProcessEidSheetInput,
   trackerDir?: string,

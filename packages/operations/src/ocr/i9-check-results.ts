@@ -1,28 +1,3 @@
-/**
- * I-9 check member fan-out — the daemon half of the "Run I-9 Check" operation
- * flow (rev. 2026-07-16: REAL member tasks, not display rows; rev. 2026-07-17:
- * the tasks run in the dedicated `i9-check` workflow, split out of the
- * separations daemon).
- *
- * An i9 OCR run launched from the I-9 Check panel is delegated under an
- * `i9-check` operation coordinator row (one per uploaded PDF). The i9 form
- * spec has NO approve flow (`completeDelegatedRun`), so when the run completes
- * — right after Section 2 corroboration + the roster NAME match — the prepare
- * route calls `enqueueI9CheckMemberTasks` to enqueue one REAL i9-check daemon
- * task per person (see `src/workflows/i9-check/schema.ts`). Each task searches
- * UCPath (one UCPath browser per daemon), re-matches the Action History roster
- * by the resolved EID, stamps the found/not-found verdict on its own member
- * row, and appends one row to the master retention tracker
- * (`src/tracker/exports/i9-check-tracker.ts`).
- *
- * Pages that can never be searched (no legible name anywhere) still become
- * DISPLAY-ONLY failed rows (`data.displayOnly === "true"`) — a person the
- * packet names but cannot check must fail loud, not vanish; those rows have no
- * task, so `isDisplayOnlyRow` strips retry/cancel/bump.
- *
- * The member pre-emit deliberately carries NO `input:` block and no SSN in
- * `data` — SQLite `tasks.original_input_json` is the replay authority.
- */
 import { randomUUID, type UUID } from "node:crypto";
 import { z } from "zod/v4";
 import { appendLogEntry, emitTrackerRow } from "@hr-automation/tracker/jsonl";
@@ -53,28 +28,22 @@ import {
 
 const I9RecordsSchema = z.array(I9PreviewRecordSchema);
 
-/** One log line for a member row (emitted against that row's own runId). */
 export interface I9CheckMemberLog {
   level: "step" | "success" | "warn" | "error";
   message: string;
 }
 
-/** A page that can never be checked — surfaced as a display-only failed row. */
 export interface I9CheckDisplayFailure {
-  /** Index of the source record in the OCR run's `records` array. */
   index: number;
   name: string;
   error: string;
   logs: I9CheckMemberLog[];
 }
 
-/** One REAL i9-check member task planned from an i9 preview record. */
 export interface I9CheckMemberTaskPlan {
   input: I9CheckMemberInput;
   itemId: string;
-  /** Curated pending-row data — never the SSN, never the raw input. */
   seedData: Record<string, string>;
-  /** OCR-provenance log lines written against the pending member row. */
   logs: I9CheckMemberLog[];
 }
 
@@ -89,13 +58,6 @@ function nonEmpty(v: unknown): string | null {
   return t.length === 0 ? null : t;
 }
 
-/**
- * The provenance an operator needs to JUDGE the eventual verdict — above all,
- * the criteria the search will rest on. A UCPath "not found" is only as good
- * as the OCR that fed it (live 2026-07-13: 17 of 29 scanned Section 1s had at
- * least one wrong field), so every row states what will be searched, never
- * just the answer. The SSN is NEVER logged — only whether one was supplied.
- */
 function buildProvenanceLogs(
   rec: I9PreviewRecord,
   name: string,
@@ -110,8 +72,6 @@ function buildProvenanceLogs(
         + (rec.extractedBy ? ` (extracted by ${rec.extractedBy})` : ""),
   });
 
-  // The corroboration line is the one that tells the operator whether to
-  // believe any of this.
   if (rec.corroboration === "confirmed") {
     logs.push({
       level: "step",
@@ -161,7 +121,6 @@ function buildProvenanceLogs(
   return logs;
 }
 
-/** Roster seed (from the OCR stage's NAME match) for the member input. */
 function rosterSeed(rec: I9PreviewRecord): I9CheckMemberInput["roster"] {
   const seed: NonNullable<I9CheckMemberInput["roster"]> = {
     ...(rec.ppsEid ? { ppsEid: rec.ppsEid } : {}),
@@ -172,14 +131,6 @@ function rosterSeed(rec: I9PreviewRecord): I9CheckMemberInput["roster"] {
   return Object.keys(seed).length > 0 ? seed : undefined;
 }
 
-/**
- * Project the run's enriched records onto the member-task plan. Pure —
- * unit-tested.
- *
- * Skips only the expected filler pages of a scanned packet (non-Section-1
- * pages with no person). Every page that named a person — or SHOULD have —
- * yields either a real task or a loud display failure, never silence.
- */
 export function buildI9CheckMemberPlan(
   records: I9PreviewRecord[],
   ctx: { sessionId: string; ocrRunId: string },
@@ -191,12 +142,7 @@ export function buildI9CheckMemberPlan(
     const rec = records[index];
     const itemId = `i9-check-${ctx.sessionId}-r${index}`;
 
-    // An orphan Section 2 — the employer verified this person but their
-    // Section 1 page is missing. The employer's name line is still a
-    // searchable identity, so the person gets a REAL name-only check.
     if (rec.orphanSection2) {
-      // Normalize the employer's hand-printed name line to the standard
-      // "Last, First" title-cased display convention (matches buildI9DisplayName).
       const rawSheetName = i9SheetName(rec) || nonEmpty(rec.section2Name);
       const name = rawSheetName ? displayPersonName(rawSheetName) : null;
       if (!name) {
@@ -244,16 +190,12 @@ export function buildI9CheckMemberPlan(
     }
 
     if (!isI9Section1(rec)) {
-      // Expected filler page (claimed Section 2 sheets, Lists of Acceptable
-      // Documents, blanks) — not a person, not an error.
       continue;
     }
 
     const name = nonEmpty(rec.name) ?? (buildI9DisplayName(rec) || null);
     const pmInput = buildI9PersonMatchInput(rec, {});
     if (!name && !pmInput) {
-      // An i9-classified page whose Section 1 could not be read at all —
-      // a person the packet holds but we cannot check. Fail loud.
       const failure: I9CheckDisplayFailure = {
         index,
         name: `Page ${rec.sourcePage} — unreadable Section 1`,
@@ -326,21 +268,15 @@ function buildSeedData(
 }
 
 export interface EnqueueI9CheckMemberTasksArgs {
-  /** OCR session id — resolves the finished run's records row. */
   sessionId: string;
-  /** The completed OCR run's id. */
   ocrRunId: string;
-  /** The i9-check operation coordinator the members nest under. */
   operation: {
     workflow: string;
     runId: string;
-    /** Coordinator trace id — members compose its prefix with their own tail. */
     traceId: string;
   };
-  /** Operator run options (Automation workers) from the upload modal. */
   runOptions?: RunOptions | undefined;
   trackerDir?: string | undefined;
-  /** Test seam — mirrors approve.ts's override. */
   ensureDaemonsAndEnqueueOverride?: (
     wf: unknown,
     inputs: unknown[],
@@ -354,16 +290,6 @@ export interface I9CheckFanOutSummary {
   displayFailed: number;
 }
 
-/**
- * Read the completed i9 OCR run's records and enqueue one REAL i9-check
- * i9-check member task per person under the coordinator (plus display-only
- * failed rows for the never-searchable pages).
- *
- * Throws (fail loud) when the finished run's records can't be found or don't
- * parse, or when the operator identity (TIMEKEEPER_NAME → the tracker's
- * Reviewer Name) is unset — the caller surfaces that on the coordinator row
- * instead of leaving a silently empty operation.
- */
 export async function enqueueI9CheckMemberTasks(
   args: EnqueueI9CheckMemberTasksArgs,
 ): Promise<I9CheckFanOutSummary> {
@@ -387,9 +313,6 @@ export async function enqueueI9CheckMemberTasks(
     );
   }
 
-  // Validate the operator identity BEFORE any enqueue — every member task
-  // appends a tracker row whose Reviewer Name is the timekeeper name, and a
-  // missing value should fail the fan-out legibly, not each member mid-run.
   try {
     getTimekeeperName();
   } catch (err) {
@@ -403,7 +326,6 @@ export async function enqueueI9CheckMemberTasks(
   const plan = buildI9CheckMemberPlan(parsed.data, { sessionId, ocrRunId });
   const rootPrefix = tracePrefix(operation.traceId);
 
-  // Display-only failures first — they exist regardless of the enqueue.
   for (const failure of plan.displayFailures) {
     emitDisplayFailureRow(failure, { sessionId, ocrRunId, operation, trackerDir, rootPrefix });
   }
@@ -447,9 +369,6 @@ export async function enqueueI9CheckMemberTasks(
             ...(task ? task.seedData : {}),
             ...(memberTraceId ? { __traceId: memberTraceId } : {}),
           },
-          // Deliberately NO `input:` block (deviates from approve.ts): the
-          // SQLite task's original_input_json is the replay authority, and the
-          // i9 input carries the person's SSN — it must not ride a JSONL row.
           ...(passedParentRunId ?? operation.runId
             ? { parentRunId: passedParentRunId ?? operation.runId }
             : {}),
@@ -530,10 +449,6 @@ function emitDisplayFailureRow(
         archetype: "operation-member",
         queueRowKind: "person",
         i9Check: "true",
-        // No daemon task backs this row — nothing is searchable. Suppresses
-        // retry/cancel/bump in the queue footer (a reconstructed
-        // retry would start a REAL termination run — see `isDisplayOnlyRow`);
-        // delete stays available.
         displayOnly: "true",
         name: failure.name,
         ocrSessionId: ctx.sessionId,

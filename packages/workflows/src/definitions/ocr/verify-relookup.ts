@@ -1,25 +1,4 @@
 import { loadPersonLookup, loadI9Lookup } from "../../catalog.js";
-/**
- * Per-record, per-lookup re-run for `verify` OCR rows.
- *
- * The verify completeness report (`buildVerifyChecks`) fills each record from
- * TWO background lookups that run once during prep (`verify`'s `enrichRecords`
- * hook): **person-lookup** (name / EID / active status / CRM employment + oath
- * dates) and **i9-lookup** (the Section-2 "Authorized Official Signer"). When a
- * lookup comes back empty the check renders as `missing` ("— not found"), and
- * the operator can re-run JUST that one lookup for JUST that one record from the
- * review pane (`/api/ocr/verify-relookup`).
- *
- * This mirrors a single step of `verify.ts`'s `enrichRecords` (and the emit
- * shape of `force-research.ts`): load the OCR row → re-fan the one child →
- * `watchChildRuns` → patch the record with the verify pure helpers →
- * `buildVerifyChecks` → re-emit the terminal `done`/person-lookup review row.
- * (A standalone verify run completes `done` at person-lookup — there is no
- * awaiting-approval gate — so the relookup re-OPENS that done row, runs the one
- * lookup, and settles it back to `done`.) It is the verify analogue of
- * force-research, which is person-lookup-only and drops the EID; here we keep
- * the resolved identity and target either underlying lookup.
- */
 import { randomUUID } from "node:crypto";
 import { dateLocal } from "@hr-automation/tracker/jsonl";
 import { findLatestEntryForPredicate } from "@hr-automation/tracker/find-latest-entry";
@@ -42,26 +21,21 @@ import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { log } from "@hr-automation/tracker/log";
 const WORKFLOW = "ocr";
 
-/** Which background lookup to re-run for the targeted verify record. */
 export type VerifyRelookupKind = "person" | "i9";
 
 export interface VerifyRelookupInput {
   sessionId: string;
   runId: string;
-  /** Index into the row's `data.records` array. */
   recordIndex: number;
   lookup: VerifyRelookupKind;
 }
 
 export interface VerifyRelookupOpts {
-  /** Tracker directory override. Default: `.tracker`. */
   trackerDir?: string;
-  // ─── Test escape hatches (mirror force-research.ts) ──────────
   _watchChildRunsOverride?: (opts: WatchChildRunsOpts) => Promise<ChildOutcome[]>;
   _enqueueOverride?: (itemId: string, input: unknown) => Promise<void>;
 }
 
-/** Trim to a non-empty string, or null. Local copy of verify.ts's helper. */
 function nonEmpty(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim();
@@ -102,21 +76,15 @@ export async function runVerifyRelookup(
   const name = nonEmpty(rec.name) ?? nonEmpty(rec.printedName);
   if (!name) throw new Error("Record has no name to look up");
 
-  // Trace propagation: descendants share the OCR root's prefix (see the
-  // root-trace-id lesson). Derive it from the row's frozen `__traceId`.
   const frozenTraceId = nonEmpty(latest.data?.__traceId);
   const rootTracePrefix = frozenTraceId ? tracePrefix(frozenTraceId) : undefined;
   const parentSubject =
     readQueueTitle(latest.data) ??
     (latest.data?.parentSubject);
 
-  // Fresh per-invocation itemId so `watchChildRuns` waits for THIS re-run and
-  // never matches a stale completed child from the initial enrichment (whose
-  // ids were `ocr-verify-…` / `ocr-verify-i9-…`).
   const nonce = randomUUID().slice(0, 8);
   const itemId = `ocr-verify-relook-${input.lookup}-${input.runId}-r${idx}-${nonce}`;
 
-  // ── Intermediate: mark the row running so the queue/session show activity ──
   emitRelookupRow(input, latest, records, trackerDir, "running");
 
   if (input.lookup === "person") {
@@ -151,12 +119,8 @@ export async function runVerifyRelookup(
     });
   }
 
-  // Recompute the targeted record's checks from the freshly patched values.
   records[idx].checks = buildVerifyChecks(records[idx]);
 
-  // Final re-emit: a standalone verify run is terminal `done` at person-lookup
-  // (no awaiting-approval gate). Re-open as running then settle `done` so the ↻
-  // keeps spinning until the patched records land on the terminal row.
   emitRelookupRow(input, latest, records, trackerDir, "running", "person-lookup");
   emitRelookupRow(input, latest, records, trackerDir, "done", "person-lookup");
 }
@@ -191,10 +155,6 @@ async function runPersonRelookup(ctx: {
   };
 
   const { personLookupWorkflow } = await loadPersonLookup();
-  // Shared dispatch→watch→cascade-cancel pipeline (BM-1). The HTTP test seams
-  // (`_enqueueOverride`/`_watchChildRunsOverride`) map to fanOutAndWatch's
-  // dispatch/watch overrides; the cascade-cancel on operator discard-abort lives
-  // in fanOutAndWatch.
   const { byItemId } = await fanOutAndWatch<PersonLookupChildInput>({
     sessionId: input.sessionId,
     runId: input.runId,
@@ -251,8 +211,6 @@ async function runI9Relookup(ctx: {
   };
 
   const { i9LookupWorkflow } = await loadI9Lookup();
-  // Shared dispatch→watch→cascade-cancel pipeline (BM-1). The watched workflow is
-  // i9-lookup (not the default child name), so pass it explicitly.
   const { byItemId } = await fanOutAndWatch<I9ChildInput>({
     sessionId: input.sessionId,
     runId: input.runId,
@@ -278,12 +236,6 @@ async function runI9Relookup(ctx: {
   }
 }
 
-/**
- * Re-emit the OCR prep row carrying the (possibly patched) records via the
- * shared OCR preview-row envelope (BM-5), so the dashboard resolves the row by
- * archetype/__id/__name/parentSubject/parentRunId rather than whatever the
- * latest row happened to carry.
- */
 function emitRelookupRow(
   input: VerifyRelookupInput,
   latest: { data?: Record<string, unknown>; parentRunId?: string },

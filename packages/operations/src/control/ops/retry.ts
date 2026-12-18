@@ -1,11 +1,3 @@
-/**
- * Low-level retry / re-enqueue operations.
- *
- * The primitive behind the central action engine — operator retries arrive
- * through `actions/perform-workflow-action.ts`, which decides scope and
- * routes here. `buildEntryReEnqueueHandler` stays exported so the
- * `/api/run-with-data` edit-and-resume route can reuse it directly.
- */
 import { existsSync } from "fs";
 import { RetryTaskBecameActiveError } from "@hr-automation/runtime/task-store";
 import { listRosters, resolveRosterDirs } from "@hr-automation/services/matching/roster-loader";
@@ -30,26 +22,11 @@ import { log } from "@hr-automation/tracker/log";
 import { openControlDb } from "@hr-automation/runtime/control-db";
 import { readOcrPrepareInput } from "@hr-automation/tracker/state/ocr-prepare-input-store";
 
-/**
- * Contract 2 (Uniform Retry): the kernel retries every workflow the same
- * way — enqueue a new attempt with the SAME pristine input the prior run
- * saw (read from `tasks.original_input_json`, stamped at first enqueue),
- * and re-run the steps from the beginning. There is no per-workflow
- * `supportsRetry` gate, no structured "retry not supported" error, no
- * legacy JSONL-reconstruction fallback — historic tracker data was
- * deleted and the contract is mandatory for every row going forward.
- *
- * Idempotency is the workflow's responsibility (steps with irreversible
- * side effects must probe live state before re-creating).
- */
-
 export interface RetryRequest {
   workflow: string;
   id: string;
   runId?: string;
-  /** Tracker date selected in the dashboard. Used for retrying prior-day rows. */
   date?: string;
-  /** When set, stamps the new run under this batch / delegation parent. */
   parentRunId?: string;
 }
 
@@ -73,20 +50,11 @@ export interface RetryBulkRequest {
 type ReEnqueueResult = { ok: true } | { ok: false; error: string };
 type EntryReEnqueueRequest = RetryRequest | RunWithDataRequest;
 
-/** In-process workflows that don't run via the daemon queue — retry routes
- * through their existing in-process launchers instead of `enqueueFromHttp`.
- * See `src/workflows/CLAUDE.md` ("Existing Workflows" table) for the
- * non-daemon rationale. */
 const IN_PROCESS_WORKFLOWS = new Set(["ocr", "sharepoint-download"]);
 
 export function resolveRetryRosterPath(dir: string, storedRosterPath: string | undefined): string | undefined {
   if (!storedRosterPath) return findLatestDownloadedRosterPath(dir);
   if (existsSync(storedRosterPath)) return storedRosterPath;
-  // Fail loud (root CLAUDE.md "Fail loud"): the original roster this run
-  // recorded is gone. Silently substituting the most-recently-downloaded
-  // roster here would resolve the retry against a DIFFERENT person's
-  // record — never guess; force the operator to restore/re-fetch the
-  // original roster before retrying.
   throw new Error(
     `retry: stored roster path no longer exists at "${storedRosterPath}" — refusing to substitute the most-recently-downloaded roster, which could resolve this retry against a different person's roster`,
   );
@@ -102,14 +70,11 @@ function findLatestDownloadedRosterPath(dir: string): string | undefined {
 export type FindEntryInputResult =
   | {
       input: Record<string, unknown>;
-      /** Latest non-empty delegation parent seen on any row for this item id */
       latestParentRunId?: string;
-      /** Merged accumulated `data` strings for edit-and-resume (same rules as {@link findLatestEntryData}). */
       mergedEntryStrings: Record<string, string>;
     }
   | { error: string };
 
-/** Merge accumulated `data` for an item from pre-filtered tracker rows */
 function mergeAccumulatedTrackerStrings(rows: TrackerEntry[]): Record<string, string> {
   const entries = rows.filter((e) => e.data);
   if (entries.length === 0) return {};
@@ -125,7 +90,6 @@ function mergeAccumulatedTrackerStrings(rows: TrackerEntry[]): Record<string, st
   return merged;
 }
 
-/** Latest non-empty `parentRunId` among `rows` (sorted by tracker `timestamp`). */
 function extractLatestParentRunId(rows: TrackerEntry[]): string | undefined {
   if (rows.length === 0) return undefined;
   const sorted = [...rows].sort(byTimestampAsc);
@@ -136,19 +100,6 @@ function extractLatestParentRunId(rows: TrackerEntry[]): string | undefined {
   return undefined;
 }
 
-/**
- * Lookup an entry's input by (workflow, id, runId?). SQLite tier-1 runs first
- * when `runId` is set; one JSONL pass supplies input fallback, latest parent
- * run id, and accumulated data for merge.
- *
- * **Edit-and-resume only.** Contract 2 retries read the pristine original
- * input from `tasks.original_input_json` directly. This function's
- * `mergedEntryStrings` exists so edit-and-resume can seed the `prefilledData`
- * channel with previously-extracted non-editable fields (e.g. separations'
- * `rawTerminationType` carried forward into the prefill). Do NOT call this
- * from a pure retry path — folding accumulated `data.*` fields leaks state
- * from prior runs into the input.
- */
 export function findEntryInput(
   workflow: string,
   id: string,
@@ -218,31 +169,8 @@ function findRetryTaskSnapshot(
   return row;
 }
 
-/**
- * Active states that must block retry. Mirrors the cancel-queued state guard
- * in `src/control/ops/cancel.ts` — retrying a row that the daemon is actively
- * processing would reset it to `queued` while the old attempt keeps running,
- * yielding two concurrent attempts. Cancel the running attempt first
- * (`/api/cancel-running`) and retry once it terminates.
- */
 const ACTIVE_STATES_BLOCKING_RETRY = new Set(["claimed", "running", "cancel_requested", "cancelling"]);
 
-/**
- * Merged accumulated `data` for an id across every tracker row (any status).
- * Used by edit-and-resume to seed prefilledData with non-editable fields
- * carried over from prior runs (e.g. separations' rawTerminationType,
- * deptId, departmentDescription).
- *
- * Implementation: oldest → newest fold, latest non-empty value wins per
- * key. Replaces the prior "latest row's data only" lookup, which broke
- * lineage when the latest row was a cancel-queued synthetic failed entry
- * or a /api/save-data persist that only carried the editable subset of
- * fields. With the merge, even if a later row drops a key, the most
- * recent non-empty value from any earlier row is preserved.
- *
- * Excludes kernel-internal keys (`__name`, `__id`, `instance`) so those
- * don't leak into a fresh run's prefilledData channel.
- */
 export function findLatestEntryData(
   workflow: string,
   id: string,
@@ -252,11 +180,6 @@ export function findLatestEntryData(
   return mergeAccumulatedTrackerStrings(rows);
 }
 
-/**
- * Latest non-empty `parentRunId` on any tracker row for this item id (by
- * timestamp). Used so retries stay inside a dashboard batch when the HTTP
- * client did not send an explicit `parentRunId`.
- */
 export function findLatestParentRunId(
   workflow: string,
   id: string,
@@ -271,27 +194,6 @@ interface ReEnqueueOptions {
   parentRunId?: string;
 }
 
-/**
- * Re-enqueue a tracker entry — the shared core of `/api/retry` and
- * `/api/run-with-data`. Looks up the original input, optionally attaches a
- * `prefilledData` channel (edit-and-resume), and dispatches via the same
- * daemon path the CLI uses. The kernel auto-increments runId so the new run
- * shows up as a fresh row in the dashboard's RunSelector. Reuses an alive
- * daemon when one exists; spawns a fresh one when none do.
- *
- * `prefilledData` is the only difference between retry (omit) and edit-and-
- * resume (provide user edits). When provided, it's merged with the previous
- * run's accumulated data so non-editable fields (e.g. separations'
- * `rawTerminationType` — used by downstream `mapReasonCode` but not surfaced
- * as an editable detail field) carry over and the handler's gating check
- * sees the full set of required fields. The user's edits win on collision.
- *
- * In-process workflows (`ocr`, `sharepoint-download`) bypass the daemon path
- * — they aren't registered in `WORKFLOW_LOADERS` because they run inside the
- * dashboard's Node process via fire-and-forget `runWorkflow`. Retry for them
- * fires their existing HTTP-shaped launchers directly. `prefilledData` is
- * ignored for these workflows since neither has user-editable inputs.
- */
 async function reEnqueueEntry(
   workflow: string,
   id: string,
@@ -303,18 +205,9 @@ async function reEnqueueEntry(
   const prefilledData = options?.prefilledData;
   const requestedParent = options?.parentRunId;
 
-  // Tolerate trailing slash from URL-shaped workflow values that occasionally
-  // leak in from clients that build paths instead of identifiers.
   const wf = workflow.trim().replace(/\/+$/, "");
   if (!wf || !id) return { ok: false, error: "workflow and id are required" };
 
-  // Resolve a missing runId by looking up the latest entry for this item.
-  // Without this, retries that arrive without a runId (e.g. dashboard
-  // shortcuts that don't carry one, or HTTP clients re-firing the same
-  // request) skip the SQLite fast path and fall through to the
-  // "no SQLite task record found" branch — which hard-fails for daemon
-  // workflows. Resolving the runId first means those retries take the
-  // intended pristine-input path.
   let resolvedRunId = runId;
   if (!resolvedRunId && !prefilledData) {
     const latest = findLatestEntryForPredicate({
@@ -346,20 +239,12 @@ async function reEnqueueEntry(
     }
     const task = findRetryTaskSnapshot(stores.taskStore.db, wf, id, resolvedRunId);
     if (task) {
-      // State guard (mirrors cancel.ts:84-96): retry must not race against
-      // an in-flight attempt. `retryTaskFromAttempt` would reset the task to
-      // `queued` even though the daemon is still running the prior attempt,
-      // producing double-execution. The operator must cancel the running
-      // attempt first, then retry once it terminates.
       if (task.controlState && ACTIVE_STATES_BLOCKING_RETRY.has(task.controlState)) {
         return {
           ok: false,
           error: `item is currently ${task.controlState} — cancel the active attempt before retrying (runId=${resolvedRunId})`,
         };
       }
-      // Contract 2: read the pristine original input from the task record.
-      // Stamped at first enqueue (migration 11). Historic rows that predate
-      // the column were purged — a null here is a bug, not a legacy state.
       const originalInput = stores.taskStore.findOriginalInputForRunId(resolvedRunId);
       const input = asRecordInput(originalInput);
       if (!input) {
@@ -374,9 +259,6 @@ async function reEnqueueEntry(
           error: `retry: tasks.original_input_json missing for runId=${resolvedRunId} — every row must be stamped at enqueue (Contract 2). This is a bug, not a legacy state.`,
         };
       }
-      // Log the input fields being used so retries are debuggable from
-      // operator logs (Contract 2, Step C). Just key names — values can
-      // contain PII / huge prefilledData payloads.
       log.step(
         `[retry] enqueueing ${wf}/${id} from runId=${resolvedRunId} with pristine original input keys=[${Object.keys(input).sort().join(", ")}]`,
       );
@@ -397,14 +279,6 @@ async function reEnqueueEntry(
           error: `cannot retry: prior tracker row is missing for workflow=${wf} id=${id} runId=${resolvedRunId}`,
         };
       }
-      // Pass the blocking states so `retryTaskFromAttempt` guards its reset
-      // UPDATE atomically. The `ACTIVE_STATES_BLOCKING_RETRY` pre-check above is
-      // a fast, legible early-out, but it is NOT transactional with this call —
-      // a daemon can claim the row in the JSONL-I/O window between them
-      // (`findInheritedPriorEntry`). If that happens, the guarded UPDATE matches
-      // 0 rows and throws `RetryTaskBecameActiveError`; treat it as "the task
-      // became active — refuse the retry" rather than resetting a row a worker
-      // is actively running (double execution).
       let retried: ReturnType<typeof stores.taskStore.retryTaskFromAttempt>;
       try {
         retried = stores.taskStore.retryTaskFromAttempt({
@@ -435,19 +309,6 @@ async function reEnqueueEntry(
         payload: { fromRunId: resolvedRunId, runId: retried.runId },
       });
       appendQueueEnqueueAudit(wf, retried.itemId, input, retried.runId, dir);
-      // Inherit archetype from the failed run's latest row so the retry's
-      // pending row surfaces with the same row type (batch-member, single,
-      // delegated single, etc.). Without the inheritance the new pending row
-      // would default to deriveRowArchetype("single", parentRunId) — wrong
-      // for any batch-member retry, which is one of the bugs this contract
-      // is designed to prevent.
-      //
-      // Also preserve display metadata (__name, __id, __subject,
-      // __queueTitle, parentSubject, etc.) by merging the prior row's
-      // `data` fields onto the new pending row. Without the merge the
-      // retry's pending row shows up nameless in the dashboard until the
-      // daemon claims it and rewrites — the same pattern emitDashboardCancelTrackerRow
-      // would have used but applied to retry.
       try {
         emitInheritedRow({
           workflow: wf,
@@ -458,9 +319,6 @@ async function reEnqueueEntry(
           status: "pending",
           input,
           data: { __retriedFrom: resolvedRunId },
-          // SQLite fast-path: prior-row lookup uses indexed runs.run_id
-          // instead of a 30-day JSONL scan. Bulk retry calls this per row;
-          // without the hint, perf is O(K*D*L) on JSONL (Finding #13).
           db: stores.taskStore.db,
           ...(resolvedParent ? { parentRunId: resolvedParent } : {}),
         });
@@ -481,22 +339,6 @@ async function reEnqueueEntry(
     return reEnqueueInProcessEntry(wf, id, resolvedRunId, dir, date);
   }
 
-  // SQLite task row is missing for this (workflow, id, runId). Two
-  // distinct concerns sit under this branch:
-  //   1. **Null original_input** — the row exists in SQLite but has no
-  //      original_input_json. This is a bug (not a legacy state since
-  //      migration 11 always stamps it at enqueue) — handled above in the
-  //      `if (!input)` branch with an explicit structured error.
-  //   2. **Pruned SQLite row** — the task record was deleted by
-  //      `npm run clean:tracker` (which prunes JSONL plus, separately,
-  //      can prune SQLite rows). The JSONL audit/history is often still
-  //      present. Fall back to JSONL reconstruction in this case so the
-  //      operator's retry succeeds. Log a warn so the operator sees that
-  //      the SQLite row was missing — usually a sign of a recent cleanup.
-  //
-  // Edit-and-resume (`prefilledData` present) always lands here regardless;
-  // it intentionally uses JSONL reconstruction so user edits merge with
-  // previously-extracted non-editable fields.
   const lookup = findEntryInput(wf, id, resolvedRunId, dir, date);
   if ("error" in lookup) {
     if (!prefilledData) {
@@ -508,21 +350,6 @@ async function reEnqueueEntry(
     return { ok: false, error: lookup.error };
   }
 
-  // SAFETY GUARD: an I-9 CHECK row must never be reconstructed from tracker
-  // data.
-  //
-  // LEGACY separations rows (pre-2026-07-17, before the i9-check workflow
-  // split): the reconstructed input for a separations row is docId-shaped, so
-  // re-enqueuing it would start a REAL termination run for a person who was
-  // only being retention-checked. Covers both the real i9-check member tasks
-  // (whose SQLite row was pruned) and the legacy display-only rows (which
-  // never had a task).
-  //
-  // Current `i9-check` workflow rows: a reconstruction can never become a
-  // termination (the workflow only searches), but the flat merged-strings
-  // rebuild cannot produce the nested person/roster input either — refuse
-  // legibly here instead of failing schema-parse deep in the daemon. Display-
-  // only failed pages have no task and are also caught here.
   if (
     (wf === "separations" || wf === "i9-check") &&
     lookup.mergedEntryStrings.i9Check === "true"
@@ -590,8 +417,6 @@ function resetRetriedOcrDependencies(db: { prepare: (sql: string) => { run: (par
   `).run({ taskId, now });
 }
 
-/** Retry for in-process workflows — dispatches to the same launcher their
- * original HTTP entry point uses. */
 async function reEnqueueInProcessEntry(
   workflow: string,
   id: string,
@@ -599,8 +424,6 @@ async function reEnqueueInProcessEntry(
   dir: string,
   date?: string,
 ): Promise<ReEnqueueResult> {
-  // Workflow-name dispatch here is intentional: these are routing decisions to
-  // different HTTP re-entry implementations, not archetype discrimination.
   if (workflow === "ocr") return reEnqueueOcrEntry(id, runId, dir, date);
   if (workflow === "sharepoint-download") return reEnqueueSharePointEntry(id, runId, dir, date);
   return { ok: false, error: `in-process retry not implemented for "${workflow}"` };
@@ -674,8 +497,6 @@ async function reEnqueueSharePointEntry(
   date?: string,
 ): Promise<ReEnqueueResult> {
   const lookup = findEntryInput("sharepoint-download", id, runId, dir, date);
-  // Fall back to the entry id when input lookup fails — sharepoint-download
-  // uses the spec id as the tracker id, so we can launch a retry from id alone.
   const specId =
     "input" in lookup && typeof lookup.input.id === "string" && lookup.input.id
       ? lookup.input.id
@@ -714,7 +535,6 @@ export function buildRunWithDataHandler(dir: string) {
   return buildEntryReEnqueueHandler(dir, { withData: true });
 }
 
-/** Bulk retry helper. HTTP `/api/retry-bulk` routes through `performWorkflowAction`. */
 export function buildRetryBulkHandler(dir: string) {
   const retry = buildRetryHandler(dir);
   return async (

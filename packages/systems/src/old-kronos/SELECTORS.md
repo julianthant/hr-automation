@@ -12,7 +12,7 @@ SSO username field — detects when UKG has bounced us back to the SSO login pag
 
 **Tags:** sso, username, login, probe, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:24`](./selectors.ts#L24)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:4`](./selectors.ts#L4)
 
 ## `employeeGrid.quickFindInput()` — verified 2026-03-16
 
@@ -20,7 +20,7 @@ QuickFind search input.
 
 **Tags:** quickfind, search, input, employee, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:35`](./selectors.ts#L35)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:9`](./selectors.ts#L9)
 
 ## `employeeGrid.quickFindSubmitButton()` — verified 2026-03-16
 
@@ -28,7 +28,7 @@ QuickFind search submit button.
 
 **Tags:** quickfind, search, submit, button, employee, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:41`](./selectors.ts#L41)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:11`](./selectors.ts#L11)
 
 ## `employeeGrid.firstRow()` — verified 2026-03-16
 
@@ -36,7 +36,7 @@ First row of the Genies grid.
 
 **Tags:** first, row, genies, grid, employee, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:52`](./selectors.ts#L52)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:14`](./selectors.ts#L14)
 
 ## `employeeGrid.allRowsByRole()` — verified 2026-03-16
 
@@ -44,7 +44,7 @@ All rows via ARIA role=row.
 
 **Tags:** rows, role, grid, employee, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:58`](./selectors.ts#L58)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:16`](./selectors.ts#L16)
 
 ## `employeeGrid.cellByEmployeeId()` — verified 2026-03-16
 
@@ -52,7 +52,7 @@ Gridcell containing a specific employee ID.
 
 **Tags:** gridcell, employee, id, grid, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:64`](./selectors.ts#L64)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:18`](./selectors.ts#L18)
 
 ## `employeeGrid.networkChangeError()` — verified 2026-04-01
 
@@ -60,7 +60,7 @@ Network-change-detected error text — if visible in the iframe, page needs relo
 
 **Tags:** network, change, error, reload, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:72`](./selectors.ts#L72)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:21`](./selectors.ts#L21)
 
 ## `modalDismiss.okButton()` — verified 2026-03-16
 
@@ -68,7 +68,7 @@ OK button (modal dismiss).
 
 **Tags:** ok, modal, dismiss, button, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:88`](./selectors.ts#L88)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:26`](./selectors.ts#L26)
 
 ## `modalDismiss.closeButton()` — verified 2026-03-16
 
@@ -76,7 +76,7 @@ Close button (multiple CSS variants).
 
 **Tags:** close, modal, dismiss, button, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:94`](./selectors.ts#L94)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:28`](./selectors.ts#L28)
 
 ## `modalDismiss.noMatchesText()` — verified 2026-05-16
 
@@ -84,7 +84,7 @@ Close button (multiple CSS variants).
 
 **Tags:** no-matches, search, modal, text, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:104`](./selectors.ts#L104)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:33`](./selectors.ts#L33)
 
 ## `dateRange.calendarButton()` — verified 2026-03-16
 
@@ -92,7 +92,7 @@ Calendar button — two variants covering different UKG builds. First branch: bu
 
 **Tags:** calendar, button, date, range, dialog, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:120`](./selectors.ts#L120)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:37`](./selectors.ts#L37)
 
 ## `dateRange.dateInputs()` — verified 2026-03-16
 
@@ -100,7 +100,7 @@ Date input fields inside the timeframeSelection dialog.
 
 **Tags:** date, input, range, timeframe, dialog, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:129`](./selectors.ts#L129)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:42`](./selectors.ts#L42)
 
 ## `dateRange.applyButton()` — verified 2026-03-16
 
@@ -108,7 +108,7 @@ Apply button — two variants covering different UKG builds.
 
 **Tags:** apply, button, date, range, dialog, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:137`](./selectors.ts#L137)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:45`](./selectors.ts#L45)
 
 ## `goToMenu.goToTrigger()` — verified 2026-03-16
 
@@ -116,7 +116,7 @@ Apply button — two variants covering different UKG builds.
 
 **Tags:** go-to, trigger, navigation, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:150`](./selectors.ts#L150)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:52`](./selectors.ts#L52)
 
 ## `goToMenu.dropdownToggles()` — verified 2026-03-16
 
@@ -124,7 +124,7 @@ Dropdown toggles inside the iframe (used in GoTo → Reports strategy).
 
 **Tags:** dropdown, toggle, go-to, reports, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:156`](./selectors.ts#L156)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:54`](./selectors.ts#L54)
 
 ## `goToMenu.reportsItem()` — verified 2026-03-16
 
@@ -132,7 +132,7 @@ Dropdown toggles inside the iframe (used in GoTo → Reports strategy).
 
 **Tags:** reports, menu, item, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:162`](./selectors.ts#L162)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:56`](./selectors.ts#L56)
 
 ## `goToMenu.sidebarReports()` — verified 2026-03-16
 
@@ -140,7 +140,7 @@ Sidebar fallback for Reports.
 
 **Tags:** reports, sidebar, fallback, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:169`](./selectors.ts#L169)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:59`](./selectors.ts#L59)
 
 ## `goToMenu.timecardsItem()` — verified 2026-03-16
 
@@ -148,7 +148,7 @@ Timecards menu item (exact match to avoid "Approve Timecards").
 
 **Tags:** timecards, menu, item, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:176`](./selectors.ts#L176)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:61`](./selectors.ts#L61)
 
 ## `timecard.previousPayPeriodLink()` — verified 2026-04-01
 
@@ -156,7 +156,7 @@ Previous Pay Period link (inside an open period dropdown).
 
 **Tags:** previous, pay, period, link, timecard, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:187`](./selectors.ts#L187)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:66`](./selectors.ts#L66)
 
 ## `timecard.periodSelectorInput()` — verified 2026-07-16
 
@@ -164,7 +164,7 @@ The readonly timeframe-selector input (`#timeframe-selector-input`) that opens t
 
 **Tags:** timeframe, selector, input, period, readback, timecard, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:203`](./selectors.ts#L203)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:69`](./selectors.ts#L69)
 
 ## `workspace.manageDeptTab()` — verified 2026-03-16
 
@@ -172,7 +172,7 @@ Manage My Department tab (preferred).
 
 **Tags:** manage, department, tab, workspace, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:213`](./selectors.ts#L213)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:73`](./selectors.ts#L73)
 
 ## `workspace.manageDeptLi()` — verified 2026-03-16
 
@@ -180,7 +180,7 @@ Manage My Department li tab fallback.
 
 **Tags:** manage, department, tab, fallback, workspace, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:220`](./selectors.ts#L220)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:76`](./selectors.ts#L76)
 
 ## `reportsPage.timecardNavTreeEntry()` — verified 2026-03-16
 
@@ -188,4 +188,4 @@ Timecard nav-tree entry.
 
 **Tags:** timecard, nav, tree, entry, reports, ukg, old-kronos
 
-**Source:** [`packages/systems/src/old-kronos/selectors.ts:259`](./selectors.ts#L259)
+**Source:** [`packages/systems/src/old-kronos/selectors.ts:104`](./selectors.ts#L104)

@@ -1,4 +1,3 @@
-// Outcome / status derivation (shared domain logic).
 export {
   deriveActiveCheckOutcome,
   deriveCrmOnlyCheckOutcome,
@@ -15,10 +14,8 @@ export type {
   SystemPresence,
 } from "../../shared/person-lookup/outcome.js";
 
-// UCPath Person Org lookup primitive.
 export { lookupPersonInUcpath, type PersonLookupRunResult } from "../../shared/person-lookup/lookup.js";
 
-// UCPath Person Org system re-exports (used by composing callers + tests).
 export {
   searchByName,
   searchByEid,
@@ -28,10 +25,8 @@ export {
 } from "@hr-automation/systems/ucpath/person-org-summary";
 export { isAcceptedHdhDepartment as isAcceptedDept } from "@hr-automation/domain/hdh/departments";
 
-// CRM cross-verification helpers.
 export { searchCrmByName, datesWithinDays, type CrmRecord } from "../../shared/person-lookup/crm-search.js";
 
-// Workflow + CLI adapter.
 export {
   handlePersonLookup,
   personLookupWorkflow,
@@ -44,7 +39,6 @@ export {
   type LookupResult,
 } from "./workflow.js";
 
-// Input schema + helpers.
 export {
   PersonLookupItemSchema,
   PersonLookupNameInputSchema,

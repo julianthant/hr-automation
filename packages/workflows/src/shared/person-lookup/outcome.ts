@@ -7,11 +7,9 @@ export type ActiveCheckStatus =
   | "not-found"
   | "non-hdh"
   | "ambiguous"
-  /** CRM matched but UCPath Person Org did not — no Active/Inactive claim. */
   | "n/a";
 export type PersonLookupStatus = "resolved" | "not-found" | "ambiguous";
 
-/** Operator-facing system presence in the Person Lookup detail grid. */
 export type SystemPresence = "Found" | "Not found";
 
 export function systemPresence(found: boolean): SystemPresence {
@@ -216,19 +214,12 @@ export function deriveActiveCheckOutcome(
     startDate: normalizeDate(result.startDate || result.effectiveDate),
     effdt: normalizeDate(result.effectiveDate),
     terminationDate,
-    // Reason only makes sense alongside a termination date; blank it otherwise
-    // so an active row never shows a stale action-reason.
     terminationReason: terminationDate ? (result.terminationReason ?? "").trim() : "",
     expectedJobEndDate,
     candidateEids: selection.candidateEids.length > 0 ? selection.candidateEids : [result.emplId],
   };
 }
 
-/**
- * CRM-only disposition: UCPath Person Org missed, but CRM matched a person.
- * Active/HDH status is unknowable without UCPath — stamp N/A and carry CRM
- * identity so the row is still "found" (not the terminal Not-found badge).
- */
 export function deriveCrmOnlyCheckOutcome(
   input: PersonLookupInput,
   crm: { name: string; department: string; emplId: string },

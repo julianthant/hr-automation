@@ -6,34 +6,6 @@ import { awaitGateRelease, consumeFailGate, E2EScriptedFailError, waitWithSignal
 import { oathUploadHandler, type OathUploadHandlerOpts } from "../definitions/oath-upload/handler.js";
 import type { OathUploadInput } from "../definitions/oath-upload/schema.js";
 
-/**
- * E2E stub-daemon bridge (HRAUTO_E2E_STUBS=1) — mode C of the AI e2e test.
- *
- * Wraps selected workflows with SCRIPTED handlers so dashboard-spawned daemons
- * exercise the full queue/cancel/parallel/delegation machinery without
- * touching UCPath / ServiceNow / SharePoint / Duo:
- *
- * - The real `RegisteredWorkflow` is cloned (`cloneWithScript` pattern from
- *   the delegation harness): metadata, schema, steps, archetype, trace code,
- *   detailFields, and runtime policy stay REAL; only `config.systems` (→ `[]`,
- *   no browsers/auth) and `config.handler` change.
- * - Each scripted step honors the file-based hold gates in
- *   `core/e2e/gates.ts`, so the e2e driver can park runs mid-step
- *   (deterministic cancel-running / reassign tests) and release them.
- * - Stub steps stamp the same operator-facing data fields the real handler
- *   would (from the real input), so data-flow verification stays meaningful.
- * - Every stub run stamps `data.e2eStub: "true"` for provenance.
- *
- * oath-upload is special: its handler IS the cross-daemon wait machinery under
- * test (`wait-approval` → `subscribeToApproval`, `wait-signatures` →
- * `watchChildRuns`), so the REAL handler runs with only the ServiceNow legs
- * stubbed via its existing test seams.
- *
- * OCR is deliberately NOT stubbed (real Gemini + local PDF — read-only), and
- * sharepoint-download is live-lane only. Workflows with no wrapper here load
- * REAL even in stub mode — loudly logged — but the e2e never enqueues them.
- */
-
 type AnyCtx = Ctx<readonly string[], unknown>;
 
 const STUB_STEP_PAUSE_MS = 400;
@@ -54,7 +26,6 @@ function compact(patch: Record<string, string | undefined>): Record<string, stri
   return out;
 }
 
-/** Per-step operator-data script, derived from the run's real input. */
 type StepDataFn = (input: unknown) => Record<string, Record<string, string>>;
 
 function cloneWithScriptedSteps(wf: AnyRegisteredWorkflow, stepData: StepDataFn): AnyRegisteredWorkflow {
@@ -69,13 +40,6 @@ function cloneWithScriptedSteps(wf: AnyRegisteredWorkflow, stepData: StepDataFn)
           ...(ctx.trackerDir !== undefined ? { trackerDir: ctx.trackerDir } : {}),
           signal: ctx.signal,
         });
-        // Organic-failure injection (one-shot): if the driver armed a
-        // `<wf>--fail-at--<step>.fail` gate, throw a non-cancel error so the
-        // kernel writes a terminal `failed` row (red badge + Retry). The Retry
-        // replays `tasks.original_input_json` and the consumed gate is gone, so
-        // the replay passes. Checked AFTER the hold release (the driver can park
-        // then arm) but BEFORE the success-data patch (a failed step stamps no
-        // success data).
         if (consumeFailGate({
           workflow: wf.config.name,
           step,
@@ -99,9 +63,6 @@ function cloneWithScriptedSteps(wf: AnyRegisteredWorkflow, stepData: StepDataFn)
   };
 }
 
-// ─── Per-workflow scripts ────────────────────────────────────────────────────
-
-/** oath-signature: steps ["ucpath-auth", "transaction"]. */
 const oathSignatureScript: StepDataFn = (input) => {
   const r = rec(input);
   return {
@@ -115,7 +76,6 @@ const oathSignatureScript: StepDataFn = (input) => {
   };
 };
 
-/** emergency-contact: steps ["navigation", "fill-form", "save"]; input is RecordSchema. */
 const emergencyContactScript: StepDataFn = (input) => {
   const r = rec(input);
   const employee = rec(r.employee);
@@ -136,13 +96,6 @@ const emergencyContactScript: StepDataFn = (input) => {
   };
 };
 
-/**
- * Deterministic fake EID for a name-keyed stub lookup. A CONSTANT default
- * (the old "id:dfa73f9264a72c07") collided across records — every name-keyed lookup in a
- * batch "resolved" to the same person, masking identity bugs and clobbering
- * distinct paper EIDs through the verify patch (E2E-014). Hash the name into
- * a stable 1xxxxxxx EID instead so each identity stays distinct across runs.
- */
 function stubEidForName(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -151,23 +104,13 @@ function stubEidForName(name: string): string {
   return `1${String(hash % 10_000_000).padStart(7, "0")}`;
 }
 
-/**
- * Deterministic fake resolved name for an EID-keyed stub lookup. The REAL
- * person-lookup handler keeps `searchName` as the operator's original query
- * (typed name or EID) and stamps the UCPath-resolved name onto `resolvedName`
- * — so an EID-only row still titles on a person name via the queue-row
- * presentation resolver (ISS-008). The stub mirrors that: an EID-only input
- * has no caller-supplied name, so synthesize a stable one from the EID.
- */
 function stubNameForEid(emplId: string): string {
   return `E2E Person ${emplId}`;
 }
 
-/** person-lookup: steps ["searching", "cross-verification", "active-status", "crm-dates"]. */
 const personLookupScript: StepDataFn = (input) => {
   const r = rec(input);
   const emplId = str(r.emplId) ?? stubEidForName(str(r.name) ?? "unknown");
-  // Search = original query; Name = UCPath-resolved (synthesized for EID-only).
   const searchName = str(r.name) ?? emplId;
   const resolvedName = str(r.name) ?? stubNameForEid(emplId);
   return {
@@ -181,10 +124,6 @@ const personLookupScript: StepDataFn = (input) => {
     }),
     "active-status": {
       hrStatus: "Active",
-      // Canonical person-lookup ActiveCheckStatus value ("active"|"inactive"|
-      // "non-hdh"|"n/a"|...), NOT the dashboard A/IA display-chip label. computeOcrVerification
-      // lower-cases and matches this exactly; "A" fell through to lookup-failed, so OCR
-      // records never verified and the review pane deselected every signed record (VP-001).
       activeStatus: "active",
       isActive: "true",
       ucpathFound: "Found",
@@ -198,16 +137,6 @@ const personLookupScript: StepDataFn = (input) => {
   };
 };
 
-/**
- * onbase: steps ["authenticate", "prepare-import", "fill-keywords", "import"].
- *
- * The real handler stamps ucpathId / employeeName / documentType / sourcePage
- * upfront (before the first step) via ctx.updateData. The stub mirrors this by
- * emitting those fields on "authenticate" (the first step where the patch
- * lands). "fill-keywords" stamps keysetAutofilled (always "true" in the stub —
- * the Employee Lookup keyset succeeds in normal operation). "import" stamps the
- * dry-run or success status, matching the real handler exactly.
- */
 const onbaseScript: StepDataFn = (input) => {
   const r = rec(input);
   return {
@@ -223,7 +152,6 @@ const onbaseScript: StepDataFn = (input) => {
   };
 };
 
-/** i9-lookup: steps ["lookup"]. */
 const i9LookupScript: StepDataFn = (input) => {
   const r = rec(input);
   return {
@@ -237,13 +165,6 @@ const i9LookupScript: StepDataFn = (input) => {
   };
 };
 
-/**
- * oath-upload: run the REAL handler (wait-approval / wait-signatures /
- * dup-probe logic is the machinery under test) with the ServiceNow legs
- * stubbed through its existing test seams. The `servicenow-auth` step honors
- * hold gates via the login override (the only override that receives the
- * run's signal).
- */
 function cloneOathUploadWithStubbedServiceNow(wf: AnyRegisteredWorkflow): AnyRegisteredWorkflow {
   const handler = async (ctx: AnyCtx, input: unknown): Promise<void> => {
     ctx.updateData({ e2eStub: "true" });
@@ -279,8 +200,6 @@ function cloneOathUploadWithStubbedServiceNow(wf: AnyRegisteredWorkflow): AnyReg
   };
 }
 
-// ─── Registry ────────────────────────────────────────────────────────────────
-
 const STUB_WRAPPERS: Record<string, (wf: AnyRegisteredWorkflow) => AnyRegisteredWorkflow> = {
   "oath-signature": (wf) => cloneWithScriptedSteps(wf, oathSignatureScript),
   "emergency-contact": (wf) => cloneWithScriptedSteps(wf, emergencyContactScript),
@@ -292,12 +211,6 @@ const STUB_WRAPPERS: Record<string, (wf: AnyRegisteredWorkflow) => AnyRegistered
 
 const announced = new Set<string>();
 
-/**
- * Wrap `wf` with its scripted stub when one is registered. Called by
- * `loadWorkflow` only when HRAUTO_E2E_STUBS=1. Unmapped workflows return REAL
- * — loudly — so dashboard metadata loading and sweeps keep working; the e2e
- * driver never enqueues them.
- */
 export function maybeWrapE2EStub(name: string, wf: AnyRegisteredWorkflow): AnyRegisteredWorkflow {
   const wrap = STUB_WRAPPERS[name];
   if (!wrap) {

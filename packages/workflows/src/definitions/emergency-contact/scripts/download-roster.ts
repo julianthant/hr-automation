@@ -1,13 +1,3 @@
-/**
- * Standalone CLI wrapper for downloadSharePointFile().
- *
- * Usage:
- *   tsx --env-file=.env src/workflows/emergency-contact/scripts/download-roster.ts "<sharepoint-url>"
- *
- * Saves to data/rosters/<timestamp>-<filename>.xlsx.
- * For workflow integration, import downloadSharePointFile from
- * src/workflows/sharepoint-download (this is the canonical location).
- */
 import { downloadSharePointFile } from "../../sharepoint-download/index.js";
 import { ROSTERS_DIR } from "../config.js";
 import { validateEnv } from "@hr-automation/platform/credentials";

@@ -23,20 +23,6 @@ import {
 } from "@hr-automation/systems/servicenow/navigate";
 import type { OathUploadInput } from "./schema.js";
 
-/**
- * Step list. `wait-signatures` runs BEFORE the ServiceNow browser is launched
- * so we don't hold an authenticated session open across the (potentially
- * multi-day) per-signer wait. It waits — cross-daemon — for every
- * `oath-signature` signer row produced by the OCR approve fan-out to finish AND
- * succeed before any ticket is filed ("verify everything is good before we
- * upload").
- *
- * This replaces the old `delegate-signatures` step, which delegated the PDF to
- * oath-signature and fanned out signers onto the SAME single-worker daemon —
- * deadlocking the sequential claim loop. Oath-upload now only WAITS on the
- * signer rows (which the OCR hub fanned out independently); the wait is on a
- * different daemon, so no deadlock.
- */
 export const oathUploadStepList = [
   "wait-approval",
   "wait-signatures",
@@ -59,7 +45,6 @@ const HR_FORM_VALUES = {
 
 export interface OathUploadHandlerOpts {
   trackerDir?: string;
-  // Test escape hatches.
   _subscribeToApprovalOverride?: (opts: {
     sessionId: string;
     trackerDir?: string;
@@ -78,12 +63,6 @@ export interface OathUploadHandlerOpts {
   _verifyOverride?: typeof verifyOnInquiryForm;
   _fillFormOverride?: typeof fillHrInquiryForm;
   _submitOverride?: typeof submitAndCaptureTicketNumber;
-  /**
-   * Replaces `ctx.page("servicenow")` — for runs with no servicenow system at
-   * all (e2e stub mode declares `systems: []`, so `ctx.page` would hang).
-   * Pair with the other overrides; the returned page is only ever passed to
-   * them.
-   */
   _pageOverride?: () => Promise<import("playwright").Page>;
 }
 
@@ -94,8 +73,6 @@ export async function oathUploadHandler(
 ): Promise<void> {
   const trackerDir = opts.trackerDir ?? ctx.trackerDir;
 
-  // Resolve the on-disk PDF path + hash. OCR-hub fan-out rows arrive with only
-  // `pdfFileId`; standalone/`upload-only` rows still carry `pdfPath`/`pdfHash`.
   const resolved = (opts._resolvePdfOverride ?? resolvePdf)(input, trackerDir);
   const pdfPath = resolved.pdfPath;
   const pdfHash = resolved.pdfHash;
@@ -111,14 +88,6 @@ export async function oathUploadHandler(
     ...(input.dryRun ? { dryRun: true } : {}),
   });
 
-  // ─── 0. Wait for OCR approval (born-at-upload "full" runs only) ──────────
-  // Option A: a full oath upload is created at upload time (before OCR review)
-  // and walks OCR prep → awaiting approval → wait signatures → submit as ONE
-  // row. When the row arrives WITHOUT `signerItemIds` (mode "full"), it learns
-  // its signer set here by waiting cross-process for the operator to approve the
-  // OCR prep (the approve route stamps `fannedOutItemIds` on the OCR row). Rows
-  // born with `signerItemIds` already set (legacy approve fan-out) or
-  // `upload-only` rows skip this step.
   let signerItemIds = input.signerItemIds ?? [];
   const needsApprovalWait = input.mode === "full" && signerItemIds.length === 0;
   if (needsApprovalWait) {
@@ -147,14 +116,6 @@ export async function oathUploadHandler(
         );
       } catch (err) {
         if (err instanceof OcrDiscardedError) {
-          // ISS-007: an upstream OCR discard is a CANCELLATION of this ticket,
-          // not a failure. Throw a kernel CancelledError carrying the
-          // `discarded` sentinel step so the terminal row classifies on the
-          // Cancel surface (orange Cancelled), not red Failed. (The controller
-          // is NOT aborted on a discard — the discard route leaves the
-          // oath-upload task to self-abort via the approval signal — so without
-          // this the kernel would freeze the row at `step=wait-approval`.) The
-          // `cause` preserves the discard reason for the terminal log line.
           log.warn(
             `[oath-upload] OCR prep was discarded — NOT filing the HR ticket (${err.reason})`,
           );
@@ -180,7 +141,6 @@ export async function oathUploadHandler(
     );
   }
 
-  // ─── 1. Wait for the signer rows ────────────────────────────────────────
   if (input.mode === "upload-only" || signerItemIds.length === 0) {
     if (input.mode !== "upload-only" && signerItemIds.length === 0) {
       log.step("[oath-upload] no signer itemIds to wait for — filing ticket directly");
@@ -206,21 +166,12 @@ export async function oathUploadHandler(
           ...(trackerDir !== undefined ? { trackerDir } : {}),
         });
       } catch (err) {
-        // A wait-signatures REJECTION (poll/read error, timeout, blocked/failed
-        // parent) is NOT "a signer is still pending" — the watch only settles by
-        // returning every signer terminal, or by throwing. Re-throw LOUD and
-        // DISTINCT so the terminal row unambiguously reports that the signer set
-        // could NOT be verified and NO ticket was filed on an unconfirmed set
-        // (rather than a raw watcher error indistinguishable from a signer
-        // failure). A genuine operator cancel is preserved as-is.
         if (err instanceof CancelledError) throw err;
         throw new Error(
           `oath-upload: could not verify the ${signerItemIds.length} oath-signature signer row(s) (wait-signatures failed: ${errorMessage(err)}) — NOT filing the HR ticket`,
           { cause: err },
         );
       }
-      // Verify EVERYTHING is good before filing: every expected signer must
-      // have terminated `done`. Missing / failed / cancelled → throw, no ticket.
       const byItem = new Map(outcomes.map((o) => [o.itemId, o]));
       const problems: string[] = [];
       for (const itemId of signerItemIds) {
@@ -243,9 +194,6 @@ export async function oathUploadHandler(
     });
   }
 
-  // Idempotency: probe by stable business identity (`sessionId` / `pdfHash`)
-  // — NOT by `runId`. Contract 2 retry creates a new runId, so a runId-keyed
-  // probe would miss a prior successful ticket and submit a duplicate.
   const priorTicket = findPriorTicketForSession(input.sessionId, pdfHash, trackerDir);
   if (priorTicket) {
     log.warn(
@@ -259,17 +207,6 @@ export async function oathUploadHandler(
     return;
   }
 
-  // Idempotency-window guard. A PRIOR attempt for this session may have reached
-  // the ServiceNow submit step (durably stamping `data.submitAttempted` on its
-  // `running step=submit` row) and then crashed AFTER ServiceNow filed the
-  // ticket but BEFORE the ticket number persisted (ctx.updateData only merges;
-  // the number lands on the terminal `done` row). We only reach here when NO
-  // filed ticket was found (the probe above returns early on a hit), so a prior
-  // submit-attempt with no recorded ticket is AMBIGUOUS — auto-submitting again
-  // would risk a DUPLICATE HR ticket. Fail loud: the operator verifies
-  // support.ucsd.edu and either records the ticket (work already done) or
-  // re-uploads (new session) to retry cleanly. Dry runs never file, so they
-  // don't stamp the marker and never trip this.
   if (!input.dryRun && hasUnverifiedPriorSubmit(input.sessionId, pdfHash, trackerDir)) {
     ctx.updateData({ status: "submit-unverified" });
     throw new Error(
@@ -279,9 +216,6 @@ export async function oathUploadHandler(
 
   const page = await (opts._pageOverride ? opts._pageOverride() : ctx.page("servicenow"));
   await ctx.step("servicenow-auth", async () => {
-    // ServiceNow auth is deferred from session launch to right before we use
-    // the page, so the daemon doesn't hold a SAML session open across the
-    // signature wait.
     const ok = await (opts._loginOverride ?? loginToServiceNow)(page, undefined, ctx.signal);
     if (!ok) throw new Error("ServiceNow authentication failed");
   });
@@ -299,13 +233,6 @@ export async function oathUploadHandler(
     await ctx.screenshot({ kind: "form", label: "hr-inquiry-pre-submit" });
   });
 
-  // Durable pre-submit marker (fail-loud idempotency). `ctx.updateData` only
-  // merges into accumulated data; the very next emit — the `running step=submit`
-  // row that `ctx.step` writes at step START, BEFORE the ServiceNow POST —
-  // carries this flag to disk. So a crash AFTER the POST files the ticket but
-  // BEFORE the ticket number persists leaves a durable `submitAttempted`, and a
-  // retry refuses to blindly re-file (see `hasUnverifiedPriorSubmit`). Stamped
-  // only for a REAL submit — a dry run never files, so it must not trip the guard.
   if (!input.dryRun) ctx.updateData({ submitAttempted: "true" });
   await ctx.step("submit", async () => {
     if (input.dryRun) {
@@ -327,13 +254,6 @@ export async function oathUploadHandler(
   });
 }
 
-/**
- * Resolve the on-disk PDF path (and hash) for the ServiceNow attachment. When
- * the row carries an explicit `pdfPath` (legacy / `upload-only`) use it; else
- * resolve from the registered file store via `pdfFileId` (OCR-hub fan-out rows).
- * Throws if neither yields a usable path — the ServiceNow attachment needs a
- * real file on disk.
- */
 function resolvePdf(
   input: OathUploadInput,
   trackerDir: string | undefined,
@@ -378,13 +298,6 @@ function isFiledTicketNumber(ticketNumber: string): boolean {
   return /^HRC\d/i.test(ticketNumber);
 }
 
-/**
- * Idempotency probe: looks for a prior tracker entry for this `sessionId`
- * that already wrote a filed ticket number. Keyed on stable business
- * identity (sessionId / pdfHash) — not `runId` — because Contract 2 retry
- * assigns a NEW runId for the same logical work, and a runId-keyed lookup
- * would miss the prior ticket and submit a duplicate.
- */
 export function findPriorTicketForSession(
   sessionId: string,
   pdfHash: string | undefined,
@@ -415,19 +328,6 @@ export function findPriorTicketForSession(
   }
 }
 
-/**
- * Idempotency-window probe: returns true when a PRIOR run for this session
- * reached the ServiceNow `submit` step (durably marked `data.submitAttempted`)
- * — i.e. a ticket MAY have been filed even though no ticket number was recorded
- * (a crash between the ServiceNow POST and the ticket-number persist). Callers
- * MUST first rule out a recorded filed ticket via `findPriorTicketForSession`;
- * a hit here then means the submit outcome is UNKNOWN and auto-retrying would
- * risk a duplicate HR ticket. Keyed on stable business identity (sessionId,
- * defensive pdfHash) like the ticket probe; dry-run rows never set the marker.
- * The `findLatestEntryForPredicate` SQLite fast path short-circuits only on the
- * latest projection row, then falls through to the JSONL history scan — so a
- * retry's own newer (marker-less) rows don't mask a prior crashed attempt.
- */
 export function hasUnverifiedPriorSubmit(
   sessionId: string,
   pdfHash: string | undefined,

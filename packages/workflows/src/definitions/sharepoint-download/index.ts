@@ -1,12 +1,3 @@
-/**
- * Barrel for the `sharepoint-download` kernel workflow.
- *
- * Importing this module triggers the side-effect `defineWorkflow()` call
- * inside `workflow.ts`, which registers the workflow metadata with the
- * global registry. `src/tracker/dashboard.ts` imports from here, which is
- * how the workflow ends up in `/api/workflow-definitions` + the TopBar
- * dropdown.
- */
 export {
   sharepointDownloadWorkflow,
   runSharePointDownload,

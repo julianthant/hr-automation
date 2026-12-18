@@ -1,18 +1,3 @@
-/**
- * Central workflow action engine — `performWorkflowAction`.
- *
- * One dispatcher for every operator-triggered cancel / retry / delete / bump.
- * It does not reimplement queue mechanics: it validates the request, resolves
- * the blast radius (`resolve-targets.ts`), then routes each target to the
- * existing low-level ops handlers. Dashboard routes are thin wrappers that
- * translate their HTTP body into a {@link WorkflowActionRequest} and map the
- * {@link WorkflowActionResult} back to their legacy response shape.
- *
- * Scope discipline is the whole point: queue-panel actions cannot reach
- * operation-view-only rows, operation-view actions cannot escape the opened batch,
- * and daemon stop is rejected outright — it is operational control, not a
- * workflow tree cancel.
- */
 import { buildCancelQueuedHandler, buildCancelRunningHandler } from "@hr-automation/runtime/control/cancel";
 import { buildEntryReEnqueueHandler } from "../ops/index.js";
 import { buildDeleteEntryHandler } from "@hr-automation/runtime/control/delete";
@@ -60,7 +45,6 @@ function failTarget(
   };
 }
 
-/** Reject combinations that are structurally not workflow actions. */
 function rejectionReason(req: WorkflowActionRequest): string | null {
   if (req.action === "stop-daemon") {
     return "stop-daemon is operational control, not a workflow action";
@@ -82,22 +66,6 @@ async function cancelTarget(
   t: ResolvedActionTarget,
   deps: PerformWorkflowActionDeps,
 ): Promise<WorkflowActionTargetResult> {
-  // Contract 5: one cancel mechanism. The kernel's per-run AbortController
-  // + Page proxy makes cancel propagate into in-flight Playwright work
-  // within ms regardless of whether the operator clicked "Cancel" or the
-  // (now-removed) "Force Stop" button. We still split queued vs running
-  // because the SQLite path differs — queued tasks never reach a worker,
-  // so there's no in-flight controller to abort; running tasks dispatch
-  // a `cancel_task` worker command which both flips cancelTarget and
-  // aborts the controller.
-  //
-  // The caller's `status` is advisory, not load-bearing: the row's rendered
-  // status can lag the SQLite truth (a queued task claimed between render
-  // and click, or vice versa). Each handler marks its REDIRECTABLE 409 with
-  // `code: "wrong-state"`, so cancel falls through to the other handler
-  // instead of surfacing the race to the operator (E2E-008) — while a
-  // non-redirectable 409 ("cannot cancel item in state waiting_dependencies")
-  // keeps its accurate error instead of bouncing into a circular one.
   const cancelRunning = async (runId: string) =>
     buildCancelRunningHandler(deps.dir)({ workflow: t.workflow, id: t.id, runId });
   const cancelQueued = async () =>
@@ -171,42 +139,10 @@ function isTerminalTrackerStatus(status: string | undefined): boolean {
   return status === "done" || status === "failed" || status === "skipped";
 }
 
-/**
- * Resolve a stranded display-only OPERATION coordinator whose cancel found no
- * SQLite task and no live descendants to cancel.
- *
- * An `operation` coordinator is a display row with no daemon task of its own
- * (by design — see `src/control/actions/types.ts` `treeExcludeRoots`). When its
- * fan-out members are already terminal, or were completed/never projected into
- * the `runs` table (e.g. a CLI / file-queue run), the descendant tree walk
- * finds nothing. Without this, cancel dead-ends with "task not found in SQLite
- * control store" and the coordinator is stranded in the queue forever — a
- * pending row offers no delete affordance, so there is no working way to clear
- * it. Terminalize the display row instead (the standard operator-cancel
- * terminal shape: `failed` + `step:"cancelled"`) so the projection drops it out
- * of the queue.
- *
- * Returns null — leaving the caller's original error to surface — when the
- * target is NOT a stranded operation coordinator:
- *   - no prior tracker row to inherit from (a genuinely missing item → keep the
- *     honest 404 rather than fabricate a phantom terminal row);
- *   - the prior row is not an `operation` coordinator (a normal single/preview
- *     row's task-not-found is a real error / enqueue race, not this case);
- *   - the prior row is already terminal (don't overwrite a real done/failed).
- *
- * Guarded so this protects every workflow that produces an operation
- * coordinator (oath-signature / emergency-contact / onbase + any multi-person
- * input-run anchor), not just the one that surfaced the bug.
- */
 function terminalizeStrandedCoordinator(
   t: ResolvedActionTarget,
   deps: PerformWorkflowActionDeps,
 ): WorkflowActionTargetResult | null {
-  // Pass the process-cached SQLite handle so the prior-row lookup uses the
-  // indexed `runs`/`items` projection instead of a synchronous 30-day JSONL
-  // scan — this runs per task-not-found target inside the cancel loop, on the
-  // SSE backend event loop (see `emit-inherited.ts`: bulk-loop callers MUST
-  // pass `db`).
   const stores = openControlStores(deps.dir);
   const prior = findInheritedPriorEntry({
     workflow: t.workflow,
@@ -221,8 +157,6 @@ function terminalizeStrandedCoordinator(
   try {
     emitDashboardCancelTrackerRow(t.workflow, t.id, t.runId, deps.dir, stores.taskStore.db);
   } catch {
-    // No prior row to inherit (PriorTrackerRowNotFoundError) or emit failure —
-    // fall back to the caller's original error rather than claiming success.
     return null;
   }
   return okTarget(t, { terminalizedCoordinator: true });
@@ -275,10 +209,6 @@ async function cancelResolvedTarget(
 
   if (childResults.length > 0) {
     const failed = childResults.filter((r) => !r.ok);
-    // All-or-nothing: only report ok when every descendant actually
-    // cancelled. Silently dropping the failed ones here would tell the
-    // operator "cancelled" while a still-live descendant keeps running and
-    // can submit a real transaction — fail loud and name what's still live.
     if (failed.length === 0) {
       return okTarget(t, { cancelledDescendants: childResults.length });
     }
@@ -290,13 +220,9 @@ async function cancelResolvedTarget(
     );
   }
 
-  // No task and no live descendants. For a stranded display-only operation
-  // coordinator this is the terminal case, not a failure — terminalize the
-  // display row so it leaves the queue instead of dead-ending forever.
   return terminalizeStrandedCoordinator(t, deps) ?? direct;
 }
 
-/** OCR prep cancel is file-scope: route to the discard-prepare service path. */
 async function discardOcrPrep(
   req: WorkflowActionRequest,
   deps: PerformWorkflowActionDeps,
@@ -321,10 +247,6 @@ async function discardOcrPrep(
     : failTarget(t, r.value.error ?? "OCR discard failed", r.kind === "conflict" ? 409 : 400);
 }
 
-/**
- * Run a cancel / retry / delete / bump across one normalized set of targets,
- * routing through the existing low-level ops handlers.
- */
 export async function performWorkflowAction(
   req: WorkflowActionRequest,
   deps: PerformWorkflowActionDeps,

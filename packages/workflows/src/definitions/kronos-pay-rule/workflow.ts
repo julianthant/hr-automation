@@ -28,21 +28,8 @@ import {
 
 const kronosPayRuleSteps = ["csv-lookup", "determine-action", "kronos-auth", "update-pay-rule"] as const;
 
-/**
- * Effective date entered for every pay-rule change — the July 1 fiscal
- * rollover this OT-election campaign targets (campaign-invariant; see
- * CLAUDE.md "Decision logic"). Follows the root config's ANNUAL_DATES
- * convention: update when the workflow is reused for a future election cycle.
- */
 const PAY_RULE_EFFECTIVE_DATE = "07/01/2026";
 
-/**
- * Kronos Pay Rule Update workflow.
- *
- * Looks up an employee in the OT Elections Tracker CSV, determines the
- * required pay rule change (CT↔OT) based on union code and election status,
- * and performs the update in Kronos via the People → Timekeeper → Pay Rule UI.
- */
 export const kronosPayRuleWorkflow = defineWorkflow({
   name: "kronos-pay-rule",
   label: "Kronos Paycodes",
@@ -77,9 +64,6 @@ export const kronosPayRuleWorkflow = defineWorkflow({
   handler: async (ctx, input) => {
     ctx.updateData({ emplId: input.emplId });
 
-    // Step 1: CSV lookup — find employee and determine the required action.
-    // The step returns the action so it stays a definitely-assigned `const`
-    // (no non-null assertion needed downstream).
     const action = await ctx.step("csv-lookup", async () => {
       const employee = lookupEmployee(input.emplId);
       if (!employee) {
@@ -102,7 +86,6 @@ export const kronosPayRuleWorkflow = defineWorkflow({
       return determinePayRuleAction(employee);
     });
 
-    // Step 2: Log the determined action.
     await ctx.step("determine-action", async () => {
       if (action.action === "skip") {
         ctx.updateData({
@@ -124,31 +107,22 @@ export const kronosPayRuleWorkflow = defineWorkflow({
       );
     });
 
-    // If skip, we're done. The skip guard narrows `action` to the change variant.
     if (action.action === "skip") return;
     const changeAction = action;
 
-    // Step 3: Kronos auth — session already kicked off login; announce for dashboard.
     ctx.markStep("kronos-auth");
     await ctx.page("new-kronos");
 
-    // Step 4: Update pay rule in Kronos UI.
     await ctx.step("update-pay-rule", async () => {
       const page = await ctx.page("new-kronos");
 
-      // Return to the home dashboard first. In a batch the previous employee's
-      // People editor is still open, and once it is, Go To → People no longer
-      // offers a "People" option — so every item must start fresh to reliably
-      // switch employees (live-verified 2026-07-02).
       await resetNewKronosToHome(page);
 
-      // Search for employee
       const found = await searchEmployee(page, input.emplId);
       if (!found) {
         throw new Error(`Employee ${input.emplId} not found in Kronos`);
       }
 
-      // Select and navigate to People page
       const selected = await selectEmployeeResult(page);
       if (!selected) {
         throw new Error(
@@ -162,9 +136,6 @@ export const kronosPayRuleWorkflow = defineWorkflow({
         );
       }
 
-      // Fail-loud identity gate: in a batch the previous employee's People
-      // editor stays open, so confirm THIS employee is actually displayed before
-      // touching any pay rule — never edit the wrong person's payroll record.
       const idCheck = await verifyPeopleEmployee(page, input.emplId);
       if (!idCheck.ok) {
         throw new Error(
@@ -173,17 +144,13 @@ export const kronosPayRuleWorkflow = defineWorkflow({
         );
       }
 
-      // Expand Timekeeper and add the new pay rule
       await expandTimekeeperSection(page);
       await addPayRule(page, changeAction.newPayRule, PAY_RULE_EFFECTIVE_DATE);
 
-      // Audit screenshot before save
       await debugScreenshot(page, "kronos-pay-rule-before-save");
 
-      // Save the record
       await savePersonRecord(page);
 
-      // Post-save screenshot
       await debugScreenshot(page, "kronos-pay-rule-after-save");
 
       ctx.updateData({ status: "Updated" });
@@ -195,7 +162,6 @@ export const kronosPayRuleWorkflow = defineWorkflow({
   },
 });
 
-/** Internal adapter — real runs delegate to the kernel. */
 export async function runKronosPayRule(input: KronosPayRuleInput): Promise<void> {
   try {
     await runWorkflow(kronosPayRuleWorkflow, input);

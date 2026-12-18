@@ -13,103 +13,35 @@ import {
 import { getContentFrame, ssSmartHRTransactions, hrTasks, smartHR, comments, jobData } from "./selectors.js";
 import { safeClick, safeFill } from "../common/index.js";
 
-/**
- * SS Smart HR Transactions — the self-service "Find an Existing Value" search
- * page (`/c/UC_EXTENSIONS.UC_SS_TBH.GBL`). Distinct from the standard Smart HR
- * Transactions create page (`transaction.ts` / `smartHR.*`). Searching by Empl
- * ID returns the employee's transaction history grid (Transaction ID /
- * Template Sequence / Name / Empl ID / Action / Approval Status / Business
- * Unit), where the Action column carries PeopleSoft codes (TER, XFR, HIR, REH)
- * and the Approval Status column carries Approved / Pending / Denied / etc.
- *
- * Separations' `transaction-check` step uses this to find an EXISTING
- * termination (Action = "TER") and read its approval status before deciding
- * whether to create a new UCPath transaction, delete a pending one, or reuse an
- * already-approved one.
- *
- * NEEDS LIVE VERIFY: the post-search settle timing was authored against the
- * screenshots of the live page. The results-grid PARSE is now dual-pass and
- * tolerant of PeopleSoft's nested/split tables — header-keyed first, then a
- * header-independent pattern pass (T-id + action + status within a row) — and
- * the parse half is pure + unit-pinned (`parseSsSmartHrRows`).
- */
-
-/** One parsed row of the SS Smart HR Transactions search-results grid. */
 export interface SsSmartHrRow {
-  /** Transaction ID, e.g. "T002168945". */
   transactionId: string;
-  /** PeopleSoft action code, e.g. "TER", "XFR", "HIR", "REH". */
   action: string;
-  /** Approval status, e.g. "Approved", "Pending". */
   approvalStatus: string;
 }
 
-/** Result of a termination-transaction status lookup. */
 export interface TerminationTransactionStatus {
-  /** True when a RELEVANT TER (termination for THIS separation) exists. */
   found: boolean;
-  /** Transaction number of the relevant TER (empty when not found). */
   transactionId: string;
-  /** Approval status of the relevant TER (empty when not found). */
   approvalStatus: string;
-  /** The TER's effective date as read from its detail page ("" if unread). */
   effectiveDate: string;
-  /**
-   * True when a TER existed but its effective date was OUTSIDE the separation
-   * window — a prior termination for a DIFFERENT job, deliberately not reused.
-   */
   priorTerminationSkipped?: boolean;
 }
 
-/** Result of a hire-transaction existence probe (onboarding idempotency). */
 export interface HireTransactionStatus {
-  /**
-   * True ONLY when a HIGH-CONFIDENCE duplicate hire exists (matching hire action
-   * + in-flight/approved status + exact effective-date match). A same-named
-   * person's stale hire row or a terminal-failed hire returns `false` — see
-   * {@link decideHireDuplicateSkip}.
-   */
   found: boolean;
-  /** Transaction number of the existing hire (empty when not found). */
   transactionId: string;
-  /** Approval status of the existing hire (empty when not found). */
   approvalStatus: string;
-  /**
-   * Effective date read from the drilled-in hire detail page (`""` when not
-   * found / unread) — carried for the audit trail; the display grid exposes no
-   * effdt column so this is the drilled value.
-   */
   effectiveDate?: string;
 }
 
-/**
- * The post-submit RECEIPT for a hire, read off the transaction's own SS Smart
- * HR detail page: the PAIR that proves what UCPath did with the submit.
- * Every field is `""` when it could not be proved — see
- * {@link readSubmittedHireReceipt}, which never guesses.
- */
 export interface SubmittedHireReceipt {
-  /** Transaction number as read from the detail page ("" when unproved). */
   transactionId: string;
-  /** Approval status as read from the detail page ("" when unread). */
   approvalStatus: string;
-  /** Effective date read from the detail page ("" when unread). */
   effectiveDate: string;
 }
 
-/**
- * How close (in days) a TER's effective date must be to the Kuali separation
- * date for the TER to count as THIS separation rather than a prior termination
- * for a different job. "A week or two max apart" (operator, 2026-06-24).
- */
 export const SEPARATION_TERMINATION_WINDOW_DAYS = 14;
 
-/**
- * Effective tolerance window, read at CALL time so the operator's Settings value
- * (populated onto `HRAUTO_SEPARATION_TERMINATION_WINDOW_DAYS` at config load) is
- * honored regardless of module import order. Falls back to
- * {@link SEPARATION_TERMINATION_WINDOW_DAYS} when unset/invalid.
- */
 function effectiveTerminationWindowDays(): number {
   const n = Number.parseInt(
     process.env.HRAUTO_SEPARATION_TERMINATION_WINDOW_DAYS ?? "",
@@ -125,77 +57,28 @@ function effectiveTerminationWindowDays(): number {
   return Number.isInteger(n) && n > 0 ? n : SEPARATION_TERMINATION_WINDOW_DAYS;
 }
 
-/**
- * Pick the termination (Action = "TER") row from a parsed results grid. When
- * more than one TER row exists, the first (newest — the grid lists newest
- * first) wins. Pure + order-insensitive on whitespace/case so it is unit
- * testable without a browser.
- */
 export function pickTerminationRow(rows: SsSmartHrRow[]): SsSmartHrRow | null {
   return rows.find((r) => r.action.trim().toUpperCase() === "TER") ?? null;
 }
 
-/**
- * PeopleSoft action codes that represent a hire-family Smart HR transaction:
- * `HIR` (new hire — what `UC_FULL_HIRE` produces) and `REH` (rehire). Onboarding
- * matches either when probing for an already-filed hire.
- */
 export const HIRE_ACTION_CODES = ["HIR", "REH"] as const;
 
-/**
- * Pick the hire (Action = "HIR" or "REH") row from a parsed results grid — the
- * hire-family analogue of {@link pickTerminationRow}. When more than one exists,
- * the first (newest — the grid lists newest first) wins. Pure + order-insensitive
- * on whitespace/case so it is unit testable without a browser.
- *
- * Used by onboarding's pre-submit duplicate-hire probe: a HIR/REH row for the
- * searched person on the SS Smart HR Transactions list means a hire is already
- * in flight (a prior run submitted it), so the submit must be skipped.
- */
 export function pickHireRow(rows: SsSmartHrRow[]): SsSmartHrRow | null {
   const codes = new Set<string>(HIRE_ACTION_CODES);
   return rows.find((r) => codes.has(r.action.trim().toUpperCase())) ?? null;
 }
 
-/**
- * Approval statuses that count as a hire being **in flight / succeeded** for the
- * onboarding duplicate-hire skip. These are the SS Smart HR "Approval Status"
- * values (the combobox exposes exactly `Approved`, `Denied`, `Error`, `Manually
- * Processed`, `Pending`, `Pushed Back`) that mean a submitted hire is genuinely
- * in the pipeline. A terminal-FAILED hire (`Denied`/`Error`/`Pushed Back`, and
- * the `Recycled`/`Cancelled` variants the parser also recognizes) is NOT here —
- * such a hire did NOT go through and legitimately needs resubmitting, so it must
- * never trip the "already submitted → skip" guard.
- */
 export const HIRE_IN_FLIGHT_APPROVAL_STATUSES = [
   "Pending",
   "Approved",
   "Manually Processed",
 ] as const;
 
-/**
- * Is an SS Smart HR approval status one of the in-flight/succeeded set
- * ({@link HIRE_IN_FLIGHT_APPROVAL_STATUSES})? Case- and whitespace-insensitive.
- * Anything else (terminal-failed, blank, or unrecognized) is `false` — the gate
- * biases to SUBMIT on any status it does not positively recognize as in-flight.
- * Pure + unit-pinned.
- */
 export function isHireInFlightStatus(approvalStatus: string): boolean {
   const norm = (approvalStatus ?? "").replace(/\s+/g, " ").trim().toLowerCase();
   return HIRE_IN_FLIGHT_APPROVAL_STATUSES.some((s) => s.toLowerCase() === norm);
 }
 
-/**
- * Does a drilled-in hire row's effective date match THIS run's hire effective
- * date **exactly** (same calendar day)? Accepts the row effdt in ISO
- * (`2026-07-01`, the detail-page "Effdt:" form) or US (`07/01/2026`, the grid
- * "Start Date" form) and the run date in either form. Unlike separations'
- * termination window ({@link isWithinSeparationWindow}), a hire date is exact —
- * the onboarding run knows the precise date it submitted, so only the SAME day
- * proves the row is THIS hire (a different-dated hire is a different hire event,
- * often a different same-named person). Returns `false` on any unparseable/blank
- * date so the caller fails open (→ submit). Pure + unit-pinned.
- */
 export function hireEffectiveDateMatches(rowEffdt: string, runEffectiveDate: string): boolean {
   const a = toDayNumber(rowEffdt);
   const b = toDayNumber(runEffectiveDate);
@@ -203,36 +86,11 @@ export function hireEffectiveDateMatches(rowEffdt: string, runEffectiveDate: str
   return a === b;
 }
 
-/** Outcome of the pure duplicate-hire skip gate ({@link decideHireDuplicateSkip}). */
 export interface HireSkipDecision {
-  /** `true` → treat as an already-submitted duplicate and SKIP the submit. */
   skip: boolean;
-  /** Human-readable reason for the log + audit trail (populated on both branches). */
   reason: string;
 }
 
-/**
- * PURE decision: should onboarding SKIP the Smart HR hire submit because a
- * HIGH-CONFIDENCE duplicate already exists on the SS Smart HR list?
- *
- * Conservative by design — biases to SUBMIT (`skip:false`) on ANY uncertainty.
- * This is irreversible UCPath hire logic: a false SKIP means a legitimate new
- * hire is silently never filed, which is worse than the (probe-guarded)
- * double-submit risk the guard exists to prevent. So `skip:true` requires ALL of:
- *
- *   (a) a hire-family (`HIR`/`REH`) row matched                 [candidate != null + hire action]
- *   (b) its approval status is in-flight/succeeded (Pending / Approved / Manually
- *       Processed) — NOT a terminal-failed hire (Denied/Error/Pushed Back) that
- *       must be resubmitted                                     [isHireInFlightStatus]
- *   (c) its effective date matches THIS run's hire date EXACTLY — proving it is
- *       THIS hire, not a DIFFERENT same-named person's stale hire row
- *       [hireEffectiveDateMatches]
- *
- * A blank/undefined run date, an unreadable row effdt, a non-matching effdt, a
- * non-hire action, or a terminal-failed status all resolve to `skip:false`.
- * The hire-action analogue of {@link pickHireRow}; keeps the browser glue in
- * {@link findExistingHireTransaction} thin.
- */
 export function decideHireDuplicateSkip(
   candidate: Pick<SsSmartHrRow, "action" | "approvalStatus"> | null,
   rowEffectiveDate: string,
@@ -270,24 +128,6 @@ export function decideHireDuplicateSkip(
   };
 }
 
-/**
- * Build the PeopleSoft "Name" search key for the SS Smart HR Transactions
- * search page: the DISPLAY name, `First Last` (e.g. `name:8096aac1c5592ba3`).
- *
- * LIVE-VERIFIED 2026-08-20: `name:8096aac1c5592ba3` → 1 of 1 (auto-opened its detail
- * page, T002214646 Approved); `name:11e6f33fffe74fc2` → 1-2 of 2 (grid: T002216675 HIR
- * **Pending** + an older TER for a different name:11e6f33fffe74fc2); `name:81f3956c01ccd7bd` /
- * `name:f0bc55a2e05e6d27` → 1 of 1. Every `Last,First` / `LAST,FIRST` / `Last`-only
- * variant returned "No matching values were found" — so from 2026-07-01 to
- * 2026-08-20 the hire probe ALWAYS fell open (never found anything) and the
- * "SS Smart HR cannot see an unprocessed hire" belief was an artefact of the
- * wrong key: with the right key the list DOES carry a Requested/Pending hire.
- *
- * New hires have no Empl ID yet (the Person ID column renders "NEW" until the
- * transaction is processed — see `clickSaveAndSubmit`), so onboarding's hire
- * probe must search by name rather than EID. Pure + unit-pinned. Returns just
- * the last (or first) name when only one is present, `""` when neither is.
- */
 export function buildHireSearchName(firstName: string, lastName: string): string {
   const last = (lastName ?? "").trim();
   const first = (firstName ?? "").trim();
@@ -295,7 +135,6 @@ export function buildHireSearchName(firstName: string, lastName: string): string
   return last || first;
 }
 
-/** Parse `YYYY-MM-DD` (ISO) or `MM/DD/YYYY` (US) to a UTC day number, else null. */
 function toDayNumber(dateStr: string): number | null {
   const s = dateStr.trim();
   const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
@@ -308,15 +147,6 @@ function toDayNumber(dateStr: string): number | null {
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
 }
 
-/**
- * Is a TER's effective date close enough to the Kuali separation date to be THIS
- * separation (vs a prior termination for a different job)? True when the two
- * dates are within `toleranceDays` (default `SEPARATION_TERMINATION_WINDOW_DAYS`).
- * Accepts the TER effdt in ISO (`2023-10-08`, the detail-page "Effdt:" form) or
- * US (`10/08/2023`, the grid "Start Date" form) and the Kuali date in US form.
- * Returns false on an unparseable date — the caller treats that as "not a
- * confident match". Pure + unit-pinned.
- */
 export function isWithinSeparationWindow(
   terEffdt: string,
   kualiSeparationDate: string,
@@ -328,20 +158,6 @@ export function isWithinSeparationWindow(
   return Math.abs(a - b) <= toleranceDays;
 }
 
-/**
- * Sequential SS Smart HR lookups must not key off the NUI_FRAMEWORK URL.
- * Search, grid, and auto-opened detail all keep the same shell URL; the
- * Name box is the only proof the Find-an-Existing-Value form is usable.
- * A detail page left by the prior person is recovered with Return to Search
- * instead of a full HR-Tasks reload.
- *
- * "Return to Search" alone is NOT enough: Workforce Job Summary (and other
- * PeopleSoft Find-an-Existing-Value pages) expose the same button label.
- * Separations' transaction-check runs right after Job Summary detail, so a
- * bare Return-to-Search check clicked Job Summary's button, landed on the
- * Job Summary search form, and timed out waiting for `#UC_SS_TBH_DVW_NAME`
- * (live 2026-09-18, 19 docs). Gate on the SS transaction-detail receipt id.
- */
 export type SsSmartHrSearchNavAction = "skip" | "return-to-search" | "navigate";
 
 export function decideSsSmartHrSearchNavigation(state: {
@@ -353,11 +169,6 @@ export function decideSsSmartHrSearchNavigation(state: {
   return "navigate";
 }
 
-/**
- * Pure gate for the async Return-to-Search probe. Both signals required —
- * a generic PeopleSoft "Return to Search" without the SS receipt is a
- * different component (Job Summary detail was the live false positive).
- */
 export function isSsSmartHrReturnToSearchEligible(state: {
   detailReceiptPresent: boolean;
   returnToSearchButtonPresent: boolean;
@@ -421,12 +232,6 @@ async function returnToSsSmartHrSearchForm(page: Page): Promise<void> {
   });
 }
 
-/**
- * Auto-opened Transaction Details + Return to Search restores the opened
- * record's Transaction ID (live name:11e6f33fffe74fc2 T001075636, 2026-09-16), not the
- * Name that was searched. Filling the next person's Name on top of that
- * leftover T-id AND-filters the search. Clear before every reused lookup.
- */
 async function clearSsSmartHrSearchForm(page: Page): Promise<void> {
   const frame = getContentFrame(page);
   await safeClick(ssSmartHRTransactions.clearButton(frame), {
@@ -440,17 +245,6 @@ async function clearSsSmartHrSearchForm(page: Page): Promise<void> {
   });
 }
 
-/**
- * Navigate to the SS Smart HR Transactions search page via the HR Tasks
- * sidebar (Smart HR Templates → SS Smart HR Transactions). Reuses
- * `navigateToSmartHR` to load the HR Tasks shell, then drills into the
- * self-service leaf (the exact-link selector distinguishes it from the plain
- * "Smart HR Transactions" leaf). Sequential callers skip the reload when the
- * Name box is already present, or click Return to Search when a prior lookup
- * left the browser on Transaction Details. Both reuse paths Clear leftover
- * criteria first: Return to Search after an auto-opened detail restores that
- * transaction's T-id, which would AND-filter the next Name search.
- */
 export async function navigateToSsSmartHrTransactions(page: Page): Promise<void> {
   const action = decideSsSmartHrSearchNavigation({
     searchBoxPresent: await ssSmartHrSearchBoxPresent(page),
@@ -493,12 +287,6 @@ export async function navigateToSsSmartHrTransactions(page: Page): Promise<void>
   log.success("[SS Smart HR] SS Smart HR Transactions page loaded");
 }
 
-/**
- * After a Name search click, wait for one verified settlement: auto-opened
- * detail, a results-grid row, or the "No matching values were found" banner.
- * PeopleSoft rarely goes network-idle, so a swallowed idle wait just burns
- * 10–15s after the spinner is already gone.
- */
 async function waitForSsSmartHrNameSearchSettlement(
   page: Page,
   frame: FrameLocator,
@@ -527,31 +315,6 @@ async function waitForSsSmartHrTransactionDetail(
     .waitFor({ state: "visible", timeout: 10_000 });
 }
 
-/**
- * Search SS Smart HR Transactions by Empl ID and report the employee's
- * termination (TER) transaction status. Returns `found: false` when no TER row
- * exists (the employee has no existing termination — proceed to create one).
- *
- * **Effective-date gating (2026-06-24):** an employee can be terminated for a
- * PRIOR job, leaving an old TER on the list that is NOT this separation. When
- * `opts.separationDate` is supplied, the newest TER is drilled into, its
- * effective date read, and compared to the Kuali separation date: only a TER
- * within `SEPARATION_TERMINATION_WINDOW_DAYS` ("a week or two") counts as THIS
- * separation (reuse/delete). A TER outside the window is a prior termination →
- * `found: false` (+ `priorTerminationSkipped`) so the caller creates a fresh
- * transaction. The newest TER is sufficient: if this separation is already in
- * UCPath it IS the newest TER with a matching effdt; if it isn't, the newest TER
- * is some prior termination with a different effdt → create new (and
- * `ucpath-transaction`'s own EID+effdt existence check backstops the rare
- * newer-unrelated-TER edge case). Without `opts.separationDate` (legacy callers)
- * the newest TER is used as-is.
- *
- * Scan behavior: a genuine "no TER row" returns `found: false` (the separations
- * `ucpath-transaction` step's own `findExistingTerminationTransaction` is the
- * backstop against duplicate submits). A results-grid READ failure now
- * PROPAGATES (2026-07 fail-loud audit) rather than degrading to `found: false` —
- * a failed read must not masquerade as "no existing termination".
- */
 export async function findTerminationTransactionStatus(
   page: Page,
   eid: string,
@@ -596,7 +359,6 @@ export async function findTerminationTransactionStatus(
     `txn='${ter.transactionId}' status='${ter.approvalStatus}'`,
   );
 
-  // No Kuali separation date to compare against → legacy behavior (use the TER).
   if (!opts.separationDate) {
     return { found: true, transactionId: ter.transactionId, approvalStatus: ter.approvalStatus, effectiveDate: "" };
   }
@@ -604,15 +366,6 @@ export async function findTerminationTransactionStatus(
   const tol = opts.toleranceDays ?? effectiveTerminationWindowDays();
   const effectiveDate = await readTerminationEffectiveDate(page, frame, ter.transactionId);
   if (!effectiveDate) {
-    // Couldn't read the effdt → we CANNOT confirm this TER is THIS separation.
-    // Do NOT reuse it: silently reusing a prior-job TER skips the real
-    // termination (the 2026-06-24 T001928408 / Micah Roye incident — effdt
-    // 2025-07-01 reused for an 06/17/2026 separation because the drill-in
-    // selector timed out). Treat it as a prior termination and create a fresh
-    // transaction. `ucpath-transaction`'s own EID+effdt existence check
-    // (`findExistingTerminationTransaction`, keyed on the CURRENT effective
-    // date) is the precise backstop that still prevents a duplicate submit if
-    // this TER really is the current separation.
     log.warn(
       `[SS Smart HR] Could not read TER ${ter.transactionId}'s effective date — ` +
       `cannot verify it is THIS separation; creating a fresh transaction ` +
@@ -635,64 +388,9 @@ export async function findTerminationTransactionStatus(
   return { found: false, transactionId: "", approvalStatus: "", effectiveDate, priorTerminationSkipped: true };
 }
 
-/**
- * Probe the SS Smart HR Transactions list for an EXISTING hire (HIR/REH)
- * transaction for a person, keyed by NAME. Onboarding's pre-submit idempotency
- * guard: a prior run can submit the Smart HR hire server-side yet die before
- * writing the terminal tracker row, and a kernel retry re-runs the handler from
- * step 0 — person-search still returns "new hire" (an unprocessed Smart HR hire
- * creates no searchable person record yet), so without this probe the retry
- * re-files the hire. The hire-family analogue of {@link findTerminationTransactionStatus};
- * matches a `HIR`/`REH` action via the pure {@link pickHireRow}.
- *
- * **Keyed by NAME, not EID.** A brand-new hire has no Empl ID — the Person ID
- * column renders "NEW" until the transaction processes (see `clickSaveAndSubmit`).
- * Onboarding reaches its transaction step ONLY for a person who was NOT found in
- * UCPath (rehires short-circuit earlier). But a NAME search is a PeopleSoft
- * begins-with match, so it can also return a DIFFERENT same-named person's hire
- * row — which is why the match is NOT name+action alone.
- *
- * **HIGH-CONFIDENCE gate (mirrors separations' effdt-gated TER reuse).** `found:
- * true` is returned ONLY when the matched hire is a confident duplicate of THIS
- * run, decided by the pure {@link decideHireDuplicateSkip}:
- *   1. a `HIR`/`REH` row exists ({@link pickHireRow}); AND
- *   2. its approval status is in-flight/approved (Pending/Approved/Manually
- *      Processed — {@link isHireInFlightStatus}); a terminal-failed hire
- *      (Denied/Error/Pushed Back) did NOT go through and must be resubmitted; AND
- *   3. the hire's effective date — read by drilling the row into Transaction
- *      Details ({@link readHireEffectiveDate}, mirroring separations'
- *      `readTerminationEffectiveDate`) — matches this run's `effectiveDate`
- *      EXACTLY ({@link hireEffectiveDateMatches}). A different-dated hire is a
- *      different hire event / a different same-named person.
- *
- * **Fail-open on uncertainty → SUBMIT.** A navigation/parse failure, an empty
- * name, an unreadable effdt, a non-matching effdt, or a terminal-failed status
- * all degrade to `found: false`. This is irreversible hire logic: a false SKIP
- * (never hiring someone) is worse than the probe-guarded double-submit risk, so
- * any uncertainty resolves to "submit," never "skip." `templateId` is logged for
- * the audit trail (the results grid exposes no template column).
- *
- * NEEDS LIVE VERIFICATION: that the SS Smart HR "Name" search returns a pending
- * hire, that the `First Last` key format ({@link buildHireSearchName}, live-verified 2026-08-20) is the
- * right one for that search box, and that a HIR row drills into a detail page
- * exposing `Effdt:` (the drill-in ROW selector + `Effdt:` read were live-verified
- * for a TER on 2026-06-24; a HIR row uses the same grid + detail shape but the
- * HIR path itself is not yet live-exercised).
- */
-/**
- * What the SS Smart HR Name search landed on. PeopleSoft's Find-an-Existing-Value
- * opens the single match's Transaction Details page DIRECTLY (no grid) when
- * exactly one row matches — live 2026-08-20: `name:8096aac1c5592ba3` / `name:81f3956c01ccd7bd` /
- * `name:f0bc55a2e05e6d27` each auto-opened their detail page, `name:11e6f33fffe74fc2` (2 matches)
- * rendered the results grid. The detail page carries the Transaction ID and
- * Approval Status spans plus the routing strip's `Effdt: YYYY-MM-DD`, and its
- * "Hire Details" grid shows the action (`HIR`).
- */
 export interface SsSmartHrSearchOutcome {
   kind: "grid" | "detail" | "none";
-  /** Grid rows (kind === "grid"). */
   rows: SsSmartHrRow[];
-  /** The auto-opened transaction (kind === "detail"). */
   detail?: { transactionId: string; approvalStatus: string; effectiveDate: string; action: string };
 }
 
@@ -708,24 +406,13 @@ export interface TransactionEidLookupResult {
   eid: string;
   approvalStatus: string;
   effectiveDate: string;
-  /**
-   * The name UCPath holds on the transaction's Hire Details grid — the only
-   * evidence that a transaction number belongs to the person who supplied it.
-   * `""` when the transaction was not found.
-   */
   ucpathName: string;
 }
 
-/** Verified PeopleSoft empty-search message; absence is not proof of no match. */
 export function isSsSmartHrNoMatchText(text: string): boolean {
   return /No matching values were found/i.test(text);
 }
 
-/**
- * Parse the exact routing strip that binds a Smart HR transaction to its
- * assigned Employee ID. `NEW` / `PENDING` are valid pre-assignment values and
- * return an empty EID; any other non-numeric ID is an unreadable source value.
- */
 export function parseTransactionRoutingStrip(
   text: string,
   expectedTransactionId: string,
@@ -752,12 +439,6 @@ export function parseTransactionRoutingStrip(
   };
 }
 
-/**
- * Pure: derive the hire action from the detail page's visible text. The
- * "Hire Details" grid renders the action code (`HIR`/`REH`) and the approval
- * strip starts with the action family (`HIRE …`). Returns "" when neither is
- * present so the caller's hire-only gate fails open (no skip).
- */
 export function detailPageHireAction(bodyText: string): string {
   const t = (bodyText ?? "").replace(/\s+/g, " ");
   if (/\bREH\b/.test(t) || /\bREHIRE\b/i.test(t)) return "REH";
@@ -765,7 +446,6 @@ export function detailPageHireAction(bodyText: string): string {
   return "";
 }
 
-/** Pure: ISO `Effdt: YYYY-MM-DD` from the routing strip, else the first US date, else "". */
 export function detailPageEffdt(bodyText: string): string {
   const text = bodyText ?? "";
   const iso = text.match(/Effdt:\s*(\d{4}-\d{1,2}-\d{1,2})/i);
@@ -779,8 +459,6 @@ async function readSsSmartHrSearchOutcome(
   frame: FrameLocator,
   label: string,
 ): Promise<SsSmartHrSearchOutcome> {
-  // Detail page first: its Transaction ID span exists ONLY there (exactly one
-  // node). An unknown/no-match search re-renders the plain search form.
   for (const root of [page, frame] as Array<Page | FrameLocator>) {
     const idLoc = ssSmartHRTransactions.transactionDetailTxnId(root);
     const count = await idLoc.count().catch(() => 0);
@@ -790,7 +468,7 @@ async function readSsSmartHrSearchOutcome(
     const approvalStatus = (await ssSmartHRTransactions.transactionDetailApprovalStatus(root).innerText({ timeout: 5_000 }).catch(() => ""))
       .replace(/\s+/g, " ").trim();
     const bodyText = await frame
-      .locator("body") // allow-inline-selector -- body text read for the auto-opened transaction detail page
+      .locator("body")
       .evaluate((b) => (b as HTMLElement).innerText ?? "")
       .catch(() => "");
     const detail = {
@@ -840,15 +518,6 @@ async function readTransactionRoutingStrip(
   );
 }
 
-/**
- * Read UCPath's own name for the open transaction (the "Hire Details" grid's
- * Name anchor). A single-hire transaction renders exactly one anchor; any other
- * count is refused rather than read positionally — row 0 of a multi-hire grid is
- * not "the" person.
- *
- * Content frame FIRST: UCPath page-scope content is empty inside the
- * `#main_target_win0` iframe, so probing the page first only logs a miss.
- */
 async function readTransactionHireName(
   page: Page,
   frame: FrameLocator,
@@ -879,16 +548,6 @@ async function readTransactionHireName(
   );
 }
 
-/**
- * Read-only Process EID lookup, keyed on the roster's TRANSACTION NUMBER —
- * unique in UCPath, unlike a name (2026-09-16, replacing the lived-name search:
- * a name search cannot distinguish two people who share a name, and a roster
- * lived name is often not the name UCPath holds).
- *
- * Returns UCPath's own transaction name alongside the EID so the CALLER can
- * prove the transaction belongs to the person who supplied it. This function
- * deliberately does not judge the name — it reports it.
- */
 export async function findTransactionEidByTransactionId(
   page: Page,
   opts: { transactionId: string },
@@ -920,9 +579,6 @@ export async function findTransactionEidByTransactionId(
 
   const outcome = await readSsSmartHrSearchOutcome(page, frame, "Process EID");
   if (outcome.kind === "none") {
-    // A transaction number UCPath does not have is a real outcome (a typo, or a
-    // transaction that was never submitted) — but only the VERIFIED no-match
-    // banner proves it. Anything else means the search did not settle.
     const bodyText = await smartHR.transactionBody(frame).innerText({
       timeout: 5_000,
     });
@@ -1003,8 +659,6 @@ export async function findExistingHireTransaction(
 
     const outcome = await readSsSmartHrSearchOutcome(page, frame, "hire probe");
     if (outcome.kind === "detail" && outcome.detail) {
-      // Single match → PeopleSoft auto-opened the detail page; everything the
-      // grid path drills in for is already on screen.
       const d = outcome.detail;
       const candidate = { transactionId: d.transactionId, action: d.action, approvalStatus: d.approvalStatus };
       const decision = decideHireDuplicateSkip(candidate, d.effectiveDate, opts.effectiveDate);
@@ -1030,10 +684,6 @@ export async function findExistingHireTransaction(
     );
     const hire = pickHireRow(rows);
 
-    // Only an IN-FLIGHT/succeeded hire is worth drilling into for the effdt
-    // check. A terminal-failed hire (or no hire at all) is decided immediately —
-    // biasing straight to submit — without a wasted drill-in round-trip. The
-    // pure gate is still the single source of truth for the skip.
     if (!hire || !isHireInFlightStatus(hire.approvalStatus)) {
       const decision = decideHireDuplicateSkip(hire ?? null, "", opts.effectiveDate);
       log.step(
@@ -1043,9 +693,6 @@ export async function findExistingHireTransaction(
       return none;
     }
 
-    // In-flight hire → drill into the row and read its effective date so the skip
-    // is gated on THIS run's exact hire date (a same-named person's stale hire row
-    // carries a different effdt and must NOT trip the skip). Read-only drill-in.
     const rowEffdt = await readHireEffectiveDate(page, frame, hire.transactionId);
     const decision = decideHireDuplicateSkip(hire, rowEffdt, opts.effectiveDate);
     if (!decision.skip) {
@@ -1075,19 +722,6 @@ export async function findExistingHireTransaction(
   }
 }
 
-/**
- * PURE: does a transaction-detail page's read-back Transaction ID prove we are
- * looking at the transaction we asked for?
- *
- * The one thing that makes a detail-page read trustworthy (live-verified
- * 2026-08-04): an UNKNOWN transaction id renders the ordinary SS Smart HR
- * search form with NO error and NO banner, and the bare route URL is
- * byte-identical after a reload — so "the page loaded" and "the URL says T…"
- * both prove nothing. Only a RESOLVED Transaction ID field whose text EQUALS
- * the requested id does. A blank read (the search form: the field is not on the
- * page at all) is therefore `false`, never a pass. Case- and
- * whitespace-insensitive. Unit-pinned.
- */
 export function receiptMatchesRequestedTransaction(
   readTransactionId: string | null | undefined,
   requestedTransactionId: string | null | undefined,
@@ -1098,16 +732,6 @@ export function receiptMatchesRequestedTransaction(
   return read === wanted;
 }
 
-/**
- * Read ONE display-only span off the SS Smart HR transaction detail page.
- *
- * Both receipt spans were live-verified as EXACTLY ONE node each (2026-08-04,
- * across 3 templates × 3 statuses: HIR/Approved, REH/Denied, XFR/Pending), so a
- * count other than 1 means the page is not the detail page we think it is — it
- * returns `""` (a distinguishable "unread"), never a guessed value. Every empty
- * return is logged; the caller turns "" into a loud tracker marker and must
- * never read it as approval.
- */
 async function readReceiptSpan(locator: Locator, label: string): Promise<string> {
   let count: number;
   try {
@@ -1132,24 +756,6 @@ async function readReceiptSpan(locator: Locator, label: string): Promise<string>
   }
 }
 
-/**
- * Read the receipt PAIR (`transactionId`, `approvalStatus`) off the SS Smart HR
- * transaction DETAIL page the caller has already drilled into, and prove it is
- * the transaction we asked for.
- *
- * **Why the id must be re-asserted (live-verified 2026-08-04).** An UNKNOWN
- * transaction id renders the ordinary search form with NO error and NO banner,
- * and the bare route URL is byte-identical after a reload — so neither "the
- * page loaded" nor the URL is state evidence. The only proof is: the Transaction
- * ID span RESOLVED **and** its text EQUALS the requested id. Anything else
- * returns empty, which the caller must treat as "no receipt".
- *
- * **Dual-root probe.** The detail route renders at TOP level (`getContentFrame()`
- * resolves to nothing there) while the results grid it was reached from is
- * served inside `#main_target_win0`. Both roots are probed for the SAME unique
- * `RECORD_FIELD` id — a scope probe, not a substituted element — and neither
- * resolving is a loud failure.
- */
 async function readSsSmartHrReceiptFields(
   page: Page,
   frame: FrameLocator,
@@ -1192,32 +798,6 @@ async function readSsSmartHrReceiptFields(
   return none;
 }
 
-/**
- * Post-submit RECEIPT read for a Smart HR hire: find the hire this run just
- * submitted on the SS Smart HR list, drill into it, and return the PAIR
- * `(transactionId, approvalStatus)` read off its own detail page.
- *
- * **Distinct from — and the inverse of — {@link findExistingHireTransaction}.**
- * That is the PRE-submit duplicate guard, which must fail OPEN (any uncertainty
- * → submit) and therefore only ever reports an in-flight/approved hire; it
- * deliberately cannot see a Denied one. Using it as the post-submit readback
- * made a REFUSED hire indistinguishable from "the number could not be read",
- * so the operator was told to go look up a number for a transaction UCPath had
- * actually rejected. This reader reports whatever status the receipt carries —
- * `Approved`, `Pending`, `Denied` alike — and the pure
- * `interpretPostSubmitTxnReadback` decides what it proves.
- *
- * **Still effdt-gated to THIS run.** A NAME search is a PeopleSoft begins-with
- * match, so a different same-named person's hire row can come back; only a hire
- * whose effective date matches this run's EXACTLY ({@link hireEffectiveDateMatches})
- * is this run's receipt. An unreadable effdt fails the gate.
- *
- * **Never throws, never guesses.** Any failure (navigation, parse, no hire row,
- * effdt mismatch, unresolved detail fields) returns all-empty, which the caller
- * turns into a loud "submitted, receipt unproven" tracker marker. It must NOT
- * throw: the hire IS already submitted at this point, and failing the run would
- * invite a retry that could file a DUPLICATE hire.
- */
 export async function readSubmittedHireReceipt(
   page: Page,
   opts: { firstName: string; lastName: string; effectiveDate?: string; templateId?: string },
@@ -1280,8 +860,6 @@ export async function readSubmittedHireReceipt(
       return none;
     }
 
-    // Drill in — this leaves the browser on the transaction DETAIL page, which
-    // is where the receipt pair lives.
     const effectiveDate = await readTransactionEffdt(page, frame, hire.transactionId, "submitted hire");
     if (opts.effectiveDate && !hireEffectiveDateMatches(effectiveDate, opts.effectiveDate)) {
       log.warn(
@@ -1313,24 +891,6 @@ export async function readSubmittedHireReceipt(
   }
 }
 
-/**
- * Drill into a transaction from the SS Smart HR results grid (by its Transaction
- * ID) and read its effective date. SHARED browser glue for both the termination
- * effdt read (separations' approved-reuse gate) and the hire effdt read
- * (onboarding's duplicate-hire gate). The detail page's approval strip reads
- * `… Effdt: 2023-10-08, …` (ISO); a `Start Date` cell (`MM/DD/YYYY`) is the
- * fallback. Read via page text + regex so it doesn't hinge on an exact cell
- * selector. Read-only (drilling into a detail view) — safe in dry-run. Returns
- * "" if the transaction couldn't be opened or no date was found. `label` only
- * tunes the log wording.
- *
- * The results-grid drill-in target (`transactionResultRow`) and the detail
- * page's `Effdt:` text were live-verified via playwright-cli on 2026-06-24
- * (EID 10797079 → row T001928408 → "Effdt: 2025-07-01"). The clickable element
- * is the result ROW `<tr>`, not a hyperlink — the Transaction ID cell is a
- * display-only `<span>`, which is why the old link selector timed out and the
- * step silently fell back to reusing a prior-job TER.
- */
 async function readTransactionEffdt(
   page: Page,
   frame: FrameLocator,
@@ -1345,7 +905,7 @@ async function readTransactionEffdt(
     await page.waitForTimeout(2_000);
     await waitForPeopleSoftProcessing(frame, 10_000);
     const text = await frame
-      .locator("body") // allow-inline-selector -- body text read for the transaction detail effdt
+      .locator("body")
       .evaluate((b) => (b as HTMLElement).innerText ?? "")
       .catch(() => "");
     const iso = text.match(/Effdt:\s*(\d{4}-\d{1,2}-\d{1,2})/i);
@@ -1358,11 +918,6 @@ async function readTransactionEffdt(
   }
 }
 
-/**
- * Termination-flavored effdt read (separations' approved-reuse gate) — thin
- * wrapper over {@link readTransactionEffdt}. See that helper for the live-verified
- * drill-in mechanism.
- */
 async function readTerminationEffectiveDate(
   page: Page,
   frame: FrameLocator,
@@ -1371,14 +926,6 @@ async function readTerminationEffectiveDate(
   return readTransactionEffdt(page, frame, transactionId, "TER");
 }
 
-/**
- * Hire-flavored effdt read (onboarding's duplicate-hire gate) — thin wrapper over
- * {@link readTransactionEffdt}, mirroring {@link readTerminationEffectiveDate}. A
- * HIR row uses the same results grid + detail-page shape as a TER, so the same
- * drill-in ROW selector + `Effdt:` read apply. Read-only — safe in dry-run.
- * NEEDS LIVE VERIFICATION on a real HIR detail page (the TER path is verified;
- * the HIR path is not yet live-exercised).
- */
 async function readHireEffectiveDate(
   page: Page,
   frame: FrameLocator,
@@ -1387,37 +934,16 @@ async function readHireEffectiveDate(
   return readTransactionEffdt(page, frame, transactionId, "hire");
 }
 
-/** PeopleSoft transaction id, e.g. "T002168976". */
 const SS_TXN_ID_RE = /^T\d{4,}$/i;
-/** A 3-letter action code (TER / HIR / REH / XFR …) — excludes BU "SDCMP" (5). */
 const SS_ACTION_RE = /^[A-Z]{3}$/;
-/** Approval-status keywords seen on the SS Smart HR grid. */
 const SS_STATUS_RE =
   /^(approved|pending|denied|cancel(?:l?ed)?|error|pushed\s*back|manually\s*processed|processed|saved|recycled|needs?\s*(?:review|correction))$/i;
 
-/**
- * Parse the SS Smart HR Transactions results grid (collected as a cell-text
- * matrix — one inner array per `<tr>`) into transaction rows. PURE + unit-pinned
- * so the parse is testable without a browser.
- *
- * Two passes, deduped by transaction id (first occurrence wins — the grid lists
- * newest first):
- *   A. HEADER-KEYED — find the header row (cells carrying "Transaction ID",
- *      "Action", "Approval Status"), map those columns by position, read the
- *      data rows whose mapped Transaction ID column looks like a real T-id.
- *   B. PATTERN (header-independent) — any row carrying a T-id cell + a status
- *      keyword (and, when present, a 3-letter action code), regardless of column
- *      order or a missing/merged header. This is what makes the parse survive
- *      PeopleSoft nesting/splitting that broke the header-only scan (an APPROVED
- *      TER for EID 10759273 was missed live → transaction-check wrongly created a
- *      duplicate that UCPath then rejected, 2026-06-24).
- */
 export function parseSsSmartHrRows(rows: string[][]): SsSmartHrRow[] {
   const norm = (s: string): string => (s ?? "").replace(/\s+/g, " ").trim();
   const out: SsSmartHrRow[] = [];
   const seen = new Set<string>();
 
-  // Pass A — header-keyed.
   let headerIdx = -1, txIdx = -1, actIdx = -1, statIdx = -1;
   for (let i = 0; i < rows.length; i++) {
     const cells = rows[i].map(norm);
@@ -1440,7 +966,6 @@ export function parseSsSmartHrRows(rows: string[][]): SsSmartHrRow[] {
     }
   }
 
-  // Pass B — pattern fallback (header-independent).
   for (const raw of rows) {
     const cells = raw.map(norm);
     const transactionId = cells.find((c) => SS_TXN_ID_RE.test(c)) ?? "";
@@ -1455,17 +980,8 @@ export function parseSsSmartHrRows(rows: string[][]): SsSmartHrRow[] {
   return out;
 }
 
-/**
- * Scan the SS Smart HR Transactions results grid. The DOM step only collects a
- * cell-text matrix (each `<tr>`'s direct cells); the dual-pass parse is the pure
- * `parseSsSmartHrRows`. Returns `[]` when the grid genuinely has no rows (the
- * `evaluate` resolves with an empty matrix). A THROWN `evaluate` (the DOM read
- * itself failing) is NOT swallowed here — it propagates to the caller instead of
- * masquerading as "no results found" (fail loud: a caller must not read a
- * failed probe as a confident empty grid).
- */
 async function scanSsSmartHrResults(frame: FrameLocator): Promise<SsSmartHrRow[]> {
-  const matrix = await frame.locator("body").evaluate((body) => { // allow-inline-selector -- body scan for SS Smart HR results grid
+  const matrix = await frame.locator("body").evaluate((body) => {
     const out: string[][] = [];
     for (const tr of Array.from(body.querySelectorAll("tr"))) {
       const cells = Array.from(tr.querySelectorAll(":scope > th, :scope > td")).map(
@@ -1479,9 +995,8 @@ async function scanSsSmartHrResults(frame: FrameLocator): Promise<SsSmartHrRow[]
 }
 
 
-/** Read every TER candidate's actual employment record and position before reuse. */
 async function findTerminationForJob(page: Page, eid: string, job: SeparationJob, effectiveDate: string, expectedComments: string): Promise<TerminationTransactionStatus> {
-  matchesSeparationJob(job, job); // Reject an incomplete target before any navigation.
+  matchesSeparationJob(job, job);
   await navigateToSsSmartHrTransactions(page);
   const frame = getContentFrame(page);
   await safeFill(ssSmartHRTransactions.emplIdInput(frame), eid, { label: "termination job employee" });
@@ -1503,7 +1018,6 @@ async function findTerminationForJob(page: Page, eid: string, job: SeparationJob
   const openReceipt = async (id: string): Promise<{
     status: string;
     effectiveDate: string;
-    /** Approved receipt whose Hire Details match, but employee drill-in hit a UCPath system dialog. */
     drillInFailed?: boolean;
   }> => {
     await navigateToSsSmartHrTransactions(page);
@@ -1515,8 +1029,6 @@ async function findTerminationForJob(page: Page, eid: string, job: SeparationJob
     if (actualId !== id || !status) throw new Error(`Cannot verify termination receipt ${id}`);
     const receiptEffectiveDate = detailPageEffdt(await smartHR.transactionBody(frame).innerText());
     if (!hireEffectiveDateMatches(receiptEffectiveDate, effectiveDate)) {
-      // This receipt has a different effective date, so it cannot be this
-      // separation. Its detail page need not expose a mutable job form.
       log.step(
         `[SS Smart HR] Receipt ${id} effdt '${receiptEffectiveDate || "<unreadable>"}' does not match ` +
         `this separation's effective date '${effectiveDate}' — prior termination skipped`,
@@ -1528,11 +1040,6 @@ async function findTerminationForJob(page: Page, eid: string, job: SeparationJob
     const dialogText = await readPeopleSoftDialogText(page);
     if (dialogText) {
       await dismissPeopleSoftDialog(page);
-      // Live 2026-09-18: Approved TERs filed by another initiator (e.g. T002160155)
-      // often raise a generic PeopleSoft "An error occurred…" dialog on the name
-      // link — the job form never opens. Transaction Details already proved
-      // TER + status + effdt; reuse Approved without the form rather than
-      // failing the whole separation (Kuali still needs the existing txn #).
       if (status === "Approved") {
         log.warn(
           `[SS Smart HR] Approved receipt ${id} blocked job-form drill-in (${dialogText}) — ` +
@@ -1565,9 +1072,6 @@ async function findTerminationForJob(page: Page, eid: string, job: SeparationJob
         "Employment Record Number and Position Number are both absent",
       );
     } else {
-      // A one-record receipt opens its termination form directly: no record chooser
-      // or Continue button is rendered. `readTerminationJob` below still proves the
-      // EID, employment record, position, and effective date before reuse.
       log.step(`[SS Smart HR] Receipt ${id} opened its job form directly (single employment record)`);
     }
     return { status, effectiveDate: receiptEffectiveDate };
@@ -1600,9 +1104,6 @@ async function findTerminationForJob(page: Page, eid: string, job: SeparationJob
         commentsMatchTermination(commVal, expectedComments) &&
         commentsMatchTermination(initVal, expectedComments);
       if (!commentsOk) {
-        // Pending drafts with wrong comments must not be reused. Approved TERs
-        // filed by another human often use different wording for the same
-        // EID/job/effdt — still reuse (live 2026-09-18 T002206471 / #4693).
         if (receipt.status === "Pending") {
           throw new Error(`Termination ${id} has incorrect Comments or Initiator Comments; correct it before reuse`);
         }
@@ -1622,8 +1123,6 @@ async function findTerminationForJob(page: Page, eid: string, job: SeparationJob
       `${matches.map((m) => m.transactionId).join(", ")}`,
     );
   }
-  // Detail-only Approved reuse is only safe when a single same-effdt TER could
-  // not open its job form — otherwise concurrent jobs could collide.
   if (!matches.length && approvedDetailOnly.length > 1) {
     throw new Error(
       `Multiple Approved terminations match ${eid}/${effectiveDate} but none opened a job form ` +

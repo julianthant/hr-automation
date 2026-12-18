@@ -26,7 +26,6 @@ export {
   clickPersonalDataTab,
   clickSaveAndSubmit,
   waitForSaveEnabled,
-  // EID-bearing templates (UC_CONC_HIRE concurrent hire, 2026-08-21)
   fillTransactionDetailsEmplId,
   acknowledgePersonIdExistsDialog,
   waitForJobDataForm,
@@ -40,7 +39,6 @@ export {
   scrollToTransactionReadbackArea,
   parsePayRate,
   buildCommentsText,
-  // Submit-time "Person Match Found" page (2026-08-20)
   classifySubmitSignals,
   decidePersonMatchContinue,
   candidateExcludedByHardIdentifier,

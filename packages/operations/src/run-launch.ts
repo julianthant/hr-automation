@@ -77,8 +77,6 @@ async function prepare(dir: string, draft: RunDraft, retry: Retry) {
       const result = await enqueueFromHttp(workflow, prepared, {
         trackerDir: dir, parentRunId: prior?.parentRunId, rerunOf: target?.runId,
         priority: draft.priority ? 1 : 0,
-        // Shares the enqueue mutex with /api/enqueue. Never cancel another
-        // operator's active item to make room for a reviewed plan.
         supersedePriorRuns(items) {
           if (items.length !== ids.size || items.some(item => !ids.has(item.itemId))) {
             throw new Error("The planned population changed. Check again.");
@@ -99,8 +97,6 @@ interface Ticket {
   receipt?: Promise<void>;
 }
 
-// Keep only a keyed digest, never a draft containing protected fields.
-// An exact retry after a dropped response observes the same dispatch.
 export function createRunLauncher(dir: string, retry: Retry) {
   const tickets = new Map<string, Ticket>();
   return {

@@ -135,9 +135,6 @@ export async function handleProcessEid(
     );
   }
   await ctx.step("lookup-eid", async () => {
-    // A roster defect this row cannot be looked up around (a transaction number
-    // shared with another row) fails here, before any UCPath search — the other
-    // rows in the same run are unaffected.
     if (input.rosterConflict) throw new Error(input.rosterConflict);
 
     const page = await ctx.page("ucpath");
@@ -168,8 +165,6 @@ export async function handleProcessEid(
       { systems: ["ucpath"] },
     );
 
-    // Name proof AFTER the screenshot so the mismatch is evidenced, not just
-    // asserted: the operator sees the UCPath page the mismatch was read from.
     if (verdict && !verdict.matched) {
       throw new Error(
         processEidNameMismatchMessage({

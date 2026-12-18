@@ -1,8 +1,3 @@
-/**
- * Shared OCR-prep cancel routing — used by the dashboard row-cancel builder
- * and the server-side action engine so both agree on when × means "discard prep".
- */
-
 export const DISCARDABLE_OCR_STATUSES = new Set(["running", "preparing", "awaiting-review"]);
 
 export interface OcrPrepCancelContext {

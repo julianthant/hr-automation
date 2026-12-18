@@ -25,23 +25,16 @@ import { OcrPrepareInputSchema, type PrepareInput } from "./prepare-contract.js"
 
 const WORKFLOW = "ocr";
 
-// ─── POST /api/ocr/prepare + /reupload ───────────────────────
-
 export type { PrepareInput } from "./prepare-contract.js";
 
 export interface PrepareResponse {
   kind: "accepted" | "invalid" | "conflict" | "failed";
   value:
     | { ok: true; sessionId: string; runId: string; parentRunId?: string }
-    // Structured duplicate refusal (ISS-001): a prior FILED oath-upload ticket
-    // already exists for this PDF's content. The RunModal surfaces `error` +
-    // `priorTicket` instead of reading a bare 202 as "started" — so a
-    // re-uploaded duplicate is never a silent success that files a 2nd ticket.
     | { ok: false; duplicate: true; priorTicket: string; error: string }
     | { ok: false; error: string };
 }
 
-/** Summary of a prior FILED oath-upload ticket for the duplicate refusal (ISS-001). */
 export interface PriorOathUploadTicket {
   ticketNumber: string;
   sessionId: string;
@@ -51,36 +44,12 @@ export interface PriorOathUploadTicket {
 export interface PrepareHandlerOpts {
   trackerDir?: string;
   runOrchestrator?: (input: import("@hr-automation/workflows/ocr/schema").OcrInput, opts: OcrOrchestratorOpts) => Promise<void>;
-  /**
-   * Test seam for the oath-upload (full mode) born-at-upload enqueue. The real
-   * implementation enqueues the oath-upload daemon task and pre-emits its
-   * `single` row; it returns the task's runId (and the born row's trace id so
-   * the delegated OCR run can inherit the ticket's trace PREFIX — VQ-1). Tests
-   * stub this to capture the call and return a fixed identity.
-   */
   enqueueOathUploadAtPrepare?: (
     args: OathUploadPrepareEnqueueArgs,
   ) => Promise<{ runId: string; traceId?: string } | undefined>;
-  /**
-   * Duplicate probe for the oath-upload (full mode) born-at-upload path (ISS-001).
-   * Given the upload's `pdfFileId`, returns a prior FILED oath-upload ticket for
-   * the SAME PDF content, or undefined. The default resolves the file's content
-   * hash from the registered-file store and queries the oath-upload tracker for a
-   * filed ticket; tests stub it. When a prior ticket is found, prepare refuses the
-   * upload with a structured `duplicate` response and does NOT enqueue a second
-   * ticket. Probe failures also refuse launch; a clean miss is distinct from an
-   * unavailable duplicate index.
-   */
   findPriorOathUploadTicket?: (
     args: { pdfFileId?: string; trackerDir?: string },
   ) => PriorOathUploadTicket | undefined;
-  /**
-   * Test seam for the approve-less delegated-run member fan-out (the i9
-   * check's per-person i9-check tasks). The real implementation
-   * reads the completed OCR run's records, enqueues one REAL daemon task per
-   * person, and emits display-only failed rows for unsearchable pages; tests
-   * stub it to capture the call.
-   */
   enqueueI9CheckMemberTasks?: (
     args: EnqueueI9CheckMemberTasksArgs,
   ) => Promise<I9CheckFanOutSummary>;
@@ -92,7 +61,6 @@ export interface OathUploadPrepareEnqueueArgs {
   pdfFileId?: string;
   dryRun?: boolean;
   trackerDir?: string;
-  /** Operator's Automation-workers setting — stamped on the born-at-upload row (display). */
   runOptions?: RunOptions;
 }
 
@@ -121,12 +89,6 @@ export function buildOcrPrepareHandler(
         value: { ok: false, error: "Reupload requires sessionId and previousRunId" },
       };
     }
-    // "existing" with no path is only an error when the FORM needs a roster.
-    // A roster-optional form (verify, i9) uploaded from a modal with no roster
-    // section sends no rosterMode at all — the route defaults it to
-    // "existing" — and must proceed rosterless (the orchestrator runs with
-    // roster = [] for `spec.rosterMode === "optional"`). Found live 2026-07-10:
-    // the separations "Run I-9 Check" upload 400'd here.
     if (spec.rosterMode === "required" && input.rosterMode === "existing" && !input.rosterPath) {
       return {
         kind: "invalid",
@@ -134,14 +96,6 @@ export function buildOcrPrepareHandler(
       };
     }
 
-    // ─── Oath-upload duplicate refusal (ISS-001) ────────────────────────────
-    // A full oath-upload run is born here (option A) and files a ServiceNow
-    // ticket. Re-uploading the SAME PDF used to silently succeed (a fresh
-    // sessionId dodges the handler's session-keyed idempotency probe), so the
-    // operator got NO feedback and a 2nd ticket could be filed. Refuse a
-    // duplicate UP FRONT — before the session lock / enqueue — with a
-    // structured response the RunModal surfaces (fail loud, no silent success).
-    // Skipped on reupload (an explicit operator re-prepare of the same session).
     const isOathUploadTargetUp = !input.isReupload && input.targetWorkflow === "oath-upload";
     if (isOathUploadTargetUp) {
       const findPrior = opts.findPriorOathUploadTicket ?? defaultFindPriorOathUploadTicket;
@@ -184,9 +138,6 @@ export function buildOcrPrepareHandler(
 
     const runId = randomUUID();
     try {
-      // `/api/ocr/prepare` is in-process and therefore has no task row with an
-      // authoritative `original_input_json`. Persist the complete validated
-      // request before any background work starts or the 202 is returned.
       persistOcrPrepareInput(openControlDb({ trackerDir }), {
         sessionId,
         runId,
@@ -203,19 +154,10 @@ export function buildOcrPrepareHandler(
       };
     }
 
-    // ─── Target-workflow operation coordinator row ──────────────────────────
-    // For an oath-signature / emergency-contact PDF run, create the operation
-    // coordinator row in the TARGET workflow's panel first, then delegate the
-    // OCR run under it (parentRunId). The row carries denormalized OCR status
-    // for display; the OCR review row stays in the OCR panel. Skipped on
-    // reupload (the prior operation row persists) and for standalone OCR runs.
     const wantsOperationRow =
       !input.isReupload &&
       input.targetWorkflow !== undefined &&
       OPERATION_COORDINATOR_WORKFLOWS.has(input.targetWorkflow);
-    // Oath Upload (full mode) is born here as a REAL daemon task (a `single`
-    // row), not a display coordinator. The task's leading `wait-approval` phase
-    // waits for the OCR prep to be approved; the OCR run is delegated under it.
     const isOathUploadTarget = !input.isReupload && input.targetWorkflow === "oath-upload";
     let operationRunId: string | undefined;
     let operationRef: { workflow: string; id: string; runId: string; baseData: Record<string, string> } | undefined;
@@ -241,8 +183,6 @@ export function buildOcrPrepareHandler(
         operationRunId,
         __id: operationItemId,
         __traceId: operationTraceId,
-        // Surface the operator's worker count on the coordinator row (display);
-        // the approve fan-out reads it back off the OCR row, not this one.
         ...serializeRunOptionsForData(input.runOptions),
         ...(input.dryRun ? { dryRun: "true" } : {}),
       };
@@ -253,13 +193,6 @@ export function buildOcrPrepareHandler(
         baseData,
       };
     }
-    // Emit a sparse, EVENT-level lifecycle log on the COORDINATOR's runId so
-    // its Logs panel shows a real timeline (preparing → awaiting-review →
-    // approved/failed/cancelled). The OCR run + fanned-out members live on
-    // OTHER runIds, so without these the coordinator row has almost no log
-    // activity of its own and the panel falls back to a synthetic line. Bound
-    // to the coordinator's (workflow, itemId, runId) so the strict per-run logs
-    // filter picks them up. Kept to one line per lifecycle transition.
     const logOnCoordinator = (
       message: string,
       event: "operation:created" | "operation:ocr-status" | "operation:approved" | "operation:discarded",
@@ -288,10 +221,6 @@ export function buildOcrPrepareHandler(
           status: rowStatus,
           step: rowStep,
           data: { ...operationRef.baseData, archetype: "operation", ocrStatus, ocrStep },
-          // Carry the delegated OCR run's failure message onto the coordinator
-          // row so its toast/log reads the real cause instead of "Unknown
-          // error" — the operation row is the one selected/toasted, and the
-          // error lives on the OCR run, not here, unless we mirror it.
           ...(error ? { error } : {}),
         },
         trackerDir,
@@ -307,9 +236,6 @@ export function buildOcrPrepareHandler(
     emitOperationRow("running", "preparing");
 
     if (input.isReupload && input.previousRunId) {
-      // The supersede marker rides on the previous run's row; inherit its
-      // archetype so the cancelled-by-reupload row keeps the OCR preview
-      // shape.
       const supersededRow = findLatestEntryForPredicate({
         workflow: WORKFLOW,
         trackerDir,
@@ -331,17 +257,6 @@ export function buildOcrPrepareHandler(
       );
     }
 
-    // Register the prep run on the unified run registry (Contract 5) so the
-    // queue-row Cancel × reaches it. `/api/ocr/prepare` runs the orchestrator in
-    // this process with NO daemon and NO browser Session, so without a registered
-    // handle `buildCancelRunningHandler` finds neither a SQLite worker nor an
-    // in-process run and falls into its stale-tracker branch — which writes a
-    // cosmetic cancelled row but aborts NOTHING, so the live orchestrator's next
-    // emit overwrites it and prep keeps running. A browserless handle (no
-    // `session`) skips the chromium watchdog; cancel is delivered by aborting the
-    // controller, which the orchestrator bridges to its prepare-abort flag (every
-    // prep-phase poll observes it within ~500ms). Keyed by the OCR run's
-    // (workflow=ocr, itemId=sessionId, runId) so it matches the cancel request.
     const controller = new AbortController();
     const runHandle: RunHandle = {
       runId,
@@ -354,14 +269,7 @@ export function buildOcrPrepareHandler(
     runRegistry.register(runHandle);
 
     void (async () => {
-      // The OCR run is delegated under the operation coordinator row (display
-      // targets) or under the oath-upload daemon task (born here). For
-      // oath-upload, enqueue the task FIRST (in the background, off the 202 path)
-      // so we can capture its runId and delegate the OCR run under it.
       let delegationParentRunId = operationRunId;
-      // The coordinator's trace PREFIX — operation row or born oath-upload
-      // ticket — threaded into the orchestrator so the delegated OCR run
-      // COMPOSES it instead of minting its own HHMMSS (VQ-1).
       let delegationRootTracePrefix = operationRef
         ? tracePrefix(operationRef.baseData.__traceId)
         : undefined;
@@ -380,12 +288,6 @@ export function buildOcrPrepareHandler(
           delegationParentRunId = born?.runId;
           delegationRootTracePrefix = born?.traceId ? tracePrefix(born.traceId) : undefined;
           if (!delegationParentRunId) {
-            // Fail loud, don't run orphaned. The oath-upload approve path SKIPS
-            // the ServiceNow ticket fan-out for an oath-upload operation (the
-            // born-at-upload task is supposed to file it). If that task was
-            // never created, running the OCR anyway would sign the oaths but
-            // file NO ticket — a silent upload gap. Surface a failed oath-upload
-            // row and abort the OCR run so the operator re-uploads.
             log.error(
               `[ocr-http] prepare: oath-upload task was not created for session ${sessionId} — aborting OCR (nothing would consume the approval / file the ticket)`,
             );
@@ -417,10 +319,6 @@ export function buildOcrPrepareHandler(
             return;
           }
         }
-        // Wrap in withLogContext so log.* calls inside the orchestrator land
-        // in `.tracker/ocr-{date}-logs.jsonl` with workflow/itemId/runId set.
-        // setLogRunId stamps runId into the AsyncLocalStorage context the same
-        // way withTrackedWorkflow does for kernel workflows.
         await withLogContext(WORKFLOW, sessionId, async () => {
           setLogRunId(runId);
           await runOrch(
@@ -442,13 +340,7 @@ export function buildOcrPrepareHandler(
               runId,
               trackerDir,
               ...(delegationRootTracePrefix ? { rootTracePrefix: delegationRootTracePrefix } : {}),
-              // The orchestrator bridges this signal to its in-process
-              // prepare-abort flag, so a queue-row Cancel (which aborts the
-              // controller via runRegistry.cancel) unwinds a RUNNING prep.
               signal: controller.signal,
-              // Mirror the OCR's awaiting-approval transition onto the operation
-              // row's denormalized status so it reads "awaiting review" before
-              // the operator approves.
               ...(operationRef
                 ? {
                     onPhase: (step: string) => {
@@ -462,17 +354,6 @@ export function buildOcrPrepareHandler(
           );
         }, trackerDir);
 
-        // ─── Member fan-out for an approve-less delegated run (i9 check) ─────
-        // A `completeDelegatedRun` spec has no approval gate — the OCR run just
-        // COMPLETED with its report. Enqueue one REAL i9-check
-        // member task per person under the coordinator (UCPath search + roster
-        // EID re-match + retention-tracker append run in the daemon), plus
-        // display-only failed rows for never-searchable pages. The coordinator
-        // stays RUNNING — the members-terminal rollup (`rollupOperationStatus`)
-        // completes it once every member finishes; stamping `done` here would
-        // let the parent's terminal status win while members still run. A
-        // fan-out failure is LOUD: the coordinator goes `failed` rather than
-        // sitting on an empty operation that reads as "checked, nobody found".
         if (spec.completeDelegatedRun && operationRef) {
           const fanOut = opts.enqueueI9CheckMemberTasks ?? enqueueI9CheckMemberTasks;
           try {
@@ -506,28 +387,11 @@ export function buildOcrPrepareHandler(
       } catch (err) {
         log.error(`[ocr-http] orchestrator threw: ${errorMessage(err)}`);
         if (isOperatorDiscardAbortError(err)) {
-          // The orchestrator's prepare-abort flag was tripped. Two triggers
-          // share this error: a real operator discard (`/api/ocr/discard-prepare`,
-          // which leaves `controller.signal` un-aborted) and a queue-row Cancel ×
-          // (which routes through `runRegistry.cancel` → aborts the controller →
-          // the orchestrator's entry bridge sets the flag). They diverge on who
-          // owns the terminal row:
           if (controller.signal.aborted) {
-            // Queue-row Cancel: nothing else writes the terminal row in this
-            // process (cancel.ts returns early on the in-process registry hit and
-            // does NOT touch the tracker). The orchestrator rethrew BEFORE writing
-            // its `failed` row, so write the terminal cancelled row here — inherit
-            // the preview shape so the row keeps its Preview tab + PDF title.
             emitOcrCancelledRow(sessionId, runId, trackerDir);
             emitOperationRow("cancelled", "cancelled", "failed", "ocr-cancelled");
           }
-          // Real operator discard: discard-prepare owns the OCR terminal row AND
-          // mirrors the operation row, so emit nothing here.
         } else {
-          // Non-discard failure: orchestrator already emitted the OCR-side `failed`
-          // row before rethrow. Drive the operation row terminal too, so it
-          // doesn't sit "running" forever after the OCR run failed — and mirror
-          // the OCR error message so the coordinator's toast names the real cause.
           emitOperationRow("failed", "failed", "failed", "ocr-failed", errorMessage(err));
         }
       } finally {
@@ -549,20 +413,10 @@ export function buildOcrPrepareHandler(
   };
 }
 
-/** A filed (non-dry-run) oath-upload ServiceNow ticket reads `HRC…`. */
 function isFiledOathUploadTicket(ticketNumber: string | undefined): ticketNumber is string {
   return typeof ticketNumber === "string" && /^HRC\d/i.test(ticketNumber);
 }
 
-/**
- * Default oath-upload duplicate probe (ISS-001). Resolves the upload's full
- * content hash from the registered-file store (the `pdfFileId` is only the
- * first 32 hex of the sha256; the dup index keys on the full 64-hex `pdfHash`),
- * then looks for a prior oath-upload run that already FILED a ServiceNow ticket
- * for that same content. A healthy index with no filed ticket is a clean miss.
- * Missing file identity, hash resolution, or index/database failures throw so
- * launch is rejected; bypassing duplicate protection could file a second ticket.
- */
 function defaultFindPriorOathUploadTicket(args: {
   pdfFileId?: string;
   trackerDir?: string;
@@ -588,13 +442,6 @@ function defaultFindPriorOathUploadTicket(args: {
   };
 }
 
-/**
- * Write the terminal `failed step=cancelled` OCR row after a queue-row Cancel ×
- * unwound a RUNNING prep. Inherits the latest OCR row's data so the cancelled row
- * keeps its preview shape (Preview tab, PDF-filename title, records). The unified
- * cancel route (`runRegistry.cancel`) only aborts the controller — it deliberately
- * does NOT touch the tracker for an in-process run, so this is the row's owner.
- */
 function emitOcrCancelledRow(sessionId: string, runId: string, trackerDir: string | undefined): void {
   const prior = findLatestEntryForPredicate({
     workflow: WORKFLOW,
@@ -618,13 +465,6 @@ function emitOcrCancelledRow(sessionId: string, runId: string, trackerDir: strin
   );
 }
 
-/**
- * Born-at-upload oath-upload enqueue (option A). Enqueues the real oath-upload
- * daemon task (a `single` row) WITHOUT `signerItemIds`, so the handler's leading
- * `wait-approval` phase blocks until the operator approves the OCR prep and then
- * learns the signer set. Pre-emits the rich `single` pending row and returns the
- * task's runId so the OCR run can be delegated under it.
- */
 async function defaultEnqueueOathUploadAtPrepare(
   args: OathUploadPrepareEnqueueArgs,
 ): Promise<{ runId: string; traceId?: string } | undefined> {
@@ -660,12 +500,6 @@ async function defaultEnqueueOathUploadAtPrepare(
       ) => {
         capturedRunId = childRunId;
         capturedTraceId = buildTraceId({ code: "ou", runId: childRunId, at: new Date() });
-        // The born task is merely ENQUEUED here — pre-emit `pending` like every
-        // other pre-emit so the row reads "Queued" until a daemon claims it.
-        // Stamping `running`/`ocr-prep` made queued runs lie ("Running / Ocr
-        // Prep…") and broke the row × (cancel forwarded the stale running
-        // status → 409 on the queued task). The daemon's claim emits the real
-        // running rows.
         emitTrackerRow(
           {
             workflow: "oath-upload",

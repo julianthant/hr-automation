@@ -1,13 +1,3 @@
-/**
- * HTTP handlers for /api/oath-upload/*. Mirrors the dashboard OCR route
- * handler modules.
- *
- *  - check-duplicate: read-only — scans recent oath-upload JSONLs for the hash
- *  - start:           fire-and-forget runOathUploadCli (caller has already
- *                     persisted the PDF + computed hash)
- *  - cancel:          writes the cancel-request sentinel that the watcher polls
- *  - sweepStuckOathUploadRows: restart-time orphan cleanup
- */
 import { randomUUID } from "node:crypto";
 import { emitTrackerRow, readLatestTrackerEntriesByRunKey } from "@hr-automation/tracker/jsonl";
 import { resolveRowArchetype } from "@hr-automation/domain/row-archetype";
@@ -20,8 +10,6 @@ import {
 } from "@hr-automation/workflows/oath-upload/duplicate-check";
 
 const WORKFLOW = "oath-upload";
-
-// ─── /api/oath-upload/check-duplicate ────────────────────────
 
 export interface DuplicateCheckInput {
   hash: string;
@@ -53,8 +41,6 @@ export function buildOathUploadDuplicateCheckHandler(
   };
 }
 
-// ─── /api/oath-upload/start ──────────────────────────────────
-
 export interface StartInput {
   pdfPath: string;
   pdfOriginalName: string;
@@ -72,7 +58,6 @@ export interface StartResponse {
 }
 export interface StartHandlerOpts {
   trackerDir?: string;
-  /** Test/escape-hatch override for the daemon-enqueue side effect. */
   runOathUploadCli?: (
     inputs: import("@hr-automation/workflows/oath-upload/schema").OathUploadInput[],
   ) => Promise<void>;
@@ -124,8 +109,6 @@ export function buildOathUploadStartHandler(
   };
 }
 
-// ─── /api/oath-upload/cancel ─────────────────────────────────
-
 export interface CancelInput {
   sessionId: string;
   runId?: string;
@@ -152,8 +135,6 @@ export function buildOathUploadCancelHandler(opts: CancelHandlerOpts = {}) {
         value: { ok: false, error: "no active oath-upload row for sessionId" },
       };
     }
-    // oath-upload is a top-level single row — inherit from the latest
-    // row so we don't accidentally flip its archetype.
     const priorOathRow = findLatestEntryForPredicate({
       workflow: WORKFLOW,
       trackerDir: opts.trackerDir ?? ".tracker",
@@ -193,14 +174,10 @@ function findLatestRunIdForSession(
   return entry?.runId ?? null;
 }
 
-// ─── Restart sweep ───────────────────────────────────────────
-
 export function sweepStuckOathUploadRows(trackerDir: string): void {
   const latestById = readLatestTrackerEntriesByRunKey(WORKFLOW, trackerDir);
   for (const e of latestById.values()) {
     if (e.status === "pending" || e.status === "running") {
-      // Inherit archetype from the swept row so the sweep marker keeps
-      // the row type intact.
       const sweptArchetype = resolveRowArchetype(e);
       emitTrackerRow(
         {
@@ -210,11 +187,6 @@ export function sweepStuckOathUploadRows(trackerDir: string): void {
           ...(e.runId ? { runId: e.runId } : {}),
           ...(e.parentRunId ? { parentRunId: e.parentRunId } : {}),
           status: "failed",
-          // Preserve the reached step so the step pipeline marks the failure on
-          // the real phase instead of the "failed + unknown step → step 0"
-          // fallback. The old `step: "swept"` sentinel matched no registered step,
-          // so it triggered that fallback too (failure shown on `loading-roster`).
-          // A step-less swept row (e.g. `pending`) carries no step by design.
           ...(e.step ? { step: e.step } : {}),
           error:
             "Dashboard restarted while oath-upload was in progress — please re-upload",

@@ -1,8 +1,4 @@
-// ─── Per-sessionId lock ──────────────────────────────────────
-
 const activeSessionIds = new Set<string>();
-
-// ─── Per-row mutex (sessionId:runId) ─────────────────────────
 
 const activeRowKeys = new Set<string>();
 

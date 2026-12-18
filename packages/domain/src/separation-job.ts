@@ -1,11 +1,9 @@
-/** The UCPath job, not merely the person, named by a separation form. */
 export interface SeparationJob {
   emplRecord: string;
   positionNumber: string;
   jobCode: string;
 }
 
-/** One Workforce employment row that can be matched to a Kuali student title. */
 export interface WorkforceJobChoice {
   emplRecord: string;
   jobCode: string;
@@ -14,7 +12,6 @@ export interface WorkforceJobChoice {
   positionNumber?: string;
 }
 
-/** `4920` and `004920` are the same title code. Anything else is not a job code. */
 export function normalizeSeparationJobCode(code: string | undefined): string {
   const digits = code?.trim().match(/^(\d{4,6})$/)?.[1];
   return digits ? digits.padStart(6, "0") : "";
@@ -36,13 +33,6 @@ function describeWorkforceJob(job: WorkforceJobChoice): string {
   ].filter(Boolean).join(" ");
 }
 
-/**
- * Pick the Workforce job the Kuali form named.
- * The requested title wins over "the one active row", including when that title
- * is already inactive, so an existing termination can be reused instead of
- * filing against a different concurrent job. Two positions with the same title
- * fail: the form does not say which position.
- */
 export function selectWorkforceJobForKuali<T extends WorkforceJobChoice>(
   eid: string,
   requestedJobCode: string | undefined,
@@ -91,7 +81,6 @@ export function selectWorkforceJobForKuali<T extends WorkforceJobChoice>(
   );
 }
 
-/** Kuali comments and the selected student title must agree when both identify a job. */
 export function parseSeparationJobCode(comment: string, studentTitle: string): string | undefined {
   const codes = new Set(Array.from(comment.matchAll(/\bSTDT\s*([234])\b/gi), (m) =>
     ({ "2": "004921", "3": "004920", "4": "004919" })[m[1]]));
@@ -104,7 +93,6 @@ export function parseSeparationJobCode(comment: string, studentTitle: string): s
   return named ?? selected;
 }
 
-/** Read the submitted Smart HR header; missing identity is an error, never a non-match. */
 export function parseTerminationJobHeader(body: string): { eid: string; emplRecord: string; effectiveDate: string } {
   const eid = body.match(/Employee ID:\s*(\d+)/)?.[1];
   const emplRecord = body.match(/Employee Record:\s*(\d+)\s*\(/)?.[1];
@@ -113,7 +101,6 @@ export function parseTerminationJobHeader(body: string): { eid: string; emplReco
   return { eid, emplRecord, effectiveDate };
 }
 
-/** A different concurrent job can never satisfy this form's duplicate check. */
 export function matchesSeparationJob(actual: Omit<SeparationJob, "jobCode"> & { jobCode?: string }, expected: SeparationJob): boolean {
   if (!/^\d{6}$/.test(expected.jobCode)) throw new Error(`Incomplete separation job code: ${expected.jobCode}`);
   for (const job of [actual, expected]) {
@@ -124,24 +111,12 @@ export function matchesSeparationJob(actual: Omit<SeparationJob, "jobCode"> & { 
   return actual.emplRecord === expected.emplRecord && actual.positionNumber === expected.positionNumber && (actual.jobCode === undefined || actual.jobCode === expected.jobCode);
 }
 
-/** Only the current instruction identifies the task; Task 2 still displays a Task 1 section. */
 export function parseKualiSeparationTask(text: string): 1 | 2 {
   const match = text.match(/PLEASE REVIEW AND COMPLETE CHECKLIST\s*-\s*Task ([12])\b/);
   if (!match) throw new Error("Kuali separation task instruction is missing or unknown; refusing to edit the form");
   return match[1] === "1" ? 1 : 2;
 }
 
-/**
- * PURE: verify that an existing termination transaction's comments describe the
- * exact same termination as the expected comments.
- *
- * Permitted difference: duplicate Kuali requests (e.g. doc #4653 vs #4652 / #4651)
- * have identical substantive termination details (effective date, Last Day Worked,
- * leave clause) and differ ONLY in the Kuali form reference ("Kuali form #<docId>.").
- *
- * Substantive mismatches (different dates, different leave clauses, extraneous narrative)
- * return false.
- */
 export function commentsMatchTermination(
   actualComments: string,
   expectedComments: string,

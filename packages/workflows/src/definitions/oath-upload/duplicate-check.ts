@@ -17,9 +17,7 @@ export interface PriorRunSummary {
 export interface FindPriorRunsOpts {
   hash: string;
   trackerDir?: string;
-  /** Lookback in days. Default 30. */
   lookbackDays?: number;
-  /** Fail rather than bypass duplicate protection when SQLite cannot be queried. */
   requireIndex?: boolean;
 }
 
@@ -39,16 +37,10 @@ function parseDataJson(raw: string | null | undefined): Record<string, string> {
   }
 }
 
-/**
- * SQLite-first: query the items projection for oath-upload rows whose
- * latest_data_json contains pdfHash === hash. Falls back to 30-day JSONL
- * walk when SQLite is unavailable.
- */
 export function findPriorRunsForHash(opts: FindPriorRunsOpts): PriorRunSummary[] {
   const dir = opts.trackerDir ?? ".tracker";
   const lookbackDays = opts.lookbackDays ?? 30;
 
-  // SQLite fast path.
   try {
     const controlDb = openControlDb({ trackerDir: dir });
     try {
@@ -97,11 +89,8 @@ export function findPriorRunsForHash(opts: FindPriorRunsOpts): PriorRunSummary[]
         { cause: error },
       );
     }
-    // Compatibility reads may still walk legacy JSONL when the projection is
-    // unavailable. Launch-time duplicate checks set requireIndex and fail loud.
   }
 
-  // JSONL fallback. Tracker rows live in the `rows/` subdirectory.
   const rows = rowsDir(dir);
   if (!existsSync(rows)) return [];
 
@@ -111,7 +100,6 @@ export function findPriorRunsForHash(opts: FindPriorRunsOpts): PriorRunSummary[]
     .reverse();
   const cutoffTs = Date.now() - lookbackDays * 24 * 60 * 60_000;
 
-  // Pass 1: collect latest entry per (id, runId).
   const latestByRunKey = new Map<string, TrackerEntry>();
   for (const f of files) {
     const dateMatch = f.match(/^oath-upload-(\d{4}-\d{2}-\d{2})\.jsonl$/);
@@ -124,7 +112,6 @@ export function findPriorRunsForHash(opts: FindPriorRunsOpts): PriorRunSummary[]
     }
   }
 
-  // Pass 2: filter to entries whose latest line has matching pdfHash.
   const matches: TrackerEntry[] = [];
   for (const e of latestByRunKey.values()) {
     if ((e.data?.pdfHash as unknown) === opts.hash) {
@@ -132,7 +119,6 @@ export function findPriorRunsForHash(opts: FindPriorRunsOpts): PriorRunSummary[]
     }
   }
 
-  // Pass 3: dedup to latest run per sessionId.
   const latestPerSession = new Map<string, TrackerEntry>();
   for (const e of matches) {
     const cur = latestPerSession.get(e.id);
@@ -159,7 +145,6 @@ export function findPriorRunsForHash(opts: FindPriorRunsOpts): PriorRunSummary[]
   return summaries;
 }
 
-/** Convenience: SHA-256 hex of a file at path. */
 export async function sha256OfFile(path: string): Promise<string> {
   const buf = await fsp.readFile(path);
   return createHash("sha256").update(buf).digest("hex");

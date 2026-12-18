@@ -12,15 +12,6 @@ export interface HrInquiryFormValues {
   attachmentPath: string;
 }
 
-/**
- * Read back a Select2 v3 choice anchor's displayed text and confirm it
- * matches what we tried to select. Only called from the Enter-to-accept
- * fallback (when the typed result never surfaced in the dropdown) — a blind
- * keypress has no other confirmation that the highlighted match was the
- * intended one, and an unverified value would silently ride into the
- * submitted ticket. Fails loud instead (root CLAUDE.md "no unverified
- * silent fallbacks").
- */
 async function assertSelect2Choice(
   fieldLabel: string,
   choice: Locator,
@@ -34,11 +25,6 @@ async function assertSelect2Choice(
   }
 }
 
-/**
- * Fill the HR Inquiry form fields and attach the PDF. Does NOT click
- * Submit — the caller does that as a separate step so post-submit
- * verification stays explicit.
- */
 export async function fillHrInquiryForm(page: Page, v: HrInquiryFormValues): Promise<void> {
   await safeFill(hrInquiry.subjectInput(page), v.subject, {
     label: "servicenow hr inquiry subject",
@@ -47,21 +33,12 @@ export async function fillHrInquiryForm(page: Page, v: HrInquiryFormValues): Pro
     label: "servicenow hr inquiry description",
   });
 
-  // Specifically — ServiceNow Select2 v3 typeahead. The accessible combobox is
-  // an OFFSCREEN focusser; the visible `a.select2-choice` intercepts clicks, so
-  // click the choice anchor to open the drop, type into the drop's search box,
-  // then click the matching result. If the result doesn't surface (different
-  // ServiceNow build / layout drift), press Enter to accept the highlighted
-  // match; otherwise keep the typed free-text (some configs accept it).
   await safeClick(hrInquiry.specificallyChoice(page), {
     label: "servicenow hr inquiry specifically combobox",
   });
   await safeFill(hrInquiry.select2DropSearch(page, "Specifically"), v.specifically, {
     label: "servicenow hr inquiry specifically",
   });
-  // Wait for the typeahead to filter results (debounced) before attempting
-  // the click, instead of a blind pause; non-throwing — the try/catch below
-  // already handles a genuine miss via the Enter-to-accept fallback.
   await hrInquiry.select2ResultOption(page, "Specifically", v.specifically)
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => {});
@@ -78,9 +55,6 @@ export async function fillHrInquiryForm(page: Page, v: HrInquiryFormValues): Pro
     await assertSelect2Choice("Specifically", hrInquiry.specificallyChoice(page), v.specifically);
   }
 
-  // Category — Select2 v3 combobox. Try selectOption first (works if ServiceNow
-  // renders a native <select>); fall back to the same Select2 choice→search→
-  // option pattern as Specifically.
   const catInput = hrInquiry.categoryInput(page);
   try {
     await catInput.selectOption({ label: v.category }, { timeout: 3_000 });
@@ -91,9 +65,6 @@ export async function fillHrInquiryForm(page: Page, v: HrInquiryFormValues): Pro
     await safeFill(hrInquiry.select2DropSearch(page, "Category"), v.category, {
       label: "servicenow hr inquiry category",
     });
-    // Wait for the typeahead to filter results (debounced) before attempting
-    // the click, instead of a blind pause; non-throwing — the try/catch below
-    // already handles a genuine miss via the Enter-to-accept fallback.
     await hrInquiry.select2ResultOption(page, "Category", v.category)
       .waitFor({ state: "visible", timeout: 2_000 })
       .catch(() => {});
@@ -108,18 +79,9 @@ export async function fillHrInquiryForm(page: Page, v: HrInquiryFormValues): Pro
     }
   }
 
-  // Attachment — set on the hidden file input directly. Bypasses the
-  // visible "Choose a file" button that would surface an OS picker.
   const attachmentName = basename(v.attachmentPath);
   await hrInquiry.fileInput(page).setInputFiles(v.attachmentPath);
 
-  // Verify the attachment actually registered before returning — a fixed
-  // sleep with no check would let the caller submit with the PDF MISSING if
-  // the upload lagged or silently failed (fail loud, root CLAUDE.md).
-  // needs-live: `hrInquiry.attachmentConfirmationText` is a generic
-  // filename-text heuristic (attachment widgets normally surface the
-  // uploaded filename), not a confirmed ServiceNow attachment-confirmation
-  // element — stopgap pending live verification via playwright-cli.
   try {
     await hrInquiry.attachmentConfirmationText(page, attachmentName).waitFor({
       state: "visible",
@@ -132,11 +94,6 @@ export async function fillHrInquiryForm(page: Page, v: HrInquiryFormValues): Pro
   }
 }
 
-/**
- * Click Submit and read the resulting redirect URL for the new ticket
- * number. ServiceNow redirects to `?id=ticket&number=HRC0XXXXXX`.
- * Throws if the post-submit URL doesn't carry the expected param.
- */
 export async function submitAndCaptureTicketNumber(page: Page): Promise<string> {
   const before = page.url();
   await safeClick(hrInquiry.submitButton(page), {
@@ -148,7 +105,6 @@ export async function submitAndCaptureTicketNumber(page: Page): Promise<string> 
       { timeout: 60_000 },
     )
     .catch(() => {
-      /* fall through to a direct URL probe — waitForURL may exit on a stale event */
     });
 
   const url = page.url();
@@ -161,7 +117,6 @@ export async function submitAndCaptureTicketNumber(page: Page): Promise<string> 
   return num;
 }
 
-/** Pure helper — parse `number=HRC0XXXXXX` from a ServiceNow redirect URL. */
 export function parseTicketNumberFromUrl(url: string): string | null {
   try {
     const u = new URL(url);

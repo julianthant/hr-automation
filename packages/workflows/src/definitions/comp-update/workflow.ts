@@ -207,7 +207,6 @@ export const compUpdateWorkflow = defineWorkflow({
     await ctx.step("submit-paypath", async () => {
       const page = await ctx.page("ucpath");
       mkdirSync(runtimeDir(trackerDir), { recursive: true, mode: 0o700 });
-      // Reserve the employee/record/date before clicking so retries cannot repeat an uncertain submit.
       writeFileSync(recordPath, "Submit started\n", { flag: "wx", mode: 0o600, flush: true });
       const receipt = await submitPayPath(page, job);
       writeFileSync(recordPath, `${receipt.transactionNumber}\n${receipt.requestStatus}\n`, { mode: 0o600, flush: true });

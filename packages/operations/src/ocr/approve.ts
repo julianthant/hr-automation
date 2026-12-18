@@ -47,8 +47,6 @@ import {
 const WORKFLOW = "ocr";
 const SESSION_LOOKBACK_DAYS = 7;
 
-// ─── POST /api/ocr/approve-batch ─────────────────────────────
-
 export interface ApproveInput {
   sessionId: string;
   runId: string;
@@ -74,14 +72,7 @@ export interface ApproveHandlerOpts {
     deriveItemId: (input: unknown, idx: number) => string,
     opts?: {
       parentRunId?: string;
-      /**
-       * Daemon spawn flags applied to the per-record `approveTo` fan-out from the
-       * operator's saved worker count (real path passes them as the 3rd
-       * positional arg to `ensureDaemonsAndEnqueue`; the override receives them
-       * here so tests can assert). Absent → default reuse-or-spawn-one.
-       */
       flags?: DaemonFlags;
-      /** Stable run ids from the durable approval manifest. */
       runIds?: string[];
       onPreEmitPending?: (
         item: unknown,
@@ -152,13 +143,6 @@ export function buildOcrApproveHandler(
     const approveTo = spec.approveTo;
     const operationWorkflow = readOperationWorkflow(input.sessionId, trackerDir, input.runId);
     const parentRunId = readParentRunId(input.sessionId, trackerDir, input.runId);
-    // Approval ≡ delegation: only a DELEGATED OCR run (parentRunId set — OCR
-    // as a sub-step of oath-signature / oath-upload / emergency-contact) has a
-    // downstream consumer for the approved data. A standalone run completes
-    // `done` as a read-only completeness card and the UI never offers Approve.
-    // The legacy standalone both-targets fan-out was REMOVED 2026-06-11 (user
-    // policy: no legacy support) — a direct route call now fails loud instead
-    // of silently fanning out rows nobody asked for.
     if (!parentRunId) {
       return {
         kind: "invalid",
@@ -169,17 +153,7 @@ export function buildOcrApproveHandler(
         },
       };
     }
-    // Fanned-out children nest under the run that owns approval: the
-    // delegating parent run (operation coordinator / oath-upload born task).
     const childParentRunId = parentRunId;
-    // Root trace-id propagation (DISPLAY-only, trace/span model): the OCR root
-    // row carries the operation's frozen trace id (`ou-...` after the oath form
-    // branded it via `traceCode`, else `oc-...`). This fan-out runs OUTSIDE any
-    // kernel ctx (HTTP path), so we read that id back off the OCR row and stamp
-    // its PREFIX (`<code>-<HHMMSS>`) as `rootTracePrefix` on every enqueued
-    // child's `__runtimeOptions` — the daemon worker's `run-one-item` re-emit
-    // then COMPOSES `<prefix>-<ownRunId4>` on each signer row + oath-upload
-    // ticket, so they share the operation prefix while staying greppable.
     const ocrRootFrozenId = findFrozenTraceId({
       workflow: WORKFLOW,
       runId: input.runId,
@@ -187,11 +161,6 @@ export function buildOcrApproveHandler(
     });
     const ocrRootTracePrefix = ocrRootFrozenId ? tracePrefix(ocrRootFrozenId) : undefined;
     const dryRun = readDryRun(input.sessionId, trackerDir, input.runId);
-    // Operator's saved Automation-workers count → daemon flags for the per-record
-    // signer/contact fan-out (the durable bridge: stamped on the OCR row at prep,
-    // read back here at approve). The once-per-document oath-upload ticket stays
-    // at default — it is a single row that waits for the signers, not parallel
-    // work. Auto → {} (default reuse-or-spawn-one).
     const approveDaemonFlags = runOptionsToDaemonFlags(
       ((): { parallelWorkers?: number } | undefined => {
         const n = readParallelWorkers(input.sessionId, trackerDir, input.runId);
@@ -211,43 +180,19 @@ export function buildOcrApproveHandler(
       };
     }
 
-    // Route the document (ticket) fan-out by operation intent:
-    //   - oath-signature PDF run → signs oaths only, files NO ServiceNow ticket.
-    //   - oath-upload full run → the oath-upload task already exists (born at
-    //     upload, option A) and files the ticket itself; do NOT create a second
-    //     ticket row — it learns its signer set from this approval's
-    //     `fannedOutItemIds` via subscribeToApproval.
-    //   - delegated run with NO operation intent (no live producer today —
-    //     every delegating parent stamps `operationWorkflow`) → the spec's
-    //     `approveDocumentTo` contract stands as declared. The standalone
-    //     reach of this branch was removed 2026-06-11 (guard above).
     const approveDocumentTo =
       operationWorkflow === "oath-signature" || operationWorkflow === "oath-upload"
         ? undefined
         : spec.approveDocumentTo;
 
-    // When this OCR run belongs to a target-workflow OPERATION coordinator
-    // (oath-signature / emergency-contact PDF upload), its per-record fan-out
-    // rows are the coordinator's members — stamp them `operation-member` (the
-    // operation analogue of `batch-member`) so they nest inside the operation
-    // card, not as a standalone batch. A standalone OCR run (no operationWorkflow)
-    // and oath-upload (a real `single` ticket task, not a coordinator) keep the
-    // natural archetype. See `src/services/ocr/forms/shared.ts`.
     const fanOutAsOperationMember = isOperationCoordinatorWorkflow(operationWorkflow);
     const fanMemberShape: "operation-member" | undefined = fanOutAsOperationMember
       ? "operation-member"
       : undefined;
 
     const enqueueInputs: unknown[] = [];
-    // The LOGICAL (pre-`__runtimeOptions`) shape of each enqueue input —
-    // `ensureDaemonsAndEnqueue`'s idFn strips the runtime-options channel via
-    // `splitPrefilled` before calling `deriveItemId`, so the itemId lookup must
-    // key on this shape, not the wrapped one (BM-1 family; E2E-015).
     const logicalEnqueueInputs: unknown[] = [];
     const itemIds: string[] = [];
-    // Document-level context handed to each per-record `deriveInput` alongside
-    // the record. onbase reads `pdfFileId` off it to split each person's page
-    // out of the combined PDF; oath/EC ignore it.
     const recordContext: OcrApproveRecordContext = {
       sessionId: input.sessionId,
       runId: input.runId,
@@ -263,12 +208,6 @@ export function buildOcrApproveHandler(
         : {}),
     };
     if (approveTo) {
-      // Only fan out records the operator selected in the preview pane.
-      // Unsigned rows / unverified rows / unknown-doc rows are kept in the
-      // tracker payload for context but should never become daemon work. A
-      // spec-level `canFanOut` guard additionally skips selected-but-incomplete
-      // records (oath: a signed row whose EID never resolved) so the
-      // per-record itemIds stay in sync with what is actually enqueued.
       input.records.forEach((rec, index) => {
         if (!isSelectedRecord(rec)) return;
         if (approveTo.canFanOut && !approveTo.canFanOut(rec)) return;
@@ -417,9 +356,6 @@ export function buildOcrApproveHandler(
       };
     }
 
-    // Validate every target workflow and every derived child input before the
-    // approval is accepted. A missing loader is a durable failed approval, not
-    // a background log line followed by a stuck review.
     const { loadWorkflow } = await import("@hr-automation/workflows/catalog");
     const loadedWorkflows = new Map<string, Awaited<ReturnType<typeof loadWorkflow>>>();
     try {
@@ -454,11 +390,6 @@ export function buildOcrApproveHandler(
       (child) => child.kind === "document",
     );
 
-    // Approval finalization runs in the background. For specs with approveTo,
-    // write the terminal row after enqueue succeeds so fannedOutItemIds only
-    // names task_store-backed children. Specs without approveTo simply write
-    // the terminal OCR row and wake the owning workflow to fan out itself.
-    // Failures surface as `failed step=approve-failed`.
     let leaseError: Error | undefined;
     const renewLease = (): void => {
       if (leaseError) throw leaseError;
@@ -489,19 +420,9 @@ export function buildOcrApproveHandler(
         renewLease();
         let dispatchResult: void | { enqueued?: Array<{ id: string; taskId?: string; runId?: string }> } = undefined;
         if (approveTo) {
-          // Loaded on BOTH paths so the test-seam fallback derives its row
-          // archetype the same way the prod path does (F-A) — hand-stamped
-          // literals drifted from `deriveRowArchetype` once already.
           const { loadWorkflow } = await import("@hr-automation/workflows/catalog");
           const childWfForArchetype = await loadWorkflow(approveTo.workflow);
           if (!childWfForArchetype) {
-            // Fail loud: a silently-dropped approval (bare `return`, no row) would
-            // strand the OCR review with no `approved` NOR `approve-failed` row.
-            // Throw so the background catch marks the approval durably `failed` and
-            // emits an inherited `approve-failed` row. (Unreachable in practice —
-            // the synchronous pre-dispatch validation above already loads every
-            // child workflow and 500s a missing loader — but never leave a
-            // drop-the-approval path.)
             throw new Error(
               `[ocr-http] approve-batch: unknown approveTo workflow "${approveTo.workflow}" — items not enqueued`,
             );
@@ -605,7 +526,6 @@ export function buildOcrApproveHandler(
             renewLease();
           }
         }
-        // Capture the actually-enqueued item ids from the dispatch result.
         const enqueuedIds: string[] =
           approveTo && dispatchResult && "enqueued" in dispatchResult && Array.isArray(dispatchResult.enqueued)
             ? (dispatchResult.enqueued as Array<{ id: string }>).map((e) => e.id)
@@ -613,12 +533,6 @@ export function buildOcrApproveHandler(
               ? recordManifestChildren.map((child) => child.itemId)
               : [];
 
-        // ─── Once-per-document fan-out (approveDocumentTo) ───────────────
-        // After the per-record fan-out, enqueue exactly ONE downstream row
-        // (oath-upload's ServiceNow ticket). It is handed `perRecordItemIds`
-        // = the itemIds actually enqueued above, so it can wait on exactly
-        // those rows before filing. Runs on a DIFFERENT daemon than the
-        // per-record target, so neither waits on its own daemon's children.
         let docDispatchResult: void | { enqueued?: Array<{ id: string; taskId?: string; runId?: string }> } = undefined;
         let docFanItemId: string | undefined;
         if (approveDocumentTo && documentManifestChild) {
@@ -635,11 +549,9 @@ export function buildOcrApproveHandler(
             ocrRunId: input.runId,
           });
           renewLease();
-          void docFanItemId; // already reflected in the synchronous `fannedOut` response
+          void docFanItemId;
         }
 
-        // Dependencies are part of durable approval finalization. Reconcile
-        // them before emitting the approved row or waking a waiting parent.
         if (approveTo && childParentRunId && dispatchResult?.enqueued) {
           createApprovalDependencyRows({
             trackerDir,
@@ -657,10 +569,6 @@ export function buildOcrApproveHandler(
           });
         }
 
-        // The SQLite approval state is the authority. Commit it before any
-        // JSONL presentation or process-local wake: either of those can fail
-        // independently and must never turn already-enqueued child work into a
-        // durable `failed` approval.
         completeOcrApproval(approvalStore, {
           sessionId: input.sessionId,
           runId: input.runId,
@@ -685,8 +593,6 @@ export function buildOcrApproveHandler(
           );
         }
         try {
-          // Dashboard-path runs have no subscriber. This wake is best-effort;
-          // JSONL polling and startup presentation repair are the backstops.
           emitApproved(
             { workflow: WORKFLOW, sessionId: input.sessionId, runId: input.runId },
             { records: input.records, fannedOutItemIds: enqueuedIds },
@@ -731,11 +637,6 @@ export interface ApprovalRecoveryOpts {
   nowMs?: number;
 }
 
-/**
- * Resume expired approvals from SQLite alone. In particular, do not route
- * through the HTTP handler: that path reads form/operation state from JSONL,
- * which may be missing after the crash we are recovering from.
- */
 export async function resumeRecoverableOcrApprovals(
   trackerDir: string,
   opts: ApprovalRecoveryOpts = {},
@@ -772,9 +673,6 @@ export async function resumeRecoverableOcrApprovals(
         `[ocr-http] startup approval recovery failed for ${manifest.sessionId}/${manifest.runId}: ${message}`,
       );
       try {
-        // A crashed prior owner may already have committed a child task. No
-        // recovery-time error can prove the manifest is side-effect-free, even
-        // when the current attempt fails during loader/schema validation.
         releaseOcrApprovalForRecovery(store, {
           sessionId: manifest.sessionId,
           runId: manifest.runId,
@@ -791,8 +689,6 @@ export async function resumeRecoverableOcrApprovals(
     }
   }
 
-  // A crash can land after the SQLite `approved` commit and before the JSONL
-  // terminal row. Repair that presentation idempotently from the manifest.
   for (const manifest of listUnpresentedApprovedOcrApprovals(store)) {
     repairApprovedPresentationIfMissing(manifest, store, trackerDir);
   }
@@ -819,8 +715,6 @@ async function dispatchPersistedApprovalManifest(args: {
   }
   const workflows = new Map<string, NonNullable<Awaited<ReturnType<typeof loadWorkflow>>>>();
   try {
-    // Validate the complete manifest before the first child-task commit. Only
-    // these pre-dispatch failures are safe to terminalize as approve-failed.
     for (const children of groups.values()) {
       const workflowName = children[0].workflow;
       let workflow = workflows.get(workflowName);
@@ -1055,11 +949,6 @@ function emitApprovalFailedRow(args: {
   }
 }
 
-/**
- * Enqueue exactly one once-per-document fan-out row (oath-upload's ticket).
- * Mirrors the per-record dispatch path but for a single input: pre-emits a
- * pending row parented to the OCR run and enqueues the daemon task.
- */
 async function enqueueDocFanOut(args: {
   workflow: string;
   input: unknown;
@@ -1071,8 +960,6 @@ async function enqueueDocFanOut(args: {
   ocrRunId: string;
 }): Promise<void | { enqueued?: Array<{ id: string; taskId?: string; runId?: string }> }> {
   const { workflow, input, itemId, childParentRunId, trackerDir } = args;
-  // Loaded for BOTH paths so the test-seam fallback derives its archetype the
-  // same way the prod path does (F-A) instead of hand-stamping "single".
   const { loadWorkflow } = await import("@hr-automation/workflows/catalog");
   const childWf = await loadWorkflow(workflow);
   if (!childWf) {
@@ -1156,11 +1043,6 @@ async function enqueueDocFanOut(args: {
   );
 }
 
-/**
- * Project a durably-approved manifest into JSONL. This is deliberately
- * downstream of `completeOcrApproval`: tracker files are presentation and can
- * be repaired from the immutable SQLite manifest after a crash.
- */
 function emitApprovedPresentation(args: {
   trackerDir?: string;
   manifest: OcrApprovalManifest;
@@ -1201,19 +1083,6 @@ function emitApprovedPresentation(args: {
   });
 }
 
-/**
- * Mirror an approved OCR prep onto its `operation` coordinator row so the
- * coordinator's denormalized OCR status reads "approved" during the transient
- * window after approve and before the fanned-out member rows materialize (once
- * members exist, `OperationRow` hides the OCR status line). Parallels the
- * discard/failure mirrors.
- *
- * Only oath-signature / emergency-contact runs have a coordinator row
- * (`OPERATION_COORDINATOR_WORKFLOWS`); an oath-upload full run's "operation" is
- * a real daemon task (not a display row) and a standalone OCR run has none —
- * both no-op here. The prior row is re-read so its display metadata + `operation`
- * archetype survive; only the OCR status fields flip.
- */
 function mirrorOperationApproved(args: {
   operationWorkflow: string | undefined;
   sessionId: string;
@@ -1246,10 +1115,6 @@ function mirrorOperationApproved(args: {
     },
     trackerDir,
   );
-  // Sparse EVENT-level lifecycle log on the COORDINATOR's runId so the
-  // operation row's Logs panel records the approval transition (the fan-out
-  // children run on their own runIds). Bound to the coordinator's
-  // (workflow, itemId, runId) so the strict per-run logs filter picks it up.
   const childLabel = childWorkflow ?? "downstream";
   void withLogContext(operationWorkflow, operationItemId, async () => {
     setLogRunId(parentRunId);
@@ -1270,9 +1135,6 @@ function readLatestEntryDataWithLookback(
   matchRunId: string,
   trackerDir?: string,
 ): Record<string, string> {
-  // Walk today + past N days, newest-first, returning the first match.
-  // Cross-day case: session started yesterday, approved today — yesterday's
-  // JSONL holds the actual data. Today-only `readEntries(...)` returned {}.
   const entry = findLatestEntryForPredicate({
     workflow,
     ...(trackerDir !== undefined ? { trackerDir } : {}),
@@ -1290,22 +1152,6 @@ function readLatestOcrReviewData(
   return readLatestEntryDataWithLookback(WORKFLOW, sessionId, runId, trackerDir);
 }
 
-/**
- * Build the `deriveItemId` resolver for the approve per-record fan-out.
- *
- * Keyed by the JSON of each LOGICAL (pre-`__runtimeOptions`) input:
- * `ensureDaemonsAndEnqueue`'s idFn strips the kernel runtime-options channel
- * via `splitPrefilled` BEFORE invoking `deriveItemId`, so the resolver sees a
- * cleaned structural clone that round-trips to the logical input's JSON —
- * never the wrapped object this route enqueues (the BM-1 footgun). Values are
- * QUEUES so two records with identical logical JSON still receive their own
- * itemIds (`deriveItemId` runs once per input, in enqueue order).
- *
- * A miss FAILS LOUD. The old `?? ocr-fallback-<runId>-r0` fallback handed
- * every member the SAME id, collapsing N people into one queue row and making
- * per-signer outcomes unrecoverable (E2E-015/E2E-018) — a thrown error
- * surfaces as `failed step=approve-failed` instead.
- */
 export function buildFanOutItemIdResolver(
   logicalInputs: readonly unknown[],
   itemIds: readonly string[],
@@ -1394,16 +1240,6 @@ function createApprovalDependencyRows(args: {
 }): void {
   const taskStore = createTaskStore(openControlDb({ trackerDir: args.trackerDir }));
   const parent = taskStore.getTaskByRunId(args.parentRunId);
-  // A missing parent TASK is a valid, expected state — not a fault to fail on:
-  // an OCR run's delegating parent is often a DISPLAY-ONLY operation coordinator
-  // (oath-signature / emergency-contact / onbase / separations), which by design
-  // has no daemon task in the store (see `OPERATION_COORDINATOR_WORKFLOWS`). With
-  // no parent task there is no dependency EDGE to create, so there is nothing to
-  // reconcile — return. (The one parent that MUST be a real task, oath-upload's
-  // born-at-upload ticket, always exists by approval time, so this branch never
-  // fires for it.) Failing here instead would roll back an already-committed
-  // fan-out — the signer/contact children are enqueued and running — into a bogus
-  // `approve-failed`, which is the milestone-4 regression this restores.
   if (!parent) return;
   for (const child of args.children) {
     const childTask = child.taskId

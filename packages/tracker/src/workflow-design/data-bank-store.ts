@@ -4,12 +4,6 @@ import { dataBankIndexFile } from "../paths.js";
 import type { DataBank } from "@hr-automation/domain/workflow-design/data-bank";
 import { DataBankSchema } from "./schema.js";
 
-/**
- * Read the assembled Data Bank (`config/workflow-design/data-bank/index.json`) —
- * the palette + per-workflow automation the Workflow Graph Editor loads. Built
- * by `npm run data-bank:build` from the mined fragments. Fail-soft on a missing
- * or unreadable file (the editor degrades to no palette rather than erroring).
- */
 export function readDataBank(repoRoot: string, resolveIndex?: (path: string) => string): DataBank | null {
   const tracked = dataBankIndexFile(repoRoot);
   if (!existsSync(tracked)) return null;

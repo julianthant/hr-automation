@@ -10,9 +10,6 @@ import { reportsPage } from "./selectors.js";
 import { clickIfPresent } from "../common/index.js";
 import { UKGError } from "./types.js";
 
-/**
- * Try multiple selectors across multiple frames. Returns true if one was clicked.
- */
 async function clickInFrames(
   page: Page,
   selectors: string[],
@@ -33,9 +30,6 @@ async function clickInFrames(
   return false;
 }
 
-/**
- * JS fallback: click any element matching exact text in any frame.
- */
 async function jsClickText(
   page: Page,
   text: string,
@@ -69,9 +63,6 @@ async function jsClickText(
   return false;
 }
 
-/**
- * Find and click the Run Report button using multiple strategies.
- */
 async function clickRunReport(page: Page): Promise<boolean> {
   const contentFrame = page.frame({ name: "khtmlReportingContentIframe" });
   const framesToSearch = [
@@ -85,9 +76,6 @@ async function clickRunReport(page: Page): Promise<boolean> {
   return clicked;
 }
 
-/**
- * Collect TR ids for all report-status rows visible in any frame.
- */
 async function collectReportRowIds(page: Page): Promise<Set<string>> {
   const ids = new Set<string>();
   for (const f of page.frames()) {
@@ -106,10 +94,6 @@ async function collectReportRowIds(page: Page): Promise<Set<string>> {
   return ids;
 }
 
-/**
- * After Run Report: switch to Check Report Status tab,
- * poll for a NEW row (not in existingRowIds), wait for completion, then download.
- */
 export async function waitForReportAndDownload(
   page: Page,
   employeeId: string,
@@ -119,15 +103,10 @@ export async function waitForReportAndDownload(
 ): Promise<boolean> {
   log.step(`[${employeeId}] Waiting for report to complete...`);
 
-  // Switch to CHECK REPORT STATUS tab
   if (!(await clickInFrames(page, [...reportsPage.checkStatusSelectors]))) {
     await jsClickText(page, "CHECK REPORT STATUS");
   }
 
-  // Wait for a NEW report-status row to actually appear (bounded poll) rather
-  // than a blind flat sleep for "the report to generate". This is the same
-  // "row not in existingRowIds" signal Phase 1 below re-confirms via the
-  // specific TR id lookup — this just avoids blocking before checking at all.
   const reportGenDeadline = Date.now() + 24_000;
   while (Date.now() < reportGenDeadline) {
     const currentIds = await collectReportRowIds(page);
@@ -136,7 +115,6 @@ export async function waitForReportAndDownload(
     await page.waitForTimeout(1_000);
   }
 
-  // Poll for a NEW row (not in the pre-run snapshot), then wait until it is Complete.
   let myRowId: string | null = null;
   let statusFrame: Frame | null = null;
   let candidateRowId: string | null = null;
@@ -231,9 +209,6 @@ export async function waitForReportAndDownload(
   return await downloadReportRow(page, statusFrame, myRowId, employeeId, employeeName, reportsDir);
 }
 
-/**
- * Click a specific report row by TR id, then View Report and download.
- */
 async function downloadReportRow(
   page: Page,
   statusFrame: Frame,
@@ -247,7 +222,6 @@ async function downloadReportRow(
     : `Time Detail_${employeeId}.pdf`;
   const dest = join(reportsDir, filename);
 
-  // Click our specific row to select it
   const rowHandle = await statusFrame.evaluateHandle((rid: string) => {
     const tr = document.getElementById(rid);
     return tr ? tr.querySelector("td") ?? tr : null;
@@ -263,7 +237,6 @@ async function downloadReportRow(
   await page.waitForTimeout(2_000);
   log.step(`[${employeeId}] Row ${rowId} selected. Clicking View Report...`);
 
-  // Set up download capture
   let downloadCaptured = false;
 
   const downloadHandler = async (dl: { suggestedFilename: () => string; saveAs: (path: string) => Promise<void> }) => {
@@ -282,7 +255,6 @@ async function downloadReportRow(
   page.on("download", downloadHandler);
   page.context().on("page", newPageHandler);
 
-  // Capture filesystem snapshot BEFORE clicking View Report (for fallback diff)
   const downloadsDir = PATHS.downloadsDir;
   const filesBefore = new Map<string, Set<string>>();
   for (const dir of [downloadsDir, reportsDir]) {
@@ -293,18 +265,15 @@ async function downloadReportRow(
     }
   }
 
-  // Click View Report
   if (!(await clickInFrames(page, [...reportsPage.viewReportSelectors]))) {
     await jsClickText(page, "View Report");
   }
 
-  // Wait for download
   for (let i = 0; i < 30; i++) {
     if (downloadCaptured) break;
     await page.waitForTimeout(1_000);
   }
 
-  // Clean up listeners
   try {
     page.removeListener("download", downloadHandler);
     page.context().removeListener("page", newPageHandler);
@@ -314,7 +283,6 @@ async function downloadReportRow(
     log.step(`Download: captured via Playwright download event`);
     log.step(`PDF: saved as "${filename}" via download event`);
     log.success(`[${employeeId}] Download captured!`);
-    // Close extra tabs
     while (page.context().pages().length > 1) {
       try {
         await page.context().pages().at(-1)?.close();
@@ -325,7 +293,6 @@ async function downloadReportRow(
     return true;
   }
 
-  // Filesystem fallback: diff snapshots to find new PDFs
   log.step(`[${employeeId}] Download event not captured. Checking filesystem...`);
   await page.waitForTimeout(3_000);
 
@@ -333,7 +300,6 @@ async function downloadReportRow(
     try {
       const filesAfter = new Set(await readdir(checkDir));
       const before = filesBefore.get(checkDir) ?? new Set();
-      // Find new files by set difference (matches Python approach)
       const newFiles = [...filesAfter].filter((f) => !before.has(f));
       const newPdfs = newFiles.filter(
         (f) => f.endsWith(".pdf") && !f.endsWith(".crdownload") && !f.endsWith(".tmp"),
@@ -383,7 +349,7 @@ async function selectWorkspaceDropdown(
   wsFrame: Frame,
   predicate: (option: { rowText: string; optionText: string; optionIndex: number }) => boolean,
 ): Promise<string | null> {
-  const selects = wsFrame.locator("select"); // allow-inline-selector -- unlabeled dropdown enumeration
+  const selects = wsFrame.locator("select");
   const selectCount = await selects.count();
   for (let i = 0; i < selectCount; i++) {
     const select = selects.nth(i);
@@ -391,7 +357,7 @@ async function selectWorkspaceDropdown(
       const row = el.closest("tr") ?? el.closest("div") ?? el.parentElement;
       return row ? (row).innerText.substring(0, 200) : "";
     });
-    const options = select.locator("option"); // allow-inline-selector -- enumerating option elements inside a dropdown
+    const options = select.locator("option");
     const optCount = await options.count();
     for (let j = 0; j < optCount; j++) {
       const optionText = await options.nth(j).innerText();
@@ -404,10 +370,6 @@ async function selectWorkspaceDropdown(
   return null;
 }
 
-/**
- * Handle the full reports page flow for a single employee:
- * expand Timecard → click Time Detail → set dropdowns → run report → download.
- */
 export async function handleReportsPage(
   page: Page,
   employeeId: string,
@@ -416,7 +378,6 @@ export async function handleReportsPage(
 ): Promise<boolean> {
   log.step("On Reports page — waiting for report frames to load...");
 
-  // Poll for khtmlReportList frame (up to 20s)
   let listFrame: Frame | null = null;
   for (let attempt = 0; attempt < 10; attempt++) {
     await page.waitForTimeout(2_000);
@@ -434,7 +395,6 @@ export async function handleReportsPage(
     log.step(`  ${f.name()} -> ${f.url().slice(0, 100)}`);
   }
 
-  // Step 1: Expand Timecard in nav tree
   log.step("Expanding 'Timecard' in nav tree...");
   if (!listFrame) {
     log.error("khtmlReportList not found");
@@ -449,7 +409,6 @@ export async function handleReportsPage(
     return false;
   }
 
-  // Step 2: Click Time Detail (JS click for reliability)
   log.step("Clicking 'Time Detail'...");
   const tdClicked = await listFrame.evaluate(() => {
     const links = document.querySelectorAll("a");
@@ -473,16 +432,11 @@ export async function handleReportsPage(
     return false;
   }
   log.step("Selected 'Time Detail'");
-  // Wait for the report workspace frame to actually attach before querying it
-  // below, instead of a blind flat sleep.
   const wsFrameDeadline = Date.now() + 10_000;
   while (Date.now() < wsFrameDeadline && !page.frame({ name: "khtmlReportWorkspace" })) {
     await page.waitForTimeout(300);
   }
 
-  // Step 3: Set Actual/Adjusted dropdown. The report workspace frame has
-  // multiple unlabeled `<select>` elements we enumerate by index and filter
-  // by the surrounding row text. No registry factory fits this pattern.
   log.step("Setting Actual/Adjusted dropdown...");
   const wsFrame = page.frame({ name: "khtmlReportWorkspace" });
   if (wsFrame) {
@@ -501,7 +455,6 @@ export async function handleReportsPage(
     log.step("Actual/Adjusted set");
   }
 
-  // Step 4: Set Output Format to PDF — same pattern as Step 3.
   log.step("Setting Output Format to PDF...");
   if (wsFrame) {
     const selected = await selectWorkspaceDropdown(
@@ -520,7 +473,6 @@ export async function handleReportsPage(
 
   await page.waitForTimeout(2_000);
 
-  // Snapshot existing report rows before Run Report so polling ignores stale Complete rows.
   if (!(await clickInFrames(page, [...reportsPage.checkStatusSelectors]))) {
     await jsClickText(page, "CHECK REPORT STATUS");
   }
@@ -530,7 +482,6 @@ export async function handleReportsPage(
     `[${employeeId}] Snapshot ${existingRowIds.size} existing report row(s) before Run Report`,
   );
 
-  // Step 5: Click Run Report
   log.step(`[${employeeId}] Clicking Run Report...`);
   if (!await clickRunReport(page)) {
     log.error(`[${employeeId}] Could not click Run Report`);
@@ -538,7 +489,6 @@ export async function handleReportsPage(
   }
   await page.waitForTimeout(3_000);
 
-  // Step 6: Wait for report and download
   return await waitForReportAndDownload(
     page,
     employeeId,

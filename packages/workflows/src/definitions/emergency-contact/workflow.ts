@@ -33,13 +33,6 @@ const WORKFLOW = "emergency-contact";
 
 const emergencyContactSteps = ["navigation", "fill-form", "save"] as const;
 
-/**
- * Emergency Contact runtime policy.
- *
- * Emergency Contact PDF uploads mirror OCR prep behavior before approval:
- * file rows title by PDF filename, and approved contact/person rows fan
- * out as child-only delegation members titled by employee/contact data.
- */
 export const EMERGENCY_CONTACT_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy = {
   ...DEFAULT_WORKFLOW_RUNTIME_POLICY,
   memberRow: {
@@ -57,7 +50,6 @@ export function shouldDemoteExistingContactForRun(
   return Boolean(match && !match.isExact && !dryRun);
 }
 
-/** Flat tracker seed for emergency-contact rows (HTTP enqueue + batch pre-emit). */
 export function buildEmergencyContactTrackerSeed(
   record: EmergencyContactRecord,
   batchName?: string,
@@ -80,18 +72,6 @@ export function buildEmergencyContactPendingData(
   return buildEmergencyContactTrackerSeed(record, batchName);
 }
 
-/**
- * Kernel definition for the emergency-contact batch workflow.
- *
- * Batch mode (`sequential`, `preEmitPending: true`): OCR approval prepares the
- * pending rows with rich display fields before records are claimed by daemons;
- * `withTrackedWorkflow` then reuses that runId and skips its duplicate pending
- * emit.
- *
- * `betweenItems: ["reset"]` resets UCPath to `about:blank` between
- * records so a stuck page from record N doesn't leak into record N+1's
- * `navigateToEmergencyContact`.
- */
 export const emergencyContactWorkflow = defineWorkflow({
   name: WORKFLOW,
   label: "Emergency Contact",
@@ -103,11 +83,6 @@ export const emergencyContactWorkflow = defineWorkflow({
   systems: [
     {
       id: "ucpath",
-      // deferAuth: UCPath auth is deferred to the `navigation` step so a
-      // fan-out contact child only Duos AFTER OCR approval, when it actually
-      // reaches UCPath. Mirrors oath-signature's deferral: all three OCR fan-out
-      // targets (oath-signature / oath-upload / emergency-contact) defer auth
-      // so the operator is not prompted for Duo before reviewing the OCR results.
       deferAuth: true,
     },
   ],
@@ -157,14 +132,8 @@ export const emergencyContactWorkflow = defineWorkflow({
       );
     }
 
-    // Populate dashboard fields synchronously from the input so the kernel's
-    // post-handler check stops warning about declared-but-unpopulated fields.
-    // onPreEmitPending writes these to the *pending* row; this writes them
-    // to subsequent running rows' data via the ctx merge.
     {
       const c = effectiveRecord.emergencyContact;
-      // Shared with prefilled-record.ts: the same builders let an edit-data
-      // rerun recognize (and skip) values that merely round-trip these summaries.
       const phoneSummary = buildContactPhoneSummary(c);
       const contactAddress = buildContactAddressSummary(c);
       ctx.updateData({
@@ -179,24 +148,11 @@ export const emergencyContactWorkflow = defineWorkflow({
     }
 
     const skipped = await ctx.step("navigation", async () => {
-      // Auth is deferred from session-launch to here so Duo fires AFTER OCR
-      // approval, not before. `loginToUCPath` is idempotent: on a daemon only
-      // the first item shows Duo; subsequent items reuse the warm session.
       const authOk = await loginToUCPath(page, ctx.workflowInstance, ctx.signal);
       if (!authOk) throw new Error("UCPath authentication failed");
 
       await navigateToEmergencyContact(page, effectiveRecord.employee.employeeId);
 
-      // Pre-fill identity gate: confirm the loaded UCPath editor is showing the
-      // INTENDED employee (its "Person ID <emplId>" header) BEFORE we demote an
-      // existing primary contact or add a new one. A stale/wrong page here would
-      // otherwise write this contact onto the wrong person's record. Fail loud on
-      // a mismatch, naming the id actually displayed.
-      // `pollMs` is load-bearing, not politeness: PeopleSoft paints this header
-      // AFTER the editor's own "loaded" signal, so a single sample races the
-      // render and reports a hard identity MISMATCH for the right person. That
-      // is what failed all 13 records of the 2026-08-05 batch. Bound-wait for
-      // the fact instead of sampling it once.
       await assertDisplayedIdentity({
         expected: effectiveRecord.employee.employeeId,
         context: `Emergency Contact (${effectiveRecord.employee.name || "employee"})`,
@@ -210,11 +166,6 @@ export const emergencyContactWorkflow = defineWorkflow({
         ctx.updateData({ employeeName: discoveredCtx.employeeName });
       }
 
-      // Duplicate guard (pre-plan). Returns ContactMatch | null:
-      //   - null: no match within distance 2 → add normally.
-      //   - isExact: existing record is already current → skip the plan.
-      //   - fuzzy (distance 1-2): likely historical typo of the same person →
-      //     demote the existing primary, then add new as primary.
       const existing = await findExistingContactDuplicate(page, effectiveRecord.emergencyContact.name);
       if (existing && existing.isExact) {
         ctx.updateData({
@@ -225,14 +176,11 @@ export const emergencyContactWorkflow = defineWorkflow({
         return true;
       }
       if (existing && !existing.isExact) {
-        // Fuzzy match — demote the existing row and continue with normal add.
         if (shouldDemoteExistingContactForRun(existing, effectiveRecord.dryRun)) {
           log.step(
             `Fuzzy duplicate "${existing.name}" (distance ${existing.distance}) — demoting and adding new as primary.`,
           );
           await demoteExistingContact(page, existing.name);
-          // After save+return, navigate back into the editor for this employee
-          // so the subsequent fill-form step starts from the right place.
           await navigateToEmergencyContact(page, effectiveRecord.employee.employeeId);
         } else {
           log.step(
@@ -278,11 +226,6 @@ export const emergencyContactWorkflow = defineWorkflow({
         log.success(`Dry run complete for ${effectiveRecord.employee.name} — UCPath Save was skipped.`);
         return;
       }
-      // A postback between the name fill and Save (above all the Edit Address
-      // modal) can silently clear the required Contact Name — that is exactly
-      // how the 2026-08-05 batch reached Save with a blank field and got
-      // "Highlighted fields are required. (15,30)". Re-assert immediately
-      // before the click so the failure is loud and attributable.
       await assertContactNameStillPresent(page, effectiveRecord.emergencyContact.name);
       try {
         await saveEmergencyContactWithPrimaryRecovery(page, effectiveRecord.emergencyContact.name);

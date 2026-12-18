@@ -30,18 +30,6 @@ import type { KronosTrackerRow } from "./tracker.js";
 import { EmployeeIdSchema } from "./schema.js";
 import { DEFAULT_WORKERS } from "./config.js";
 
-/**
- * Module-scoped runtime state. Old Kronos is not exposed through the dashboard
- * until a dashboard-owned runner can initialize this state before launching a
- * kernel batch. The per-item handler reads from this state (tracker mutex,
- * report-navigation mutex, date range, reports dir) without needing each of
- * them on the TData or in the Ctx.
- *
- * Why module-scoped? Zod can't validate `Mutex` instances (and `schema.parse`
- * strips unknown keys), so the mutexes can't live on `KronosItemSchema`. Pool
- * mode launches N workers sharing this process; all workers read the same
- * module state safely because each mutex is an independent async primitive.
- */
 interface KronosRuntime {
   trackerMutex: Mutex;
   reportMutex: Mutex;
@@ -53,12 +41,10 @@ interface KronosRuntime {
 
 let runtime: KronosRuntime | null = null;
 
-/** Called by a future dashboard-owned runner before launching the kernel batch. */
 export function setKronosRuntime(r: KronosRuntime): void {
   runtime = r;
 }
 
-/** Called after the batch finishes — clears state so later imports can't read stale data. */
 export function clearKronosRuntime(): void {
   runtime = null;
 }
@@ -72,12 +58,6 @@ function requireRuntime(): KronosRuntime {
   return runtime;
 }
 
-/**
- * Per-worker set of pages that have already had the date range set. The kernel
- * pool launches one Session per worker and each Session keeps a stable `Page`
- * object across items, so a WeakSet keyed on Page correctly identifies "has
- * this worker's page been initialized yet".
- */
 const dateRangeSet = new WeakSet<Page>();
 
 async function ensureDateRangeSet(page: Page, iframe: Frame): Promise<void> {
@@ -87,7 +67,6 @@ async function ensureDateRangeSet(page: Page, iframe: Frame): Promise<void> {
   dateRangeSet.add(page);
 }
 
-/** Kernel item shape — one entry per employee ID. */
 export const KronosItemSchema = z.object({ employeeId: EmployeeIdSchema });
 export type KronosItem = z.infer<typeof KronosItemSchema>;
 
@@ -96,10 +75,6 @@ const kronosSteps = ["searching", "extracting", "downloading"] as const;
 export const KRONOS_REPORTS_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy =
   DEFAULT_WORKFLOW_RUNTIME_POLICY;
 
-/**
- * Post-download validation + tracker row write. Used by the kernel handler's
- * `downloading` step for the shared "validate → write final tracker row" logic.
- */
 async function validateAndRecordTracker(
   employeeId: string,
   employeeName: string,
@@ -147,23 +122,6 @@ async function validateAndRecordTracker(
   }
 }
 
-/**
- * Kernel definition for the kronos-reports batch workflow.
- *
- * Pool mode: the kernel launches N workers (each with its own Session and
- * persistent UKG sessionDir). All workers pull from a shared queue; each
- * item's handler runs the per-employee UKG pipeline with `ctx.retry` around the
- * flaky Reports navigation.
- *
- * Mutex + date-range state lives in module-scoped `runtime` — Zod can't
- * validate `Mutex` so it can't ride on TData.
- *
- * `preEmitPending: true` is kept for a future dashboard-owned batch runner so
- * the dashboard can show the full employee queue before auth finishes.
- *
- * **Name is `"kronos-reports"`** (not `"old-kronos-reports"`) to match the
- * existing dashboard registration and JSONL filenames from the legacy era.
- */
 export const kronosReportsWorkflow = defineWorkflow({
   name: "kronos-reports",
   label: "Kronos Reports",
@@ -176,10 +134,6 @@ export const kronosReportsWorkflow = defineWorkflow({
     {
       id: "old-kronos",
       login: requireLogin(loginToUKG, "UKG authentication failed"),
-      // sessionDir intentionally omitted here. A future dashboard-owned runner
-      // should inject a per-worker sessionDir via opts.launchFn so each worker
-      // gets its own Playwright persistent context (workers sharing one dir
-      // would conflict on the lock).
     },
   ],
   authSteps: false,
@@ -204,17 +158,11 @@ export const kronosReportsWorkflow = defineWorkflow({
     const rt = requireRuntime();
     const page = await ctx.page("old-kronos");
 
-    // Stamp the EID immediately so the detail panel's ID cell populates before
-    // the employee name is extracted (click row happens mid-"extracting").
     ctx.updateData({ id: employeeId });
 
-    // First item on this worker — set the date range once on the page.
-    // Subsequent items skip via the WeakSet guard.
     const iframe = await getGeniesIframe(page);
     await ensureDateRangeSet(page, iframe);
 
-    // Per-item employee name, populated in `extracting`, read in `downloading`
-    // for filename + verification.
     let employeeName = "";
     let earlyReturn = false;
 
@@ -250,10 +198,6 @@ export const kronosReportsWorkflow = defineWorkflow({
     if (earlyReturn) return;
 
     await ctx.step("downloading", async () => {
-      // ctx.retry handles the flaky "Go To Reports → wait → Run Report → download"
-      // sequence: 2 attempts with 3s backoff. Each attempt is wrapped in the
-      // cross-worker report mutex (UKG serializes this navigation path
-      // server-side, so workers must not interleave).
       const doReportFlow = async (): Promise<boolean> => {
         if (!(await clickGoToReports(page, iframe))) {
           log.step(`[kronos-reports] ${employeeId} -> Could not navigate to Reports`);
@@ -290,7 +234,6 @@ export const kronosReportsWorkflow = defineWorkflow({
           },
         );
       } catch {
-        // Both attempts failed — fall through to the tracker write below.
         success = false;
       }
 

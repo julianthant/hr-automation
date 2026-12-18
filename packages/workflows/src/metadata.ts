@@ -1,10 +1,6 @@
 import { getAll as getAllRegisteredWorkflows } from "@hr-automation/runtime/kernel/registry";
 import type { WorkflowMetadata } from "@hr-automation/runtime/kernel/types";
 
-// Dashboard metadata is populated by defineWorkflow() side effects at module
-// load. Daemon-capable workflows are otherwise lazy-loaded only when enqueued,
-// so import their barrels here to make /api/workflow-definitions complete at
-// dashboard startup.
 import "./definitions/comp-update/index.js";
 import "./definitions/crm-doc-download/index.js";
 import "./definitions/emergency-contact/index.js";

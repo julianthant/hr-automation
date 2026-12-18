@@ -14,9 +14,6 @@ export const WORKFLOW_LOADERS: Record<string, () => Promise<AnyRegisteredWorkflo
     const mod = await import("./definitions/separations/index.js");
     return mod.separationsWorkflow as unknown as AnyRegisteredWorkflow;
   },
-  // I-9 Check — the search-only sibling of separations (category
-  // "Separations"): one UCPath browser, fanned out per person by the
-  // "Run I-9 Check" upload's OCR completion.
   "i9-check": async () => {
     const mod = await import("./definitions/i9-check/index.js");
     return mod.i9CheckWorkflow as unknown as AnyRegisteredWorkflow;
@@ -29,8 +26,6 @@ export const WORKFLOW_LOADERS: Record<string, () => Promise<AnyRegisteredWorkflo
     const mod = await import("./definitions/salary-cost-transfer/index.js");
     return mod.salaryCostTransferWorkflow as unknown as AnyRegisteredWorkflow;
   },
-  // Person Lookup (UCPath + CRM) resolves an employee by name or EID and
-  // derives active / HDH status. Merges the former EID Lookup + Active Check.
   "person-lookup": async () => {
     const mod = await loadPersonLookup();
     return mod.personLookupWorkflow as unknown as AnyRegisteredWorkflow;
@@ -59,14 +54,10 @@ export const WORKFLOW_LOADERS: Record<string, () => Promise<AnyRegisteredWorkflo
     const mod = await import("./definitions/oath-upload/index.js");
     return mod.oathUploadWorkflow as unknown as AnyRegisteredWorkflow;
   },
-  // OnBase imports HR documents one-per-person. Fanned out from OCR approval as
-  // operation-member rows; no typed dashboard start surface (upload run only).
   onbase: async () => {
     const mod = await import("./definitions/onbase/index.js");
     return mod.onbaseWorkflow as unknown as AnyRegisteredWorkflow;
   },
-  // I9 Lookup resolves who signed Section 2 of an employee's I-9 form.
-  // Delegated-only subworkflow — no dashboard start surface.
   "i9-lookup": async () => {
     const mod = await loadI9Lookup();
     return mod.i9LookupWorkflow as unknown as AnyRegisteredWorkflow;

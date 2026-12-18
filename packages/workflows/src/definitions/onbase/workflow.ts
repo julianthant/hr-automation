@@ -14,14 +14,6 @@ const WORKFLOW = "onbase";
 
 export { onbaseSteps, type OnbaseSteps } from "./handler.js";
 
-/**
- * OnBase runtime policy.
- *
- * OnBase imports are fanned out from OCR approval as `operation-member` rows
- * under the OnBase operation coordinator. Like emergency-contact: member rows
- * title by person (employee), and the delegated OCR prep row titles by PDF
- * filename.
- */
 export const ONBASE_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy = {
   ...DEFAULT_WORKFLOW_RUNTIME_POLICY,
   memberRow: {
@@ -32,20 +24,6 @@ export const ONBASE_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy = {
   },
 };
 
-/**
- * Kernel definition for the OnBase document-import workflow.
- *
- * One run = one person = one page of the combined PDF. The OCR approve fan-out
- * enqueues one of these per approved record (stamped `operation-member` under
- * the OnBase operation coordinator). `betweenItems: ["reset"]` resets the
- * OnBase browser to about:blank between people so a stuck import form from
- * person N doesn't leak into person N+1. `resetUrl` navigates back to
- * NavPanel.aspx (not about:blank) so the next item starts from the Main Menu.
- *
- * `deferAuth` + `authSteps: false`: the fan-out child only Duos at the
- * `authenticate` step, AFTER OCR approval, so the operator isn't prompted
- * before reviewing OCR results (mirrors emergency-contact / oath-signature).
- */
 export const onbaseWorkflow = defineWorkflow({
   name: WORKFLOW,
   label: "Import",
@@ -91,7 +69,6 @@ export const onbaseWorkflow = defineWorkflow({
   },
 });
 
-/** In-process single-run entry (tests + composition). */
 export async function runOnbase(input: OnbaseInput): Promise<void> {
   try {
     await runWorkflow(onbaseWorkflow, input);
@@ -102,7 +79,6 @@ export async function runOnbase(input: OnbaseInput): Promise<void> {
   }
 }
 
-/** Internal daemon-mode adapter used by the OCR approve fan-out. */
 export const runOnbaseCli = buildCliAdapter<[OnbaseInput[]], OnbaseInput>({
   workflow: onbaseWorkflow,
   emptyMessage: "runOnbaseCli: no inputs provided",

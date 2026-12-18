@@ -9,19 +9,6 @@ import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runti
 import { OathUploadInputSchema, type OathUploadInput } from "./schema.js";
 import { oathUploadHandler, oathUploadSteps } from "./handler.js";
 
-/**
- * Oath Upload runtime policy.
- *
- * The Oath Upload row is a single, top-level row in the oath-upload tab.
- * OCR now fans out signer rows separately; oath-upload waits for those
- * cross-daemon child rows, then files the HR ticket after every signer finishes.
- *
- * Cancel is TREE-scoped: a full-mode ticket owns a delegated OCR prep
- * (born-at-upload, `parentRunId` = the ticket run), so cancelling the ticket
- * must unwind the prep + its lookup descendants too — a row-scoped cancel
- * left the OCR review orphaned at awaiting-approval for a cancelled parent
- * (E2E-010).
- */
 export const OATH_UPLOAD_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy = {
   ...DEFAULT_WORKFLOW_RUNTIME_POLICY,
   rowActions: DEFAULT_WORKFLOW_RUNTIME_POLICY.rowActions.map((action) =>
@@ -46,11 +33,6 @@ export const oathUploadWorkflow = defineWorkflow({
   systems: [
     {
       id: "servicenow",
-      // deferAuth: real ServiceNow authentication is deferred to the handler's
-      // `servicenow-auth` step, AFTER signature delegation completes — so we
-      // don't hold an authenticated SAML session open across the (potentially
-      // multi-day) operator-approval + per-signer wait, and authentication
-      // failures don't kill the workflow before delegation even starts.
       deferAuth: true,
     },
   ],
@@ -82,7 +64,6 @@ export const oathUploadWorkflow = defineWorkflow({
   },
 });
 
-/** In-process single-run entry (tests + composition). */
 export async function runOathUpload(input: OathUploadInput): Promise<void> {
   try {
     await runWorkflow(oathUploadWorkflow, input);
@@ -93,7 +74,6 @@ export async function runOathUpload(input: OathUploadInput): Promise<void> {
   }
 }
 
-/** Internal daemon-mode adapter used by the dashboard upload endpoint. */
 export const runOathUploadCli = buildCliAdapter<[OathUploadInput[]], OathUploadInput>({
   workflow: oathUploadWorkflow,
   emptyMessage: "runOathUploadCli: no inputs provided",

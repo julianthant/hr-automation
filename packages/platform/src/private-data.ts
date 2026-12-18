@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Thrown when private/, a file inside it, or a values.json key is missing. */
 export class MissingPrivateDataError extends Error {
   constructor(ref: string) {
     super(`Missing private data: ${ref}`);
@@ -38,14 +37,12 @@ function loadValues(): Record<string, string> {
   return parsed;
 }
 
-/** Real value for a stable key. The key is not the value. */
 export function privateValue(key: string): string {
   const table = loadValues();
   if (!Object.prototype.hasOwnProperty.call(table, key)) throw new MissingPrivateDataError(key);
   return table[key];
 }
 
-/** Absolute path of a file under private/. Throws if the folder or file is missing. */
 export function privateFile(relativePath: string): string {
   const folder = path.join(repoRoot(), "private");
   if (!existsSync(folder)) throw new MissingPrivateDataError("private/");
@@ -71,7 +68,6 @@ const PRIVATE_TREE_FILES = new Set([
   "tests/fixtures/kronos-pay-rule/elections-tracker.csv",
 ]);
 
-/** Files restored under private/ are read from there. Anything else stays where it is. */
 export function readPrivateIfListed(absoluteFile: string): string {
   const rel = path.relative(repoRoot(), absoluteFile).split(path.sep).join("/");
   if (PRIVATE_TREE_FILES.has(rel)) return privateFile(rel);

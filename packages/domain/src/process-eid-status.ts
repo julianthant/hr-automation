@@ -1,10 +1,5 @@
 import type { WorkflowStatusExtensions } from "./queue-row-status.js";
 
-/**
- * Process EID business outcomes are terminal successful reads, not automation
- * failures. Replace the generic Done badge with the answer the operator needs
- * for manual roster transcription.
- */
 export const processEidStatusExtensions: WorkflowStatusExtensions = {
   derivedStatus: (entry) => {
     if (entry.status !== "done") return null;

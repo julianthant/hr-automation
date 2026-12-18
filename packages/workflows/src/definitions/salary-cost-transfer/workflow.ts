@@ -77,7 +77,6 @@ export const salaryCostTransferWorkflow = defineWorkflow({
       const page = await ctx.page("ucpath");
       ctx.signal.throwIfAborted();
       mkdirSync(runtimeDir(trackerDir), { recursive: true });
-      // Save creates a UCPath draft, so reserve before the first write.
       try {
         writeFileSync(writeRecord, `${ctx.runId}\n`, { flag: "wx", mode: 0o600, flush: true });
       } catch (cause) {

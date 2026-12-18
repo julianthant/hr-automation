@@ -1,7 +1,5 @@
 import { buildOcrTriggerHandler } from "./trigger-handler.js";
 
-// ─── POST /api/ocr/force-research ────────────────────────────
-
 export interface ForceResearchInput {
   sessionId: string;
   runId: string;

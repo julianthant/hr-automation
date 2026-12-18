@@ -5,11 +5,6 @@ import {
   MIN_PARALLEL_WORKERS,
 } from "@hr-automation/contracts/run-options";
 
-/**
- * Complete launch contract for the in-process OCR prepare surface. This is
- * persisted verbatim for retry because there is no daemon task row carrying
- * `original_input_json` for this workflow.
- */
 export const OcrPrepareInputSchema = z.object({
   pdfPath: z.string().min(1),
   pdfOriginalName: z.string().min(1),

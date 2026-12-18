@@ -21,8 +21,6 @@ import { tracePrefix } from "@hr-automation/domain/queue-trace-id";
 import { parseParallelWorkers, type RunOptions } from "@hr-automation/contracts/run-options";
 const WORKFLOW = "ocr";
 
-// ─── POST /api/ocr/reocr-whole-pdf ────────────────────────────
-
 export interface ReocrWholePdfBody {
   sessionId: string;
   runId: string;
@@ -65,12 +63,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
       if (!existsSync(file)) return { kind: "missing", value: { ok: false, error: "OCR row not found" } };
       const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean);
       let row: TrackerEntry | null = null;
-      // `pdfPath`/`rosterPath` are immutable inputs stamped on the PENDING row only.
-      // OCR snapshot rows re-stamp `pdfFileId` (the stable ref) but NOT `pdfPath`
-      // (a transient local FS path), so reading them off the LATEST matching row
-      // 400s every re-OCR past the pending phase. Capture them from whichever
-      // matching row carries them while `row` still tracks the latest for
-      // form/trace/records.
       let capturedPdfPath: string | undefined;
       let capturedRosterPath: string | undefined;
       for (const line of lines) {
@@ -112,7 +104,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
         (ocrResult.data).map((r) => spec.matchRecord({ record: r, roster: roster as never })),
       );
 
-      // Eid-lookup fan-out (mirror the orchestrator's lookup phase)
       const lookupTargets: Array<{ rec: unknown; index: number; kind: OcrLookupKind }> = [];
       records.forEach((rec, index) => {
         const kind = spec.needsLookup(rec);
@@ -120,9 +111,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
       });
 
       const childParentRunId = row.parentRunId ?? input.runId;
-      // Root trace propagation: re-fanned person-lookups must SHARE the OCR root's
-      // operation prefix instead of minting fresh `pl-…` ids. Computed off the
-      // OCR row's frozen `__traceId` (see `rootTracePrefixFromRow`).
       const childRootTracePrefix = rootTracePrefixFromRow(row);
       let enqueueItems: Array<{ record: unknown; index: number; kind: OcrLookupKind; itemId: string }> = [];
       if (lookupTargets.length > 0) {
@@ -143,14 +131,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
             { parentRunId: childParentRunId },
           );
         } else {
-          // Contract 3: route the re-fan through delegateToAllImpl like its
-          // siblings (force-research / retry-page / verify-relookup) — so
-          // parentRunId stamping, canonical archetype derivation, child pending
-          // pre-emit, AND root-trace propagation (`rootTracePrefix`) all share
-          // one code path. The prior raw `ensureDaemonsAndEnqueue` passed no
-          // rootTracePrefix, so re-fanned lookups minted fresh standalone `pl-…`
-          // prefixes instead of the OCR operation prefix. `fireAndForget: true`
-          // because the background `watchChildRuns` below drives the wait.
           const { delegateToAllImpl } = await import("@hr-automation/runtime/delegate");
           const { personLookupWorkflow } = await loadPersonLookup();
           const inputs = enqueueItems.map((e) =>
@@ -180,10 +160,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
         }
       }
 
-      // All pre-watch work (validation, OCR, matching, enqueue) is done.
-      // The watch can hold the connection for up to 1 hour — fire it in the
-      // background and return 202 immediately. The frontend polls SSE for
-      // OCR row state changes regardless of this HTTP response.
       const parentRunId = row.parentRunId;
       const emit = opts._emitOverride ?? ((e: TrackerEntry) => emitTrackerRow(e as TrackerRowEmission, trackerDir));
       const capturedRow = row;
@@ -221,18 +197,12 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
           if (capturedEnqueueItems.length > 0) {
             const { watchChildRuns: realWatchChildRuns } = await import("@hr-automation/runtime/watch-child-runs");
             const watchChildren = opts._watchChildRunsOverride ?? realWatchChildRuns;
-            // Fail-loud: the prior `.catch(() => [])` silently swallowed every
-            // watch failure (timeout, abort, fs error) → records stayed
-            // lookup-pending with no diagnostic. The watch failures now propagate
-            // to the catch below (which logs + cascade-cancels on cancel).
             outcomes = await watchChildren({
               workflow: "person-lookup",
               expectedItemIds: capturedEnqueueItems.map((e) => e.itemId),
               trackerDir,
               date,
               timeoutMs: 60 * 60_000,
-              // Operator-cancel bridge: throws a discard-abort error when the
-              // prepare-abort flag is set (orchestrator trips it on ctx.signal).
               shouldAbort: () => isOcrPrepareAbortRequested(input.sessionId, input.runId),
             });
 
@@ -269,10 +239,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
           emitDataSnapshot(records, "done");
         } catch (err) {
           if (isOperatorDiscardAbortError(err)) {
-            // Operator cancel mid-re-OCR: cascade-cancel the still-queued
-            // person-lookup children so a daemon doesn't run them after the
-            // operator gave up, then emit a terminal failed/cancelled row.
-            // Fail-loud — a cascade error is logged but never re-swallowed.
             try {
               cancelQueuedChildTasksForParentRun(openTaskStore(trackerDir), { parentRunId: childParentRunId });
             } catch (cascadeErr) {
@@ -290,9 +256,6 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
               error: "Cancelled by user",
             });
           } else {
-            // Genuine failure (timeout, fs error): surface it on the row instead
-            // of leaving records stuck lookup-pending with no diagnostic (the old
-            // `.catch(() => [])` swallow). emitDataSnapshot writes a failed row.
             log.error(`[reocr-whole-pdf] watch failed for parent=${input.runId}: ${errorMessage(err)}`);
             emit({
               workflow: WORKFLOW,
@@ -334,10 +297,6 @@ function buildReviewData(input: {
   const { row, formType, sessionId, parentRunId, records } = input;
   const parentSubject =
     readQueueTitle(row.data) ?? (row.data?.parentSubject);
-  // Shared OCR preview-row envelope (BM-5): the canonical re-stamp set (mode/
-  // archetype/__id/__name/parentSubject) overlaid on the explicit fields a
-  // whole-PDF re-OCR rebuilds. failedPages/pageStatusSummary are cleared because
-  // a whole-PDF re-OCR reprocesses every page.
   return buildOcrReviewSnapshotData({
     base: {
       ...stringData(row.data),

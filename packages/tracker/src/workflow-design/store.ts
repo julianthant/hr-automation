@@ -13,7 +13,7 @@ export function readDesign(repoRoot: string, workflow: string): WorkflowDesignSp
     if (!parsed.success) {
       const issuesSummary = parsed.error.issues.map((i) => i.message).join("; ");
       log.warn(`workflow-design spec invalid for "${workflow}"; ignoring (${issuesSummary})`);
-      return null; // fail-soft on READ; writes are validated hard
+      return null;
     }
     return parsed.data;
   } catch (err) {
@@ -27,9 +27,8 @@ export interface WrittenDesign {
   mdPath: string;
 }
 
-/** Validate (fail loud), then write the JSON spec + the generated markdown brief. */
 export function writeDesign(repoRoot: string, workflow: string, spec: WorkflowDesignSpec): WrittenDesign {
-  const validated = WorkflowDesignSchema.parse(spec); // throw on invalid WRITE
+  const validated = WorkflowDesignSchema.parse(spec);
   mkdirSync(workflowDesignDir(repoRoot), { recursive: true });
   const jsonPath = workflowDesignFile(repoRoot, workflow);
   const mdPath = workflowDesignBriefFile(repoRoot, workflow);

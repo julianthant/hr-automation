@@ -28,9 +28,6 @@ export interface ResolvedOnboardingRosterPerson {
   rosterPath: string;
 }
 
-/**
- * Coerce an ExcelJS cell value into a string without "[object Object]" artifacts.
- */
 function cellToString(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -58,10 +55,6 @@ function cellToString(value: unknown): string {
   return "";
 }
 
-/**
- * List all onboarding roster files across the resolved roster directories,
- * sorted newest first, preferring files with "onboarding" in the filename.
- */
 export function listOnboardingRosterPaths(trackerDir?: string): string[] {
   const dirs = resolveRosterDirs(trackerDir);
   const candidates: Array<{ path: string; mtimeMs: number; filename: string }> = [];
@@ -95,18 +88,10 @@ export function listOnboardingRosterPaths(trackerDir?: string): string[] {
   return [...onboardingFiles, ...otherFiles].map((c) => c.path);
 }
 
-/**
- * Find the latest onboarding roster file across the resolved roster directories.
- * Prefers files matching "onboarding", falling back to any valid roster file (.xlsx/.csv).
- */
 export function findLatestOnboardingRosterPath(trackerDir?: string): string | undefined {
   return listOnboardingRosterPaths(trackerDir)[0];
 }
 
-/**
- * Parse an Excel or CSV onboarding roster file, scanning all sheets/rows for
- * Email, Legal Name, and Lived Name columns.
- */
 export async function loadOnboardingRosterEntries(filePath: string): Promise<OnboardingRosterEntry[]> {
   const ext = extname(filePath).toLowerCase();
   if (ext === ".csv") {
@@ -197,9 +182,6 @@ function parseCsvOnboardingRoster(filePath: string): OnboardingRosterEntry[] {
   return out;
 }
 
-/**
- * Parse a full name into firstName, middleName, and lastName components.
- */
 export function parseLegalNameComponents(
   fullName: string,
   fallbackLastName?: string,
@@ -209,7 +191,6 @@ export function parseLegalNameComponents(
     throw new Error("Cannot parse empty legal name");
   }
 
-  // Comma-separated format ("Last, First Middle" or "Last, First")
   if (trimmed.includes(",")) {
     const parsed = parseLastFirstName(trimmed);
     if (parsed) {
@@ -221,7 +202,6 @@ export function parseLegalNameComponents(
     }
   }
 
-  // Anchor with known last name when available
   if (fallbackLastName?.trim()) {
     const anchored = toLastFirstName(trimmed, fallbackLastName.trim());
     if (anchored.includes(",")) {
@@ -236,7 +216,6 @@ export function parseLegalNameComponents(
     }
   }
 
-  // Whitespace tokens: "First [Middle...] Last"
   const tokens = trimmed.split(/\s+/).filter(Boolean);
   if (tokens.length === 1) {
     return {
@@ -257,12 +236,6 @@ export function parseLegalNameComponents(
   };
 }
 
-/**
- * Detects whether a livedName string is an upstream database truncation artifact
- * where an uppercase truncated surname was placed into the lived name field
- * (e.g. "LOPEZDELOSSAN Lopez De Los Santos" where "LOPEZDELOSSAN" is an uppercase
- * 13-char truncation of the surname "Lopez De Los Santos").
- */
 export function isCorruptedLivedNameArtifact(livedName: string, legalLastName: string): boolean {
   if (!livedName || !legalLastName) return false;
   const firstToken = livedName.trim().split(/\s+/)[0] ?? "";
@@ -279,15 +252,9 @@ export interface ResolveRosterPersonOptions {
   parentRunId?: string;
   trackerDir?: string;
   fallbackLastName?: string;
-  /** Injected for tests */
   sharePointDownloadFn?: (options: { id: string; mode: "fresh"; parentRunId?: string }) => Promise<{ path?: string }>;
 }
 
-/**
- * Resolves an employee from the onboarding roster by email.
- * Uses the latest roster; if the roster file is missing, fails to parse, or
- * does not contain the employee, downloads a fresh roster from SharePoint.
- */
 export async function resolveOnboardingRosterPerson(
   options: ResolveRosterPersonOptions,
 ): Promise<ResolvedOnboardingRosterPerson> {
@@ -319,7 +286,6 @@ export async function resolveOnboardingRosterPerson(
     );
   }
 
-  // If latest local roster didn't match and no explicit roster path was forced, check other local rosters before SharePoint
   if (!matchedEntry && !options.explicitRosterPath) {
     const allRosters = listOnboardingRosterPaths(options.trackerDir);
     for (const candidatePath of allRosters) {
@@ -338,7 +304,6 @@ export async function resolveOnboardingRosterPerson(
     }
   }
 
-  // If local rosters failed or employee wasn't present, download fresh from SharePoint
   if (!matchedEntry) {
     log.step(`[onboarding-roster] Downloading fresh onboarding roster from SharePoint...`);
     const dlFn = options.sharePointDownloadFn ?? (async (opts) => {

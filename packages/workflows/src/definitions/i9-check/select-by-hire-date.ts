@@ -1,12 +1,3 @@
-/**
- * Pure hire-date corroboration for the i9-check person-lookup path.
- *
- * When person-match does not resolve an Empl ID, we run a Person Org name
- * lookup and accept a candidate only when the I-9 "First Day of Employment"
- * is within ±7 days of that candidate's UCPath Last Hire (`startDate`, with
- * assignment EFFDT as fallback) — same tolerance person-lookup uses for
- * CRM↔UCPath date matching.
- */
 import { datesWithinDays } from "../../shared/person-lookup/crm-search.js";
 
 export const I9_HIRE_DATE_TOLERANCE_DAYS = 7;
@@ -14,9 +5,7 @@ export const I9_HIRE_DATE_TOLERANCE_DAYS = 7;
 export interface HireDateLookupCandidate {
   emplId: string;
   name: string;
-  /** UCPath Last Hire (preferred). */
   startDate?: string;
-  /** Assignment EFFDT — used only when Last Hire is blank. */
   effectiveDate?: string;
 }
 
@@ -52,15 +41,6 @@ function ucpathHireDate(c: HireDateLookupCandidate): string {
   return (c.startDate || c.effectiveDate || "").trim();
 }
 
-/**
- * Filter Person Org name-search results by I-9 hire date (±toleranceDays).
- *
- * - Empty results → not-found.
- * - Missing I-9 hireDate → ambiguous (never accept a name-only hit).
- * - Exactly one Empl ID within tolerance → found.
- * - Zero within tolerance → not-found.
- * - Two+ distinct Empl IDs within tolerance → ambiguous.
- */
 export function selectPersonLookupByHireDate(
   hireDate: string | undefined,
   results: readonly HireDateLookupCandidate[],

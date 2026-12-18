@@ -9,16 +9,6 @@ import { requireLogin } from "@hr-automation/browser/auth/require-login";
 import { lookupSection2Signer } from "@hr-automation/systems/i9/signer";
 import { I9LookupInputSchema, type I9LookupInput } from "./schema.js";
 
-/**
- * I9 Lookup runtime policy.
- *
- * Delegated-only subworkflow — each row is one person, titled by name.
- * When fanned out from a parent (e.g. an OCR run), rows carry `parentRunId`
- * and group under the parent; scope never changes the row's `single` shape.
- *
- * `alwaysOperationDelegatedMembers` keeps even a lone delegated lookup as a
- * one-member batch surface, consistent with how person-lookup handles this.
- */
 const I9_LOOKUP_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy = {
   ...DEFAULT_WORKFLOW_RUNTIME_POLICY,
   memberRow: {
@@ -58,24 +48,6 @@ export async function handleI9Lookup(
   });
 }
 
-/**
- * I9 Lookup workflow — **delegated-only**.
- *
- * Resolves who signed Section 2 of an employee's I-9 form (the "authorized
- * representative" / oath signer). This is the same underlying primitive used
- * by the onboarding flow, wrapped as a first-class workflow so other workflows
- * (e.g. oath-signature, OCR fan-outs) can delegate to it via `ctx.delegateTo`.
- *
- * Input is a person identified by name (I-9 Complete's search is name-based).
- * The kernel auto-prepends an `auth:i9` step from the `systems` declaration.
- *
- * Output data fields: `signerName` (who signed), `i9Status` (signed |
- * unsigned | historical | not-found | unable-to-access | error), and
- * optionally `profileId`.
- *
- * This workflow has NO dashboard start surface. It is invoked only by
- * parent workflows via `ctx.delegateTo` / `ctx.delegateToAll`.
- */
 export const i9LookupWorkflow = defineWorkflow({
   name: "i9-lookup",
   label: "I9 Lookup",
@@ -87,10 +59,6 @@ export const i9LookupWorkflow = defineWorkflow({
   systems: [
     {
       id: "i9",
-      // I-9 Complete authenticates through the UCOP portal via UCSD Shibboleth
-      // SSO + Duo (since 2026-07-01) — the shared SSO path, UCPath credentials.
-      // Single-system launch, so the kernel authenticates eagerly at session
-      // launch (one Duo prompt, no stagger).
       login: requireLogin(loginToI9, "I9 authentication failed"),
     },
   ],

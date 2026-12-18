@@ -1,20 +1,4 @@
 import { loadPersonLookup, loadI9Lookup } from "../catalog.js";
-/**
- * OCR form spec for MIXED oath + emergency-contact PDFs. Implements
- * `OcrFormSpec` so OCR's orchestrator runs this form-type generically.
- *
- * Unlike oath / emergency-contact, `verify` is a READ-AND-FIND-OUT tool: it
- * reads each scanned form, then enriches each record by looking up what's
- * MISSING (CRM employment + oath dates, UCPath active status, I-9 authorized
- * official signer) and renders a per-record completeness report in the OCR
- * preview. It does NOT write to UCPath and has NO approve fan-out.
- *
- * Enrichment is owned by this spec's `enrichRecords` hook (the orchestrator's
- * eid-lookup fan-out is suppressed by `needsLookup` always returning null).
- * `enrichRecords` mirrors `force-research.ts`: build inputs → delegateToAllImpl
- * → watchChildRuns → patch records from outcomes (twice — once for
- * person-lookup, once for i9-lookup).
- */
 import { z } from "zod/v4";
 import { log } from "@hr-automation/tracker/log";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
@@ -42,23 +26,9 @@ import {
   isForceResearchFlagRecord,
   ocrChildItemIdPrefix,
 } from "@hr-automation/contracts/ocr/review";
-// ─── OCR-pass record (one page / record of a mixed PDF) ─────
 
 const VERIFY_FORM_KINDS = ["oath", "emergency-contact", "unknown"] as const;
 
-/**
- * `formKind` tolerant coercion — mirrors `DocumentTypeSchema`'s precedent
- * (`./shared.ts`, 2026-06-04). `z.enum([...]).default("unknown")` only covers
- * a MISSING (`undefined`) formKind: a PRESENT-but-unrecognized string (model
- * hallucination/typo) still FAILS `safeParse`, and per-page `finalize()` drops
- * the WHOLE record on any single-field failure — so a mis-labeled record
- * silently VANISHES from operator review instead of surfacing for a human to
- * catch (root CLAUDE.md "fail loud — no unverified silent fallbacks": losing
- * the record is worse than one wrong-looking label on it). Coerce any
- * unrecognized value to "unknown" and `log.warn` it so it's still visible in
- * the run log; `undefined`/missing is the ordinary "model omitted the field"
- * case and does not warn.
- */
 const VerifyFormKindSchema = z.preprocess((v) => {
   if (typeof v === "string" && (VERIFY_FORM_KINDS as readonly string[]).includes(v)) return v;
   if (v !== undefined) {
@@ -72,19 +42,12 @@ const VerifyFormKindSchema = z.preprocess((v) => {
 export const VerifyOcrRecordSchema = z.object({
   formKind: VerifyFormKindSchema,
   sourcePage: z.number().int().positive(),
-  /** Employee name (both forms). */
   printedName: z.string().nullable().optional(),
-  /** EID if printed on the form. */
   employeeId: z.string().nullable().optional(),
-  /** oath: employment date if printed. */
   paperEmploymentDate: z.string().nullable().optional(),
-  /** oath: "taken & subscribed before me" date. */
   paperDateSigned: z.string().nullable().optional(),
-  /** oath: employee signature present. */
   employeeSigned: z.boolean().nullable().optional(),
-  /** oath: authorized-official signature present. */
   officerSigned: z.boolean().nullable().optional(),
-  /** oath: authorized-official name if printed. */
   paperOfficialName: z.string().nullable().optional(),
   documentType: DocumentTypeSchema,
   originallyMissing: z.array(z.string()).default([]),
@@ -95,70 +58,31 @@ export type VerifyOcrRecord = z.infer<typeof VerifyOcrRecordSchema>;
 export const VerifyOcrOutputSchema = z.array(VerifyOcrRecordSchema);
 export type VerifyOcrOutput = z.infer<typeof VerifyOcrOutputSchema>;
 
-// ─── Completeness check (one row of the preview report) ─────
-
 export const VerifyCheckSchema = z.object({
-  /** "name" | "eid" | "employmentDate" | "oathDate" | "officialSigner" | "activeStatus" */
   key: z.string(),
   label: z.string(),
-  /** Present on the scanned form. */
   onPaper: z.boolean(),
   paperValue: z.string().nullable(),
-  /** Looked-up value (CRM / UCPath / i9). */
   foundValue: z.string().nullable(),
   source: z.enum(["paper", "crm", "ucpath", "i9", "roster"]).nullable(),
-  /** present=on paper; found=blank but looked up; missing=blank+not found. */
   status: z.enum(["present", "found", "missing"]),
-  /**
-   * Set on a `missing` lookup-backed check when the lookup couldn't ACCESS the
-   * record (vs. genuinely not finding it) — currently the I-9 signer when the
-   * operator's account lacks permission. The UI renders "Unable to access"
-   * instead of "— not found". The retry stays available.
-   */
   unavailable: z.boolean().optional(),
-  /**
-   * Literal text to show for a `missing` check instead of the default
-   * "— not found" — for blank states that carry a DIFFERENT meaning than a
-   * failed lookup (mirrors the client `VerifyCheck.missingLabel`, which the
-   * read-only oath/EC projection already uses for paper booleans). The i9
-   * form uses it so "the search hasn't run / errored" is never displayed as
-   * a definitive "not found".
-   */
   missingLabel: z.string().optional(),
 });
 export type VerifyCheck = z.infer<typeof VerifyCheckSchema>;
 
-// ─── Preview record (in-flight, post-match + post-enrichment) ──
-
 export const VerifyPreviewRecordSchema = VerifyOcrRecordSchema.extend({
-  /** Resolved name (falls back to printedName). */
   name: z.string().default(""),
-  /** EID as read directly from the paper before person-lookup may overwrite employeeId. */
   paperEmployeeId: z.string().optional(),
-  /** Resolved EID. */
   employeeId: z.string().default(""),
-  /** person-lookup activeStatus. */
   activeStatus: z.string().optional(),
-  /** State of the person-lookup child that enriched this record. */
   personLookupStatus: z.enum(["pending", "running", "completed", "failed"]).optional(),
-  /** Trace id of the person-lookup child that enriched this record. */
   personLookupTraceId: z.string().optional(),
-  /** State of the i9-lookup child that enriched the official signer. */
   i9LookupStatus: z.enum(["pending", "running", "completed", "failed"]).optional(),
-  /** Trace id of the i9-lookup child that enriched the official signer. */
   i9LookupTraceId: z.string().optional(),
-  /** CRM First Day of Service. */
   employmentDate: z.string().optional(),
-  /** CRM Date Signed. */
   oathDate: z.string().optional(),
-  /** i9 Section 2 signer. */
   officialSigner: z.string().optional(),
-  /**
-   * i9-lookup outcome status (`signed` | `unsigned` | `historical` |
-   * `not-found` | `unable-to-access` | `error`). Drives the "Unable to
-   * access" rendering when the signer is blank because the operator's account
-   * can't view the I-9 record.
-   */
   officialSignerStatus: z.string().optional(),
   matchState: MatchStateSchema,
   selected: z.boolean(),
@@ -168,8 +92,6 @@ export const VerifyPreviewRecordSchema = VerifyOcrRecordSchema.extend({
   checks: z.array(VerifyCheckSchema).default([]),
 });
 export type VerifyPreviewRecord = z.infer<typeof VerifyPreviewRecordSchema>;
-
-// ─── Prompt ─────────────────────────────────────────────────
 
 function verifyOcrPrompt(): string {
   return `You are an OCR system. Extract structured data from the attached PDF.
@@ -219,27 +141,12 @@ For emergency-contact records, only printedName + employeeId are needed (plus th
 Output ONLY the valid JSON array. No commentary, no markdown fences, no wrapper object.`;
 }
 
-// ─── Pure helpers (exported, unit-tested) ───────────────────
-
-/** Trim a value to a non-empty string, or null. */
 function nonEmpty(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim();
   return t.length === 0 ? null : t;
 }
 
-/**
- * Build the completeness checklist from a record's paper + enriched values.
- *
- * Field sets:
- *   - oath: name, eid, employmentDate, oathDate, officialSigner, activeStatus
- *   - emergency-contact: name, eid, activeStatus
- *
- * For each field, `onPaper`/`paperValue` come from the scanned form and
- * `foundValue`/`source` come from the enriched lookup result. `status` is
- * "present" when the value is on paper, "found" when blank-but-looked-up, or
- * "missing" when blank and not found. `activeStatus` is never on paper.
- */
 export function buildVerifyChecks(rec: VerifyPreviewRecord): VerifyCheck[] {
   const paperName = nonEmpty(rec.printedName);
   const paperEid = paperEmployeeIdForCheck(rec);
@@ -289,9 +196,6 @@ export function buildVerifyChecks(rec: VerifyPreviewRecord): VerifyCheck[] {
       foundOfficial,
       "i9",
     );
-    // The signer is blank not because no one signed, but because the operator's
-    // account can't view the I-9 record. Render "Unable to access" (the i9
-    // lookup runs after person-lookup resolves the EID; the retry re-runs it).
     if (officialSignerCheck.status === "missing" && rec.officialSignerStatus === "unable-to-access") {
       officialSignerCheck.unavailable = true;
     }
@@ -305,7 +209,6 @@ export function buildVerifyChecks(rec: VerifyPreviewRecord): VerifyCheck[] {
     ];
   }
 
-  // emergency-contact (and unknown) — name, eid, activeStatus.
   return [nameCheck, eidCheck, activeStatusCheck];
 }
 
@@ -317,12 +220,6 @@ function paperEmployeeIdForCheck(rec: VerifyPreviewRecord): string | null {
   return nonEmpty(rec.employeeId);
 }
 
-/**
- * Stamp the enriched person-lookup fields onto a verify record from an
- * `outcome.data`-shaped object (`patchOcrRecordFromEidLookupOutcome` already
- * sets `employeeId` + `verification`; this reads the extra CRM/active fields).
- * Pure — mutates + returns the record.
- */
 export function applyPersonLookupToVerifyRecord(
   rec: VerifyPreviewRecord,
   data: Record<string, string> | undefined,
@@ -344,9 +241,6 @@ export function applyPersonLookupToVerifyRecord(
   return rec;
 }
 
-// ─── person-lookup child-input shape selection (pure, unit-tested) ──
-
-/** The name-input variant of a verify person-lookup child. */
 export type VerifyPlNameInput = {
   name: string;
   includeCrmDates: true;
@@ -354,7 +248,6 @@ export type VerifyPlNameInput = {
   taskGroupId: string;
   parentSubject?: string;
 };
-/** The EID-input variant of a verify person-lookup child. */
 export type VerifyPlEidInput = {
   emplId: string;
   name?: string;
@@ -365,23 +258,8 @@ export type VerifyPlEidInput = {
 };
 export type VerifyPlChildInput = VerifyPlNameInput | VerifyPlEidInput;
 
-/** The lookup kind chosen for a verify record, drives the outcome patch kind. */
 export type VerifyPlKind = "eid" | "name";
 
-/**
- * Decide how to drive the person-lookup child for one verify record.
- *
- * When the OCR record already carries a resolved/normalized EID
- * (`normalizeUcpathEmployeeId(rec.employeeId)` non-empty), drive the child as an
- * **EID input** so UCPath active status resolves by EID — a NAME search misses
- * people whose name lookup comes up empty even though their printed EID is
- * valid, leaving active status wrongly "— not found" (CRM has no active status,
- * so the EID is the only reliable key). The OCR-printed name rides along as a
- * CRM-search fallback. A record with no EID uses the **name input** path; a
- * record with neither name nor EID yields `null` (nothing to look up).
- *
- * Pure — no IO. Returns the chosen `{ kind, input }` or `null`.
- */
 export function buildVerifyPersonLookupInput(
   rec: Pick<VerifyPreviewRecord, "name" | "employeeId" | "printedName">,
   ctx: { taskGroupId: string; parentSubject?: string },
@@ -414,34 +292,20 @@ export function buildVerifyPersonLookupInput(
   };
 }
 
-/** Map the chosen lookup kind to the `patchOcrRecordFromEidLookupOutcome` kind. */
 export function verifyPlPatchKind(kind: VerifyPlKind): "name" | "verify-only" {
-  // An EID-input record is already identified on the form, so patch it with the
-  // EID-known semantics ("verify-only") — it must NOT be marked unresolved just
-  // because the lookup returned a different/no EID; the form EID stands. A
-  // name-input record uses the name→EID resolution semantics.
   return kind === "eid" ? "verify-only" : "name";
 }
 
-/**
- * Stamp the i9 Section-2 signer onto a verify record from an
- * `outcome.data`-shaped object. Pure — mutates + returns the record.
- */
 export function applyI9ToVerifyRecord(
   rec: VerifyPreviewRecord,
   data: Record<string, string> | undefined,
 ): VerifyPreviewRecord {
   const signerName = nonEmpty(data?.signerName);
   if (signerName) rec.officialSigner = signerName;
-  // Carry the i9 status so `buildVerifyChecks` can render "Unable to access"
-  // (record exists but out of the operator's access scope) distinctly from a
-  // genuine "— not found".
   const i9Status = nonEmpty(data?.i9Status);
   if (i9Status) rec.officialSignerStatus = i9Status;
   return rec;
 }
-
-// ─── Spec implementation ────────────────────────────────────
 
 export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord> = {
   formType: "verify",
@@ -476,13 +340,10 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
     return rec;
   },
 
-  // verify owns all enrichment in enrichRecords — the orchestrator's eid-lookup
-  // fan-out must NOT run for verify, so report no lookup need.
   needsLookup(): LookupKind {
     return null;
   },
 
-  // needsLookup is null → the disambiguating phase never calls this.
   applyDisambiguation({ record }): VerifyPreviewRecord {
     return record;
   },
@@ -492,22 +353,12 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
   },
 
   applyCarryForward({ v2, v1 }): VerifyPreviewRecord {
-    // Loose form-kind compatibility: verify rows are heterogeneous (oath +
-    // emergency-contact + unknown mixed in one PDF), so we only reject a
-    // carry-forward that would merge two DIFFERENT known kinds. Legacy JSONL
-    // rows (parsed without Zod defaults) may carry undefined — tolerate them.
     assertCarryForwardKindCompatible("verify", v1.formKind, v2.formKind);
     const resolved =
       v1.matchState === "resolved" && normalizeUcpathEmployeeId(v1.employeeId);
     return {
       ...v2,
       employeeId: resolved ? v1.employeeId : v2.employeeId,
-      // Carry `paperEmployeeId` from v1 alongside the resolved employeeId. The
-      // completeness report distinguishes the EID on PAPER (`paperEmployeeId`)
-      // from the looked-up/found EID (`employeeId`); spreading `...v2` alone kept
-      // v2's freshly-re-OCR'd paper value next to v1's carried resolved value,
-      // silently changing paper-vs-found semantics for a carried-forward record.
-      // Tolerate a v1 without the field (legacy rows) by falling back to v2's.
       paperEmployeeId: resolved
         ? (v1.paperEmployeeId ?? v2.paperEmployeeId)
         : v2.paperEmployeeId,
@@ -518,53 +369,25 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
 
   isForceResearchFlag: isForceResearchFlagRecord,
 
-  // No approve fan-out — verify is read-only. No approveTo / approveDocumentTo.
-
   rosterMode: "optional",
   traceCode: "vf",
 
-  // ─── Cross-system enrichment (mirrors force-research.ts) ──────────────
   async enrichRecords(input): Promise<VerifyPreviewRecord[]> {
     const { records, runId, sessionId, trackerDir, date, parentSubject, rootTracePrefix, runOptions } =
       input;
     const recs = records as unknown[];
 
-    // Operator's Automation-workers setting → daemon flags for both fan-outs.
-    // Auto → {} (default reuse-or-spawn-one); explicit N>1 → { parallel: N }.
     const enrichDaemonFlags = runOptionsToDaemonFlags(runOptions);
 
-    // Operator-cancel bridge. The orchestrator trips the in-process prepare-abort
-    // flag when `ctx.signal` aborts (queue-row Cancel ×, daemon stop), and the
-    // shared `fanOutAndWatch` calls below poll `shouldAbort` and throw a
-    // discard-abort error when it's set — then cascade-cancel the still-queued
-    // person-lookup / i9-lookup children (so a daemon doesn't claim and run them
-    // after the operator gave up) and rethrow. Fail-loud — the cascade lives
-    // inside fanOutAndWatch, so there is no outer catch here.
     const shouldAbort = (): boolean => isOcrPrepareAbortRequested(sessionId, runId);
 
-    // Dynamic imports avoid an import cycle (mirrors force-research.ts).
-    // Sequential on purpose: concurrent dynamic imports of two large module
-    // graphs interact badly with vitest's resetModules-based tests.
     const { personLookupWorkflow } = await loadPersonLookup();
     const { i9LookupWorkflow } = await loadI9Lookup();
 
-    // ── Person-lookup inputs (EID-or-name → CRM dates + active) ──────────
-    //
-    // Per-record input shape + outcome-patch kind are chosen by the pure
-    // `buildVerifyPersonLookupInput` / `verifyPlPatchKind` helpers (unit-tested):
-    // a record with a known/normalized EID is driven as an EID input (active
-    // status resolves by EID in UCPath — a NAME-only search misses people whose
-    // name lookup is empty even though their printed EID is valid; CRM has no
-    // active status, so the EID is the only reliable key). EID-less records keep
-    // the name path. The EID-input person-lookup path still runs `crm-dates`
-    // (gated on `includeCrmDates`) — it searches CRM by EID first, then by the
-    // UCPath-resolved name.
     type PersonLookupChildInput = VerifyPlChildInput;
     const plInputs: PersonLookupChildInput[] = [];
     const plItemIds: string[] = [];
     const plItemIdToIdx = new Map<string, number>();
-    // The lookup KIND chosen per record, keyed by itemId, so the outcome patch
-    // picks the matching `patchOcrRecordFromEidLookupOutcome` kind.
     const plKindByItemId = new Map<string, VerifyPlKind>();
 
     for (let idx = 0; idx < records.length; idx++) {
@@ -574,7 +397,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
         ...(parentSubject ? { parentSubject } : {}),
       });
       if (!chosen) {
-        // No name AND no EID — nothing to look up; mark unresolved.
         const r = recs[idx] as Record<string, unknown>;
         r.matchState = "unresolved";
         const warnings = Array.isArray(r.warnings) ? (r.warnings as string[]) : [];
@@ -589,10 +411,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
       plInputs.push(chosen.input);
     }
 
-    // ── i9-lookup inputs (oath, blank official signer) ───────────────────
-    // Derived from RAW OCR fields only (formKind / officerSigned / name) —
-    // person-lookup outcomes never rewrite `name` — so the two fan-outs are
-    // fully independent and can run concurrently below (F-2).
     type I9ChildInput = {
       lastName: string;
       firstName: string;
@@ -626,13 +444,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
       });
     }
 
-    // ── Concurrent fan-outs (F-2): person-lookup + i9-lookup together ────
-    // The i9 dispatch used to wait for EVERY person-lookup to settle, so i9
-    // children couldn't even be CLAIMED until the slowest Duo-serialized
-    // person-lookup finished — doubling enrichment wall-clock for no data
-    // dependency. Each branch patches disjoint per-record fields
-    // (personLookup* vs i9Lookup*/officialSigner*), so concurrent onProgress
-    // patching is safe.
     const runPersonFanOut = async (): Promise<void> => {
       if (plInputs.length === 0) return;
       const processedPlItemIds = new Set<string>();
@@ -657,21 +468,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
         input.emitProgress(records);
       };
 
-      // Shared dispatch→watch→cascade-cancel pipeline (BM-1). `onDispatched`
-      // stamps each record `pending` + its child trace id before the watch
-      // begins (so the Preview tab shows the children queued); `onProgress`
-      // patches each record as its child terminates.
-      //
-      // ISS-003: a watchChildRuns TIMEOUT is not an operator abort — it means a
-      // backed-up person-lookup queue took longer than timeoutMs (30 min). We
-      // catch it here and degrade gracefully: records that DID finish before the
-      // timeout are already stamped via `onProgress`; the ones that didn't get
-      // marked `personLookupStatus: "failed"` with a timed-out note, then
-      // `enrichRecords` resolves normally so the operator sees a partial report
-      // (`N of M enriched — lookup timed out`) instead of a hard-failed OCR run
-      // that discards all completed enrichment. Operator-abort errors are NOT
-      // caught here — they propagate so `Promise.allSettled` sees the rejection
-      // and the `firstRejection` rethrow unwinds the prep as cancelled.
       const plWatchResult = await fanOutAndWatch<PersonLookupChildInput>({
         sessionId,
         runId,
@@ -710,10 +506,8 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
         },
         onProgress: (outcome) => applyPersonLookupOutcome(outcome),
       }).catch((err: unknown): FanOutResult => {
-        if (isOperatorDiscardAbortError(err)) throw err; // operator cancel — rethrow
+        if (isOperatorDiscardAbortError(err)) throw err;
         if (!isChildWatchError(err) || err.kind !== "timeout") throw err;
-        // Timeout (or other non-abort watch failure): mark all unprocessed
-        // children as failed and degrade to a partial report.
         const timedOut = plItemIds.filter((id) => !processedPlItemIds.has(id));
         log.warn({
           message: `[verify/person-lookup] watch timed out — ${timedOut.length} of ${plItemIds.length} lookups did not settle: ${timedOut.join(", ")}`,
@@ -754,12 +548,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
         if (idx === undefined) return;
         processedI9ItemIds.add(outcome.itemId);
         applyI9ToVerifyRecord(records[idx], outcome.data);
-        // A child can complete (`outcome.status === "done"`) yet report
-        // `i9Status: "error"` in its DATA — the lookup ran but errored out. That
-        // is a FAILURE, not a completion: counting it `completed` overstated the
-        // success count in the summary. `not-found` / `unable-to-access` are
-        // genuine completions (the report renders them), so only `"error"`
-        // downgrades. `applyI9ToVerifyRecord` already stamped officialSignerStatus.
         const i9DataStatus = nonEmpty(outcome.data?.i9Status);
         records[idx].i9LookupStatus =
           outcome.status === "done" && i9DataStatus !== "error" ? "completed" : "failed";
@@ -776,12 +564,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
         input.emitProgress(records);
       };
 
-      // Shared dispatch→watch→cascade-cancel pipeline (BM-1). The watched
-      // workflow is i9-lookup (not the default child name), so pass it explicitly.
-      //
-      // ISS-003: same graceful-timeout handling as the person fan-out above.
-      // Every non-timeout watch failure still rethrows; only an explicit typed
-      // timeout degrades to a partial report with unsettled records marked failed.
       const i9WatchResult = await fanOutAndWatch<I9ChildInput>({
         sessionId,
         runId,
@@ -821,10 +603,8 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
         },
         onProgress: (outcome) => applyI9Outcome(outcome),
       }).catch((err: unknown): FanOutResult => {
-        if (isOperatorDiscardAbortError(err)) throw err; // operator cancel — rethrow
+        if (isOperatorDiscardAbortError(err)) throw err;
         if (!isChildWatchError(err) || err.kind !== "timeout") throw err;
-        // Timeout (or other non-abort watch failure): mark all unprocessed
-        // i9-lookup children as failed and continue with partial results.
         const timedOut = i9ItemIds.filter((id) => !processedI9ItemIds.has(id));
         log.warn({
           message: `[verify/i9] watch timed out — ${timedOut.length} of ${i9ItemIds.length} lookups did not settle: ${timedOut.join(", ")}`,
@@ -856,10 +636,6 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
       }
     };
 
-    // Both branches settle FULLY before the first error is rethrown — on an
-    // operator abort each fan-out cascade-cancels its own queued children;
-    // Promise.all would orphan the surviving branch mid-watch (its later
-    // rejection would surface as an unhandled rejection).
     const settled = await Promise.allSettled([runPersonFanOut(), runI9FanOut()]);
     const firstRejection = settled.find(
       (s): s is PromiseRejectedResult => s.status === "rejected",
@@ -868,17 +644,12 @@ export const verifyOcrFormSpec: OcrFormSpec<VerifyOcrRecord, VerifyPreviewRecord
 
     input.emitProgress(records);
 
-    // ── Step 3: recompute checks + finalize match state for every record ──
     for (let idx = 0; idx < records.length; idx++) {
       const rec = records[idx];
       rec.checks = buildVerifyChecks(rec);
       rec.matchState = normalizeUcpathEmployeeId(rec.employeeId) ? "resolved" : "unresolved";
     }
 
-    // The summary fires AFTER both watch calls have fully resolved, so every
-    // record is terminal (completed/failed). The `i9Pending` count was therefore
-    // ALWAYS 0 (no "running" enum value is ever assigned either) — a dead field;
-    // dropped rather than implemented.
     const personCompleted = records.filter((rec) => rec.personLookupStatus === "completed").length;
     const personFailed = records.filter((rec) => rec.personLookupStatus === "failed").length;
     const i9Completed = records.filter((rec) => rec.i9LookupStatus === "completed").length;

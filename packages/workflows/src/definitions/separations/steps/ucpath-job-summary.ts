@@ -3,10 +3,6 @@ import { log } from "@hr-automation/tracker/log";
 import { fillFinalTransactions } from "@hr-automation/systems/kuali";
 import type { JobSummaryData } from "@hr-automation/systems/ucpath";
 
-/**
- * Body of the `ucpath-job-summary` step.
- * Fills Kuali department + payroll from UCPath Job Summary data.
- */
 export async function runUcpathJobSummary(
   kualiPage: Page,
   jobSummaryData: JobSummaryData,

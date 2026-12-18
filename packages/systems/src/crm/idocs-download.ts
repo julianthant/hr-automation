@@ -18,11 +18,6 @@ const IDOCS_DOC_PATH = "/iDocsForSalesforce/iDocsForSalesforceDocumentServer";
 
 export const DEFAULT_CRM_DOC_INDICES = [0, 2] as const;
 
-/**
- * Known iDocs layouts: offer-only (1/2/5), or offer + EE form (9/11).
- * The 11-document layout's Doc 3 was live-verified as the EE form 2026-10-26.
- * Unknown counts must be mapped before naming PDFs by position.
- */
 export function resolveDefaultCrmDocIndices(totalDocs: number): readonly number[] {
   if (totalDocs === 9 || totalDocs === 11) {
     return DEFAULT_CRM_DOC_INDICES;
@@ -33,19 +28,11 @@ export function resolveDefaultCrmDocIndices(totalDocs: number): readonly number[
   throw new Error(`Unverified CRM iDocs document count: ${totalDocs}. Map this layout before downloading.`);
 }
 
-/**
- * Position-based default names for the CRM onboarding documents. The iDocs
- * document server rarely sends a usable Content-Disposition filename, so the
- * downloaded file falls back to the document's known identity by position:
- * doc 1 (index 0) is the signed offer letter, doc 3 (index 2) is the EE data
- * gathering form. Indices without a known identity fall back to `document-N`.
- */
 export const CRM_DOC_DEFAULT_NAMES: Readonly<Record<number, string>> = {
   0: "Signed Offer Letter",
   2: "EE Data Gathering Form",
 };
 
-/** Fallback filename (with `.pdf`) used when CRM sends no usable filename. */
 export function defaultCrmDocumentName(index: number): string {
   return `${CRM_DOC_DEFAULT_NAMES[index] ?? `document-${index + 1}`}.pdf`;
 }
@@ -54,7 +41,6 @@ export interface CrmDocumentDownloadSubject {
   firstName: string;
   lastName: string;
   middleName?: string | null;
-  /** UCSD lived/preferred name, rendered parenthetically when present. */
   livedName?: string | null;
 }
 
@@ -66,12 +52,9 @@ export interface DownloadedCrmDocument {
 }
 
 export interface CrmDocumentArchive {
-  /** Absolute path to the written `.zip`. */
   path: string;
-  /** `Last, First Middle EID.zip`. */
   filename: string;
   bytes: number;
-  /** Names of the documents inside, in archive order. */
   entries: string[];
 }
 
@@ -84,20 +67,6 @@ export interface CrmIdocsDownloadOptions {
   runId?: string;
   parentRunId?: string;
   trackerDir?: string;
-  /**
-   * Viewer hash captured EARLIER, while the CRM record page was still open.
-   *
-   * The iDocs PDF.js iframe only exists on the onboarding RECORD page. Callers
-   * that navigate away before downloading (onboarding navigates to the UCPath
-   * Entry Sheet via a full `page.goto`, which tears the iframe down) must
-   * capture this with `readCrmIdocsViewerInfo` while the record page is still
-   * loaded and pass it here. When omitted, the hash is discovered from the
-   * current page as before.
-   *
-   * Only hash DISCOVERY needs the record page — the document fetch itself is a
-   * cookie-authenticated `request.get()` that is independent of what the page
-   * is currently showing.
-   */
   viewerInfo?: CrmIdocsViewerInfo;
 }
 
@@ -106,17 +75,7 @@ export interface CrmIdocsViewerInfo {
   totalDocs: number;
 }
 
-/**
- * The per-person onboarding folder NAME (no directory), formatted as
- * `LastName, FirstName (LivedFirstName) MiddleInitial. EID`. The lived-first-name
- * parenthetical is included only when it differs from the legal first name.
- * The middle initial is followed by a period and included only when middle name exists.
- * "EID" is a literal trailing token.
- */
 export function buildCrmDocumentFolderName(subject: CrmDocumentDownloadSubject): string {
-  // CRM stores some records fully capitalised ("name:947cd5cdd5afc9fd") and others in
-  // ordinary case ("name:f0bc55a2e05e6d27"), so the raw values produce inconsistent
-  // folder names. Title-case every name component so the output is uniform.
   const tc = (value: string): string =>
     value.trim().split(/\s+/).filter(Boolean).map(titleCasePersonToken).join(" ");
   const last = tc(subject.lastName);
@@ -132,7 +91,6 @@ export function buildCrmDocumentFolderName(subject: CrmDocumentDownloadSubject):
   }
   const first = tc(rawFirst);
 
-  // Lived first name is included parenthetically only when it differs from legal first name
   let livedStr = "";
   if (subject.livedName && subject.livedName.trim()) {
     const livedFirst = tc(subject.livedName.trim().split(/\s+/)[0]);
@@ -141,7 +99,6 @@ export function buildCrmDocumentFolderName(subject: CrmDocumentDownloadSubject):
     }
   }
 
-  // Middle initial with a trailing period (e.g. " M.")
   let middleStr = "";
   if (rawMiddle) {
     const m = rawMiddle.replace(/\.+$/, "");
@@ -155,27 +112,11 @@ export function buildCrmDocumentFolderName(subject: CrmDocumentDownloadSubject):
   return sanitizeOnboardingFolderName(raw);
 }
 
-/**
- * Local `YYYY-MM-DD` (not UTC) of the day the hire is processed — the
- * per-day grouping folder the operator reads `data/onboarding/` by
- * ("which ones were done today", 2026-08-20). Exported so tests can pin the
- * shape and callers can name the same day's folder.
- */
 export function onboardingDateFolder(date: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-/**
- * Absolute path to the per-person onboarding folder:
- * `PATHS.onboardingDocsDir/<YYYY-MM-DD>/<Last, First Middle EID>`
- * (`data/onboarding/2026-08-20/name:56b5e68ebf06edd5 EID` by default).
- *
- * Documents stay as a plain FOLDER of PDFs inside the day's folder — they are
- * no longer packed into a sibling `.zip` (operator decision 2026-08-20, which
- * reversed the 2026-08-18 one-zip-per-person preference). `date` defaults to
- * today; pass one explicitly only to address an earlier day's folder.
- */
 export function buildCrmDocumentDownloadPath(
   subject: CrmDocumentDownloadSubject,
   opts: { date?: Date } = {},
@@ -183,11 +124,6 @@ export function buildCrmDocumentDownloadPath(
   return join(PATHS.onboardingDocsDir, onboardingDateFolder(opts.date), buildCrmDocumentFolderName(subject));
 }
 
-/**
- * Make a name safe to use as a single path segment: drop reserved path
- * characters (incl. separators) and collapse the resulting whitespace. A name
- * like `O'Brien` survives unchanged; a stray `/` does not become a subdir.
- */
 export function sanitizeOnboardingFolderName(name: string): string {
   return name
     .split("")
@@ -205,18 +141,6 @@ export async function ensureCrmDocumentDownloadFolder(folderPath: string): Promi
 const RESERVED_FILENAME_CHARS = new Set('<>:"/\\|?*'.split(""));
 const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
 
-/**
- * Read the iDocs PDF.js viewer hash + document count off the CRM ONBOARDING
- * RECORD page.
- *
- * MUST be called while the record page is open. The viewer is a Salesforce
- * Canvas iframe that only exists there; any full navigation away (e.g.
- * `navigateToSection` -> UCPath Entry Sheet) destroys it, after which this
- * throws. Capture the result and hand it to `downloadCrmIdocsDocuments` via
- * `options.viewerInfo` when the download happens later in the run.
- *
- * verified 2026-08-18
- */
 export async function readCrmIdocsViewerInfo(page: Page, timeoutMs = 30_000): Promise<CrmIdocsViewerInfo> {
   return findCrmIdocsViewerInfo(page, timeoutMs);
 }
@@ -243,9 +167,6 @@ async function findCrmIdocsViewerInfo(page: Page, timeoutMs = 30_000): Promise<C
     }
     await page.waitForTimeout(500);
   }
-  // Name what we DID see. The overwhelmingly common cause is being on the wrong
-  // page (the viewer iframe lives only on the onboarding record page), and a
-  // bare timeout message hid that for a long time.
   const seen = page.frames().map((f) => f.url()).filter(Boolean);
   throw new Error(
     `iDocs PDF.js viewer did not load within ${timeoutMs}ms. `
@@ -360,20 +281,6 @@ function looksLikeHtml(body: Buffer): boolean {
   return prefix.startsWith("<!doctype html") || prefix.startsWith("<html");
 }
 
-/**
- * Pack the per-person document folder into a sibling `.zip` and REMOVE the
- * folder. Was the onboarding default from 2026-08-18 to 2026-08-20; onboarding
- * now leaves the documents as a plain folder inside the day's folder (operator
- * decision 2026-08-20) and no longer calls this. Kept for callers that still
- * want an archive.
- *
- * The archive is named after the folder (`name:4def3e680f7b6f79 Anwar EID.zip`) and
- * stores the documents at the archive ROOT — unzipping yields the PDFs
- * directly, not a nested folder.
- *
- * Throws if the archive would be empty; an empty zip beside a deleted folder
- * would be silent data loss.
- */
 export async function zipCrmDocumentFolder(
   folderPath: string,
   documents: readonly DownloadedCrmDocument[],
@@ -456,8 +363,6 @@ export async function downloadCrmIdocsDocuments(
   let hash: string;
   let totalDocs: number;
   if (options.viewerInfo) {
-    // Hash captured on the record page earlier in the run — no frame lookup
-    // needed, and the current page is irrelevant to the fetches below.
     ({ hash, totalDocs } = options.viewerInfo);
     log.step(msg(`iDocs viewer hash supplied by caller: totalDocs=${totalDocs}`));
   } else {

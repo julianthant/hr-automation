@@ -32,7 +32,6 @@ interface ParsedRow {
   [key: string]: string;
 }
 
-/** Find a column key by prefix (handles multiline headers from papaparse). */
 function findColumnKey(row: ParsedRow, prefix: string): string {
   const key = Object.keys(row).find((k) => k.startsWith(prefix));
   if (!key) throw new Error(`[Kronos Pay Rule] CSV column starting with "${prefix}" not found`);
@@ -41,16 +40,6 @@ function findColumnKey(row: ParsedRow, prefix: string): string {
 
 let cachedRows: { path: string; rows: ParsedRow[] } | null = null;
 
-/**
- * Exact-key columns `lookupEmployee` reads with a per-cell `?? ""` fallback.
- * Validated once at load: if the roster's headers change (e.g. next year's
- * export renames "Pay Rule In UKG if applicable" or fixes the "Currect
- * Election" typo), every row would silently read "" — which skips the ENTIRE
- * campaign as "Not in UKG" while looking like success. Fail loud at load
- * instead (root CLAUDE.md "Fail loud"). The two prefix-matched columns
- * ("Election eff.", "Timekeeping System updated") already fail loud in
- * `findColumnKey`.
- */
 const REQUIRED_EXACT_COLUMNS = [
   "Employee ID",
   "Employee Name",
@@ -59,10 +48,6 @@ const REQUIRED_EXACT_COLUMNS = [
   "Currect Election",
 ] as const;
 
-/**
- * Load and parse the OT Elections Tracker CSV.
- * Results are cached after first load.
- */
 export function loadElectionsTracker(): ParsedRow[] {
   const path = resolveCsvPath();
   if (cachedRows?.path === path) return cachedRows.rows;
@@ -95,10 +80,6 @@ export function loadElectionsTracker(): ParsedRow[] {
   return cachedRows.rows;
 }
 
-/**
- * Look up an employee by ID in the OT Elections Tracker.
- * Returns null if the employee is not found.
- */
 export function lookupEmployee(emplId: string): EmployeeElectionData | null {
   const rows = loadElectionsTracker();
   const row = rows.find((r) => (r["Employee ID"] ?? "").trim() === emplId.trim());
@@ -119,7 +100,6 @@ export function lookupEmployee(emplId: string): EmployeeElectionData | null {
   };
 }
 
-/** Invalidate the cached rows (useful for testing). */
 export function clearCache(): void {
   cachedRows = null;
 }

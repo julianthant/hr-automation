@@ -1,20 +1,3 @@
-/**
- * HTTP-layer handlers for the dashboard's SharePoint download dropdown.
- *
- *   GET  /api/sharepoint-download/list  → `buildSharePointListHandler`
- *   POST /api/sharepoint-download/run   → `buildSharePointRosterDownloadHandler`
- *
- * The `/run` handler fires the kernel workflow
- * (`sharepointDownloadWorkflow`) **fire-and-forget**: it returns 202
- * immediately with `{ok, id, label, status: "launched"|"queued"}` and lets the
- * dashboard surface progress via the Session panel + LogPanel + Queue row.
- * The alternative (blocking until download completes) would hold the HTTP
- * socket open for 2-3 minutes including Duo tap, which is worse UX.
- *
- * A module-level serial queue prevents concurrent browser/Duo runs across ALL
- * ids while still letting callers choose either "wait for the current/queued
- * download" or "queue a fresh download after it".
- */
 import { resolve } from "node:path";
 import { validRosterUrl } from "@hr-automation/platform/web-url";
 import { PATHS } from "@hr-automation/services/config";
@@ -35,13 +18,6 @@ import {
 import type { SharePointDownloadInput } from "./schema.js";
 import type { SharePointDownloadStatus } from "@hr-automation/domain/sharepoint-download-status";
 
-/**
- * HTTP response shape for the dashboard's roster-download endpoint.
- *
- * With fire-and-forget semantics, the 202 body no longer includes `path` or
- * `filename` — those land on the tracker row instead (watch the Queue panel
- * for the finished record).
- */
 export interface RosterDownloadResponse {
   kind: "accepted" | "invalid" | "missing" | "failed";
   value:
@@ -50,18 +26,9 @@ export interface RosterDownloadResponse {
 }
 
 export interface RosterDownloadHandlerOptions {
-  /** Default root directory for downloads, overridable per-spec via `spec.outDir`. Default: `<repo>/data/rosters`. */
   outDir?: string;
-  /**
-   * Injected for tests — fires the kernel workflow. Defaults to the real
-   * `runWorkflow`. Tests can swap in a promise-returning stub to assert the
-   * handler's pre-launch side effects (pending-url set, lock flipped, etc.)
-   * without actually spinning up a browser.
-   */
   runWorkflowFn?: typeof runWorkflow;
-  /** Injected for tests. Defaults to `(name) => process.env[name]`. */
   getEnv?: (name: string) => string | undefined;
-  /** Tracker root used by non-HTTP callers. Defaults to `.tracker`. */
   trackerDir?: string;
 }
 
@@ -74,7 +41,6 @@ export interface SharePointDownloadResult {
 
 export interface SharePointDownloadRequest {
   id: string;
-  /** `fresh` queues a new browser run; `wait` joins the current/last queued one if present. */
   mode: "fresh" | "wait";
   parentRunId?: string;
   rootTracePrefix?: string;
@@ -82,18 +48,11 @@ export interface SharePointDownloadRequest {
   itemId?: string;
 }
 
-/**
- * Shape returned by `buildSharePointListHandler`. One entry per registry
- * spec, enriched with `configured` so the frontend can render unconfigured
- * targets as disabled dropdown items (with an actionable tooltip) instead of
- * hiding them entirely.
- */
 export interface SharePointDownloadListItem {
   id: string;
   label: string;
   description?: string;
   envVar: string;
-  /** True iff `process.env[envVar]` is set to a non-empty value. */
   configured: boolean;
 }
 
@@ -114,11 +73,6 @@ interface SharePointDownloadJob {
   reject: (error: unknown) => void;
 }
 
-/**
- * Module-level serial queue. The full download flow is single-threaded anyway
- * (one browser, Duo approval on a phone), so every fresh request is queued and
- * waiters can join the newest queued/current job.
- */
 let rosterDownloadInFlight = false;
 let inFlightId: string | null = null;
 let currentJob: SharePointDownloadJob | null = null;
@@ -136,7 +90,6 @@ let lastCompletion:
     }
   | null = null;
 
-/** Test-only hook: reset the in-flight lock between test cases. */
 export function _resetInFlightForTests(): void {
   rosterDownloadInFlight = false;
   inFlightId = null;
@@ -145,25 +98,13 @@ export function _resetInFlightForTests(): void {
   queueSeq = 0;
   lastCompletion = null;
   _setPendingLandingUrl(null);
-  // Drain any stale download result the workflow may have left behind.
   _takeLastDownloadResult();
 }
 
-/** Test-only: peek at the lock state. */
 export function isDownloadInFlight(): boolean {
   return rosterDownloadInFlight;
 }
 
-/**
- * Snapshot of the current download state for poll-while-uploading
- * consumers (e.g. `RunModal`'s "Download new from SharePoint" radio).
- *
- * `inFlight` flips on click and back off in the run promise's `finally`
- * block. `lastCompletion` records the most recent done/failed run with
- * its id, ISO timestamp, and an `ok` flag — callers that started a
- * specific id can match `lastCompletion.id === <my id>` to detect their
- * own run finishing.
- */
 export function getSharePointDownloadStatus(): SharePointDownloadStatus {
   return {
     inFlight: rosterDownloadInFlight,
@@ -188,14 +129,6 @@ export function getSharePointDownloadStatus(): SharePointDownloadStatus {
   };
 }
 
-/**
- * Factory for `GET /api/sharepoint-download/list`.
- *
- * Returns the full registry (never hides unconfigured items) with a
- * `configured` boolean derived from `process.env`. Frontend decides how to
- * present unconfigured entries (we render them disabled with a tooltip
- * pointing at `.env.example`).
- */
 export function buildSharePointListHandler(
   options: { getEnv?: (name: string) => string | undefined } = {},
 ): () => SharePointDownloadListItem[] {
@@ -210,11 +143,6 @@ export function buildSharePointListHandler(
     }));
 }
 
-/**
- * Resolve the output directory for a given spec. Per-spec `outDir` wins
- * over the handler's default. Both are treated as relative to `process.cwd()`
- * when not absolute.
- */
 function resolveOutDir(
   spec: SharePointDownloadSpec,
   handlerDefaultOutDir: string,
@@ -314,8 +242,6 @@ function queueSharePointDownloadJob(
     throw new Error(`Set ${spec.envVar} to a valid HTTPS roster link without embedded credentials and restart the dashboard.`);
   }
 
-  // Rosters land under `data/rosters` (operator-facing). Prefer an explicit
-  // outDir override; otherwise PATHS.dataRostersDir.
   const defaultOutDir = options.outDir ?? PATHS.dataRostersDir;
   let resolveJob!: (result: SharePointDownloadResult) => void;
   let rejectJob!: (error: unknown) => void;
@@ -367,26 +293,6 @@ export async function requestSharePointDownload(
   return queueSharePointDownloadJob(request, options).promise;
 }
 
-/**
- * Factory for `POST /api/sharepoint-download/run`.
- *
- * Expects a JSON body `{ id: "<registry-id>" }`. Looks up the spec, reads
- * `process.env[spec.envVar]`, and fires `runWorkflow(sharepointDownloadWorkflow, ...)`
- * WITHOUT awaiting it. Returns 202 immediately so the operator isn't
- * blocked for 2-3 min waiting on a Duo tap. Progress is visible via the
- * Session panel (live box + Duo chip) and the LogPanel / Queue row once the
- * kernel writes its tracker entries.
- *
- * Response status codes:
- *   202 — workflow launched or queued (download still in progress)
- *   400 — body missing `id`, or env var unset for a known id
- *   404 — unknown id (lists known ids in error)
- *   500 — synchronous pre-launch failure (validation / env lookup)
- *
- * Post-launch failures (auth timeout, Duo timeout, Excel click failure)
- * surface as FAILED on the tracker row — they don't hit this HTTP response
- * because the client is already gone.
- */
 export function buildSharePointRosterDownloadHandler(
   options: RosterDownloadHandlerOptions = {},
 ): (input: { id?: string; parentRunId?: string }) => Promise<RosterDownloadResponse> {

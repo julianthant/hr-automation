@@ -56,8 +56,6 @@ const designNode = z
     }
   });
 
-// ── Data Bank schema (fail-soft read boundary — analogous to WorkflowDesignSchema) ──
-
 const dataBankOperation = z.object({
   id: z.string().min(1),
   kind: z.string().min(1),

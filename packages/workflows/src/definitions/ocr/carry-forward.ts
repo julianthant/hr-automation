@@ -1,11 +1,3 @@
-/**
- * Pure function: given v1 records (from a previous OCR run on the same
- * sessionId) and v2 records (fresh OCR output), inherit resolved fields
- * from v1 onto v2 by fuzzy-matching on `spec.carryForwardKey()`.
- *
- * Drops carry-forward when v1 record has `forceResearch === true` (set by
- * the operator's per-row ↻ click in the prior version).
- */
 import { levenshteinDistance } from "@hr-automation/services/matching";
 import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 

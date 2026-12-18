@@ -12,7 +12,7 @@ export function readOverride(repoRoot: string, workflow: string): WorkflowOverri
     if (!parsed.success) {
       const issuesSummary = parsed.error.issues.map((i) => i.message).join("; ");
       log.warn(`workflow-presentation override invalid for "${workflow}"; ignoring (${issuesSummary})`);
-      return null; // fail-soft on READ so a bad file can't break the dashboard; writes are validated hard
+      return null;
     }
     return parsed.data;
   } catch (err) {
@@ -22,7 +22,7 @@ export function readOverride(repoRoot: string, workflow: string): WorkflowOverri
 }
 
 export function writeOverride(repoRoot: string, workflow: string, override: WorkflowOverride): void {
-  const validated = WorkflowOverrideSchema.parse(override); // throw on invalid WRITE (fail loud)
+  const validated = WorkflowOverrideSchema.parse(override);
   mkdirSync(workflowPresentationDir(repoRoot), { recursive: true });
   writeFileSync(workflowPresentationFile(repoRoot, workflow), JSON.stringify(validated, null, 2) + "\n", "utf8");
 }

@@ -20,14 +20,6 @@ export interface PersonLookupRunResult {
   allAttempts: EidSearchResult[];
 }
 
-/**
- * Internal UCPath Person Org lookup primitive.
- *
- * Shared by the Person Lookup workflow handler steps and by any downstream
- * caller that needs the same UCPath Person Org read + preferred-assignment
- * selection. Keep status derivation fed by this primitive so name and EID
- * paths handle hidden active Employment Instances consistently.
- */
 export async function lookupPersonInUcpath(
   page: Page,
   input: PersonLookupInput,

@@ -3,15 +3,12 @@ import {
   type NameSimilarityTier,
 } from "@hr-automation/domain/matching/match";
 
-/** Which roster name UCPath's transaction name was proved against. */
 export type ProcessEidNameSource = "lived" | "legal" | "none";
 
 export interface ProcessEidNameVerdict {
-  /** False means UCPath holds a DIFFERENT person for this transaction number. */
   matched: boolean;
   tier: NameSimilarityTier;
   matchedAgainst: ProcessEidNameSource;
-  /** Operator-facing summary, e.g. `same as Legal Name`. */
   label: string;
 }
 
@@ -27,21 +24,6 @@ const SOURCE_LABEL: Record<ProcessEidNameSource, string> = {
   none: "roster name",
 };
 
-/**
- * Prove that the transaction number searched in UCPath belongs to the roster
- * row that supplied it, by comparing UCPath's own transaction name against the
- * roster's names.
- *
- * BOTH roster names are compared and the best tier wins, because a roster row
- * legitimately carries two spellings of one person (`name:d8041f5d6adea3e2` / `name:48ad2576a56f8612`,
- * `name:427f21ff3767dd07` / `name:0027d8c4c07cafa4`) and UCPath holds exactly one of them.
- * `similar` counts as proof — `Stone` vs `Stoney` is one edit — but it is
- * reported, so a run says which name matched and how closely.
- *
- * `different` against both names is a MISMATCH, and the caller must fail the
- * row rather than record its EID: the number is the roster's, the person is
- * not.
- */
 export function verifyUcpathTransactionName(
   ucpathName: string,
   roster: { livedName: string; legalName?: string },
@@ -73,7 +55,6 @@ export function verifyUcpathTransactionName(
   return best;
 }
 
-/** The exact message a name mismatch fails with — names both sides, fails loud. */
 export function processEidNameMismatchMessage(opts: {
   transactionId: string;
   ucpathName: string;

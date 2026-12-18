@@ -24,22 +24,13 @@ export function parsePayPathReceipt(text: string, emplId: string, emplRecord: st
   return { transactionNumber: submission[1], requestStatus: submission[2] };
 }
 
-/**
- * Navigate to the PayPath Actions page via the HR Tasks Activity Guide sidebar.
- * Must go through the sidebar so the content loads inside the PeopleSoft iframe.
- * SELECTOR: verified via playwright-cli 2026-03-17
- */
 export async function navigateToPayPathActions(page: Page): Promise<void> {
   log.step("Navigating to HR Tasks...");
-  // gotoWithRetry refreshes through transient "site didn't load" failures
-  // (network hiccups, navigation timeouts) instead of a one-shot goto.
   await gotoWithRetry(page, UCPATH_SMART_HR_URL, hrTasks.payPathLink(page));
 
-  // Click PayPath/Additional Pay in sidebar to expand sub-items
   log.step("Expanding PayPath/Additional Pay...");
   await hrTasks.payPathLink(page).click({ timeout: TIMEOUTS.normal });
 
-  // Click PayPath Actions sub-item
   log.step("Clicking PayPath Actions...");
   await hrTasks.payPathActionsLink(page).click({ timeout: TIMEOUTS.normal });
   await payPathActions.emplIdInput(getContentFrame(page)).waitFor({ state: "visible", timeout: TIMEOUTS.navigation });
@@ -122,7 +113,6 @@ export async function preparePayPathRateChange(
   const frame = getContentFrame(page);
   const jobData = payPathActions.jobDataTab(frame);
   const additionalPay = payPathActions.additionalPayDataTab(frame);
-  // Position Data does not show the status of a previously submitted PayPath request.
   await safeClick(additionalPay, { label: "PayPath transaction status tab" });
   const body = smartHR.transactionBody(frame);
   const transactionId = /\bTransaction ID\s*:?\s*(NEW|P\d{6,})\b/i;
@@ -159,7 +149,6 @@ export async function preparePayPathRateChange(
 
   await safeClick(jobData, { label: "PayPath Job Data verification tab" });
   await action.waitFor({ state: "visible", timeout: TIMEOUTS.normal });
-  // A sequenced date can return as read-only text after Job Data reloads.
   await waitForPayPathDate(date, body, data.effectiveDate);
   const [enteredAction, enteredReason, enteredRate, enteredComment] = await Promise.all(
     [action, reason, rate, jobComment].map((field) => field.inputValue({ timeout: TIMEOUTS.normal })),

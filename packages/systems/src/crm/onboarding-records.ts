@@ -4,15 +4,6 @@ import { TIMEOUTS, CRM_SEARCH_URL } from "@hr-automation/services/config";
 import { search as searchSelectors } from "./selectors.js";
 import { extractField } from "./extract.js";
 
-/**
- * CRM onboarding search + record extraction — the low-level Playwright
- * driver for ACT CRM's `?q=` search grid and the `ONB_ViewOnboarding` record
- * page. Promoted out of `src/workflows/person-lookup/crm-search.ts` (2026-07-08)
- * so the workflow layer stops owning selectors/scrape logic — orchestration
- * (which query to try, which record to prefer) stays in person-lookup;
- * navigation + extraction belongs here per `src/systems/CLAUDE.md`.
- */
-
 export interface CrmOnboardingSearchRow {
   name: string;
   offerSentOn: string;
@@ -35,12 +26,6 @@ export interface CrmOnboardingRecord {
   recordUrl: string;
 }
 
-/**
- * Search the ACT CRM onboarding portal by query string (name token or EID)
- * and scrape every result row's name / offer-sent-on / process-stage /
- * record link. Returns `[]` on a genuine zero-result search (a real outcome,
- * not an error — the `?q=` search is fuzzy, see `src/systems/crm/CLAUDE.md`).
- */
 export async function searchCrmOnboardingResultRows(
   page: Page,
   query: string,
@@ -63,11 +48,6 @@ export async function searchCrmOnboardingResultRows(
   const results: CrmOnboardingSearchRow[] = [];
   for (let i = 0; i < count; i++) {
     const cells = searchSelectors.resultRowCells(page, i);
-    // Read total cell count once so we can safely skip columns that don't
-    // exist on this row. The CRM search view occasionally renders rows with
-    // fewer than the expected 5 columns (e.g. condensed layout when the user
-    // has filters applied server-side); `cells.nth(4).textContent()` would
-    // otherwise block for the full 30s auto-wait before throwing.
     const cellCount = await cells.count();
     const nameCell = cells.nth(0);
     const name = cellCount > 0 ? ((await nameCell.textContent())?.trim() ?? "") : "";
@@ -83,11 +63,6 @@ export async function searchCrmOnboardingResultRows(
   return results;
 }
 
-/**
- * True when a scraped/extracted onboarding record carries ANY identifying
- * data (a name, PPS ID, or UCPath Employee ID). Pure — used as the
- * post-navigation sanity gate in `extractCrmOnboardingRecord`.
- */
 export function hasIdentifyingCrmData(
   record: Pick<CrmOnboardingRecord, "name" | "ppsId" | "ucpathEmployeeId">,
 ): boolean {
@@ -95,12 +70,6 @@ export function hasIdentifyingCrmData(
   return Boolean(nameContent || record.ppsId || record.ucpathEmployeeId);
 }
 
-/**
- * True when the page's current URL stayed on the same host as the record URL
- * we asked it to navigate to. A session timeout / re-auth redirect lands on a
- * different host (SSO/login), which this catches BEFORE extraction is even
- * attempted. Pure — takes plain strings so it's unit-testable without a page.
- */
 export function navigatedToCrmRecordHost(actualUrl: string, expectedUrl: string): boolean {
   try {
     return new URL(actualUrl).hostname === new URL(expectedUrl).hostname;
@@ -109,21 +78,6 @@ export function navigatedToCrmRecordHost(actualUrl: string, expectedUrl: string)
   }
 }
 
-/**
- * Navigate to a CRM onboarding record page and extract its key fields.
- *
- * SELECTORS: verified via playwright-cli v1.1 — record page uses
- * rowheader/cell table layout. extractField() handles both th and td labels.
- *
- * Post-navigation identity sanity check (fail loud, root CLAUDE.md): before
- * trusting the extracted fields, confirms (1) the browser actually landed on
- * the CRM host it was told to (not redirected to a login/session-timeout
- * page) and (2) the extraction produced SOME identifying data (name, PPS ID,
- * or UCPath Employee ID). A record with neither is evidence of a failed
- * navigation or a stale link — not a genuine blank record — so this throws
- * instead of returning an empty-ish record for the caller to silently act on
- * ("acting on whatever record loaded").
- */
 export async function extractCrmOnboardingRecord(
   page: Page,
   recordUrl: string,

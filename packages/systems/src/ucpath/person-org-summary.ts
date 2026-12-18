@@ -1,22 +1,3 @@
-/**
- * EID Lookup: Search Person Organizational Summary by name.
- *
- * Navigates to the Person Org Summary search page (via HR Tasks sidebar),
- * fills name fields, and extracts results filtered for SDCMP business unit.
- *
- * Search strategy for input "Last, First Middle":
- *   1. Last Name = Last, Name = "First Middle"
- *   2. Last Name = Last, Name = "First" (drop middle)
- *   3. Last Name = Last, Name = "Middle" (try middle as first)
- *   4. Multi-token Last Name = "A B": also try Last="A" and Last="B" with Name=First
- *
- * We intentionally do not search arbitrary name tokens as Last Name with a blank
- * Name field — that matches unrelated people who share only a token (e.g. a
- * middle name that matches someone else's surname).
- *
- * All selectors verified via playwright-cli v1.0 against live UCPath.
- */
-
 import type { Page, FrameLocator } from "playwright";
 import { setTimeout as delay } from "node:timers/promises";
 import { isAcceptedHdhDepartment } from "@hr-automation/domain/hdh/departments";
@@ -27,14 +8,9 @@ import { collapseSidebar, getContentFrame, waitForPeopleSoftProcessing } from ".
 import { hrTasks, personOrgSummary } from "./selectors.js";
 import { clickIfPresent, safeClick, safeFill } from "../common/index.js";
 
-/** Direct URL to Person Org Summary — opens in the HR Tasks iframe. */
 const PERSON_ORG_SUMMARY_URL =
   "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/NUI_FRAMEWORK.PT_AGSTARTPAGE_NUI.GBL?CONTEXTIDPARAMS=TEMPLATE_ID%3aPTPPNAVCOL&scname=ADMN_UC_ADMIN_LOC_HIRE_NAVCOLL&PanelCollapsible=Y&PTPPB_GROUPLET_ID=UC_HIRE_TASKS_TILE_FL&CRefName=UC_HIRE_TASKS_TILE_FL&AJAXTRANSFER=Y";
 
-/**
- * UI labels rendered as 2-word leaf spans on older Person Org Summary detail
- * pages. Kept only as a fallback behind the registry selector.
- */
 export const PERSON_ORG_NAME_LABELS: readonly string[] = [
   "Search Criteria", "Recent Searches", "Saved Searches", "Employment Instances",
   "Person Organizational Summary", "Return to Search", "Show fewer options",
@@ -45,23 +21,9 @@ export const PERSON_ORG_NAME_LABELS: readonly string[] = [
   "Dept ID", "Department Description", "Job Code", "Expected Job",
   "Empl Class", "Pay Group", "Employee Type", "Probation Code",
   "Probation End", "Union Code", "FLSA Status", "Business Unit",
-  // PeopleSoft transient status strings — observed leaking through on a
-  // first-of-session run when the page hadn't finished settling.
   "Loading Complete", "Page Loading",
 ];
 
-/**
- * Pick the employee's full name from a list of candidate leaf-text strings
- * collected from the Person Org Summary detail page. Returns the first
- * candidate that:
- *   - matches the "Word Word…" shape (2+ alpha words separated by whitespace),
- *   - is shorter than 60 characters,
- *   - contains no digits, and
- *   - is not a known UI label.
- *
- * Whitespace is collapsed (so non-breaking spaces match regular spaces) and
- * label comparison is case-insensitive.
- */
 export function selectPersonName(
   candidates: readonly string[],
   labels: readonly string[] = PERSON_ORG_NAME_LABELS,
@@ -87,27 +49,6 @@ async function readPersonNameFromDetail(frame: FrameLocator): Promise<string | n
     .catch(() => null);
   if (selected) return selected;
 
-  // Registry selector missed. This body-scan heuristic ("any short leaf
-  // span shaped like 'Word Word' that isn't a known UI label") is NOT
-  // independently verified — the 2026-05-15 lesson (src/systems/ucpath/CLAUDE.md)
-  // moved name readback onto the registry selector specifically because this
-  // heuristic is fragile (the ever-growing PERSON_ORG_NAME_LABELS skip list
-  // is the scar tissue from past false-positive matches on PeopleSoft UI
-  // chrome). A silently-wrong name here would still reach the operator: it
-  // flows into EidResult.name → person-lookup's resolvedName, which the
-  // separations EID-approval review displays as the proposed identity — a
-  // wrong name there can mislead that human decision. This doesn't fail
-  // loud (dropping it entirely would break the genuinely-legacy older-page
-  // render the JSDoc above describes, and there's no live signal here to
-  // confirm the registry selector is truly extendable rather than legitimately
-  // absent on that variant), but it MUST be loud: log at the same
-  // "selector fallback triggered" anchor the dashboard Selector Health Panel
-  // aggregates on, so a registry-selector miss is visible and drives a real
-  // selector fix instead of quietly living behind this fallback forever.
-  // LIVE-VERIFIED 2026-07-08 (EID id:1621cce709266a29): the old NPC-id chain missed on
-  // the real detail page — the name lives at `#PERSON_NAME_NAME`, now the
-  // registry selector's primary arm. With that fix the registry hits and
-  // this heuristic is a genuine last-resort for unseen legacy renderings.
   log.warn(
     "selector fallback triggered: ucpath person org summary person name value (registry selector missed — falling back to unverified body-scan name heuristic)",
   );
@@ -140,14 +81,12 @@ export interface EidResult {
   jobCodeDescription: string;
   lastName: string;
   name: string;
-  /** Populated after drill-in */
   department?: string;
   deptId?: string;
   positionNumber?: string;
   startDate?: string;
   effectiveDate?: string;
   terminationDate?: string;
-  /** PeopleSoft action-reason next to the Termination Date (e.g. "Resign - Personal Reasons"). Empty when active. */
   terminationReason?: string;
   expectedJobEndDate?: string;
   fte?: string;
@@ -166,9 +105,6 @@ export interface PersonOrgNameSearchAttempt {
   name: string;
 }
 
-/**
- * Parse "Last, First Middle" input format into name parts.
- */
 export function parsePersonOrgNameInput(input: string): {
   lastName: string;
   first: string;
@@ -356,23 +292,16 @@ async function clickEmploymentInstancesViewAllIfPresent(page: Page, frame: Frame
   }
 }
 
-/**
- * Navigate to Person Org Summary and wait for the search form to load.
- * Collapses the sidebar so the Search button is clickable.
- */
 async function navigateToPersonOrgSummary(page: Page): Promise<FrameLocator> {
   log.step("Navigating to Person Organizational Summary...");
   await page.goto(PERSON_ORG_SUMMARY_URL, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
   });
-  // Wait for the sidebar link we're about to click, instead of a blind pause.
   const posLink = hrTasks.personOrgSummaryLink(page);
   await posLink.waitFor({ state: "visible", timeout: 10_000 });
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 
-  // Click "Person Organizational Summary" in sidebar nav
-  // SELECTOR: verified v1.0 — link text in HR Tasks sidebar
   await safeClick(posLink, {
     timeout: 10_000,
     label: "ucpath person org summary sidebar link",
@@ -381,20 +310,11 @@ async function navigateToPersonOrgSummary(page: Page): Promise<FrameLocator> {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   log.step("Person Org Summary page loaded");
 
-  // Collapse sidebar to avoid click interception on iframe buttons.
   await collapseSidebar(page, { onlyIfExpanded: true, quiet: true });
 
   return getContentFrame(page);
 }
 
-/**
- * Fill the search form and click Search. Returns after results load.
- *
- * SELECTOR IDs (verified via playwright-cli v1.0):
- * - Last Name textbox: role textbox "Last Name" in iframe
- * - Name textbox: role textbox "Name" (exact) in iframe
- * - Search button: #PTS_CFG_CL_WRK_PTS_SRCH_BTN in iframe
- */
 async function executeSearch(
   page: Page,
   frame: FrameLocator,
@@ -403,19 +323,16 @@ async function executeSearch(
 ): Promise<void> {
   log.step(`Searching: Last Name="${lastName}", Name="${name}"`);
 
-  // Fill Last Name
   await safeFill(personOrgSummary.lastNameInput(frame), lastName, {
     timeout: 10_000,
     label: "ucpath person org last name",
   });
 
-  // Fill Name (first/middle)
   await safeFill(personOrgSummary.nameInput(frame), name, {
     timeout: 10_000,
     label: "ucpath person org name",
   });
 
-  // Click Search
   await safeClick(personOrgSummary.searchButton(frame), {
     timeout: 10_000,
     label: "ucpath person org search button",
@@ -425,31 +342,15 @@ async function executeSearch(
   await waitForPeopleSoftProcessing(frame);
 }
 
-/**
- * Check if PeopleSoft navigated directly to the detail page (single-result case).
- * When search returns exactly 1 match, PeopleSoft skips the results grid and
- * shows the detail page immediately. Detected by the presence of the person ID
- * field and Employment Instances section.
- *
- * SELECTOR IDs (verified via playwright-cli v1.2):
- * - Person ID: text content near "Person ID" label (generic element after it)
- * - Person name: generic element containing the full name
- * - Termination Date: #PER_INST_EMP_VW_TERMINATION_DT$0
- * - Last Hire Date: #PER_INST_EMP_VW_LAST_HIRE_DT$0
- * - Assignments table: same structure as drill-in detail page
- * - Return to Search button: role button "Return to Search"
- */
 async function extractSingleResultDetail(
   page: Page,
   frame: FrameLocator,
   expected?: { emplId: string; target: PersonOrgAssignmentTarget },
 ): Promise<EidResult | null> {
-  // Check if the detail page is showing (person ID field is present)
   const personIdLocator = personOrgSummary.personIdValue(frame);
   const hasDetail = await personIdLocator.count().catch(() => 0);
   if (hasDetail === 0) return null;
 
-  // Prefer the registry personIdValue locator; fall back to body scan for legacy renderings.
   let emplId = (await personIdLocator.first().textContent())?.trim() ?? "";
   if (expected && emplId !== expected.emplId) {
     throw new Error(`Person Org Summary identity mismatch: expected ${expected.emplId}, observed ${emplId || "(blank)"}`);
@@ -476,7 +377,6 @@ async function extractSingleResultDetail(
   log.success(`Single-result detail page detected — EID: ${emplId}`);
   await clickEmploymentInstancesViewAllIfPresent(page, frame);
 
-  // Extract dates from ORG Instance section
   const startDate = await personOrgSummary.lastHireDate(frame)
     .textContent({ timeout: 5_000 }).then((t) => t?.trim() ?? "").catch(() => "");
   const termDate = await personOrgSummary.terminationDate(frame)
@@ -486,22 +386,12 @@ async function extractSingleResultDetail(
 
   const fullName = await readPersonNameFromDetail(frame);
 
-  // Extract assignment details (same logic as drillInAndGetDetails)
   const assignment = await extractAssignmentFromBody(frame, expected?.target);
 
   if (!assignment) {
     if (expected) {
       throw new Error(`Person Org Summary: no unique assignment for EID ${emplId}, record ${expected.target.emplRecord ?? "unspecified"}, position ${expected.target.positionNumber ?? "unspecified"}`);
     }
-    // We already confirmed a real person (personIdLocator matched, EID
-    // parsed) — a rendered single-result detail page always has at least
-    // one Employment Instances row, so a missing assignment here means the
-    // table failed to PARSE, not that the person genuinely has no business
-    // unit. Fail loud instead of fabricating businessUnit "SDCMP" /
-    // emplRecord "0" / a termDate-guessed hrStatus: `searchByName` filters
-    // candidates on `businessUnit === "SDCMP"`, so a fabricated "SDCMP"
-    // here would force a non-SDCMP person (or a parse failure of any kind)
-    // into the SDCMP search funnel and risk resolving as a false EID match.
     throw new Error(
       `Person Org Summary: failed to parse Employment Instances for EID ${emplId}` +
         `${fullName ? ` (${fullName})` : ""} — refusing to fabricate businessUnit/emplRecord/hrStatus`,
@@ -540,36 +430,25 @@ async function extractSingleResultDetail(
   };
 }
 
-/**
- * Extract results from the PeopleSoft search results grid.
- * Clicks "View All" if available to load all rows at once.
- *
- * IMPORTANT: Also checks for the single-result case where PeopleSoft skips the
- * grid and goes directly to the detail page (verified via playwright-cli v1.2).
- */
 async function extractResults(page: Page, frame: FrameLocator): Promise<EidResult[]> {
-  // Check if there are any results (look for "Nothing yet" or result count)
   const nothingYet = await personOrgSummary.nothingYetText(frame).count().catch(() => 0);
   if (nothingYet > 0) {
     log.step("No results found");
     return [];
   }
 
-  // Check for "Your search returned no results" or similar
   const noResults = await personOrgSummary.noMatchingValuesText(frame).count().catch(() => 0);
   if (noResults > 0) {
     log.step("No matching values found");
     return [];
   }
 
-  // Check for single-result detail page (PeopleSoft skips grid when exactly 1 match)
   const singleResult = await extractSingleResultDetail(page, frame);
   if (singleResult) {
     log.step("Single result detected — PeopleSoft redirected directly to detail page");
     return [singleResult];
   }
 
-  // Click "View All" if present to load all rows
   try {
     const viewAll = personOrgSummary.viewAllLink(frame);
     if (await clickIfPresent(viewAll, {
@@ -583,7 +462,6 @@ async function extractResults(page: Page, frame: FrameLocator): Promise<EidResul
     }
   } catch (ignored) { void ignored; }
 
-  // Check if results table exists before extracting
   const tableLocator = personOrgSummary.resultsTable(frame);
   const tableCount = await tableLocator.count().catch(() => 0);
   if (tableCount === 0) {
@@ -591,9 +469,6 @@ async function extractResults(page: Page, frame: FrameLocator): Promise<EidResul
     return [];
   }
 
-  // Extract table rows via evaluate on the results grid table
-  // Each data row has 9 cells: Empl ID, Empl Record, HR Status, Business Unit, Job Code, Job Code Desc, Last Name, Name, Drill in
-  // SELECTOR: verified v1.1 — table#tdgbrPTS_CFG_CL_STD_RSL$0 (no class, PeopleSoft configurable search results grid)
   const rawResults = await tableLocator.evaluate((table: HTMLTableElement) => {
     const data: Array<{
       emplId: string;
@@ -610,7 +485,6 @@ async function extractResults(page: Page, frame: FrameLocator): Promise<EidResul
     let rowIndex = 0;
     for (const row of Array.from(table.rows)) {
       const cells = Array.from(row.cells);
-      // Data rows have 9 cells; first cell is Empl ID (5+ digit number)
       if (cells.length >= 8) {
         const emplId = cells[0]?.textContent?.trim() ?? "";
         if (/^\d{5,}$/.test(emplId)) {
@@ -637,7 +511,6 @@ async function extractResults(page: Page, frame: FrameLocator): Promise<EidResul
   return results;
 }
 
-/** Details extracted from the drill-in detail page. */
 interface DrillInDetails {
   emplRecord: string;
   effectiveDate: string;
@@ -656,20 +529,6 @@ interface DrillInDetails {
   emplClass: string;
 }
 
-/**
- * Drill into a search result row and extract details from the detail page.
- *
- * SELECTOR IDs (verified via playwright-cli v1.1):
- * - Drill in button: img#PTS_CFG_CL_RSLT_PTS_DRILLIN$40$$IMG${rowIndex}
- * - ORG Instance section:
- *   - Start Date: #PER_INST_EMP_VW_LAST_HIRE_DT$0 (Last Hire date)
- *   - End Date: #PER_INST_EMP_VW_TERMINATION_DT$0 (Termination Date, empty = Active)
- * - Assignments table columns (0-indexed):
- *   0: Empl Record, 1: EFFDT, 2: HR Status, 3: Business Unit, 4: Position Number,
- *   5: Dept ID, 6: Department Description, 7: Job Code, 8: Description,
- *   9: Expected Job End Date, 10: FTE, 11: Empl Class
- * - Return to Search button: role button "Return to Search"
- */
 async function drillInAndGetDetails(
   page: Page,
   frame: FrameLocator,
@@ -685,7 +544,6 @@ async function drillInAndGetDetails(
   await waitForPeopleSoftProcessing(frame);
   await clickEmploymentInstancesViewAllIfPresent(page, frame);
 
-  // Extract dates from ORG Instance section (above the Assignments table)
   const startDate = await personOrgSummary.lastHireDate(frame)
     .textContent({ timeout: 5_000 }).then((t) => t?.trim() ?? "").catch(() => "");
   const termDate = await personOrgSummary.terminationDate(frame)
@@ -693,8 +551,6 @@ async function drillInAndGetDetails(
   const termReason = await personOrgSummary.terminationReason(frame)
     .textContent({ timeout: 5_000 }).then((t) => t?.trim() ?? "").catch(() => "");
 
-  // Extract assignment details from the Assignments grid.
-  // Scan all tables for rows with 10+ cells where cell[3] is a business unit code.
   const assignment = await extractAssignmentFromBody(frame);
 
   if (assignment) {
@@ -714,10 +570,6 @@ async function drillInAndGetDetails(
   return null;
 }
 
-/**
- * Click "Return to Search" to go back to search results.
- * Re-clicks "View All" if results are paginated (row index > 9).
- */
 async function returnToSearch(page: Page, frame: FrameLocator, needsViewAll: boolean): Promise<void> {
   await safeClick(personOrgSummary.returnToSearchButton(frame), {
     timeout: 10_000,
@@ -727,7 +579,6 @@ async function returnToSearch(page: Page, frame: FrameLocator, needsViewAll: boo
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await waitForPeopleSoftProcessing(frame);
 
-  // After returning, results may be paginated again — re-click View All if needed
   if (needsViewAll) {
     try {
       const viewAll = personOrgSummary.viewAllLink(frame);
@@ -744,23 +595,17 @@ async function returnToSearch(page: Page, frame: FrameLocator, needsViewAll: boo
   }
 }
 
-/**
- * For each SDCMP result, drill in and populate department details.
- * Returns all results with departments populated (not just HDH).
- */
 async function populateDepartments(
   page: Page,
   frame: FrameLocator,
   sdcmpResults: EidResult[],
 ): Promise<void> {
-  // If any row index >= 10, we'll need View All after returning
   const maxRowIndex = Math.max(...sdcmpResults.map((r) => r.rowIndex ?? 0));
   const needsViewAll = maxRowIndex >= 10;
 
   for (let i = 0; i < sdcmpResults.length; i++) {
     const result = sdcmpResults[i];
 
-    // Single-result detail pages already have department populated — skip drill-in
     if (result.department) {
       log.step(`  EID ${result.emplId} — ${result.department} (${result.terminationDate || "Active"})`);
       continue;
@@ -784,25 +629,12 @@ async function populateDepartments(
       log.step(`  EID ${result.emplId} — ${details.department} (${details.terminationDate || "Active"})`);
     }
 
-    // Only return to search if there are more results to check
     if (i < sdcmpResults.length - 1) {
       await returnToSearch(page, frame, needsViewAll);
     }
   }
 }
 
-/**
- * Run a single name search and return results.
- *
- * Two-stage filter:
- *   1. BU filter (synchronous) — keeps only SDCMP business-unit rows so we
- *      only spend drill-in time on San Diego candidates.
- *   2. Dept filter (applied later in `searchByName` after `populateDepartments`
- *      fills in dept names) — final HDH acceptance.
- *
- * `sdcmpResults` here is the *candidate* set (BU=SDCMP, dept not yet known);
- * `searchByName` narrows it to HDH-accepted rows before returning.
- */
 async function searchOnce(
   page: Page,
   frame: FrameLocator,
@@ -828,22 +660,6 @@ async function searchOnce(
   };
 }
 
-/**
- * Search for an employee by name using multiple strategies.
- *
- * Input format: "Last, First Middle" (e.g. "Smith, John Michael")
- *
- * Strategy:
- *   1. Last Name = "Smith", Name = "John Michael" (full first + middle)
- *   2. Last Name = "Smith", Name = "John" (first only, no middle)
- *   3. Last Name = "Smith", Name = "Michael" (middle only, as fallback)
- *
- * Stops at first strategy that yields SDCMP results. If none do, returns
- * all results from all attempts.
- *
- * @param page - Playwright page (already authenticated to UCPath)
- * @param nameInput - Name in "Last, First Middle" format
- */
 export async function searchByName(
   page: Page,
   nameInput: string,
@@ -860,7 +676,6 @@ export async function searchByName(
   const allAttempts: EidSearchResult[] = [];
   let sdcmpResults: EidResult[] = [];
 
-  // Navigate to Person Org Summary
   let frame = await navigateToPersonOrgSummary(page);
 
   const attempts = buildPersonOrgNameSearchAttempts({ lastName, first, middle });
@@ -868,7 +683,6 @@ export async function searchByName(
     const attempt = attempts[i];
     if (i > 0) {
       log.step(`Search fallback ${i + 1}/${attempts.length}: trying "${attempt.lastName}, ${attempt.name}"`);
-      // Always re-navigate fresh — PeopleSoft forms break after "No matching values" popups.
       frame = await navigateToPersonOrgSummary(page);
     }
     const result = await searchOnce(page, frame, attempt.lastName, attempt.name);
@@ -880,14 +694,6 @@ export async function searchByName(
     }
   }
 
-  // If we found SDCMP candidates, drill into each to populate department
-  // details, then apply the HDH dept whitelist. SDCMP is a coarse BU filter;
-  // the final "accepted" bit is department-level (see `isAcceptedDept`).
-  //
-  // When `options.keepNonHdh` is true (prep-flow verification path), we
-  // KEEP non-HDH results so the orchestrator can flag them as "non-hdh"
-  // for the operator to review. CLI invocations leave the flag off and
-  // the existing rejection behavior applies.
   let returnedResults: EidResult[] = [];
   if (sdcmpResults.length > 0) {
     log.step(`Drilling into ${sdcmpResults.length} SDCMP candidate(s) for department details...`);
@@ -921,21 +727,6 @@ export async function searchByName(
   };
 }
 
-/**
- * Search Person Organizational Summary by Empl ID. Single-result navigation:
- * PeopleSoft jumps straight to the detail page when EID search returns one
- * match (which is the common case — EIDs are unique).
- *
- * Returns the same EidResult shape as searchByName, populated from the
- * detail page. Returns null if the detail page didn't render (no record,
- * stale form, or selector miss).
- *
- * Unlike searchByName, this function does NOT apply the HDH dept filter —
- * the prep-flow verification path needs the raw result so it can surface
- * non-HDH employees as flagged-but-visible. Callers that want the HDH
- * filter (none today, since EID-input is prep-flow-only) can apply
- * `isAcceptedDept(result.department)` themselves.
- */
 export async function searchByEid(
   page: Page,
   emplId: string,
@@ -944,9 +735,6 @@ export async function searchByEid(
   log.step(`Person Org Summary search by EID: ${emplId}`);
   const frame = await navigateToPersonOrgSummary(page);
 
-  // Clear the name fields (search form often retains values across iterations)
-  // and fill the Empl ID textbox. PeopleSoft's Person Org Summary search form
-  // exposes Empl ID alongside Last Name / Name.
   try {
     await safeFill(personOrgSummary.lastNameInput(frame), "", {
       timeout: 5_000,
@@ -985,7 +773,6 @@ export async function searchByEid(
     if (!chosen || (target.emplRecord !== undefined && matches.length !== 1)) {
       throw new Error(`Person Org Summary: no unique search row for EID ${emplId}, record ${target.emplRecord ?? "unspecified"}`);
     }
-    // The grid row opens the person detail, where the assignment is verified again.
     await openPersonOrgSearchRow(frame, emplId, chosen);
   }
   const result = await extractSingleResultDetail(page, frame, target && { emplId, target });
@@ -1004,7 +791,6 @@ export interface SeparationHireInstance {
   complete: boolean;
 }
 
-/** Select the hire date belonging to the exact separation assignment. */
 export function resolveSeparationHireDate(
   observedEid: string,
   expectedEid: string,
@@ -1072,7 +858,6 @@ async function readPersonOrgSearchRows(frame: FrameLocator): Promise<PersonOrgSe
   });
 }
 
-/** Detail page, or a results grid. A bare 15s locator timeout hides which jobs were on screen. */
 async function waitForPersonOrgOutcome(frame: FrameLocator, eid: string): Promise<"detail" | "grid"> {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
@@ -1099,10 +884,6 @@ async function openPersonOrgSearchRow(frame: FrameLocator, eid: string, row: Per
   );
 }
 
-/**
- * Open the Person Org employment record whose job code is the Kuali student title.
- * Job Summary often auto-opens one concurrent job; this is how the other title is selected.
- */
 export async function readJobMatchingKualiTitle(
   page: Page,
   eid: string,
@@ -1150,7 +931,6 @@ export async function readJobMatchingKualiTitle(
   };
 }
 
-/** Read Last Hire directly; assignment EFFDT is never a substitute. */
 export async function readSeparationHireDate(
   page: Page,
   eid: string,
@@ -1165,7 +945,6 @@ export async function readSeparationHireDate(
   }
   await waitForPeopleSoftProcessing(frame);
   const observedEid = await personOrgSummary.personIdValue(frame).innerText();
-  // verified 2026-10-06: each ORG Instance contains its own Last Hire and assignment grid.
   for (let expansion = 0; expansion < 20; expansion++) {
     const snapshot = await personOrgSummary.body(frame).evaluate(body => {
       const sections = [...body.querySelectorAll<HTMLTableElement>('table[id^="ACE_$ICField94$"]')];
@@ -1196,7 +975,6 @@ export async function readSeparationHireDate(
   throw new Error(`[UCPath] EID ${eid}: could not load complete hire-date employment instances and assignments`);
 }
 
-/** Read the current employment assignments available for an exact employee search. */
 export async function readPersonOrgAssignments(page: Page, eid: string): Promise<{
   name: string;
   assignments: PersonOrgAssignmentDetails[];

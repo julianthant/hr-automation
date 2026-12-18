@@ -1,10 +1,3 @@
-/**
- * OCR form spec for paper oath rosters. Implements `OcrFormSpec` so OCR's
- * orchestrator can run this form-type generically.
- *
- * Replaces the schemas + match phase that lived in `preview-schema.ts` +
- * `prepare.ts` (both deleted in Task 25 of this plan).
- */
 import { z } from "zod/v4";
 import { matchAgainstRoster } from "@hr-automation/services/matching";
 import { log } from "@hr-automation/tracker/log";
@@ -27,23 +20,8 @@ import {
   ocrChildItemIdPrefix,
 } from "@hr-automation/contracts/ocr/review";
 
-// ─── OCR-pass record (one row of a paper roster) ──────────
-
 const OATH_FORM_KINDS = ["oath", "emergency-contact", "unknown"] as const;
 
-/**
- * `formKind` tolerant coercion — mirrors `DocumentTypeSchema`'s precedent
- * (`./shared.ts`, 2026-06-04). `z.enum([...]).default("oath")` only covers a
- * MISSING (`undefined`) formKind: a PRESENT-but-unrecognized string (model
- * hallucination/typo) still FAILS `safeParse`, and per-page `finalize()` drops
- * the WHOLE record on any single-field failure — so a mis-labeled record
- * silently VANISHES from operator review instead of surfacing for a human to
- * catch (root CLAUDE.md "fail loud — no unverified silent fallbacks": losing
- * the record is worse than one wrong-looking label on it). Coerce any
- * unrecognized value to "oath" and `log.warn` it so it's still visible in the
- * run log; `undefined`/missing is the ordinary "model omitted the field" case
- * and does not warn.
- */
 const OathFormKindSchema = z.preprocess((v) => {
   if (typeof v === "string" && (OATH_FORM_KINDS as readonly string[]).includes(v)) return v;
   if (v !== undefined) {
@@ -58,13 +36,6 @@ export const OathRosterOcrRecordSchema = z.object({
   formKind: OathFormKindSchema,
   sourcePage: z.number().int().positive(),
   rowIndex: z.number().int().nonnegative().optional(),
-  // `nullable` because the prompt tells the model to NULL oath-specific fields
-  // (printedName, employeeSigned, …) on non-oath pages (EC/unknown classified
-  // inside an oath run). `.optional()` alone rejects an explicit `null`, which
-  // would schema-drop a correctly-classified wrong-form page (per-page.ts then
-  // flips it to success:false → data loss). Mirrors the 2026-06-04
-  // documentType tolerant-coercion precedent. dateSigned/officerSigned are
-  // already nullable below.
   printedName: z.string().nullable().optional(),
   firstName: z.string().nullable().optional(),
   lastName: z.string().nullable().optional(),
@@ -90,8 +61,6 @@ export type OathRosterOcrRecord = z.infer<typeof OathRosterOcrRecordSchema>;
 export const OathOcrOutputSchema = z.array(OathRosterOcrRecordSchema);
 export type OathOcrOutput = z.infer<typeof OathOcrOutputSchema>;
 
-// ─── Preview record (in-flight, post-match) ────────────────
-
 export const OathPreviewRecordSchema = OathRosterOcrRecordSchema.extend({
   employeeId: z.string(),
   matchState: MatchStateSchema,
@@ -114,8 +83,6 @@ export const OathPreviewRecordSchema = OathRosterOcrRecordSchema.extend({
   forceResearch: z.boolean().optional(),
 });
 export type OathPreviewRecord = z.infer<typeof OathPreviewRecordSchema>;
-
-// ─── Prompt + match logic ───────────────────────────────────
 
 function oathOcrPrompt(): string {
   return `You are an OCR system. Extract structured data from the attached PDF page.
@@ -153,8 +120,6 @@ const NAME_AUTO_ACCEPT_GAP = 0.10;
 const NAME_DISAMBIG_FLOOR = 0.40;
 const OCR_NAME_CONFIDENCE_DISAMBIG_SKIP = 0.85;
 
-// ─── Spec implementation ────────────────────────────────────
-
 export const oathOcrFormSpec: OcrFormSpec<
   OathRosterOcrRecord,
   OathPreviewRecord,
@@ -179,9 +144,6 @@ export const oathOcrFormSpec: OcrFormSpec<
     const confidenceText = ocrConfidence === undefined ? "" : ` confidence=${ocrConfidence.toFixed(2)}`;
     log.step(`[oath/match] page ${record.sourcePage} row ${record.rowIndex ?? "?"}: name="${printedName || "(empty)"}" eid="${formEidRaw || "(empty)"}" signed=${record.employeeSigned} doc=${record.documentType ?? "expected"}${confidenceText}`);
 
-    // Empty printedName + no form-EID means the LLM gave us nothing usable.
-    // Surface as a manual record so the operator sees it in the preview pane
-    // (with the page image visible) and can type from the source.
     if (!printedName && !formEidRaw) {
       log.step(`[oath/match] → manual: LLM returned no name + no EID; operator must fill from page image`);
       return {
@@ -210,10 +172,6 @@ export const oathOcrFormSpec: OcrFormSpec<
       };
     }
 
-    // Form-EID short-circuit: when the LLM extracted an EID from the page
-    // (UPAY585/586 has an "Employee ID" field), trust the structured value
-    // over the handwritten name. Roster-exact match → auto-accept; no roster
-    // match → flag for eid-lookup-by-EID (verify-only branch).
     const formEid = normalizeUcpathEmployeeId(formEidRaw);
     if (formEidRaw.length > 0 && formEid.length === 0) {
       log.step(`[oath/match] page ${record.sourcePage} row ${record.rowIndex ?? "?"}: extracted EID "${formEidRaw}" is not a valid UCPath EID (expected 8 digits starting with "10") — falling back to name-based lookup`);
@@ -246,15 +204,6 @@ export const oathOcrFormSpec: OcrFormSpec<
       };
     }
 
-    // Name-resolution chain:
-    //   - Exactly one fuzzy roster candidate → take it, then active-check
-    //     verifies the EID before approval.
-    //   - Multiple fuzzy roster candidates → mark lookup-pending;
-    //     orchestrator's disambiguating phase runs the LLM and
-    //     applyDisambiguation patches the record.
-    //   - Top score < NAME_DISAMBIG_FLOOR (0.40) / no candidates → manual
-    //     fall-through (matchSource: "manual"); eid-lookup-by-name still runs
-    //     as a backstop downstream
     const ranked = matchAgainstRoster(roster, record.printedName ?? "");
     const top = ranked.candidates[0];
     const second = ranked.candidates[1];
@@ -315,7 +264,6 @@ export const oathOcrFormSpec: OcrFormSpec<
       };
     }
 
-    // Ambiguous: defer to the orchestrator's disambiguating phase.
     const closeSecond = second && top.score - second.score < NAME_AUTO_ACCEPT_GAP;
     const reason = closeSecond
       ? `top ${top.score.toFixed(2)} too close to second ${second.score.toFixed(2)} (gap < ${NAME_AUTO_ACCEPT_GAP})`
@@ -336,8 +284,6 @@ export const oathOcrFormSpec: OcrFormSpec<
   },
 
   applyDisambiguation({ record, result }): OathPreviewRecord {
-    // Shared 3-branch outcome (forms/shared.ts); oath writes the flat
-    // `employeeId` and routes the no-candidate branch to manual review.
     return applyDisambiguationStd({
       record,
       result,
@@ -352,11 +298,7 @@ export const oathOcrFormSpec: OcrFormSpec<
   needsLookup(record): LookupKind {
     if (record.matchState === "extracted") return null;
     if (record.matchState === "lookup-pending") {
-      // form-eid lookup-pending → we know the EID, just need to verify it
       if (record.matchSource === "form-eid") return "verify-only";
-      // manual + we have a printed name → still worth trying eid-lookup-by-name
-      // (UCPath knows about more people than the local roster). Only skip
-      // when there's literally nothing to look up.
       if (record.matchSource === "manual") {
         const name = (record.printedName ?? "").trim();
         return name.length > 0 ? "name" : null;
@@ -365,7 +307,6 @@ export const oathOcrFormSpec: OcrFormSpec<
     }
     if (record.matchState === "matched" && normalizeUcpathEmployeeId(record.employeeId)) {
       if (record.verification) return null;
-      // Roster-backed match — EID + name came from the onboarding roster.
       if (record.matchSource === "form-eid" || record.matchSource === "roster") return null;
       return "verify";
     }
@@ -379,15 +320,6 @@ export const oathOcrFormSpec: OcrFormSpec<
   },
 
   applyCarryForward({ v2, v1 }): OathPreviewRecord {
-    // Defensive: TS already enforces both inputs are OathPreviewRecord via
-    // the OcrFormSpec generic, but `applyCarryForward` in carry-forward.ts
-    // uses `as never` casts that erase the discriminant, AND v1 records
-    // come from a JSON.parse of a previous run's JSONL (`readPreviousRecords`
-    // in orchestrator.ts) which bypasses Zod's defaults — so a legacy row
-    // may have `formKind: undefined`. Only reject merging two DIFFERENT known
-    // kinds (mirrors `verify.applyCarryForward`). Tolerate undefined (legacy)
-    // and tolerate "emergency-contact"/"unknown" (a re-run that re-classified
-    // the same page) by carrying the v2 formKind forward.
     assertCarryForwardKindCompatible("oath", v1.formKind, v2.formKind);
     return {
       ...v2,
@@ -404,18 +336,11 @@ export const oathOcrFormSpec: OcrFormSpec<
 
   isForceResearchFlag: isForceResearchFlagRecord,
 
-  // ─── Approve fan-out: per-record → oath-signature signer rows ─────────
-  // Each approved record (a signed row with a valid 5+-digit EID) becomes one
-  // EID signer row on the oath-signature daemon (UCPath transaction + Duo).
-  // Records without a valid signer input are skipped (no enqueue) — the approve
-  // route keeps the per-record itemIds in sync with what was actually enqueued.
   approveTo: {
     workflow: "oath-signature",
     deriveInput(record): OathSignerInput {
       const built = buildOathSignerInputFromApprovedRecord(record);
       if (!built) {
-        // Should never happen — the approve route only calls deriveInput for
-        // records that pass `hasOathSignerInput`. Fail loud.
         throw new Error(
           "oath.approveTo.deriveInput: record has no valid signer input (selected + 5+-digit EID required)",
         );
@@ -426,29 +351,15 @@ export const oathOcrFormSpec: OcrFormSpec<
       return `${ocrChildItemIdPrefix("oath")}-${parentRunId}-r${index}`;
     },
     canFanOut(record): boolean {
-      // Skip records EXPLICITLY classified as non-oath pages (EC or unknown) —
-      // they have no oath-shape signer data and must not be fanned out as oath
-      // signers. A record with no formKind (legacy/partial row) defaults to oath
-      // (mirrors applyCarryForward's legacy tolerance), so it still fans out.
       const kind = record.formKind as string | undefined;
       if (kind === "emergency-contact" || kind === "unknown") return false;
-      // Inactive employees ARE submittable (operator decision 2026-07-27) —
-      // verification state is a review-pane signal, not a fan-out gate.
       return hasOathSignerInput(record);
     },
   },
 
-  // ─── Approve fan-out: once-per-document → oath-upload ticket row ──────
-  // One ServiceNow HR-ticket row per approved PDF, running on the oath-upload
-  // daemon. It waits for every signer row above (`signerItemIds`) to finish and
-  // succeed BEFORE filing the ticket. This wait is cross-daemon (oath-upload
-  // waits on oath-signature rows), so nothing waits on its own daemon's
-  // children — fixing the prior single-worker deadlock.
   approveDocumentTo: {
     workflow: "oath-upload",
     deriveInput(doc): OathUploadInput {
-      // pdfPath/pdfHash are resolved by oath-upload's handler from `pdfFileId`
-      // (the OCR review data carries the file id, not always the on-disk path).
       return {
         pdfFileId: doc.pdfFileId,
         pdfOriginalName: doc.pdfOriginalName ?? doc.sessionId,
@@ -467,32 +378,12 @@ export const oathOcrFormSpec: OcrFormSpec<
 
   rosterMode: "required",
 
-  // No `traceCode` (E2E-007): a STANDALONE oath upload to the OCR panel brands
-  // the OCR default `oc-…`. Operation runs are branded by their intent
-  // (`operationTraceCode`: oath-signature → os, oath-upload → ou) — the old
-  // spec-level `"ou"` made a standalone OCR oath prep indistinguishable from a
-  // real oath-upload ticket when grepping `ou-…`.
 };
 
-/**
- * Whether an approved OCR record can be turned into a valid oath-signature
- * signer input (selected + a 5+-digit employee id). The approve route uses
- * this to keep the per-record fan-out itemIds in sync with what is actually
- * enqueued, so oath-upload waits on exactly the rows that were created.
- */
 export function hasOathSignerInput(rec: unknown): boolean {
   return buildOathSignerInputFromApprovedRecord(rec) !== null;
 }
 
-/**
- * Read an approved OCR record's printed name / employeeId / dateSigned and
- * build the `oath-signature` signer input. Returns null when the record is
- * not selected or has no valid 5+-digit employee id. Resolves the name via the
- * OCR person-name helper and the date via `normalizeOathDate`.
- *
- * Moved here from `oath-signature/workflow.ts` (the old PDF branch's
- * `readApprovedSignerInputs`) — it's now only used by the OCR approve fan-out.
- */
 export function buildOathSignerInputFromApprovedRecord(
   rec: unknown,
   opts: { parentSubject?: string; dryRun?: boolean } = {},
@@ -518,22 +409,6 @@ export function buildOathSignerInputFromApprovedRecord(
   };
 }
 
-/**
- * Coerce an LLM-extracted handwritten date into the MM/DD/YYYY shape that
- * `OathSignatureInputSchema` requires (and that PeopleSoft's date textbox
- * accepts). Tolerates `/` and `-` separators, 1- or 2-digit month/day, and
- * 2- or 4-digit years (2-digit years assumed 2000–2099). Returns `null` for
- * inputs that don't parse — the caller drops the field and the workflow
- * falls back to UCPath's today-prefill on the form.
- *
- * Examples:
- *   "4-23-26"      → "04/23/2026"
- *   "4/23/2026"    → "04/23/2026"
- *   "04/23/2026"   → "04/23/2026"
- *   "12-9-25"      → "12/09/2025"
- *   ""             → null
- *   "next tuesday" → null
- */
 export function normalizeOathDate(raw: string | null): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();

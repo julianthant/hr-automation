@@ -1,16 +1,4 @@
 import { loadPersonLookup } from "../../catalog.js";
-/**
- * Single-page retry for the OCR workflow. Scoped mini-orchestrator:
- * load the row's prior state from SQLite projection (when present) or
- * OCR JSONL, re-OCR just one page through
- * the multi-provider pool, match new records against the roster, fan
- * out eid-lookup for any that need it, and emit a fresh
- * awaiting-approval row with patched records + failedPages.
- *
- * Reuses the same primitives as the main orchestrator (matchRecord,
- * watchChildRuns, eid-lookup daemon dispatch). Test escape hatches
- * mirror those on `runOcrOrchestrator`.
- */
 import { existsSync } from "node:fs";
 import { join, basename, dirname } from "node:path";
 import { WorkflowError } from "@hr-automation/domain/workflow-error";
@@ -82,16 +70,11 @@ export async function runOcrRetryPage(
   const emit = opts._emitOverride ?? ((e: TrackerEntry) => emitTrackerRow(e as TrackerRowEmission, trackerDir));
   const loadRosterFn = opts._loadRosterOverride ?? realLoadRoster;
 
-  // 1. Load the latest row state.
   const row = readLatestRow(input.sessionId, input.runId, trackerDir, date);
   if (!row) throw new RetryPageError("row-not-found", `No OCR row for sessionId=${input.sessionId} runId=${input.runId}`);
   if (row.status === "failed" && row.step === "discarded") {
     throw new RetryPageError("row-not-mutable", `cannot retry discarded row ${input.sessionId}`);
   }
-  // New approval contract (2026-05-25): an OCR `status="done"` row IS
-  // approved (the orchestrator only ever leaves it `running` until the
-  // approve route resolves the kernel handler's signal). The kernel
-  // emits a bare `done` follow-up — accept that too.
   if (row.status === "done" && (row.step === "approved" || row.step === undefined)) {
     throw new RetryPageError("row-not-mutable", `cannot retry approved row ${input.sessionId}`);
   }
@@ -118,13 +101,11 @@ export async function runOcrRetryPage(
     throw new RetryPageError("image-missing", `Page image expired at ${pageImagePath}`);
   }
 
-  // 2. OCR the single page.
   const ocr = opts._ocrPageOverride
     ? await opts._ocrPageOverride({ pageNum: input.pageNum, pageImagePath, spec })
     : await runSinglePageThroughPool({ pageNum: input.pageNum, pageImagePath, spec });
 
   if (ocr.stillFailed) {
-    // Patch failedPages: bump attempts, update error.
     const newFailedPages = failedPages.map((fp) =>
       fp.page === input.pageNum
         ? {
@@ -137,7 +118,6 @@ export async function runOcrRetryPage(
         : fp,
     );
     if (!newFailedPages.some((fp) => fp.page === input.pageNum)) {
-      // Wasn't in failedPages before — operator retried a successful page.
       newFailedPages.push({
         page: input.pageNum,
         error: ocr.error ?? "retry failed",
@@ -151,14 +131,12 @@ export async function runOcrRetryPage(
     return { ok: true, page: input.pageNum, recordsAdded: 0, stillFailed: true };
   }
 
-  // 3. Match new records against the roster.
   const rosterPath = (row.data?.rosterPath) ?? "";
   const roster = rosterPath ? ((await loadRosterFn(rosterPath)) as OcrRosterRow[]) : [];
   const newRecords = await Promise.all(
     ocr.records.map((r) => spec.matchRecord({ record: r, roster })),
   );
 
-  // 4. Eid-lookup for new records that need it.
   const lookupTargets: Array<{ rec: unknown; localIndex: number; kind: "name" | "verify" | "verify-only" }> = [];
   newRecords.forEach((rec, localIndex) => {
     const kind = spec.needsLookup(rec);
@@ -176,18 +154,6 @@ export async function runOcrRetryPage(
     }));
     type EidLookupChildInput = { name?: string; emplId?: string; keepNonHdh?: boolean };
 
-    // Two re-OCR'd records can resolve to the IDENTICAL name/EID (duplicate
-    // handwriting reads, or the same person appearing twice on a retried
-    // page): dispatching them as separate fanOutAndWatch children would
-    // collide inside its own JSON.stringify(input)-keyed itemId map
-    // (last-write-wins, NOT a per-key FIFO queue) and silently misapply ONE
-    // record's lookup outcome to a DIFFERENT record. Fix: group by the
-    // logical input BEFORE dispatch so fanOutAndWatch only ever sees ONE
-    // child per unique input — collision-proof by construction — then fan
-    // the single resolved outcome back out to every aliased record below.
-    // Identical input always resolves to the identical real-world lookup
-    // result, so this is exact, and it also skips a redundant duplicate
-    // person-lookup dispatch.
     interface FanOutGroup { itemId: string; input: EidLookupChildInput; aliasLocalIndices: number[] }
     const groupsByInputKey = new Map<string, FanOutGroup>();
     for (const e of enqueueItems) {
@@ -203,14 +169,6 @@ export async function runOcrRetryPage(
     const aliasLocalIndicesByDispatchedItemId = new Map(groups.map((g) => [g.itemId, g.aliasLocalIndices]));
     const kindByLocalIndex = new Map(enqueueItems.map((e) => [e.localIndex, e.kind]));
 
-    // Shared dispatch→watch→cascade-cancel pipeline (BM-1). retry-page fans out a
-    // mix of name- and EID-input person-lookup children (one per unique lookup
-    // key still needed); the per-record outcome patch picks the matching kind.
-    // The `_enqueueEidLookupOverride` HTTP test seam maps to fanOutAndWatch's
-    // dispatch override (it still enumerates every enqueueItem, not the
-    // deduped groups — the test seam predates and is unaffected by the
-    // dedup fix); the cascade-cancel on operator discard-abort lives in
-    // fanOutAndWatch.
     const { personLookupWorkflow } = await loadPersonLookup();
     const { byItemId } = await fanOutAndWatch<EidLookupChildInput>({
       sessionId: input.sessionId,
@@ -237,10 +195,6 @@ export async function runOcrRetryPage(
       ...(opts._watchChildRunsOverride ? { watch: opts._watchChildRunsOverride } : {}),
     });
 
-    // Fan each unique-input outcome (or timeout) out to every original
-    // record that shared the lookup key. An itemId with no matching alias
-    // group is an invariant violation — fail loud rather than silently
-    // dropping the outcome.
     for (const [dispatchedItemId, aliasLocalIndices] of aliasLocalIndicesByDispatchedItemId) {
       const outcome = byItemId.get(dispatchedItemId);
       for (const idx of aliasLocalIndices) {
@@ -259,14 +213,11 @@ export async function runOcrRetryPage(
     }
   }
 
-  // 5. Splice into records[]: drop existing records with sourcePage === pageNum, append new ones.
   const survivingRecords = records.filter((r) => (r as { sourcePage: number }).sourcePage !== input.pageNum);
   const updatedRecords = [...survivingRecords, ...newRecords];
 
-  // 6. Clear page from failedPages.
   const updatedFailedPages = failedPages.filter((fp) => fp.page !== input.pageNum);
 
-  // 7. Recompute summary.
   const updatedSummary = {
     total: summary.total,
     succeeded: Math.max(0, summary.total - updatedFailedPages.length),
@@ -290,8 +241,6 @@ export async function runOcrRetryPage(
 
   return { ok: true, page: input.pageNum, recordsAdded: newRecords.length, stillFailed: false };
 }
-
-// ─── Helpers ─────────────────────────────────────────────────
 
 interface FailedPageEntry {
   page: number;
@@ -391,18 +340,11 @@ function readLatestRow(
 }
 
 function parseRecords(data: Record<string, string> | undefined): unknown[] {
-  // A genuinely-absent `data.records` (no key at all — a fresh/legacy row)
-  // is a valid, expected state: no prior records to carry forward.
   if (!data?.records) return [];
   let parsed: unknown;
   try {
     parsed = JSON.parse(data.records);
   } catch (err) {
-    // A PRESENT-but-unparseable `data.records` must fail loud, not silently
-    // drop to []: the caller splices the retried page's fresh records into
-    // this return value (~replaces one page, keeps the rest), so a swallowed
-    // [] here is indistinguishable from "no prior records" and the operator
-    // would approve a batch that silently dropped every OTHER page's records.
     throw new Error(
       `retry-page: OCR row's data.records is present but not valid JSON — refusing to silently truncate the batch (${(err as Error).message})`,
       { cause: err },
@@ -444,7 +386,6 @@ async function runSinglePageThroughPool(args: {
   if (pool.length === 0) {
     return { records: [], stillFailed: true, error: "No vision API keys configured", attemptedKeys: [] };
   }
-  // runOcrPerPage operates on filenames within pageImagesDir — use path helpers.
   const dir = dirname(args.pageImagePath);
   const filename = basename(args.pageImagePath);
   const result = await runOcrPerPage({
@@ -484,22 +425,10 @@ function emitRow(args: {
   pdfFileId?: string;
 }): void {
   const verifiedCount = countVerified(args.records);
-  // Inherit display fields from the prior row so dashboard preview-tab
-  // affordance and batch label are preserved after a page retry. The prior
-  // `__name` is passed as the displayName override (retry-page keeps the row's
-  // own label rather than re-deriving from parentSubject).
   const priorName = (args.row.data?.__name) ?? "OCR";
   const priorParentSubject = args.row.data?.parentSubject;
-  // `__traceId` (frozen at pre-emit) and `queueRowKind` ride EVERY OCR row so the
-  // dashboard can trace a re-run back to its parent and title it by file-kind.
-  // retry-page rebuilds `base` explicitly (does NOT spread the prior row's data),
-  // so it MUST re-stamp them here or the re-emitted row loses the shared trace and
-  // file-kind title — unlike force-research/verify-relookup which spread `latest.data`.
   const priorTraceId = args.row.data?.__traceId;
   const priorQueueRowKind = (args.row.data?.queueRowKind) ?? "file";
-  // Re-emit via the shared OCR preview-row envelope (BM-5). Running → done pair.
-  // Pass the explicit base fields retry-page rebuilds (it does NOT spread the
-  // latest row's data); the envelope adds mode/archetype/__id/__name/parentSubject.
   const snapshotArgs = {
     base: {
       ...(priorTraceId ? { __traceId: priorTraceId } : {}),

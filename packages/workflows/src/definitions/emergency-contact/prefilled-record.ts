@@ -5,12 +5,6 @@ const NO_ADDRESS_LABEL = "(none)";
 
 type EmergencyContactDetails = EmergencyContactRecord["emergencyContact"];
 
-/**
- * Display summary for the contact address — exactly what the dashboard row's
- * `contactAddress` detail field shows (stamped by workflow.ts via
- * `ctx.updateData`). Shared so `applyPrefilledToEmergencyContactRecord` can
- * recognize an edit-data value that merely round-trips this summary.
- */
 export function buildContactAddressSummary(contact: EmergencyContactDetails): string {
   if (contact.sameAddressAsEmployee) return SAME_AS_EMPLOYEE_LABEL;
   if (!contact.address) return NO_ADDRESS_LABEL;
@@ -19,27 +13,10 @@ export function buildContactAddressSummary(contact: EmergencyContactDetails): st
     .join(", ");
 }
 
-/**
- * Display summary for the contact phone — exactly what the dashboard row's
- * `contactPhone` detail field shows (first of cell/home/work).
- */
 export function buildContactPhoneSummary(contact: EmergencyContactDetails): string {
   return contact.cellPhone || contact.homePhone || contact.workPhone || "";
 }
 
-/**
- * Overlay dashboard edit-data / prefilled tracker fields onto the daemon
- * input record so a rerun uses operator-corrected values without re-OCR.
- *
- * `contactPhone` and `contactAddress` on the tracker row are DERIVED display
- * summaries (see the builders above), and EditDataTab submits every editable
- * field — untouched ones included. An unedited rerun therefore round-trips
- * those summaries back here; applying them anyway would cram the whole
- * address summary into `address.street` (blanking city/state/zip in the
- * UCPath fill) and reclassify a home/work-only phone as `cellPhone`. So each
- * of those overrides is skipped when the incoming value equals the record's
- * own derived summary — only a genuine operator edit applies.
- */
 export function applyPrefilledToEmergencyContactRecord(
   record: EmergencyContactRecord,
   data: Record<string, unknown>,
@@ -49,10 +26,6 @@ export function applyPrefilledToEmergencyContactRecord(
 
   if (typeof data.emplId === "string" && data.emplId.trim().length > 0) {
     const emplId = data.emplId.trim();
-    // Fail loud: an operator-edited EID must clear the same numeric gate the
-    // schema enforces (EmployeeSchema.employeeId = /^\d{5,}$/). Accepting any
-    // non-empty string here would attach the contact to a malformed/wrong
-    // employee on rerun.
     if (!/^\d{5,}$/.test(emplId)) {
       throw new Error(
         `Emergency contact rerun: operator-supplied Employee ID "${emplId}" is not a valid UCPath EID (expected 5+ digits) — refusing to attach the contact to a malformed/wrong employee`,
@@ -100,7 +73,6 @@ export function applyPrefilledToEmergencyContactRecord(
   };
 }
 
-/** True when edit-data prefilled any identity/contact field before the handler runs. */
 export function hasEmergencyContactPrefilledOverrides(
   record: EmergencyContactRecord,
   data: Record<string, unknown>,

@@ -12,7 +12,7 @@ Grab the Employee Search sidebar iframe (dynamic name).
 
 **Tags:** iframe, frame, search, portal, dayforce, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:18`](./selectors.ts#L18)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:3`](./selectors.ts#L3)
 
 ## `loadingOverlay.overlay()`
 
@@ -20,7 +20,7 @@ WFD full-page loading overlay — wait for it to be hidden before clicking. Comm
 
 **Tags:** loading, overlay, spinner, busy, wfd, dayforce, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:37`](./selectors.ts#L37)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:8`](./selectors.ts#L8)
 
 ## `navbar.employeeSearchButton()` — verified 2026-04-06
 
@@ -28,7 +28,7 @@ Open the Employee Search sidebar.
 
 **Tags:** employee, search, button, sidebar, navbar, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:48`](./selectors.ts#L48)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:13`](./selectors.ts#L13)
 
 ## `search.searchInput()` — verified 2026-06-18
 
@@ -36,7 +36,7 @@ Search textbox (resolved iframe-or-top-level).
 
 **Tags:** search, input, textbox, employee, name, id, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:69`](./selectors.ts#L69)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:20`](./selectors.ts#L20)
 
 ## `search.searchSubmitButton()` — verified 2026-06-18
 
@@ -44,7 +44,7 @@ Search submit (exact name to distinguish from other Search buttons).
 
 **Tags:** search, submit, button, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:76`](./selectors.ts#L76)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:23`](./selectors.ts#L23)
 
 ## `search.noResultsText()` — verified 2026-06-18
 
@@ -52,7 +52,7 @@ Search submit (exact name to distinguish from other Search buttons).
 
 **Tags:** no-results, empty, text, probe, search, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:83`](./selectors.ts#L83)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:26`](./selectors.ts#L26)
 
 ## `search.firstResultCheckbox()` — verified 2026-06-18
 
@@ -60,7 +60,7 @@ First result's "Select Item" checkbox — checking it SELECTS the employee, whic
 
 **Tags:** first, result, checkbox, select-item, search, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:96`](./selectors.ts#L96)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:29`](./selectors.ts#L29)
 
 ## `search.firstResultRow()` — verified 2026-06-18
 
@@ -68,7 +68,7 @@ First result row fallback — the result renders as a `menuitemradio` ("Item Nam
 
 **Tags:** first, result, row, menuitemradio, fallback, search, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:105`](./selectors.ts#L105)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:32`](./selectors.ts#L32)
 
 ## `search.firstResultSlat()`
 
@@ -76,7 +76,7 @@ First result SLAT — a "somebody showed up" signal for found-detection. The liv
 
 **Tags:** first, result, slat, menuitemradio, found, probe, search, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:119`](./selectors.ts#L119)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:35`](./selectors.ts#L35)
 
 ## `search.resultEmployeeId()` — verified 2026-07-06
 
@@ -84,7 +84,7 @@ The searched employee's ID in the result slat (e.g. "10714794" under the name). 
 
 **Tags:** result, employee-id, eid, found, probe, search, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:128`](./selectors.ts#L128)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:38`](./selectors.ts#L38)
 
 ## `search.closeButton()` — verified 2026-06-18
 
@@ -92,7 +92,7 @@ Close the sidebar.
 
 **Tags:** close, sidebar, button, search, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:135`](./selectors.ts#L135)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:41`](./selectors.ts#L41)
 
 ## `goToMenu.goToButtonOnPage()`
 
@@ -100,7 +100,7 @@ Employee Search panel's "Go To" dropdown (top-level page render). MUST be scoped
 
 **Tags:** go-to, button, page, quick-find, slideout, dropdown, navigation, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:157`](./selectors.ts#L157)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:46`](./selectors.ts#L46)
 
 ## `goToMenu.goToButtonInFrame()`
 
@@ -108,7 +108,7 @@ Employee Search panel's "Go To" dropdown (portal-frame iframe render). Same slid
 
 **Tags:** go-to, button, frame, quick-find, slideout, dropdown, navigation, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:169`](./selectors.ts#L169)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:52`](./selectors.ts#L52)
 
 ## `goToMenu.timecardItem()` — verified 2026-06-18
 
@@ -116,7 +116,7 @@ Timecard menu item in the open Go To dropdown — role-scoped to the option ITSE
 
 **Tags:** timecard, menu, item, option, navigation, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:192`](./selectors.ts#L192)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:58`](./selectors.ts#L58)
 
 ## `goToMenu.peopleItem()` — verified 2026-07-02
 
@@ -124,7 +124,7 @@ People menu item in the open Go To dropdown — used to navigate to the People p
 
 **Tags:** people, menu, item, option, navigation, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:210`](./selectors.ts#L210)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:68`](./selectors.ts#L68)
 
 ## `timecard.loadedEmployeeId()` — verified 2026-07-16
 
@@ -132,7 +132,7 @@ Authoritative employee EID in the open desktop timecard header. The live WFD DOM
 
 **Tags:** employee, eid, identity, header, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:231`](./selectors.ts#L231)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:80`](./selectors.ts#L80)
 
 ## `timecard.payPeriodTriggerButton()` — verified 2026-06-18
 
@@ -140,7 +140,7 @@ Pay-period trigger button — text varies ("Current Pay Period", "Previous Pay P
 
 **Tags:** pay, period, trigger, button, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:239`](./selectors.ts#L239)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:82`](./selectors.ts#L82)
 
 ## `timecard.payPeriodLabel()` — verified 2026-07-30
 
@@ -148,7 +148,7 @@ The ACTIVE-period LABEL text ("Current Pay Period" / "5/10/2026 - 8/10/2026"). M
 
 **Tags:** pay, period, label, timeframe, selected, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:259`](./selectors.ts#L259)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:89`](./selectors.ts#L89)
 
 ## `timecard.previousPayPeriodOption()` — verified 2026-06-18
 
@@ -156,7 +156,7 @@ Previous Pay Period option (inside an open period dropdown).
 
 **Tags:** previous, pay, period, option, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:266`](./selectors.ts#L266)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:92`](./selectors.ts#L92)
 
 ## `timecard.selectRangeButton()` — verified 2026-06-18
 
@@ -164,7 +164,7 @@ Previous Pay Period option (inside an open period dropdown).
 
 **Tags:** select, range, button, custom, date, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:273`](./selectors.ts#L273)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:95`](./selectors.ts#L95)
 
 ## `timecard.startDateInput()` — verified 2026-07-30
 
@@ -172,7 +172,7 @@ Start date input (custom range) — DUAL-MODE (`ng-attr-type="{{rangeInput.useNa
 
 **Tags:** start, date, input, range, timecard, dual-mode, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:283`](./selectors.ts#L283)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:98`](./selectors.ts#L98)
 
 ## `timecard.endDateInput()` — verified 2026-07-30
 
@@ -180,7 +180,7 @@ End date input (custom range) — same dual-mode `ng-attr-type` field as `startD
 
 **Tags:** end, date, input, range, timecard, dual-mode, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:291`](./selectors.ts#L291)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:100`](./selectors.ts#L100)
 
 ## `timecard.calendarMonthHeader()` — verified 2026-06-22
 
@@ -188,7 +188,7 @@ Moment-picker month/year header (e.g. "Jun 2026") — read to know which way to 
 
 **Tags:** calendar, month, header, range, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:298`](./selectors.ts#L298)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:102`](./selectors.ts#L102)
 
 ## `timecard.calendarPrevMonth()` — verified 2026-06-22
 
@@ -196,7 +196,7 @@ Moment-picker "Previous month" arrow.
 
 **Tags:** calendar, previous, month, arrow, range, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:305`](./selectors.ts#L305)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:105`](./selectors.ts#L105)
 
 ## `timecard.calendarNextMonth()` — verified 2026-06-22
 
@@ -204,7 +204,7 @@ Moment-picker "Next month" arrow.
 
 **Tags:** calendar, next, month, arrow, range, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:312`](./selectors.ts#L312)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:108`](./selectors.ts#L108)
 
 ## `timecard.calendarDayCell()` — verified 2026-06-22
 
@@ -212,7 +212,7 @@ Moment-picker day cell for a specific date. `name` matches the cell's full-date 
 
 **Tags:** calendar, day, cell, gridcell, range, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:321`](./selectors.ts#L321)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:111`](./selectors.ts#L111)
 
 ## `timecard.applyButton()` — verified 2026-06-18
 
@@ -220,19 +220,19 @@ Apply button (custom range).
 
 **Tags:** apply, button, range, timecard, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:330`](./selectors.ts#L330)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:116`](./selectors.ts#L116)
 
 ## `peopleFrame()` — verified 2026-07-02
 
 People editor content loads in the managePeople route — either as a full-page navigation or inside a child frame. Fail loud if neither is present.
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:344`](./selectors.ts#L344)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:122`](./selectors.ts#L122)
 
 ## `resolvePeopleRoot()`
 
 Page or managePeople frame — whichever currently hosts the People editor.
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:358`](./selectors.ts#L358)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:135`](./selectors.ts#L135)
 
 ## `people.timekeeperPanel()` — verified 2026-07-02
 
@@ -240,7 +240,7 @@ Expanded Timekeeper accordion panel on the People editor.
 
 **Tags:** timekeeper, section, accordion, panel, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:369`](./selectors.ts#L369)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:141`](./selectors.ts#L141)
 
 ## `people.timekeeperSection()` — verified 2026-07-02
 
@@ -248,7 +248,7 @@ Timekeeper accordion header — the panel heading that toggles `#TimekeeperPanel
 
 **Tags:** timekeeper, section, accordion, expand, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:378`](./selectors.ts#L378)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:144`](./selectors.ts#L144)
 
 ## `people.payRuleColumnHeader()` — verified 2026-07-02
 
@@ -256,7 +256,7 @@ Pay Rule column header inside the jqx payRuleGrid — signals Timekeeper is expa
 
 **Tags:** pay-rule, column, header, grid, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:386`](./selectors.ts#L386)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:147`](./selectors.ts#L147)
 
 ## `people.payRuleGrid()` — verified 2026-07-02
 
@@ -264,7 +264,7 @@ Pay Rule jqx grid on the People → Timekeeper page.
 
 **Tags:** pay-rule, table, grid, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:394`](./selectors.ts#L394)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:150`](./selectors.ts#L150)
 
 ## `people.payRuleAddButton()` — verified 2026-07-02
 
@@ -272,7 +272,7 @@ Pay Rule jqx grid on the People → Timekeeper page.
 
 **Tags:** pay-rule, add, plus, button, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:401`](./selectors.ts#L401)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:152`](./selectors.ts#L152)
 
 ## `people.payRuleEmptyCell()` — verified 2026-07-02
 
@@ -280,7 +280,7 @@ Empty Pay Rule cell on row1 (below the current effective-dated rule). Column ord
 
 **Tags:** pay-rule, empty, cell, row, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:410`](./selectors.ts#L410)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:155`](./selectors.ts#L155)
 
 ## `people.payRuleCodeCell()` — verified 2026-07-02
 
@@ -288,7 +288,7 @@ Same row1 Pay Rule cell as , read AFTER the lookup modal commits a selection —
 
 **Tags:** pay-rule, code, cell, readback, verify, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:421`](./selectors.ts#L421)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:158`](./selectors.ts#L158)
 
 ## `people.payRuleDropdownList()` — verified 2026-07-02
 
@@ -296,7 +296,7 @@ Inline pay-rule dropdown list opened after clicking the empty cell.
 
 **Tags:** pay-rule, dropdown, listbox, editor, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:429`](./selectors.ts#L429)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:161`](./selectors.ts#L161)
 
 ## `people.payRuleDropdownPopup()` — verified 2026-07-02
 
@@ -304,7 +304,7 @@ jqx dropdown popup shell for the pay-rule inline editor (hidden until the empty 
 
 **Tags:** pay-rule, dropdown, popup, editor, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:438`](./selectors.ts#L438)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:164`](./selectors.ts#L164)
 
 ## `people.payRuleSearchOption()` — verified 2026-07-02
 
@@ -312,7 +312,7 @@ jqx dropdown popup shell for the pay-rule inline editor (hidden until the empty 
 
 **Tags:** pay-rule, search, option, dropdown, lookup, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:447`](./selectors.ts#L447)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:167`](./selectors.ts#L167)
 
 ## `people.payRuleSearchInput()` — verified 2026-07-02
 
@@ -320,7 +320,7 @@ Pay-rule lookup search input — after choosing Search, exactly one textbox appe
 
 **Tags:** pay-rule, search, dialog, input, textbox, lookup, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:458`](./selectors.ts#L458)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:172`](./selectors.ts#L172)
 
 ## `people.payRuleSearchModal()` — verified 2026-07-02
 
@@ -328,7 +328,7 @@ Pay-rule lookup modal shell (`modal-window-pe`).
 
 **Tags:** pay-rule, search, dialog, modal, lookup, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:465`](./selectors.ts#L465)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:174`](./selectors.ts#L174)
 
 ## `people.payRuleSearchResultRow()` — verified 2026-07-02
 
@@ -336,7 +336,7 @@ Matching pay-rule row in the lookup modal grid after typing a code.
 
 **Tags:** pay-rule, search, dialog, result, grid, lookup, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:473`](./selectors.ts#L473)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:177`](./selectors.ts#L177)
 
 ## `people.payRuleSearchOk()` — verified 2026-07-02
 
@@ -344,7 +344,7 @@ OK button in the pay-rule lookup overlay (confirms the selected row).
 
 **Tags:** pay-rule, search, dialog, ok, submit, button, lookup, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:486`](./selectors.ts#L486)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:185`](./selectors.ts#L185)
 
 ## `people.effectiveDateCell()` — verified 2026-07-02
 
@@ -352,7 +352,7 @@ Effective Date cell on the empty pay-rule row (row1).
 
 **Tags:** pay-rule, effective-date, cell, grid, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:494`](./selectors.ts#L494)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:188`](./selectors.ts#L188)
 
 ## `people.effectiveDateEditor()` — verified 2026-07-02
 
@@ -360,7 +360,7 @@ Inline jqx datetime editor opened after clicking the effective-date cell.
 
 **Tags:** pay-rule, effective-date, editor, datetime, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:502`](./selectors.ts#L502)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:191`](./selectors.ts#L191)
 
 ## `people.effectiveDateCalendarButton()` — verified 2026-07-02
 
@@ -368,7 +368,7 @@ Calendar icon inside the effective-date inline editor (opens the jqx picker).
 
 **Tags:** pay-rule, effective-date, calendar, icon, button, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:510`](./selectors.ts#L510)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:194`](./selectors.ts#L194)
 
 ## `people.payRuleDatePicker()` — verified 2026-07-02
 
@@ -376,7 +376,7 @@ jqx calendar popup for the pay-rule effective date.
 
 **Tags:** pay-rule, effective-date, calendar, picker, popup, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:518`](./selectors.ts#L518)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:197`](./selectors.ts#L197)
 
 ## `people.payRuleDatePickerTitle()` — verified 2026-07-02
 
@@ -384,7 +384,7 @@ Month/year title on the jqx effective-date calendar (e.g. "July 2026").
 
 **Tags:** pay-rule, effective-date, calendar, title, month, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:526`](./selectors.ts#L526)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:200`](./selectors.ts#L200)
 
 ## `people.payRuleDatePickerPrevMonth()` — verified 2026-07-02
 
@@ -392,7 +392,7 @@ Previous-month arrow on the jqx effective-date calendar.
 
 **Tags:** pay-rule, effective-date, calendar, prev, navigation, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:534`](./selectors.ts#L534)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:203`](./selectors.ts#L203)
 
 ## `people.payRuleDatePickerNextMonth()` — verified 2026-07-02
 
@@ -400,7 +400,7 @@ Next-month arrow on the jqx effective-date calendar.
 
 **Tags:** pay-rule, effective-date, calendar, next, navigation, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:542`](./selectors.ts#L542)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:206`](./selectors.ts#L206)
 
 ## `people.payRuleDatePickerDay()` — verified 2026-07-02
 
@@ -408,7 +408,7 @@ Day-of-month cell in the current month on the jqx effective-date calendar.
 
 **Tags:** pay-rule, effective-date, calendar, day, cell, jqx, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:550`](./selectors.ts#L550)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:209`](./selectors.ts#L209)
 
 ## `people.effectiveDateInput()` — verified 2026-07-02
 
@@ -416,7 +416,7 @@ Inline editor input for Effective Date after the cell is activated.
 
 **Tags:** pay-rule, effective-date, input, editor, timekeeper, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:561`](./selectors.ts#L561)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:215`](./selectors.ts#L215)
 
 ## `people.saveButton()` — verified 2026-07-04
 
@@ -424,7 +424,7 @@ Save button on the People editor toolbar. State contract (live-
 
 **Tags:** save, button, toolbar, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:574`](./selectors.ts#L574)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:218`](./selectors.ts#L218)
 
 ## `people.loadedEmployeeName()` — verified 2026-07-02
 
@@ -432,4 +432,4 @@ The People editor's LOADED-employee header (`.empName`, inside `#peEmpList`). It
 
 **Tags:** employee, header, identity, loaded, empName, peEmpList, people, new-kronos
 
-**Source:** [`packages/systems/src/new-kronos/selectors.ts:587`](./selectors.ts#L587)
+**Source:** [`packages/systems/src/new-kronos/selectors.ts:221`](./selectors.ts#L221)

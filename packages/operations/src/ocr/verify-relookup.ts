@@ -1,8 +1,6 @@
 import type { VerifyRelookupKind } from "@hr-automation/workflows/ocr/verify-relookup";
 import { buildOcrTriggerHandler } from "./trigger-handler.js";
 
-// ─── POST /api/ocr/verify-relookup ───────────────────────────
-
 export interface VerifyRelookupInput {
   sessionId: string;
   runId: string;

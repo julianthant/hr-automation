@@ -3,10 +3,6 @@ import type { NamingConfig, WorkflowOverride } from "@hr-automation/domain/workf
 import { mergePresentation } from "@hr-automation/domain/workflow-presentation/resolve";
 import { readOverride } from "@hr-automation/tracker/workflow-presentation/override-store";
 
-/**
- * Pure: apply a (validated) override over base metadata. No fs.
- * Override null/undefined → base unchanged.
- */
 export function applyOverride(
   meta: WorkflowMetadata,
   override: WorkflowOverride | null | undefined,

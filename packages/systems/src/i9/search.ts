@@ -10,30 +10,9 @@ import {
 import { safeClick, safeFill } from "../common/index.js";
 
 export interface I9SearchOptions {
-  /** Close the Kendo search dialog after parsing. Defaults to true. */
   closeDialog?: boolean;
 }
 
-/**
- * Search for an existing employee in I9 Complete.
- *
- * Opens the "Search Options" dialog on the dashboard, fills in the provided
- * criteria, clicks Search, and parses the results grid.
- *
- * Search fields (mapped via playwright-cli on 2026-03-16):
- *   - Last Name, First Name, Middle Initial
- *   - Social Security Number (XXX-XX-XXXX)
- *   - Employee ID, Profile ID
- *   - Worksite, Date of Birth, Integration ID
- *   - I-9 ID, E-Verify Case ID
- *
- * At least one of: lastName, ssn, employeeId, or profileId is required
- * by the I9 Complete system.
- *
- * @param page - Playwright page, must be authenticated and on I9 dashboard
- * @param criteria - Search fields to fill (uses whichever are provided)
- * @returns Array of matching employees (empty if no results)
- */
 export async function searchI9Employee(
   page: Page,
   criteria: I9SearchCriteria,
@@ -41,21 +20,17 @@ export async function searchI9Employee(
 ): Promise<I9SearchResult[]> {
   const closeDialog = options.closeDialog ?? true;
 
-  // Open search dialog by clicking "Search Options"
   log.step("Opening I9 search dialog...");
   await clickWithKendoRecovery(page, dashboard.searchOptionsButton(page), "search options", 5_000);
 
-  // Wait for dialog to appear
   const dialog = searchSelectors.dialog(page);
   await dialog.waitFor({ state: "visible", timeout: 5_000 });
 
-  // Clear any previous search
   await safeClick(searchSelectors.clearFiltersLink(page), {
     timeout: 3_000,
     label: "i9 clear filters link",
   });
 
-  // Fill whichever fields are provided
   if (criteria.lastName) {
     await safeFill(searchSelectors.lastNameInput(page), criteria.lastName, {
       label: "i9 search last name",
@@ -91,17 +66,14 @@ export async function searchI9Employee(
     log.step(`Search: Employee ID = ${criteria.employeeId}`);
   }
 
-  // Click Search
   await safeClick(searchSelectors.submitButton(page), {
     timeout: 5_000,
     label: "i9 search submit button",
   });
   log.step("Search submitted");
 
-  // Wait for results to load
   await page.waitForTimeout(1_000);
 
-  // Parse results grid
   log.debug(`I9 search complete — post-parse state: ${await snapshotKendoWindows(page)}`);
   const results = await parseSearchResults(page);
   if (closeDialog) await closeAllKendoWindows(page);
@@ -126,9 +98,9 @@ export function pickI9SignerSearchResult(
 export async function openI9SearchResult(page: Page, result: I9SearchResult): Promise<void> {
   const row = searchSelectors.resultRows(page).nth(result.rowIndex);
   const lastNameLink = row
-    .getByRole("link", { name: new RegExp(`^${escapeRegExp(result.lastName)}$`, "i") }) // allow-inline-selector -- row-scoped search-result last-name link
+    .getByRole("link", { name: new RegExp(`^${escapeRegExp(result.lastName)}$`, "i") })
     .first();
-  const fallbackLink = row.getByRole("link").first(); // allow-inline-selector -- row-scoped fallback when link accessible name includes extra text
+  const fallbackLink = row.getByRole("link").first();
   const target = result.lastName ? lastNameLink.or(fallbackLink).first() : fallbackLink;
 
   log.step(
@@ -146,12 +118,6 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * Parse the search results grid into structured data.
- *
- * Grid columns: Last Name, First Name, Employer, Worksite Name,
- *               Employee Profile ID, I-9 ID, Next Action, Start Date, Created On
- */
 async function parseSearchResults(page: Page): Promise<I9SearchResult[]> {
   const results: I9SearchResult[] = [];
 
@@ -165,20 +131,10 @@ async function parseSearchResults(page: Page): Promise<I9SearchResult[]> {
 
   for (let i = 0; i < rowCount; i++) {
     const row = rows.nth(i);
-    const cells = row.getByRole("gridcell"); // allow-inline-selector -- row-scoped cell readback, rooted in registry row
+    const cells = row.getByRole("gridcell");
     const cellCount = await cells.count();
 
     if (cellCount < 5) {
-      // A row with fewer than 5 cells doesn't match the expected grid shape
-      // (Last Name, First Name, Employer, Worksite, Profile ID, ...). Silently
-      // dropping it without a trace risks a false "not found"/"unsigned" for a
-      // record that's actually present but mis-parsed — surface it so a
-      // shrinking result set is diagnosable instead of invisible.
-      // LIVE-VERIFIED 2026-07-08: a real "Smith" search renders results rows
-      // with uniformly 10 cells (the dashboard's separate reverification grid
-      // is uniformly 5), and a zero-result search renders NO tbody rows at
-      // all (no short placeholder row) — so a sub-5-cell row here is always
-      // a genuine parse anomaly, never a legitimate grid state.
       log.warn(`I9 search: skipping malformed result row ${i} (only ${cellCount} cell(s))`);
       continue;
     }
@@ -194,8 +150,7 @@ async function parseSearchResults(page: Page): Promise<I9SearchResult[]> {
     const startDate = cellTexts[7] ?? "";
     const createdOn = cellTexts[8] ?? "";
 
-    // Extract nav URL from the link in the row
-    const link = row.getByRole("link"); // allow-inline-selector -- row-scoped link readback
+    const link = row.getByRole("link");
     const navUrl = await link.first().getAttribute("href").catch(() => "") ?? "";
 
     results.push({

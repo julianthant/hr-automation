@@ -37,11 +37,9 @@ function namesMatch(a: string, b: string): boolean {
   return false;
 }
 
-// ── Header column resolution (CSV path; XLSX uses services/matching loadRoster) ──
-
 interface HeaderResolution {
   eidCol: number;
-  nameCol: number;  // -1 when combined name not found; negative-encoded for split names
+  nameCol: number;
   firstNameCol: number;
   lastNameCol: number;
 }
@@ -54,7 +52,7 @@ function resolveHeaderColumns(headerCells: string[]): HeaderResolution {
 
   headerCells.forEach((raw, i) => {
     const text = (raw ?? "").toLowerCase().trim();
-    const col = i + 1; // 1-based
+    const col = i + 1;
 
     if (eidCol === -1) {
       if (
@@ -90,10 +88,6 @@ function readNameFromCells(cells: string[], res: HeaderResolution): string {
   return "";
 }
 
-// ── CSV parsing ─────────────────────────────────────────────
-// (shared `parseCsv` — promoted to `utils/csv.ts` when the roster loader
-// gained CSV support, 2026-07-17)
-
 function loadCsvRoster(csvPath: string): {
   resolution: HeaderResolution;
   dataRows: string[][];
@@ -101,8 +95,6 @@ function loadCsvRoster(csvPath: string): {
   const text = fs.readFileSync(csvPath, "utf-8");
   const rows = parseCsv(text);
 
-  // The SharePoint export has ~3 decorative rows before the real header. Find
-  // the first row whose cells collectively contain a UCPath/Empl ID column.
   let headerIdx = -1;
   for (let i = 0; i < Math.min(10, rows.length); i++) {
     const res = resolveHeaderColumns(rows[i]);
@@ -116,8 +108,6 @@ function loadCsvRoster(csvPath: string): {
   const dataRows = rows.slice(headerIdx + 1).filter((r) => r.some((c) => c.trim() !== ""));
   return { resolution, dataRows };
 }
-
-// ── Public entry point ─────────────────────────────────────
 
 export async function verifyBatchAgainstRoster(
   batch: EmergencyContactBatch,
@@ -140,9 +130,6 @@ export async function verifyBatchAgainstRoster(
       byEid.set(eid, readNameFromCells(cells, resolution));
     }
   } else {
-    // XLSX: shared cached loader (multi-sheet, mtime-keyed cache, rich-text coercion).
-    // No name-column warning here — parseRosterFile skips sheets without name headers;
-    // it throws if no worksheet has a recognizable header.
     const rows = await loadRoster(rosterPath);
     for (const row of rows) {
       const eid = normalizeEid(row.eid);
@@ -182,11 +169,6 @@ export async function verifyBatchAgainstRoster(
   return { matched, mismatched, missing, rosterRows };
 }
 
-/**
- * Build a reverse index from roster: for each roster row, the EmplID,
- * legal name, PID, and supervisor. Useful for *suggesting* corrections when
- * the batch has a mismatched EID — we can try to find the intended row by name.
- */
 export interface RosterRowSummary {
   emplId: string;
   name: string;

@@ -3,11 +3,9 @@ import type { StepDisplayConfig } from "./types.js";
 export interface DisplayStep {
   step: string;
   label: string;
-  /** Step ids folded into this chip (rendered as part of it, generalizes OCR folding). */
   foldedSteps: string[];
 }
 
-/** "awaiting-approval" → "Awaiting Approval"; "auth:ucpath" → "Auth: Ucpath". */
 export function formatStepLabel(step: string): string {
   return step
     .split(/[:_-]/)
@@ -16,12 +14,6 @@ export function formatStepLabel(step: string): string {
     .join(step.includes(":") ? ": " : " ");
 }
 
-/**
- * @param formatLabel - per-step label formatter for steps with no `rule.label`
- *   override. Defaults to the domain {@link formatStepLabel}; callers (e.g. the
- *   dashboard's `StepPipeline`) inject their own formatter (`formatStepName`)
- *   so config-driven folding does not regress their established step labels.
- */
 export function applyStepDisplay(
   steps: string[],
   config?: StepDisplayConfig,
@@ -29,7 +21,6 @@ export function applyStepDisplay(
 ): DisplayStep[] {
   const rules = new Map((config?.rules ?? []).map((r) => [r.step, r]));
 
-  // 1. ordering
   let ordered = steps;
   if (config?.order && config.order.length) {
     const listed = config.order.filter((s) => steps.includes(s));
@@ -37,7 +28,6 @@ export function applyStepDisplay(
     ordered = [...listed, ...rest];
   }
 
-  // 2. compute folds: map folded step -> target
   const foldTargets = new Map<string, string[]>();
   for (const s of ordered) {
     const r = rules.get(s);
@@ -48,12 +38,11 @@ export function applyStepDisplay(
     }
   }
 
-  // 3. build display list — drop hidden + folded-away steps
   const out: DisplayStep[] = [];
   for (const s of ordered) {
     const r = rules.get(s);
     if (r?.hidden) continue;
-    if (r?.foldInto) continue; // absorbed into its target
+    if (r?.foldInto) continue;
     out.push({ step: s, label: r?.label ?? formatLabel(s), foldedSteps: foldTargets.get(s) ?? [] });
   }
   return out;

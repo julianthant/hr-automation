@@ -12,7 +12,7 @@ All result rows in the search-results table.
 
 **Tags:** search, results, rows, table, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:18`](./selectors.ts#L18)
+**Source:** [`packages/systems/src/crm/selectors.ts:4`](./selectors.ts#L4)
 
 ## `search.nthResultRow()` — verified 2026-04-14
 
@@ -20,7 +20,7 @@ Nth result row. Use: `search.nthResultRow(page, i).locator("td").nth(1)` for the
 
 **Tags:** search, result, row, nth, table, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:25`](./selectors.ts#L25)
+**Source:** [`packages/systems/src/crm/selectors.ts:6`](./selectors.ts#L6)
 
 ## `search.resultRowCells()` — verified 2026-04-14
 
@@ -28,7 +28,7 @@ All `<td>` cells of result row `i`, in column order. Used to scrape a whole row 
 
 **Tags:** search, result, row, cells, table, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:36`](./selectors.ts#L36)
+**Source:** [`packages/systems/src/crm/selectors.ts:9`](./selectors.ts#L9)
 
 ## `search.resultRowNameLink()` — verified 2026-04-14
 
@@ -36,7 +36,7 @@ The `<a>` link inside result row `i`'s first (name) cell — the record link to 
 
 **Tags:** search, result, row, link, name, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:45`](./selectors.ts#L45)
+**Source:** [`packages/systems/src/crm/selectors.ts:12`](./selectors.ts#L12)
 
 ## `record.thLabelFollowingTd()` — verified 2026-04-14
 
@@ -44,7 +44,7 @@ Visualforce label → value locator strategy 1: label in <th>, value in the next
 
 **Tags:** visualforce, label, value, th, extract, record, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:57`](./selectors.ts#L57)
+**Source:** [`packages/systems/src/crm/selectors.ts:17`](./selectors.ts#L17)
 
 ## `record.tdLabelFollowingTd()` — verified 2026-04-14
 
@@ -52,7 +52,7 @@ Visualforce label → value locator strategy 2 (fallback): label in <td>, value 
 
 **Tags:** visualforce, label, value, td, extract, record, fallback, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:67`](./selectors.ts#L67)
+**Source:** [`packages/systems/src/crm/selectors.ts:22`](./selectors.ts#L22)
 
 ## `record.cellLabelFollowingTd()` — verified 2026-07-08
 
@@ -60,7 +60,7 @@ Visualforce label → value locator strategy 3 (broader fallback): label in ANY 
 
 **Tags:** visualforce, label, value, th, td, extract, record, fallback, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:84`](./selectors.ts#L84)
+**Source:** [`packages/systems/src/crm/selectors.ts:27`](./selectors.ts#L27)
 
 ## `record.rowLabelLastCell()` — verified 2026-07-08
 
@@ -68,7 +68,7 @@ Visualforce label → value locator strategy 4 (row-scoped fallback): find the t
 
 **Tags:** visualforce, label, value, row, last-cell, extract, record, fallback, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:110`](./selectors.ts#L110)
+**Source:** [`packages/systems/src/crm/selectors.ts:37`](./selectors.ts#L37)
 
 ## `record.lightningFieldValue()` — verified 2026-07-08
 
@@ -76,7 +76,7 @@ Salesforce Lightning record-detail fallback: a `slds-form-element` whose label t
 
 **Tags:** lightning, label, value, form-element, extract, record, fallback, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:127`](./selectors.ts#L127)
+**Source:** [`packages/systems/src/crm/selectors.ts:42`](./selectors.ts#L42)
 
 ## `sectionNav.byName()` — verified 2026-07-08
 
@@ -84,7 +84,7 @@ Fallback chain for "click a section by name" when direct URL mapping isn't avail
 
 **Tags:** section, navigation, name, fallback, link, tab, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:148`](./selectors.ts#L148)
+**Source:** [`packages/systems/src/crm/selectors.ts:50`](./selectors.ts#L50)
 
 ## `onboardingHistory.showHistoryButton()` — verified 2026-07-02
 
@@ -92,7 +92,7 @@ Fallback chain for "click a section by name" when direct URL mapping isn't avail
 
 **Tags:** onboarding, history, button, show, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:164`](./selectors.ts#L164)
+**Source:** [`packages/systems/src/crm/selectors.ts:58`](./selectors.ts#L58)
 
 ## `onboardingHistory.historyRows()` — verified 2026-07-02
 
@@ -100,7 +100,7 @@ Every row of the onboarding-history detail table(s). The history grid is a `tabl
 
 **Tags:** onboarding, history, rows, table, detaillist, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:176`](./selectors.ts#L176)
+**Source:** [`packages/systems/src/crm/selectors.ts:61`](./selectors.ts#L61)
 
 ## `idocsViewer.numDocs()` — verified 2026-09-15
 
@@ -108,7 +108,7 @@ The total document count span in the PDF.js toolbar (e.g. " of 5", " of 9"). Loc
 
 **Tags:** idocs, pdfjs, toolbar, docCount, numDocs, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:188`](./selectors.ts#L188)
+**Source:** [`packages/systems/src/crm/selectors.ts:65`](./selectors.ts#L65)
 
 ## `idocsViewer.documentNumber()` — verified 2026-09-15
 
@@ -116,4 +116,4 @@ The current document number input in the PDF.js toolbar.
 
 **Tags:** idocs, pdfjs, toolbar, docNumber, crm
 
-**Source:** [`packages/systems/src/crm/selectors.ts:195`](./selectors.ts#L195)
+**Source:** [`packages/systems/src/crm/selectors.ts:67`](./selectors.ts#L67)

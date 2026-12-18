@@ -32,7 +32,6 @@ export function evaluateCompUpdateHistory(rows: WorkforceJobHistoryRow[]) {
   const start = history[startIndex];
   if (start.hourlyRate === null) throw new Error(`Could not verify the STDT 3 starting hourly rate on ${start.effectiveDate}`);
   const effectiveDate = new Date(start.date);
-  // The increase starts the day after ten full weeks in STDT 3.
   effectiveDate.setDate(effectiveDate.getDate() + 70 + 1);
   const dates = { stdt3StartDate: formatMmDdYyyy(start.date), effectiveDate: formatMmDdYyyy(effectiveDate) };
   for (const row of history.slice(startIndex + 1)) {

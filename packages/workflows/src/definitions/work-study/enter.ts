@@ -10,7 +10,6 @@ import type { WorkStudyInput } from "@hr-automation/contracts/inputs/work-study"
 
 export { parsePayPathJob, parsePayPathReceipt };
 
-/** Mutable context populated during plan execution. */
 export interface WorkStudyContext {
   employeeName: string;
   verifiedAssignment?: Pick<NonNullable<ReturnType<typeof parsePayPathJob>>, "emplRecord" | "positionNumber">;
@@ -18,8 +17,6 @@ export interface WorkStudyContext {
   receipt?: NonNullable<ReturnType<typeof parsePayPathReceipt>>;
   captureDryRun?: (label: string) => Promise<void>;
 }
-
-// --- Helpers ---
 
 async function waitForPageReady(page: Page): Promise<void> {
   await page.waitForTimeout(3_000);
@@ -44,21 +41,11 @@ async function searchEmployee(
   }
   log.step("Search criteria filled. Clicking Search.");
   await payPathActions.searchButton(frame).click({ timeout: TIMEOUTS.normal });
-  // PeopleSoft reloads the iframe content after search — wait for the
-  // resulting employee-name readback to render instead of a blind flat pause
-  // (best-effort: the "payroll in progress" alert branch below can render
-  // instead, in which case this simply times out and falls through to it).
   await payPathActions.employeeNameDisplay(frame)
     .waitFor({ state: "visible", timeout: TIMEOUTS.normal })
     .catch(() => {});
   await page.waitForLoadState("networkidle", { timeout: TIMEOUTS.navigation }).catch(() => {});
 
-  // Dismiss any PeopleSoft alert dialog (e.g. "payroll in progress" warning).
-  // Fail-loud rule: never OK an alert unread. No message-text selector is
-  // registered for this dialog (only the OK button), so we can't quote its
-  // contents here — NEEDS-LIVE: map the dialog's message-text element via
-  // playwright-cli, add it to `payPathActions` in selectors.ts, then log the
-  // actual text instead of this generic warning.
   const okBtn = payPathActions.alertOkButton(page);
   if (await okBtn.isVisible({ timeout: TIMEOUTS.uiSettle }).catch(() => false)) {
     log.warn(
@@ -98,8 +85,6 @@ async function collapseSidebar(page: Page): Promise<void> {
   }
 }
 
-// --- Position Data tab ---
-
 async function fillPositionData(
   _page: Page,
   frame: FrameLocator,
@@ -122,8 +107,6 @@ async function fillPositionData(
   log.success("Position Data filled");
 }
 
-// --- Job Data tab ---
-
 async function clickJobDataTab(page: Page, frame: FrameLocator): Promise<void> {
   log.step("Clicking Job Data tab...");
   await payPathActions.jobDataTab(frame).click({ timeout: TIMEOUTS.normal });
@@ -140,8 +123,6 @@ async function fillJobDataComments(
     .fill(comments, { timeout: TIMEOUTS.normal });
   log.success("Job Data Comments filled");
 }
-
-// --- Additional Pay Data tab ---
 
 async function clickAdditionalPayTab(page: Page, frame: FrameLocator): Promise<void> {
   log.step("Clicking Additional Pay Data tab...");
@@ -160,22 +141,6 @@ async function fillInitiatorComments(
   log.success("Initiator's Comments filled");
 }
 
-// --- ActionPlan builder ---
-
-/**
- * Build an ActionPlan for the Work Study PayPath transaction.
- *
- * Steps:
- *  1. Navigate to PayPath Actions
- *  2. Collapse sidebar
- *  3. Search for employee by Empl ID
- *  4. Fill Position Data: effective date, reason JRL, pool F
- *  5. Click Job Data tab
- *  6. Fill Job Data Comments
- *  7. Click Additional Pay Data tab
- *  8. Fill Initiator's Comments
- *  9. Verify submit readiness for a dry run or save and submit for a live run
- */
 export function buildWorkStudyPlan(
   input: WorkStudyInput,
   page: Page,

@@ -7,12 +7,6 @@ type PersonLookupMatchCtx = Pick<
   "page" | "screenshot" | "updateData"
 >;
 
-/**
- * Run the UCPath HR-Tasks Search/Match lookup for one person.
- *
- * The caller owns the enclosing `searching` kernel step so Search and Match
- * modes retain one shared on-disk step vocabulary.
- */
 export async function handlePersonMatch(
   ctx: PersonLookupMatchCtx,
   input: PersonLookupMatchInput,

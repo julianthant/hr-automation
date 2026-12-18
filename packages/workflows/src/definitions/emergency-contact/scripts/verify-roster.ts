@@ -1,13 +1,3 @@
-/**
- * Standalone CLI: verify a batch YAML against a local roster file.
- *
- * Usage:
- *   tsx --env-file=.env src/scripts/verify-batch-against-roster.ts \
- *       <batchYaml> <rosterXlsxOrCsv>
- *
- * Reports EIDs not found in the roster, name mismatches, and tries to
- * suggest the correct EID for missing/mismatched records by fuzzy name match.
- */
 import { loadBatch } from "../schema.js";
 import {
   verifyBatchAgainstRoster,
@@ -49,7 +39,6 @@ async function main() {
     for (const m of result.missing) {
       console.log(`  page ${m.sourcePage}  EID ${m.emplId}  batch name="${m.batchName}"`);
 
-      // Suggest fixes: find roster rows whose names match the batch name
       const suggestions = rosterIndex
         .filter((r) => r.name && namesMatch(r.name, m.batchName))
         .slice(0, 3);
@@ -58,7 +47,6 @@ async function main() {
           console.log(`    suggest: EID ${s.emplId}  "${s.name}"`);
         }
       } else {
-        // Fuzzier: any roster row sharing any name word with the batch
         const batchWords = new Set(
           normalizeName(m.batchName).split(" ").filter((w) => w.length >= 3),
         );

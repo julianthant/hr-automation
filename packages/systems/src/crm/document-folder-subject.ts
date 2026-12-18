@@ -1,9 +1,3 @@
-/**
- * Map onboarding-roster Legal Name / Lived Name columns onto the fields
- * `buildCrmDocumentFolderName` expects: legal first/middle/last, plus lived
- * first only when it differs from legal first.
- */
-
 export interface CrmDocumentFolderSubject {
   firstName: string;
   lastName: string;

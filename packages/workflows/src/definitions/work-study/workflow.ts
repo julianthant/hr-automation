@@ -20,11 +20,6 @@ const pacificDate = new Intl.DateTimeFormat("en-US", {
 export const WORK_STUDY_WORKFLOW_RUNTIME_POLICY: WorkflowRuntimePolicy =
   DEFAULT_WORKFLOW_RUNTIME_POLICY;
 
-/**
- * Kernel definition for the work-study PayPath workflow.
- *
- * The dashboard supplies the employee ID, effective date, and optional dry-run flag.
- */
 export const workStudyWorkflow = defineWorkflow({
   name: "work-study",
   label: "Work Study",
@@ -41,7 +36,6 @@ export const workStudyWorkflow = defineWorkflow({
   steps: workStudySteps,
   schema: WorkStudyInputSchema,
   runtimePolicy: WORK_STUDY_WORKFLOW_RUNTIME_POLICY,
-  // PayPath receipts are stamped only after the submitted form verifies the job.
   detailFields: [
     { key: "name", label: "Employee", conditional: true },
     { key: "emplId", label: "Empl ID" },
@@ -68,7 +62,6 @@ export const workStudyWorkflow = defineWorkflow({
       },
     };
 
-    // Surface input data to the dashboard before the first step fires.
     ctx.updateData({
       emplId: input.emplId,
       effectiveDate: input.effectiveDate,
@@ -177,9 +170,6 @@ export const workStudyWorkflow = defineWorkflow({
   },
 });
 
-/**
- * Internal adapter. Real runs delegate to the kernel.
- */
 export async function runWorkStudy(input: WorkStudyInput): Promise<void> {
   try {
     await runWorkflow(workStudyWorkflow, input);
@@ -190,15 +180,6 @@ export async function runWorkStudy(input: WorkStudyInput): Promise<void> {
   }
 }
 
-/**
- * Internal daemon-mode adapter. Dispatches a single work-study item through the
- * shared daemon queue instead of running an in-process single-item kernel
- * call: first call spawns a detached daemon (1 Duo), subsequent calls
- * enqueue + wake alive daemons.
- *
- * `runWorkStudy` above remains untouched so tests and internal scripts can
- * still run the work-study workflow directly without the daemon.
- */
 export const runWorkStudyCli = buildCliAdapter<[string, string], WorkStudyInput>({
   workflow: workStudyWorkflow,
   emptyMessage: "runWorkStudyCli: emplId and effectiveDate are required",

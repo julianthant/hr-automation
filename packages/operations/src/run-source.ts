@@ -29,7 +29,6 @@ export function checkAvailable(dir: string, workflow: string, ids: string[]) {
   }
 }
 
-// Tracker events describe outcomes only. The exact attempt owns the executable input.
 export function readRunSource(dir: string, target: RunTarget) {
   const { workflow, id, runId } = target;
   const control = openControlDb({ trackerDir: dir });
@@ -75,7 +74,6 @@ export function readRunSource(dir: string, target: RunTarget) {
     else if (row.status === "done") outcomes[step] = "Completed";
   }
 
-  // Never serialize the full input, prefilled data, paths, DOB or national ID.
   const fields = { emplId: "Employee ID", email: "Email", docId: "Document ID", name: "Name",
     firstName: "First name", lastName: "Last name", effectiveDate: "Effective date",
     positionNumber: "Position", mode: "Mode", crmCheck: "CRM check", pdfOriginalName: "PDF", formType: "Form" };

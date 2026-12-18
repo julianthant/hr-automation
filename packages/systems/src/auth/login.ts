@@ -77,9 +77,6 @@ export function isAuthenticatedUcpathAppUrl(rawUrl: string): boolean {
     !url.includes("duosecurity.com") &&
     !url.includes("a5.ucsd.edu") &&
     !url.includes("/login") &&
-    // PeopleSoft classic-PIA session expiry lands on the signon URL
-    // `…/psp/<site>/?cmd=login` (or `?cmd=expire`) — same domain, and the
-    // "/login" path exclusion above does not match the query-string shape.
     !url.includes("cmd=login") &&
     !url.includes("cmd=expire") &&
     !url.includes("shibboleth") &&
@@ -87,21 +84,6 @@ export function isAuthenticatedUcpathAppUrl(rawUrl: string): boolean {
   );
 }
 
-/**
- * Authenticate to UCPath through UCSD Shibboleth SSO with Duo MFA.
- *
- * Flow: Navigate to UCPath -> Click "Log in" -> Select UC San Diego ->
- *       Enter credentials on SSO page -> Wait for Duo approval -> Return
- *
- * @param page - Playwright page instance
- * @returns true if authentication succeeded, false otherwise
- */
-/**
- * UCPath prepare phase: navigate through the login → campus-discovery → SSO
- * hop chain and fill credentials. Leaves the page at the SSO form with the
- * Submit button ready to click. Idempotent — safe to call again on a stale
- * form (the nav resets the Shibboleth token automatically).
- */
 export async function ucpathNavigateAndFill(page: Page): Promise<SsoPrepareResult> {
   if (isAuthenticatedUcpathAppUrl(page.url())) {
     log.success("UCPath already authenticated — reusing existing session");
@@ -153,12 +135,6 @@ export async function ucpathNavigateAndFill(page: Page): Promise<SsoPrepareResul
   return true;
 }
 
-/**
- * UCPath submit phase: click Submit and wait for Duo approval. Checks
- * staleness first — if the SSO form's submit button is no longer present
- * (Shibboleth token expired while we waited for earlier Duos), re-runs
- * ucpathNavigateAndFill() once before submitting.
- */
 export async function ucpathSubmitAndWaitForDuo(
   page: Page,
   instance?: string,
@@ -167,9 +143,6 @@ export async function ucpathSubmitAndWaitForDuo(
   if (!(await isSsoFormReady(page))) {
     log.warn("UCPath SSO form gone stale — re-preparing before submit");
     const ok = await ucpathNavigateAndFill(page);
-    // Tri-state: a warm page reports "already_logged_in" — there is no SSO
-    // form to submit, so falling through to clickSsoSubmit would be a
-    // guaranteed TimeoutError. Short-circuit as success instead.
     if (ok === "already_logged_in") return true;
     if (!ok) return false;
   }
@@ -182,7 +155,6 @@ export async function ucpathSubmitAndWaitForDuo(
   await clickSsoSubmit(page, { abortSignal });
   log.step(`After login click | URL: ${page.url()}`);
 
-  // Wait for Duo approval — poll for URL change or "Yes, this is my device" button
   const duoOptions = {
     successUrlMatch: (url: string) =>
       url.includes("universityofcalifornia.edu") && !url.includes("duosecurity"),
@@ -200,19 +172,14 @@ export async function ucpathSubmitAndWaitForDuo(
   }
 
   rememberDuoCheck(signInPaths.trackerDir);
-  // After Duo, wait for redirects to settle. networkidle alone is sufficient —
-  // the preceding sleep was redundant.
   log.step("Waiting for post-Duo redirects to settle...");
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   log.step(`Post-Duo URL: ${page.url()}`);
 
-  // If redirected back to the campus discovery page, re-select UCSD.
-  // Check by URL (not by link text -- the main page also has UC San Diego links).
   for (let attempt = 0; attempt < 3; attempt++) {
     if (page.url().includes("ucpathdiscovery/disco")) {
       log.step(`Campus discovery page detected (attempt ${attempt + 1}) -- re-selecting UC San Diego...`);
       await selectUcSanDiegoCampus(page, "UCPath rediscovery");
-      // networkidle guards the redirect after campus re-selection.
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       log.step(`After re-selection settle | URL: ${page.url()}`);
     } else {
@@ -225,30 +192,12 @@ export async function ucpathSubmitAndWaitForDuo(
   return true;
 }
 
-/**
- * Authenticate to UCPath through UCSD Shibboleth SSO with Duo MFA.
- * All-in-one wrapper for workflows that don't use the parallel-prepare
- * optimization — just composes navigateAndFill + submitAndWaitForDuo.
- */
 export const loginToUCPath = defineSsoLogin<[instance?: string, abortSignal?: AbortSignal]>({
   id: "UCPath",
   prepare: (page) => ucpathNavigateAndFill(page),
   submit: ucpathSubmitAndWaitForDuo,
 });
 
-/**
- * Authenticate to ACT CRM onboarding portal via Salesforce Active Directory login.
- *
- * Flow: Navigate to crm.ucsd.edu/hr -> Salesforce login page ->
- *       Active Directory is pre-selected -> Enter credentials ->
- *       Wait for Duo MFA -> Redirects to act-crm.my.site.com
- *
- * This is a SEPARATE auth system from UCPath (no shared SSO).
- *
- * FIXED: The "Enroll in Two-Step Login" nav link has role="button" and contained
- * "Login" in its text, causing getByRole("button", { name: "LOGIN" }) to match it
- * instead of the actual form submit button. Fix: target button[name="_eventId_proceed"].
- */
 async function loginToACTCrmFlow(
   page: Page,
   instance?: string,
@@ -268,12 +217,8 @@ async function loginToACTCrmFlow(
     return true;
   }
 
-  // The login page may already show "Active Directory" pre-selected,
-  // or it may need to be selected from a dropdown.
-  // SELECTOR: adjusted after live testing -- check if AD dropdown needs selection
   log.step("Checking Active Directory selection...");
   try {
-    // Try selecting from dropdown first (seen on the SSO page)
     const adDropdown = page.locator("select");
     const dropdownCount = await adDropdown.count();
     if (dropdownCount > 0) {
@@ -286,36 +231,28 @@ async function loginToACTCrmFlow(
       }
     }
   } catch {
-    // No dropdown -- AD might be the only option or selected by default
     log.step("No login type dropdown found -- proceeding");
   }
 
-  // Wait for SSO Active Directory login page (a5.ucsd.edu)
-  // If we're not already on the SSO page, navigate may be needed
   const onSsoPage = page.url().includes("a5.ucsd.edu");
   if (!onSsoPage) {
-    // The initial navigate to crm.ucsd.edu/hr should redirect to SSO
-    // If it didn't, wait for the redirect to complete
     try {
       await page.waitForURL(
         (url) => url.hostname.includes("a5.ucsd.edu"),
         { timeout: 10_000 },
       );
     } catch {
-      // May already be on a login page that's not a5.ucsd.edu
       log.step(`Current page: ${page.url()} -- attempting login`);
     }
   }
   await debugScreenshot(page, "debug-02-sso-page", { fullPage: true });
 
-  // Fill SSO credentials and submit
   await fillSsoCredentials(page);
   await debugScreenshot(page, "debug-03-credentials-filled", { fullPage: true });
   await clickSsoSubmit(page, { abortSignal });
 
   await debugScreenshot(page, "debug-04-after-login-click", { fullPage: true });
 
-  // Now wait for Duo approval -- user approves on their phone
   const duoOptions = {
     timeoutSeconds: 60,
     successUrlMatch: (url: string) =>
@@ -344,7 +281,6 @@ export const loginToACTCrm = defineSsoLogin<[instance?: string, abortSignal?: Ab
   submit: loginToACTCrmFlow,
 });
 
-/** True when NavPanel is loaded with the nine-squares Main Menu (not Login.aspx). */
 async function isOnbaseAuthenticated(page: Page): Promise<boolean> {
   if (page.url().includes("Login.aspx")) return false;
   return onbaseSelectors.nav
@@ -353,25 +289,11 @@ async function isOnbaseAuthenticated(page: Page): Promise<boolean> {
     .catch(() => false);
 }
 
-/**
- * Poll until OnBase lands on a recognized page — NavPanel (authenticated),
- * SSO, Duo, the single-session contention dialog, or one of the cluster's
- * transient error landings (403 / ViewState-MAC failure / logout) — rather
- * than spinning on a blank redirect hop. The cheap URL/title/menu checks run
- * first so the happy path never reads page content; the text-based error
- * checks only fire once the page is genuinely stuck on an unrecognized page.
- *
- * Deliberately does NOT return on the bare `Login.aspx` URL: Login.aspx is a
- * ROUTER page ("Please Wait…") that either redirects onward to SSO or renders
- * the "Another session is currently active" contention dialog a beat later —
- * returning on its URL races both outcomes.
- */
 async function waitForOnbaseAuthLanding(page: Page, timeoutMs = 15_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const url = page.url();
     if (new URL(url).hostname === "a5.ucsd.edu") {
-      // verified 2026-10-06: warm OnBase SSO can skip credentials and land on the reminder.
       if (!(await continuePastTrainingReminder(page))) return;
       await page.waitForURL((next) => next.hostname !== "a5.ucsd.edu", { timeout: 15_000 });
       continue;
@@ -387,18 +309,6 @@ async function waitForOnbaseAuthLanding(page: Page, timeoutMs = 15_000): Promise
   }
 }
 
-/**
- * Clear a stale OnBase app session holding the account's SINGLE session slot.
- *
- * OnBase allows one app session per identity. A daemon/browser that died
- * without logging out leaves the slot held server-side; every new login then
- * hits the abort-only "Another session is currently active" dialog on
- * Login.aspx, and direct NavPanel GETs serve a PERSISTENT 403 (verified live
- * 2026-07-02). `Logout.aspx` terminates the stale app session, and re-entering
- * through `Login.aspx` rides the still-valid identity-server session straight
- * back in (or falls to the normal SSO form when there is none). Idempotent —
- * Logout.aspx with no active session is a harmless "Session Ended" no-op.
- */
 async function clearOnbaseActiveSession(page: Page, reason: string): Promise<void> {
   log.step(`OnBase: ${reason} — clearing the stale app session via Logout.aspx`);
   await page
@@ -437,9 +347,6 @@ function buildOnbaseSuccessCheck(): (page: Page) => Promise<boolean> {
   return async (page: Page): Promise<boolean> => {
     if (await isOnbaseAuthenticated(page)) return true;
 
-    // Single-session contention post-Duo, or a 403 that plain reloads cannot
-    // clear (the slot-held limbo): take the Logout.aspx hop once. The IdP
-    // session exists at this point, so the Login.aspx re-entry is silent.
     const contention = await isOnbaseSessionContention(page);
     if (logoutHops < 1 && (contention || recoveryReloads >= 2)) {
       const forbidden = contention ? false : await isOnbaseForbidden(page);
@@ -454,9 +361,6 @@ function buildOnbaseSuccessCheck(): (page: Page) => Promise<boolean> {
     }
 
     if (recoveryReloads < 2) {
-      // Both a post-Duo 403 and a ViewState-MAC failure land at the NavPanel URL
-      // and recover the same way — a fresh reload rebuilds ViewState/routing on
-      // the current farm node.
       const forbidden = await isOnbaseForbidden(page);
       const viewstate = forbidden ? false : await isOnbaseViewstateError(page);
       if (forbidden || viewstate) {
@@ -473,19 +377,6 @@ function buildOnbaseSuccessCheck(): (page: Page) => Promise<boolean> {
   };
 }
 
-/**
- * Authenticate to OnBase (Hyland) via UCSD Shibboleth SSO with Duo MFA.
- *
- * Flow: Navigate to the OnBase NavPanel → it redirects straight to the
- *       a5.ucsd.edu SSO form (Active Directory, no campus-discovery hop) →
- *       fill credentials → submit → wait for Duo → land back on
- *       NavPanel.aspx with the Main Menu visible.
- *
- * Same `fillSsoCredentials` path as every other UCSD system (reuses
- * UCPATH_USER_ID / UCPATH_PASSWORD), so the hands-off WebAuthn Duo path
- * covers it identically. Mirrors `loginToACTCrm` minus the Salesforce
- * Active-Directory dropdown (OnBase has no login-type picker).
- */
 async function loginToOnBaseFlow(
   page: Page,
   instance?: string,
@@ -496,8 +387,6 @@ async function loginToOnBaseFlow(
     waitUntil: "domcontentloaded",
     timeout: 15_000,
   });
-  // Let the SAML redirect chain settle without blocking on networkidle — OnBase
-  // keeps background requests open and networkidle can hang for the full timeout.
   await waitForOnbaseAuthLanding(page);
 
   if (await isOnbaseForbidden(page, navResponse?.status())) {
@@ -508,17 +397,11 @@ async function loginToOnBaseFlow(
     });
     await waitForOnbaseAuthLanding(page);
   } else if (await isOnbaseViewstateError(page)) {
-    // A ViewState-MAC error at the fresh NavPanel landing — a clean re-nav
-    // rebuilds ViewState on the current farm node before we probe for SSO.
     log.step("OnBase NavPanel returned a ViewState MAC error — re-navigating NavPanel.aspx");
     await page.goto(ONBASE_URL, { waitUntil: "domcontentloaded", timeout: 15_000 });
     await waitForOnbaseAuthLanding(page);
   }
 
-  // A stale session holds the account's single app-session slot (the Login.aspx
-  // hop above surfaces this as the abort-only contention dialog). Clear it via
-  // Logout.aspx and re-enter — the flow then continues on whatever renders:
-  // NavPanel (IdP session still valid) or the SSO form.
   if (await isOnbaseSessionContention(page)) {
     await clearOnbaseActiveSession(page, "another session is currently active");
   }
@@ -528,8 +411,6 @@ async function loginToOnBaseFlow(
     return true;
   }
 
-  // Wait for the Shibboleth SSO form to paint (the SAML redirect chain may
-  // still be in flight), then fill + submit.
   if (!(await waitForSsoForm(page, 15_000)) || !(await isSsoFormReady(page))) {
     log.error(`OnBase SSO form did not render (URL: ${page.url()})`);
     return false;
@@ -570,37 +451,18 @@ export const loginToOnBase = defineSsoLogin<[instance?: string, abortSignal?: Ab
   submit: loginToOnBaseFlow,
 });
 
-/**
- * Authenticate to UKG (Kronos) via UCSD SSO.
- *
- * Flow: Navigate to UKG → SSO login page (if not already logged in) →
- *       Enter credentials → Wait for Duo MFA → Dashboard loads
- *
- * Uses persistent browser context, so subsequent runs may skip login entirely.
- *
- * @param page - Playwright page instance (from persistent context)
- * @returns true if authenticated (or already was), false on failure
- */
 export const loginToUKG = defineSsoLogin<[instance?: string, abortSignal?: AbortSignal]>({
   id: "OldKronos",
   prepare: (page) => ukgNavigateAndFill(page),
   submit: ukgSubmitAndWaitForDuo,
 });
 
-/**
- * Navigate to UKG and fill SSO credentials without clicking login.
- * Returns "already_logged_in" if session is still active, true if credentials filled, false on error.
- */
 export async function ukgNavigateAndFill(page: Page): Promise<boolean | "already_logged_in"> {
   log.step("Navigating to UKG...");
 
-  // Retry navigation on transient network errors via gotoWithRetry
   await gotoWithRetry(page, UKG_URL, undefined, 3, 60_000);
-  // Short settle to let UKG's SPA initialize before probing the session state
-  // (reduced from 5s — "Manage My Department" appears quickly on warm sessions).
   await page.waitForTimeout(2_000);
 
-  // Check if already logged in (persistent session)
   if (await page.locator("text=Manage My Department").count() > 0) {
     log.success("UKG already authenticated (persistent session)");
     return "already_logged_in";
@@ -621,21 +483,11 @@ export async function ukgNavigateAndFill(page: Page): Promise<boolean | "already
   return true;
 }
 
-/**
- * Click the login button and wait for Duo MFA approval.
- * Call after ukgNavigateAndFill() has filled credentials.
- */
 export async function ukgSubmitAndWaitForDuo(
   page: Page,
   instance?: string,
   abortSignal?: AbortSignal,
 ): Promise<boolean> {
-  // Route through the shared clickSsoSubmit helper (not a raw button click) so
-  // the hands-off Duo WebAuthn authenticator is armed before the Duo prompt,
-  // exactly like every other SSO flow. UKG offers Touch ID and does not auto-fire
-  // a passkey request, so late-arming in beginDuoWebAuthn would still work — but
-  // routing here keeps all six SSO flows on one arming path and is robust if
-  // UKG's Duo prompt behavior ever changes.
   await clickSsoSubmit(page, { abortSignal });
   log.step("Credentials submitted — waiting for Duo MFA...");
 
@@ -659,28 +511,12 @@ export async function ukgSubmitAndWaitForDuo(
   return true;
 }
 
-/**
- * Authenticate to Kuali Build through UCSD Shibboleth SSO with Duo MFA.
- *
- * Flow: Navigate to Kuali URL -> If already on kualibuild, done ->
- *       Enter credentials on SSO page -> Wait for Duo approval ->
- *       Handle SAML error retry -> Return
- *
- * @param page - Playwright page instance
- * @param url - Kuali Build URL to navigate to
- * @returns true if authentication succeeded, false otherwise
- */
-/**
- * Kuali prepare phase: navigate + fill SSO credentials. Returns
- * "already_logged_in" when a persistent session is still valid.
- */
 export async function kualiNavigateAndFill(
   page: Page,
   url: string,
 ): Promise<boolean | "already_logged_in"> {
   log.step("Navigating to Kuali Build...");
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
-  // networkidle guards the initial load; sleep was redundant.
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 
   if (page.url().includes("kualibuild")) {
@@ -703,9 +539,6 @@ export async function kualiNavigateAndFill(
   return true;
 }
 
-/**
- * Kuali submit phase: re-prepare on stale form, click Submit, wait for Duo.
- */
 export async function kualiSubmitAndWaitForDuo(
   page: Page,
   url: string,
@@ -746,7 +579,6 @@ export async function kualiSubmitAndWaitForDuo(
       if (currentUrl.includes("SAML") || currentUrl.includes("saml")) {
         log.step("SAML error detected — re-navigating to Kuali...");
         await p.goto(url, { waitUntil: "domcontentloaded", timeout: 10_000 }).catch(() => {});
-        // Short settle after SAML recovery re-navigation (Shibboleth redirect takes ~1s).
         await p.waitForTimeout(1_500);
       }
     },
@@ -765,9 +597,6 @@ export async function kualiSubmitAndWaitForDuo(
   return true;
 }
 
-/**
- * All-in-one wrapper preserving the legacy callsite contract.
- */
 export const loginToKuali = defineSsoLogin<[
   url: string,
   instance?: string,
@@ -778,29 +607,13 @@ export const loginToKuali = defineSsoLogin<[
   submit: kualiSubmitAndWaitForDuo,
 });
 
-/**
- * Authenticate to new Kronos (WFD) through UCSD Shibboleth SSO with Duo MFA.
- *
- * Flow: Navigate to WFD home -> If already on mykronos, done ->
- *       Enter credentials on SSO page -> Wait for Duo approval ->
- *       Handle session timeout retry -> Return
- *
- * @param page - Playwright page instance
- * @returns true if authentication succeeded, false otherwise
- */
 const NEW_KRONOS_WFD_URL = "https://ucsd-sso.prd.mykronos.com/wfd/home";
 
-/**
- * New Kronos prepare phase: navigate + fill SSO credentials.
- */
 export async function newKronosNavigateAndFill(
   page: Page,
 ): Promise<boolean | "already_logged_in"> {
   log.step("Navigating to new Kronos (WFD)...");
   await page.goto(NEW_KRONOS_WFD_URL, { waitUntil: "domcontentloaded", timeout: 60_000 });
-  // Short settle for SSO redirect chain to land. Use waitForURL for the
-  // already-logged-in fast path; otherwise fall through to credential fill.
-  // Reduced from 5s — SSO redirects settle within ~1s on warm sessions.
   await page.waitForTimeout(2_000);
 
   if (page.url().includes("mykronos.com/wfd")) {
@@ -819,9 +632,6 @@ export async function newKronosNavigateAndFill(
   return true;
 }
 
-/**
- * New Kronos submit phase: re-prepare on stale form, click Submit, wait for Duo.
- */
 export async function newKronosSubmitAndWaitForDuo(
   page: Page,
   instance?: string,
@@ -847,7 +657,6 @@ export async function newKronosSubmitAndWaitForDuo(
       if (p.url().includes("#failedLogin")) {
         log.step("Session timeout detected — re-navigating...");
         await p.goto(NEW_KRONOS_WFD_URL, { waitUntil: "domcontentloaded", timeout: 10_000 }).catch(() => {});
-        // Short settle after session-timeout recovery re-navigation.
         await p.waitForTimeout(1_500);
       }
     },
@@ -866,27 +675,12 @@ export async function newKronosSubmitAndWaitForDuo(
   return true;
 }
 
-/**
- * All-in-one wrapper preserving the legacy callsite contract.
- */
 export const loginToNewKronos = defineSsoLogin<[instance?: string, abortSignal?: AbortSignal]>({
   id: "NewKronos",
   prepare: (page) => newKronosNavigateAndFill(page),
   submit: newKronosSubmitAndWaitForDuo,
 });
 
-/**
- * Authenticate to UCSD's HR Employee Center on support.ucsd.edu (ServiceNow).
- *
- * Flow: Navigate to the HR Inquiry deep-link → SAML redirects to TritON
- * (`a5.ucsd.edu`) → fill UCSD SSO credentials → submit → poll Duo via
- * `requestDuoApproval` → return on landing back on the form.
- *
- * Reuses the existing UCPATH_USER_ID/UCPATH_PASSWORD env vars — UCSD SSO
- * is the same realm as UCPath/Kuali/Kronos.
- *
- * @returns true on success, false on failure (kernel's loginWithRetry handles retries)
- */
 async function loginToServiceNowFlow(
   page: Page,
   instance?: string,
@@ -895,7 +689,6 @@ async function loginToServiceNowFlow(
   log.step("Navigating to support.ucsd.edu HR Inquiry form...");
   await page.goto(HR_INQUIRY_FORM_URL, { waitUntil: "domcontentloaded", timeout: 15_000 });
 
-  // Already authenticated? Subject textbox visible → skip the SSO dance.
   if (
     await hrInquiry
       .subjectInput(page)
@@ -906,11 +699,6 @@ async function loginToServiceNowFlow(
     return true;
   }
 
-  // Otherwise we're mid-redirect toward the TritON SSO page. The
-  // support.ucsd.edu → auth_redirect.do → a5.ucsd.edu hop chain is client-side,
-  // so the SSO form isn't on the interstitial yet — poll for it to render (a
-  // single waitForLoadState resolves on the interstitial and the form check
-  // would then fail spuriously). The a5 form lands ~1–2s after navigation.
   if (!(await isSsoFormReady(page))) {
     if (!(await waitForSsoForm(page, 15_000))) {
       log.warn(`[Auth: servicenow] SSO form not ready; URL=${page.url()}`);
@@ -930,9 +718,6 @@ async function loginToServiceNowFlow(
   }
   log.step(`After ServiceNow SSO submit | URL: ${page.url()}`);
 
-  // Duo approval. Success criteria: back on support.ucsd.edu AND the
-  // HR Inquiry form's Subject textbox is visible (so we know we landed
-  // on the correct form, not some other ServiceNow redirect target).
   const duoOptions = {
     timeoutSeconds: 300,
     successUrlMatch: (url: string) =>
@@ -952,7 +737,6 @@ async function loginToServiceNowFlow(
     return false;
   }
 
-  // Final landing verification — sanity check that we're really on the form.
   if (
     !(await hrInquiry
       .subjectInput(page)

@@ -36,34 +36,21 @@ export const EmployeeDataSchema = z.object({
     /^\d{2}\/\d{2}\/\d{4}$/,
     "Effective date must be in MM/DD/YYYY format",
   ),
-  /**
-   * "Expected Job End Date (if applicable)" from the CRM UCPath Entry Sheet.
-   * Optional — the CRM label itself says "if applicable" — but when present it
-   * is authoritative and beats the configured fiscal-year default.
-   */
   expectedJobEndDate: z.string().regex(
     /^\d{2}\/\d{2}\/\d{4}$/,
     "Expected job end date must be in MM/DD/YYYY format",
   ).optional().or(z.literal("")),
-  /** Preferred / lived first name (from onboarding roster) */
   preferredFirstName: z.string().optional(),
-  /** Preferred / lived last name (from onboarding roster) */
   preferredLastName: z.string().optional(),
-  /** Preferred / lived middle name (from onboarding roster) */
   preferredMiddleName: z.string().optional(),
 });
 
 export type EmployeeData = z.infer<typeof EmployeeDataSchema>;
 
-/**
- * Validate raw extracted data against the EmployeeData schema.
- * Throws ExtractionError with failedFields on validation failure.
- */
 export function validateEmployeeData(
   raw: Record<string, string | null>,
   postalCodeOverride?: string,
 ): EmployeeData {
-  // Convert null values to undefined so Zod sees them as missing
   const cleaned: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(raw)) {
     cleaned[key] = value ?? undefined;
@@ -72,7 +59,6 @@ export function validateEmployeeData(
     cleaned.postalCode = EmployeeDataSchema.shape.postalCode.parse(postalCodeOverride);
   }
 
-  // Normalize 5-digit zip codes with incomplete 1-3 digit suffixes (e.g. "92092-100" -> "92092")
   if (typeof cleaned.postalCode === "string") {
     const m = cleaned.postalCode.match(/^(\d{5})-\d{1,3}$/);
     if (m) cleaned.postalCode = m[1];

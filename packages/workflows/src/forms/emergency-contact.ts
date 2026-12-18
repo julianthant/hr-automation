@@ -1,10 +1,3 @@
-/**
- * OCR form spec for UCSD R&R Emergency Contact forms. Implements `OcrFormSpec`
- * so OCR's orchestrator runs this form-type generically.
- *
- * Replaces schemas + match logic that lived in `preview-schema.ts` + `prepare.ts`
- * (both deleted in Task 25).
- */
 import { z } from "zod/v4";
 import { log } from "@hr-automation/tracker/log";
 import { normalizeUcpathEmployeeId } from "@hr-automation/domain/identity/eid";
@@ -31,22 +24,6 @@ import {
   ocrChildItemIdPrefix,
 } from "@hr-automation/contracts/ocr/review";
 
-// ─── Permissive OCR-pass schemas ───────────────────────────
-//
-// These are intentionally LOOSER than the strict downstream schemas in
-// `src/workflows/emergency-contact/schema.ts`.  The vision LLM never sets
-// `sameAddressAsEmployee` (it is a computed field, not on the paper form) and
-// may leave `name` / `relationship` blank on a partially-filled form.  Using the
-// strict schema here caused per-page `finalize()` to drop every EC record with
-// the error "expected boolean, received undefined" → whole PDF appeared empty.
-//
-// The strict schemas still validate at the EC daemon boundary (when the approved
-// input is re-parsed); strictness belongs there, not during extraction.
-
-/**
- * Permissive address shape for the OCR pass.  `street` is nullable/optional so
- * a partially-extracted address does not drop the whole record.
- */
 const PermissiveAddressOcrSchema = z.object({
   street: z.string().nullable().optional(),
   city: z.string().nullable().optional(),
@@ -55,48 +32,16 @@ const PermissiveAddressOcrSchema = z.object({
   country: z.string().nullable().optional(),
 });
 
-/**
- * Tolerant wrapper for an OCR-pass address (VL-003). The vision LLM sometimes
- * returns an address as a single STRING (a one-line "123 Main St, City, CA")
- * instead of the structured object — a strict object schema then rejected the
- * field and per-page `finalize()` dropped the WHOLE record (the operator saw
- * fewer approvable EC records than the PDF held). `z.preprocess` coerces a bare
- * string into `{ street: <string> }` so the record survives and the downstream
- * `.transform`'s `c.address.street` read (+ the strict EC daemon-boundary
- * re-parse) keep working; the operator splits the line out in review. `null` /
- * `undefined` short-circuit through `.nullable().optional()` BEFORE the
- * preprocess runs, so only an actual string is coerced. Same "never drop a
- * record over one field" precedent as the 2026-06-07 documentType/employee
- * tolerant-coercion lessons.
- */
 const TolerantAddressOcrSchema = z.preprocess(
   (v) => (typeof v === "string" ? { street: v } : v),
   PermissiveAddressOcrSchema,
 );
 
-/**
- * Permissive emergency-contact shape for the OCR pass.
- *
- * Key differences from the strict `EmergencyContactSchema`:
- * - `sameAddressAsEmployee`: optional (the LLM never sets it; we default it
- *   using the same blank-address logic the strict schema's `.transform` uses).
- * - `name` / `relationship`: nullable+optional so a partially-filled form still
- *   extracts instead of being dropped.  The operator completes them in review.
- * - `address`: uses the permissive address schema so partial address data
- *   survives.
- */
 const PermissiveEmergencyContactOcrSchema = z
   .object({
     name: z.string().nullable().optional(),
     relationship: z.string().nullable().optional(),
     primary: z.boolean().default(true),
-    /**
-     * Intentionally optional: `sameAddressAsEmployee` is a COMPUTED field never
-     * present on the paper form, so the vision LLM never emits it.  We default it
-     * here with the same logic as the strict schema's `.transform`: when the
-     * contact has no address, force same-as-employee = true so UCPath gets the
-     * employee's address rather than nothing.
-     */
     sameAddressAsEmployee: z.boolean().optional(),
     address: TolerantAddressOcrSchema.nullable().optional(),
     cellPhone: z.string().nullable().optional(),
@@ -104,9 +49,6 @@ const PermissiveEmergencyContactOcrSchema = z
     workPhone: z.string().nullable().optional(),
   })
   .transform((c) => {
-    // Mirror the strict schema's blank-address rule so the downstream cast
-    // (`as EmergencyContactRecord`) is always safe: when there is no contact
-    // address, assume same-as-employee.
     const hasAddress = c.address != null && c.address.street != null && c.address.street.trim().length > 0;
     const sameAddress = c.sameAddressAsEmployee ?? !hasAddress;
     return {
@@ -138,19 +80,6 @@ const PermissiveEmployeeSchema = z.object({
 
 const EC_FORM_KINDS = ["oath", "emergency-contact", "unknown"] as const;
 
-/**
- * `formKind` tolerant coercion — mirrors `DocumentTypeSchema`'s precedent
- * (`./shared.ts`, 2026-06-04). `z.enum([...]).default("emergency-contact")`
- * only covers a MISSING (`undefined`) formKind: a PRESENT-but-unrecognized
- * string (model hallucination/typo) still FAILS `safeParse`, and per-page
- * `finalize()` drops the WHOLE record on any single-field failure — so a
- * mis-labeled record silently VANISHES from operator review instead of
- * surfacing for a human to catch (root CLAUDE.md "fail loud — no unverified
- * silent fallbacks": losing the record is worse than one wrong-looking label
- * on it). Coerce any unrecognized value to "emergency-contact" and `log.warn`
- * it so it's still visible in the run log; `undefined`/missing is the
- * ordinary "model omitted the field" case and does not warn.
- */
 const EcFormKindSchema = z.preprocess((v) => {
   if (typeof v === "string" && (EC_FORM_KINDS as readonly string[]).includes(v)) return v;
   if (v !== undefined) {
@@ -164,14 +93,6 @@ const EcFormKindSchema = z.preprocess((v) => {
 const PermissiveRecordFieldsSchema = z.object({
   formKind: EcFormKindSchema,
   sourcePage: z.number().int().positive(),
-  // `z.preprocess(v => v ?? {}, …)` because the prompt tells the model to NULL
-  // EC-specific fields (employee, emergencyContact) on non-EC pages (oath/unknown
-  // classified inside an EC run). A bare non-nullable object would schema-drop
-  // that correctly-classified wrong-form page (per-page.ts then flips it to
-  // success:false → data loss). Coercing `null → {}` lets the permissive
-  // sub-schemas fill their defaults, keeping downstream `record.employee.X` /
-  // `record.emergencyContact.X` reads null-safe. Mirrors the 2026-06-04
-  // documentType tolerant-coercion precedent.
   employee: z.preprocess((v) => v ?? {}, PermissiveEmployeeSchema),
   emergencyContact: z.preprocess((v) => v ?? {}, PermissiveEmergencyContactOcrSchema),
   notes: z.array(z.string()).default([]),
@@ -184,7 +105,6 @@ export const PermissiveRecordSchema = PermissiveRecordFieldsSchema.transform((re
 );
 export type PermissiveRecord = z.infer<typeof PermissiveRecordSchema>;
 
-/** Compare employee vs contact addresses so international / foreign contacts are not forced same-as-employee. */
 function applyEmergencyContactAddressInference<T extends {
   employee: { homeAddress?: { street?: string | null; city?: string | null; state?: string | null; zip?: string | null; country?: string | null } | null };
   emergencyContact: {
@@ -215,8 +135,6 @@ function applyEmergencyContactAddressInference<T extends {
 export const OcrOutputSchema = z.array(PermissiveRecordSchema);
 export type OcrOutput = z.infer<typeof OcrOutputSchema>;
 
-// ─── Preview record ────────────────────────────────────────
-
 export const PreviewRecordSchema = PermissiveRecordFieldsSchema.extend({
   matchState: MatchStateSchema,
   matchSource: z.enum(["form", "roster", "eid-lookup", "llm"]).optional(),
@@ -225,7 +143,6 @@ export const PreviewRecordSchema = PermissiveRecordFieldsSchema.extend({
     .array(z.object({ eid: z.string(), name: z.string(), score: z.number() }))
     .optional(),
   addressMatch: z.enum(["match", "differ", "missing"]).optional(),
-  /** When set to same/similar, person-lookup is skipped — roster EID+name are trusted. */
   rosterNameTrust: z.enum(["same", "similar"]).optional(),
   documentType: DocumentTypeSchema,
   originallyMissing: z.array(z.string()).default([]),
@@ -235,8 +152,6 @@ export const PreviewRecordSchema = PermissiveRecordFieldsSchema.extend({
   forceResearch: z.boolean().optional(),
 }).transform((rec) => applyEmergencyContactAddressInference(rec));
 export type PreviewRecord = z.infer<typeof PreviewRecordSchema>;
-
-// ─── Prompt + constants ────────────────────────────────────
 
 function emergencyContactOcrPrompt(): string {
   return `You are an OCR system. Extract structured data from the attached PDF.
@@ -337,7 +252,6 @@ function trustedRosterMatchFields(tier: NameSimilarityTier): Pick<
   };
 }
 
-/** Trust tier when EID + name both come from the roster (paper name may be blank/wrong). */
 function rosterBackedTrustTier(
   ocrName: string,
   tier: NameSimilarityTier | undefined,
@@ -362,8 +276,6 @@ function rosterIdentityWarnings(
   }
   return [];
 }
-
-// ─── Spec ──────────────────────────────────────────────────
 
 export const emergencyContactOcrFormSpec: OcrFormSpec<
   PermissiveRecord,
@@ -392,8 +304,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
       );
     }
 
-    // Stage 1: form-EID — cross-check against the SharePoint roster by EID
-    // and compare names with classifyNameSimilarity (same/se similar → trust).
     const formEid = normalizeUcpathEmployeeId(normalizeEid(inferredRecord.employee.employeeId));
     if (formEid) {
       const trust = evaluateRosterIdentityTrust(ocrName, formEid, roster);
@@ -453,11 +363,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
       };
     }
 
-    // Stage 2: roster match by name. Auto-accept only when the matched
-    // roster row carries a UCPath EID — when the SharePoint roster has
-    // no UCPath ID for that person yet (column blank or absent), fall
-    // through to the eid-lookup branch so the downstream daemon resolves
-    // the EID instead of trusting an empty string.
     const result = matchAgainstRoster(roster, inferredRecord.employee.name ?? "");
     if (
       result.candidates.length === 1 &&
@@ -469,8 +374,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
       const nameTier = rosterRow
         ? evaluateRosterIdentityTrust(ocrName, top.eid, roster)?.tier
         : undefined;
-      // `compareUsAddresses` checks `!a.street` internally and returns "missing"
-      // when the street is blank — the permissive address passes as-is.
       const addressMatch =
         rosterRow && rosterRow.street
           ? compareUsAddresses(
@@ -523,8 +426,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
   },
 
   applyDisambiguation({ record, result }): PreviewRecord {
-    // Shared 3-branch outcome (forms/shared.ts); EC writes the nested
-    // `employee.employeeId` and falls back to name lookup on no-candidate.
     return applyDisambiguationStd({
       record,
       result,
@@ -542,7 +443,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
     if (record.matchState === "matched") {
       const eid = normalizeUcpathEmployeeId(record.employee.employeeId);
       if (!eid) return null;
-      // EID + name resolved from the SharePoint roster — no UCPath person lookup.
       if (record.matchSource === "form" || record.matchSource === "roster") return null;
       if (
         record.matchSource === "llm" &&
@@ -563,16 +463,8 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
   },
 
   applyCarryForward({ v2, v1 }): PreviewRecord {
-    // Only reject merging two DIFFERENT known kinds (mirrors verify.applyCarryForward).
-    // Legacy JSONL rows (parsed without Zod defaults) may have formKind undefined —
-    // tolerate them. Also tolerate "oath"/"unknown" classifications (a re-run that
-    // re-classified the same page); carry v2 formKind forward.
     assertCarryForwardKindCompatible("emergency-contact", v1.formKind, v2.formKind);
     return {
-      // Spread v2 WITHOUT pinning formKind: the v2 record reflects this run's
-      // re-classification, so its kind (which may differ from v1's "emergency-
-      // contact" if the page was re-classified) carries forward — identical to
-      // oath.applyCarryForward, which deliberately omits its own formKind pin.
       ...v2,
       employee: {
         ...v2.employee,
@@ -614,19 +506,8 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
       return `${ocrChildItemIdPrefix("emergency-contact")}-${parentRunId}-r${index}`;
     },
     canFanOut(record): boolean {
-      // Skip records EXPLICITLY classified as non-EC pages (oath or unknown) —
-      // they have no EC-shape fields. A record with no formKind (legacy/partial
-      // row) defaults to emergency-contact, so it still fans out (preserves the
-      // prior "every selected EC record fans out" behavior).
       const kind = record.formKind as string | undefined;
       if (kind === "oath" || kind === "unknown") return false;
-      // Inactive employees ARE submittable (operator decision 2026-07-27) —
-      // verification state is a review-pane signal, not a fan-out gate.
-      // EID-completeness gate (F12, mirrors oath's `hasOathSignerInput`): an EC
-      // child is enqueued by EID — the daemon navigates UCPath to that person.
-      // A blank/invalid EID would fan out a child guaranteed to fail at
-      // navigation, so skip it (the approve route keeps per-record itemIds in
-      // sync with what actually enqueues).
       const emplId = normalizeUcpathEmployeeId(record.employee?.employeeId ?? "");
       return /^\d{5,}$/.test(emplId);
     },
@@ -634,12 +515,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
 
   rosterMode: "required",
 
-  // Loading-phase placeholders must be EC-SHAPED (identity under `employee.*`,
-  // contact under `emergencyContact.*`) — the shared oath-shaped default put
-  // top-level `printedName`/`employeeId` on EC rows (the E2E-004 shape flip)
-  // and crashed `EcRecordView`'s unguarded `record.emergencyContact.X` reads
-  // while the Preview tab was open mid-extraction. `sameAddressAsEmployee`
-  // defaults true to match the no-address convention above.
   placeholderFields(): Record<string, unknown> {
     return {
       employee: { name: "", employeeId: "" },
@@ -653,10 +528,6 @@ export const emergencyContactOcrFormSpec: OcrFormSpec<
     };
   },
 
-  // No `traceCode` (E2E-007, reverses F5): a STANDALONE EC upload to the OCR
-  // panel brands the OCR default `oc-…`. The spec-level `"ec"` made standalone
-  // OCR-hub EC preps grep-collide with real emergency-contact operations; only
-  // an operation run derives `ec` (`operationTraceCode("emergency-contact")`).
 };
 Object.defineProperty(emergencyContactOcrFormSpec, "prompt", {
   enumerable: false,

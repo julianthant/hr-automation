@@ -5,26 +5,9 @@ import { clickIfPresent, safeClick, safeFill } from "../common/index.js";
 import { emergencyContact } from "./selectors.js";
 import { normalizePersonNameForCompare } from "@hr-automation/domain/identity/person-name";
 
-/**
- * UCPath standalone Emergency Contact component.
- *
- * Using `uc_deep_link=1` opens the page WITHOUT the HR Tasks Activity Guide
- * iframe wrapper — form refs land at the page's top level, so no
- * `getContentFrame()` is needed.
- */
 export const EMERGENCY_CONTACT_URL =
   "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/ADMINISTER_WORKFORCE_(GBL).EMERGENCY_CONTACT.GBL?NavColl=true&uc_deep_link=1";
 
-/**
- * Open the Emergency Contact editor for a specific employee.
- *
- * Verified 2026-04-14 (EID 10872384 Kelsey Bauer):
- *   - Direct URL with uc_deep_link=1 loads outside the HR Tasks iframe
- *   - Empl ID textbox + Search button live at top-level `page`
- *   - After Search, the editor renders in-place showing row 1 of N contacts
- *
- * Returns the Page — all subsequent field interactions use `page.getByRole(...)`.
- */
 export async function navigateToEmergencyContact(
   page: Page,
   emplId: string,
@@ -34,7 +17,6 @@ export async function navigateToEmergencyContact(
     waitUntil: "domcontentloaded",
     timeout: 30_000,
   });
-  // networkidle guards the initial page load; sleep was redundant.
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 
   await dismissPeopleSoftModalMask(page);
@@ -54,32 +36,23 @@ export async function navigateToEmergencyContact(
   await page.waitForTimeout(3_000);
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 
-  // If the employee has no emergency contact AND no record at all,
-  // PeopleSoft shows "No matching values were found."
   const noMatch = emergencyContact.noMatchMessage(page);
   if ((await noMatch.count().catch(() => 0)) > 0) {
     throw new NoExistingContactError(emplId);
   }
 
-  // Multi-result grid may show a "Drill in" link per row; follow it.
   const drillIn = emergencyContact.drillInLink(page);
   if (await clickIfPresent(drillIn, {
     timeout: 10_000,
     label: "ucpath emergency contact drill in link",
   })) {
     log.step("Clicked Drill in...");
-    // networkidle guards the drill-in navigation; sleep was redundant.
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   }
 
   log.success(`Emergency Contact editor loaded for Empl ID ${emplId}`);
 }
 
-/**
- * Read every existing Contact Name textbox on the currently loaded editor.
- * Used to skip records whose batch contact already exists in UCPath
- * (duplicate guard).
- */
 export async function readExistingContactNames(page: Page): Promise<string[]> {
   try {
     const names = await emergencyContact.contactNameInputs(page).all();
@@ -90,9 +63,6 @@ export async function readExistingContactNames(page: Page): Promise<string[]> {
     }
     return out;
   } catch (err) {
-    // Fail loud: a genuine read failure must not be indistinguishable from
-    // "this employee has no existing contacts" — that misreading skips the
-    // duplicate guard and can add a duplicate contact record.
     throw new Error(
       `readExistingContactNames: failed to read existing Contact Name inputs — ${err instanceof Error ? err.message : String(err)}`,
       { cause: err },
@@ -107,21 +77,6 @@ export class NoExistingContactError extends Error {
   }
 }
 
-/**
- * Demote an existing emergency contact by unchecking its Primary Contact
- * checkbox, then save. Used by the emergency-contact workflow's fuzzy-
- * duplicate path: when an existing record's name fuzzily matches the new
- * contact (e.g. historical typo "Tomako Langley" vs new "Tomoko Longley"),
- * we demote the historical entry and add the new contact as primary.
- *
- * Idempotent: if the primary is already unchecked, just saves.
- * Throws if `existingName` doesn't match any row's Contact Name input.
- *
- * Caller is expected to be on the Emergency Contact editor (post
- * `navigateToEmergencyContact`). After the save settles, callers usually
- * re-navigate via `navigateToEmergencyContact(page, emplId)` so the
- * subsequent "Add a new row" plan starts from a clean editor state.
- */
 export async function demoteExistingContact(
   page: Page,
   existingName: string,
@@ -152,9 +107,6 @@ export async function demoteExistingContact(
   try {
     checked = await cb.isChecked({ timeout: 5_000 });
   } catch (err) {
-    // Fail loud: a thrown isChecked() must not be silently treated as
-    // "already unchecked" — that would skip the demotion and this function
-    // still reports success, leaving the WRONG contact as Primary.
     throw new Error(
       `demoteExistingContact: could not read Primary Contact checkbox state for row ${targetIndex + 1} ("${existingName}") — ${err instanceof Error ? err.message : String(err)}`,
       { cause: err },
@@ -179,7 +131,6 @@ export async function demoteExistingContact(
   log.success(`Demoted "${existingName}" — Primary Contact unchecked + saved`);
 }
 
-/** PeopleSoft error when more than one emergency contact row is marked primary. */
 export function isEmergencyContactPrimaryConflictMessage(text: string): boolean {
   return (
     /only one emergency contact can be indicated as the primary contact/i.test(text) ||
@@ -212,10 +163,6 @@ async function dismissPeopleSoftMessageDialog(page: Page): Promise<boolean> {
   return false;
 }
 
-/**
- * Click Save on the emergency contact editor and wait for the roundtrip.
- * Does not inspect success/failure — callers read errors separately.
- */
 export async function saveEmergencyContactEditor(page: Page): Promise<void> {
   await dismissPeopleSoftModalMask(page);
   await safeClick(emergencyContact.saveButton(page), {
@@ -244,10 +191,6 @@ async function uncheckPrimaryContactAtRow(page: Page, rowIndex: number): Promise
   return true;
 }
 
-/**
- * Uncheck Primary Contact on every row except the kept row/contact.
- * After "Add a new row at row 1" the new contact is row index 0.
- */
 export async function demoteOtherPrimaryContacts(
   page: Page,
   options: { keepRowIndex?: number; keepContactName?: string } = {},
@@ -293,14 +236,6 @@ async function uncheckPrimaryContactForName(page: Page, contactName: string): Pr
   return false;
 }
 
-/**
- * Save the editor; on the "only one primary contact" PeopleSoft error,
- * dismiss the dialog, uncheck conflicting primary rows, and retry once.
- *
- * Recovery order:
- *   1. Demote every other row's Primary Contact (keep the new contact primary).
- *   2. If none were demoted, uncheck Primary Contact on the new contact row.
- */
 export async function saveEmergencyContactWithPrimaryRecovery(
   page: Page,
   contactName: string,
@@ -340,20 +275,6 @@ export async function saveEmergencyContactWithPrimaryRecovery(
   await assertEmergencyContactPersisted(page, contactName);
 }
 
-/**
- * POSITIVE proof that the save landed — read the contact name back off the
- * editor after the save round-trip.
- *
- * 2026-08-05: the only post-save check used to be "did an error dialog
- * appear?", via `emergencyContact.messageDialog` — a selector whose own JSDoc
- * still says NEEDS LIVE VERIFY. It did not match UCPath's real
- * "Highlighted fields are required. (15,30)" dialog, so `readVisible…SaveError`
- * returned null, absence-of-error was read as success, and a record whose save
- * UCPath had REFUSED was reported `done`. Absence of a signal you cannot prove
- * you can detect is not evidence. Assert the fact instead: after a genuine
- * save the row persists and still carries the contact name; when the save was
- * rejected the required field is blank (or the row is gone) and this throws.
- */
 async function assertEmergencyContactPersisted(page: Page, contactName: string): Promise<void> {
   const fields = emergencyContact.contactNameInputs(page);
   if ((await fields.count()) === 0) {

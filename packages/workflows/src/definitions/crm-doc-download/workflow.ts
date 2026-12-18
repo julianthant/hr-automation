@@ -59,11 +59,6 @@ export const crmDocDownloadWorkflow = defineWorkflow({
   schema: CrmDocDownloadInputSchema,
   runtimePolicy: CRM_DOC_DOWNLOAD_WORKFLOW_RUNTIME_POLICY,
   batch: { mode: "pool", poolSize: 4, preEmitPending: true },
-  // `emplId` and `email` are mutually exclusive per run (only one is populated
-  // based on whether the input supplied an EID or email). Including both in
-  // detailFields causes a "declared but never populated" warning for whichever
-  // one is absent on each run. Both are surfaced via `getId` (dashboard row
-  // subtitle) so they don't need to be in detailFields too.
   detailFields: [
     { key: "pdfDownload", label: "PDFs" },
     { key: "pdfFolder", label: "Folder" },
@@ -115,9 +110,6 @@ export const crmDocDownloadWorkflow = defineWorkflow({
       });
     };
 
-    // Dashboard email/EID runs have no name fields. Resolve Legal vs Lived from
-    // the onboarding roster so folders are `Last, First (Lived) M. EID` and the
-    // parenthetical is omitted when the first names match.
     let namedInput: CrmDocDownloadInput = input;
     if (!input.folderPath && !(input.firstName && input.lastName) && input.email) {
       const name = resolveCrmDocDownloadNameFields(input, await loadRoster());
@@ -204,12 +196,6 @@ export const crmDocDownloadWorkflow = defineWorkflow({
   },
 });
 
-/**
- * The final per-person folder when the caller already knows it: an explicit
- * `folderPath`, or a name supplied on the input (including roster-resolved
- * Legal vs Lived). Returns null for an EID-only run until the record email is
- * matched to the roster in `archive`.
- */
 function resolveKnownFinalFolder(input: CrmDocDownloadInput): string | null {
   if (input.folderPath) return input.folderPath;
   if (input.firstName && input.lastName) {
@@ -223,21 +209,6 @@ function resolveKnownFinalFolder(input: CrmDocDownloadInput): string | null {
   return null;
 }
 
-/**
- * Confirm the CRM record `selectLatestResult` just landed on actually belongs
- * to the target identity, mirroring the search-query precedence in
- * {@link resolveCrmDocDownloadSearchQuery} (email over emplId). The CRM `?q=`
- * search is fuzzy — a query that matches nobody exactly can still return a
- * plausible-but-wrong person (`src/systems/crm/CLAUDE.md` fuzzy-search
- * gotcha; same gate shape as oath-signature's `crm-verify.ts`). "UCPath
- * Employee ID" / "UCSD Email Address" / "Personal Email Address" are the same
- * record-page labels already live-verified by `oath-signature/crm-verify.ts`
- * and `person-lookup/crm-search.ts` — not independently re-verified for THIS
- * workflow's search flow, so treat as needs-live for a final confirmation.
- *
- * A mismatch throws rather than letting the run silently download someone
- * else's onboarding documents (root CLAUDE.md "Fail loud").
- */
 async function assertSelectedRecordMatchesIdentity(
   page: Page,
   input: CrmDocDownloadInput,
@@ -265,11 +236,8 @@ async function assertSelectedRecordMatchesIdentity(
     }
     return;
   }
-  // Schema requires email or emplId (CrmDocDownloadInputSchema .refine), so
-  // this branch is unreachable in practice.
 }
 
-/** Digits-only equality between a CRM record's EID field and the target EID. Pure + unit-tested. */
 export function emplIdMatchesIdentity(
   recordEmplId: string | null | undefined,
   targetEmplId: string,
@@ -278,7 +246,6 @@ export function emplIdMatchesIdentity(
   return record.length > 0 && record === onlyDigits(targetEmplId);
 }
 
-/** Case-insensitive match of the target email against any of the record's extracted email fields. Pure + unit-tested. */
 export function emailMatchesIdentity(
   recordEmails: Array<string | null | undefined>,
   targetEmail: string,
@@ -291,12 +258,6 @@ function onlyDigits(value: string | null | undefined): string {
   return (value ?? "").replace(/\D/g, "");
 }
 
-/**
- * Where the run's zip lives. A multi-person run (shared `parentRunId`) collapses
- * to ONE combined archive in the onboarding dir, keyed by the batch run id so
- * every member computes the same path and appends into it. A standalone run gets
- * its own zip sitting next to (and named after) the person's folder.
- */
 export function resolveArchivePath(finalFolder: string, parentRunId: string | undefined): string {
   if (parentRunId) {
     const batchKey = parentRunId.replace(/-/g, "").slice(0, 8);
@@ -306,7 +267,6 @@ export function resolveArchivePath(finalFolder: string, parentRunId: string | un
   return join(dirname(finalFolder), `${basename(finalFolder)}.zip`);
 }
 
-/** Local YYYY-MM-DD (not UTC) for human-readable archive names. */
 function localDateStamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
@@ -350,8 +310,6 @@ export const runCrmDocDownloadCli = buildCliAdapter<[string[]], CrmDocDownloadIn
       id: itemId,
       runId,
       status: "failed",
-      // crm-doc-download is single-shaped; delegated presentation comes from
-      // the parent row's runtime policy rather than a separate utility archetype.
       data: {
         ...buildCrmDocDownloadPendingData(input),
         archetype: deriveRowArchetype("single", undefined),

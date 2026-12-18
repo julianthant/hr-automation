@@ -1,18 +1,3 @@
-/**
- * Scope → target resolution for the central workflow action engine.
- *
- * The blast radius of an action is decided here, *before* any low-level
- * handler runs:
- *
- * - `row` / `group` / `visible-view` — use the caller-provided targets
- *   verbatim. No expansion, no surprise queries. `visible-view` in
- *   particular must never reach hidden rows, so it stays a pure passthrough.
- * - `tree` — parent rows plus descendants from the authoritative
- *   `tasks.parent_run_id` chain. Projection-only display rows remain eligible,
- *   but a task-backed `runs.parent_run_id` disagreement fails loud instead of
- *   silently expanding the blast radius. When SQLite is unavailable the walk
- *   is skipped and `tree` degrades to the verbatim set.
- */
 import { isStateDbReady, openStateDb } from "@hr-automation/tracker/state/db";
 import { getTaskByRunId, listTaskTreeByRunIds } from "@hr-automation/runtime/task-store/queries";
 import { isTerminalTaskState } from "@hr-automation/runtime/task-store/types";
@@ -61,7 +46,6 @@ type DescendantResult =
   | { ok: true; targets: ResolvedActionTarget[] }
   | { ok: false; error: string };
 
-/** Reconcile the authoritative task tree with its queue projection. */
 function collectDescendants(dir: string, rootRunIds: string[]): DescendantResult {
   if (rootRunIds.length === 0 || !isStateDbReady(dir)) return { ok: true, targets: [] };
   const db = openStateDb(dir);
@@ -166,11 +150,6 @@ function collectDescendants(dir: string, rootRunIds: string[]): DescendantResult
   return { ok: true, targets: [...out.values()] };
 }
 
-/**
- * Resolve a {@link WorkflowActionRequest} into the concrete set of rows the
- * action will touch. Pure for non-`tree` scopes; `tree` reads the SQLite
- * projection.
- */
 export function resolveActionTargets(
   req: WorkflowActionRequest,
   dir: string,

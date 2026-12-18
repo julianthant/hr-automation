@@ -4,8 +4,6 @@ import { runOcrRetryPage, RetryPageError } from "@hr-automation/workflows/ocr/re
 import { rowKey, hasRowLock, acquireRowLock, releaseRowLock } from "./lock.js";
 import { buildOcrTriggerHandler } from "./trigger-handler.js";
 
-// ─── POST /api/ocr/retry-page ─────────────────────────────────
-
 export interface RetryPageBody {
   sessionId: string;
   runId: string;
@@ -39,8 +37,6 @@ export function buildOcrRetryPageHandler(opts: RetryPageHandlerOpts = {}) {
       stillFailed: result.stillFailed,
     }),
     onError: (error) => ({ ok: false, error }),
-    // RetryPageError carries a code that maps to a specific HTTP status;
-    // anything else falls through to the default 400 (with a log line).
     mapError: (err) => {
       if (err instanceof RetryPageError) {
         const kind = err.code === "row-not-found" ? "missing" :

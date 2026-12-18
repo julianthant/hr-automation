@@ -15,7 +15,6 @@ import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 import type { Ctx } from "@hr-automation/runtime/kernel/types";
 import type { Page } from "playwright";
 
-/** New Kronos branch result: search outcome + parsed separation timecard data. */
 export type NewKronosResult = { found: boolean } & SeparationTimecardData;
 
 export type KronosSearchResult = {
@@ -29,13 +28,6 @@ const EMPTY_TIMECARD: SeparationTimecardData = {
   holidayDates: [],
 };
 
-/**
- * New Kronos search → timecard parse for one EID. Extracted so the
- * `kronos-search` parallel block AND the identity-check re-fetch (after a
- * person-lookup EID correction) share one code path. Never throws on a
- * not-found EID — returns an empty timecard with `found: false` so the caller
- * falls back to the Kuali Last Day Worked.
- */
 export async function runNewKronosTimecard(
   page: Page,
   eid: string,
@@ -48,14 +40,12 @@ export async function runNewKronosTimecard(
   await selectNewKronosResult(page);
   const okTimecard = await clickNewKronosGoToTimecard(page, eid);
   if (!okTimecard) {
-    // A found employee whose timecard cannot open has unknown dates.
     throw new Error(
       `[New Kronos] EID ${eid} was found but the Go To → Timecard navigation failed — ` +
       `could not open the timecard to read the last punch / sick / holiday days. ` +
       `Not silently using the Kuali dates for a found HDH employee.`,
     );
   }
-  // Require the authoritative header EID before reading any punches.
   const idCheck = await verifyNewKronosTimecardEmployee(page, eid);
   if (!idCheck.ok) {
     throw new Error(
@@ -81,17 +71,6 @@ export async function runNewKronosTimecard(
   return { found: true, ...timecard };
 }
 
-/**
- * Body of the `kronos-search` step.
- * Runs a 2-way parallel fetch: New Kronos timecard (last physical punch +
- * sick/holiday days) and Kuali timekeeper name fill. Returns the ctx.parallel
- * result for the caller to process.
- *
- * The UCPath Job Summary fetch is NOT here — it moved to an inline read before
- * the `identity-check` step (which now runs BEFORE this one), so identity
- * verification + EID correction happen before the timecard is read with the
- * verified EID. See the separations handler.
- */
 export async function runKronosSearch(
   ctx: Ctx<readonly string[], Record<string, unknown>>,
   kualiData: KualiSeparationData,
@@ -105,9 +84,6 @@ export async function runKronosSearch(
   const result = await ctx.parallel({
     newK: async (): Promise<NewKronosResult> => {
       const page = await ctx.page("new-kronos");
-      // New Kronos: search by ID, go to timecard, set the date range (from the
-      // Kuali separation date), parse the separation timecard — last physical
-      // punch + sick / holiday days.
       return runNewKronosTimecard(page, kualiData.eid, kronosStart, kronosEnd);
     },
     kualiTimekeeper: async () => {

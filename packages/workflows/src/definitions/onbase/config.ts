@@ -1,5 +1,3 @@
-// Narrow/re-export from src/config.ts + the OnBase system module. Never
-// hardcode URLs/paths here.
 export { ONBASE_URL } from "@hr-automation/services/config";
 export {
   ONBASE_EC_DOCUMENT_TYPE,

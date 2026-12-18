@@ -17,10 +17,6 @@ export interface OnboardingLegalLivedEntry {
   livedName: string;
 }
 
-/**
- * Parse the HDH / SharePoint onboarding roster CSV. Email is often column 0
- * (`Email,Legal Name,Lived Name`); a `> 0` check would skip that header.
- */
 export function parseOnboardingLegalLivedCsv(text: string): OnboardingLegalLivedEntry[] {
   const rows = parseCsv(text.replace(/\u00a0/g, " "));
   let emailCol = -1;
@@ -67,12 +63,6 @@ export function lookupLegalLivedEntry(
   return entries.find((entry) => entry.email.trim().toLowerCase() === target);
 }
 
-/**
- * Name fields for the download folder. Explicit input names win; otherwise
- * Legal vs Lived come from the onboarding roster. Returns null for an EID-only
- * run so the caller can look up the roster after extracting the record email.
- * Throws rather than falling back to CRM (CRM First Name is often the lived name).
- */
 export function resolveCrmDocDownloadNameFields(
   input: Pick<CrmDocDownloadInput, "email" | "emplId" | "firstName" | "lastName" | "middleName" | "livedName">,
   roster: OnboardingLegalLivedEntry[],
@@ -130,10 +120,6 @@ export function resolveFolderSubjectFromRecordEmails(
 
 const ROSTER_EXTENSIONS = new Set([".xlsx", ".csv"]);
 
-/**
- * Newest roster file, preferring a filename that contains "onboarding".
- * Pass a single directory in tests; production walks the shared roster dirs.
- */
 export function findOnboardingLegalLivedRosterPath(searchDir?: string): string | undefined {
   const dirs = searchDir ? [searchDir] : resolveRosterDirs();
   const candidates: Array<{ path: string; mtimeMs: number; filename: string }> = [];
@@ -178,7 +164,6 @@ function readCsvText(filePath: string): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(buf);
   } catch {
-    // Excel "CSV" from HDH is often windows-1252/latin-1 (nbsp 0xa0).
     return new TextDecoder("latin1").decode(buf);
   }
 }

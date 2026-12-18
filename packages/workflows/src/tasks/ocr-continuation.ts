@@ -66,10 +66,6 @@ export async function applyOcrEidLookupContinuation(args: {
     id: args.parentRun.id,
     ...(args.parentRun.runId ? { runId: args.parentRun.runId } : {}),
     ...(args.parentRun.parentRunId ? { parentRunId: args.parentRun.parentRunId } : {}),
-    // status="running" + step="awaiting-approval" matches the new approval
-    // contract: the OCR row stays running until the operator approves.
-    // Scheduler-driven patches keep updating that running row with the
-    // latest eid-lookup outcomes.
     status: "running",
     step: "awaiting-approval",
     data: {
@@ -77,9 +73,6 @@ export async function applyOcrEidLookupContinuation(args: {
       recordCount: String(records.length),
       verifiedCount: String(verifiedCount),
       records: JSON.stringify(records),
-      // OCR prep parent rows are always preview — defensive re-stamp
-      // so a parent row that somehow dropped the field doesn't propagate
-      // an unstamped row through the scheduler.
       archetype: "preview",
     },
   });

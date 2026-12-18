@@ -22,7 +22,6 @@ export type PayRuleAction =
   }
   | { action: "skip"; reason: string };
 
-/** Extract the OT/CT election segment from a UKG pay rule code. */
 export function payRuleElectionCode(payRule: string): "CT" | "OT" | null {
   if (!payRule || payRule.startsWith("N/A")) return null;
   if (payRule.includes("-CT-")) return "CT";
@@ -30,22 +29,10 @@ export function payRuleElectionCode(payRule: string): "CT" | "OT" | null {
   return null;
 }
 
-/** Union codes that default to OT when no new election is submitted. */
 const DEFAULTS_TO_OT = new Set(["HX", "CX", "SV", "SX", "RP"]);
 
-/** Union codes whose previous election continues when no new election is submitted. */
 const PREVIOUS_CONTINUES = new Set(["RX", "TX", "K6"]);
 
-/**
- * Normalize raw election values to a canonical form.
- * Pure + unit-testable.
- *
- * UNKNOWN (an unrecognized non-blank value) is deliberately DISTINCT from
- * BLANK: BLANK activates the union-default logic (which can swap a pay rule),
- * so folding a typo'd or novel election string into BLANK could mutate payroll
- * against the employee's actual election. UNKNOWN makes the caller skip loudly
- * instead (root CLAUDE.md "Fail loud").
- */
 export function normalizeElection(raw: string): "CASH" | "CT" | "NONE" | "BLANK" | "UNKNOWN" {
   const trimmed = raw.trim();
   if (trimmed === "") return "BLANK";
@@ -57,11 +44,6 @@ export function normalizeElection(raw: string): "CASH" | "CT" | "NONE" | "BLANK"
   return "UNKNOWN";
 }
 
-/**
- * Derive the new pay rule by swapping the OT↔CT segment.
- * Pay rules contain exactly one `-CT-` or `-OT-` segment.
- * Pure + unit-testable.
- */
 export function deriveNewPayRule(currentPayRule: string, targetElection: "OT" | "CT"): string {
   if (targetElection === "OT") {
     if (!currentPayRule.includes("-CT-")) {
@@ -79,25 +61,17 @@ export function deriveNewPayRule(currentPayRule: string, targetElection: "OT" | 
   return currentPayRule.replace("-OT-", "-CT-");
 }
 
-/**
- * Determine what pay rule action is needed for an employee based on their
- * union code, current pay rule, and election status.
- * Pure + unit-testable.
- */
 export function determinePayRuleAction(employee: EmployeeElectionData): PayRuleAction {
   const { payRuleInUKG, unionCode, alreadyUpdated } = employee;
 
-  // Gate 1: Not in UKG
   if (!payRuleInUKG || payRuleInUKG.startsWith("N/A")) {
     return { action: "skip", reason: "Not in UKG" };
   }
 
-  // Gate 2: Already updated
   if (alreadyUpdated.toLowerCase() === "yes") {
     return { action: "skip", reason: "Already updated" };
   }
 
-  // Gate 3: Pay rule format check
   const hasCT = payRuleInUKG.includes("-CT-");
   const hasOT = payRuleInUKG.includes("-OT-");
   if (!hasCT && !hasOT) {
@@ -105,7 +79,6 @@ export function determinePayRuleAction(employee: EmployeeElectionData): PayRuleA
   }
   const currentType: "CT" | "OT" = hasCT ? "CT" : "OT";
 
-  // Determine target election type
   const normalized = normalizeElection(employee.newElection);
   let targetType: "OT" | "CT";
 
@@ -119,9 +92,6 @@ export function determinePayRuleAction(employee: EmployeeElectionData): PayRuleA
     case "NONE":
       return { action: "skip", reason: "Employee elected NONE — no change" };
     case "UNKNOWN":
-      // Never fall through to union-default logic on a value we couldn't
-      // interpret — that branch can swap the pay rule. Skipping is safe (no
-      // transaction); the operator fixes the roster and re-runs.
       return {
         action: "skip",
         reason: `Unrecognized election value "${employee.newElection}" — fix the roster CSV`,
@@ -141,7 +111,6 @@ export function determinePayRuleAction(employee: EmployeeElectionData): PayRuleA
     }
   }
 
-  // Compare current vs target
   if (currentType === targetType) {
     return { action: "skip", reason: `Already on ${targetType} — no change needed` };
   }

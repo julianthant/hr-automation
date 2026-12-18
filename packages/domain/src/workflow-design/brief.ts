@@ -1,9 +1,3 @@
-// Pure, deterministic markdown renderer for the design-intent scaffold. The
-// `.md` is the artifact a future Claude session reads first (prose intent); the
-// `.json` is the precise graph. Re-generating after a graph edit must produce a
-// clean diff, so this is a total function of the spec — no clocks, no ordering
-// surprises (nodes/edges iterate in array order).
-
 import {
   isIntentNodeType,
   type WorkflowDesignSpec,
@@ -127,11 +121,9 @@ const CONSTRAINTS_BLOCK = [
   "",
 ];
 
-/** Render the human/Claude markdown brief. Deterministic in `spec`. */
 export function renderDesignBrief(spec: WorkflowDesignSpec): string {
   const lines: string[] = [];
 
-  // 1. Header
   lines.push(`# Workflow design intent — ${spec.workflow}`);
   lines.push("");
   lines.push(`> Generated ${spec.generatedAt} · schema v${spec.schemaVersion}`);
@@ -144,14 +136,12 @@ export function renderDesignBrief(spec: WorkflowDesignSpec): string {
     lines.push("");
   }
 
-  // 2. Live config applied
   lines.push("## Live config applied");
   lines.push("");
   lines.push(
     "These display changes already took effect via the runtime override — do **not** re-implement them:",
   );
   lines.push("");
-  // Action nodes are structured automation — they are NOT config-backed overrides.
   const configNodes = spec.nodes.filter((n) => !isIntentNodeType(n.type) && n.type !== "action");
   const appliedLines: string[] = [];
   for (const node of configNodes) {
@@ -162,7 +152,6 @@ export function renderDesignBrief(spec: WorkflowDesignSpec): string {
   else lines.push("- _No overrides — the workflow uses its built-in naming, steps, and delegation defaults._");
   lines.push("");
 
-  // 3. Design intent to build
   lines.push("## Design intent to build");
   lines.push("");
   const intentNodes = spec.nodes.filter((n) => isIntentNodeType(n.type));
@@ -189,7 +178,6 @@ export function renderDesignBrief(spec: WorkflowDesignSpec): string {
     }
   }
 
-  // 4. Automation — real operations from the Data Bank
   const actionNodes = spec.nodes.filter((n) => n.type === "action");
   if (actionNodes.length) {
     lines.push("## Automation (real operations)");
@@ -202,7 +190,6 @@ export function renderDesignBrief(spec: WorkflowDesignSpec): string {
       const op = n.action;
       if (!op) continue;
       lines.push(`### ${op.label} _(${op.kind})_`);
-      // Locator
       if (op.selectorFqn) {
         lines.push(`- **Selector:** \`${op.selectorFqn}\``);
       } else if (op.role && op.accessibleName) {
@@ -213,7 +200,6 @@ export function renderDesignBrief(spec: WorkflowDesignSpec): string {
         lines.push(`- **Locator:** accessible name "${op.accessibleName}"`);
       }
       if (op.url) lines.push(`- **URL:** ${op.url}`);
-      // Data flow
       if (op.inputVar) lines.push(`- **Fills from:** \`{${op.inputVar}}\``);
       if (op.outputVar) lines.push(`- **Scrapes into:** \`{${op.outputVar}}\``);
       if (op.note) lines.push(`- **Note:** ${op.note}`);
@@ -241,10 +227,8 @@ export function renderDesignBrief(spec: WorkflowDesignSpec): string {
     lines.push("");
   }
 
-  // 5. Constraints reminder
   lines.push(...CONSTRAINTS_BLOCK);
 
-  // 6. Open questions — under-specified intent nodes flagged for the operator.
   const open = intentNodes.filter((n) => n.type !== "note" && !n.intent?.description?.trim());
   lines.push("## Open questions");
   lines.push("");

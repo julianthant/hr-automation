@@ -6,13 +6,6 @@ export interface CrmSearchRowPickInput {
 
 const DEAD_ONBOARDING_STAGE = /rescinded|cancelled|canceled|withdrawn/i;
 
-/**
- * Choose which CRM onboarding search row to open.
- *
- * The results table includes a header-ish "Search Results" row with no record
- * link. Offer Sent On dates can also land on a later *rescinded* offer that
- * has no iDocs viewer — skip those and take the latest live record.
- */
 export function pickLatestOnboardingSearchRowIndex(rows: CrmSearchRowPickInput[]): number {
   const linked = rows
     .map((row, index) => ({ row, index }))

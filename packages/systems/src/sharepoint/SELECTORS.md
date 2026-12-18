@@ -12,7 +12,7 @@ Email textbox on the Microsoft sign-in page. Primary is the CSS fallback (`input
 
 **Tags:** microsoft, login, email, textbox
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:40`](./selectors.ts#L40)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:4`](./selectors.ts#L4)
 
 ## `microsoft.nextButton()` — verified 2026-04-22
 
@@ -20,7 +20,7 @@ Email textbox on the Microsoft sign-in page. Primary is the CSS fallback (`input
 
 **Tags:** microsoft, login, next, button
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:51`](./selectors.ts#L51)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:9`](./selectors.ts#L9)
 
 ## `adfs.usernameInput()` — verified 2026-04-22
 
@@ -28,7 +28,7 @@ Email textbox on the Microsoft sign-in page. Primary is the CSS fallback (`input
 
 **Tags:** adfs, ucsd, sharepoint, username, textbox, login
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:81`](./selectors.ts#L81)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:17`](./selectors.ts#L17)
 
 ## `adfs.passwordInput()` — verified 2026-04-22
 
@@ -36,7 +36,7 @@ Email textbox on the Microsoft sign-in page. Primary is the CSS fallback (`input
 
 **Tags:** adfs, ucsd, sharepoint, password, textbox, login
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:92`](./selectors.ts#L92)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:23`](./selectors.ts#L23)
 
 ## `adfs.submitButton()` — verified 2026-04-22
 
@@ -44,7 +44,7 @@ Email textbox on the Microsoft sign-in page. Primary is the CSS fallback (`input
 
 **Tags:** adfs, ucsd, sharepoint, submit, sign-in, button, login
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:103`](./selectors.ts#L103)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:29`](./selectors.ts#L29)
 
 ## `kmsi.noButton()` — verified 2026-04-22
 
@@ -52,7 +52,7 @@ Email textbox on the Microsoft sign-in page. Primary is the CSS fallback (`input
 
 **Tags:** microsoft, kmsi, stay-signed-in, no, button
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:118`](./selectors.ts#L118)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:36`](./selectors.ts#L36)
 
 ## `getExcelFrame()` — verified 2026-04-22
 
@@ -60,7 +60,7 @@ Returns the Excel Online FrameLocator. The ribbon, file menu, and workbook body 
 
 **Tags:** excel, iframe, frame, wac
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:134`](./selectors.ts#L134)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:43`](./selectors.ts#L43)
 
 ## `excelOnline.fileButton()` — verified 2026-04-22
 
@@ -68,7 +68,7 @@ File button on the Excel Online ribbon (opens the backstage menu). `exact: true`
 
 **Tags:** excel, ribbon, file, button
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:145`](./selectors.ts#L145)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:48`](./selectors.ts#L48)
 
 ## `fileMenu.createACopy()` — verified 2026-04-22
 
@@ -76,7 +76,7 @@ File button on the Excel Online ribbon (opens the backstage menu). `exact: true`
 
 **Tags:** excel, file-menu, create-a-copy, menuitem, backstage
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:159`](./selectors.ts#L159)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:53`](./selectors.ts#L53)
 
 ## `fileMenu.downloadACopy()` — verified 2026-04-22
 
@@ -84,4 +84,4 @@ File button on the Excel Online ribbon (opens the backstage menu). `exact: true`
 
 **Tags:** excel, file-menu, download, xlsx, workbook, menuitem
 
-**Source:** [`packages/systems/src/sharepoint/selectors.ts:168`](./selectors.ts#L168)
+**Source:** [`packages/systems/src/sharepoint/selectors.ts:56`](./selectors.ts#L56)

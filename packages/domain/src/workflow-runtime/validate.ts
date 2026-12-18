@@ -87,7 +87,6 @@ export function validateWorkflowRuntimePolicy(
   return errors;
 }
 
-/** Batch-view toolbar actions must not target run ids outside the opened batch members. */
 export function operationViewActionsWithinMembers(
   projection: WorkflowRunProjection,
   memberRunIds: readonly string[],

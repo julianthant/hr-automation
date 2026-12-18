@@ -12,7 +12,7 @@ Nine-squares "Main Menu" launcher in the top banner.
 
 **Tags:** onbase, menu, main-menu, nine-squares, launcher, nav
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:31`](./selectors.ts#L31)
+**Source:** [`packages/systems/src/onbase/selectors.ts:4`](./selectors.ts#L4)
 
 ## `nav.importDocumentMenuItem()` — verified 2026-06-22
 
@@ -20,7 +20,7 @@ Nine-squares "Main Menu" launcher in the top banner.
 
 **Tags:** onbase, menu, import, import-document, menuitem, nav
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:38`](./selectors.ts#L38)
+**Source:** [`packages/systems/src/onbase/selectors.ts:7`](./selectors.ts#L7)
 
 ## `nav.documentRetrievalMenuItem()` — verified 2026-06-22
 
@@ -28,7 +28,7 @@ Nine-squares "Main Menu" launcher in the top banner.
 
 **Tags:** onbase, menu, document-retrieval, search, menuitem, nav
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:46`](./selectors.ts#L46)
+**Source:** [`packages/systems/src/onbase/selectors.ts:10`](./selectors.ts#L10)
 
 ## `importForm.frame()` — verified 2026-06-22
 
@@ -36,7 +36,7 @@ The Import Document iframe (`FileUploadEnhanced.aspx`). Resolve once, then pass 
 
 **Tags:** onbase, import, iframe, frame, navpanel
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:58`](./selectors.ts#L58)
+**Source:** [`packages/systems/src/onbase/selectors.ts:15`](./selectors.ts#L15)
 
 ## `importForm.fileInput()` — verified 2026-06-22
 
@@ -44,7 +44,7 @@ Hidden `<input type=file>` behind the "Choose File" button. Drive with `.setInpu
 
 **Tags:** onbase, import, file, upload, choose-file
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:66`](./selectors.ts#L66)
+**Source:** [`packages/systems/src/onbase/selectors.ts:18`](./selectors.ts#L18)
 
 ## `importForm.documentTypeGroupsSelect()` — verified 2026-06-22
 
@@ -52,7 +52,7 @@ Hidden `<input type=file>` behind the "Choose File" button. Drive with `.setInpu
 
 **Tags:** onbase, import, document-type-groups, select, dropdown
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:74`](./selectors.ts#L74)
+**Source:** [`packages/systems/src/onbase/selectors.ts:21`](./selectors.ts#L21)
 
 ## `importForm.documentTypesSelect()` — verified 2026-06-22
 
@@ -60,7 +60,7 @@ Hidden `<input type=file>` behind the "Choose File" button. Drive with `.setInpu
 
 **Tags:** onbase, import, document-types, select, dropdown, emergency-contact
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:82`](./selectors.ts#L82)
+**Source:** [`packages/systems/src/onbase/selectors.ts:24`](./selectors.ts#L24)
 
 ## `importForm.fileTypeSelect()` — verified 2026-06-22
 
@@ -68,7 +68,7 @@ Hidden `<input type=file>` behind the "Choose File" button. Drive with `.setInpu
 
 **Tags:** onbase, import, file-type, select, dropdown, pdf
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:90`](./selectors.ts#L90)
+**Source:** [`packages/systems/src/onbase/selectors.ts:27`](./selectors.ts#L27)
 
 ## `importForm.keysetLookupSelect()` — verified 2026-06-22
 
@@ -76,7 +76,7 @@ Hidden `<input type=file>` behind the "Choose File" button. Drive with `.setInpu
 
 **Tags:** onbase, import, keyset, employee-lookup, select, dropdown
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:98`](./selectors.ts#L98)
+**Source:** [`packages/systems/src/onbase/selectors.ts:30`](./selectors.ts#L30)
 
 ## `importForm.keysetApplyButton()` — verified 2026-06-22
 
@@ -84,7 +84,7 @@ Apply-keyset (key icon) button beside the Keyset Lookup select.
 
 **Tags:** onbase, import, keyset, apply, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:106`](./selectors.ts#L106)
+**Source:** [`packages/systems/src/onbase/selectors.ts:33`](./selectors.ts#L33)
 
 ## `importForm.keywordInput()` — verified 2026-06-22
 
@@ -92,7 +92,7 @@ A keyword textbox by its OnBase label (e.g. "UCPath ID", "Last Name", "First Nam
 
 **Tags:** onbase, import, keyword, textbox, generic
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:114`](./selectors.ts#L114)
+**Source:** [`packages/systems/src/onbase/selectors.ts:36`](./selectors.ts#L36)
 
 ## `importForm.keywordCombobox()` — verified 2026-06-22
 
@@ -100,7 +100,7 @@ A keyword combobox by its OnBase label (dataset-backed fields: "Department Name"
 
 **Tags:** onbase, import, keyword, combobox, dataset, department, vice-chancellor
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:123`](./selectors.ts#L123)
+**Source:** [`packages/systems/src/onbase/selectors.ts:39`](./selectors.ts#L39)
 
 ## `importForm.ucpathIdInput()` — verified 2026-07-02
 
@@ -108,7 +108,7 @@ The UCPath ID keyword textbox — the primary key. Autofill runs through the key
 
 **Tags:** onbase, import, ucpath-id, keyword, primary, autofill
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:131`](./selectors.ts#L131)
+**Source:** [`packages/systems/src/onbase/selectors.ts:42`](./selectors.ts#L42)
 
 ## `importForm.documentNameInput()` — verified 2026-06-22
 
@@ -116,7 +116,7 @@ The Document Name keyword textbox — the one required field the keyset does NOT
 
 **Tags:** onbase, import, document-name, keyword, constant
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:139`](./selectors.ts#L139)
+**Source:** [`packages/systems/src/onbase/selectors.ts:45`](./selectors.ts#L45)
 
 ## `importForm.importButton()` — verified 2026-06-22
 
@@ -124,7 +124,7 @@ The "Import" submit button (disabled until a file + required keywords are presen
 
 **Tags:** onbase, import, submit, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:147`](./selectors.ts#L147)
+**Source:** [`packages/systems/src/onbase/selectors.ts:48`](./selectors.ts#L48)
 
 ## `importForm.clearKeywordsButton()` — verified 2026-06-22
 
@@ -132,7 +132,7 @@ The "Import" submit button (disabled until a file + required keywords are presen
 
 **Tags:** onbase, import, clear, keywords, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:155`](./selectors.ts#L155)
+**Source:** [`packages/systems/src/onbase/selectors.ts:51`](./selectors.ts#L51)
 
 ## `importForm.clearAllButton()` — verified 2026-06-22
 
@@ -140,7 +140,7 @@ The "Import" submit button (disabled until a file + required keywords are presen
 
 **Tags:** onbase, import, clear, all, button, reset
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:162`](./selectors.ts#L162)
+**Source:** [`packages/systems/src/onbase/selectors.ts:54`](./selectors.ts#L54)
 
 ## `keysetLookup.dialog()` — verified 2026-07-02
 
@@ -148,7 +148,7 @@ The "Employee Lookup" modal dialog (top page), opened by the key-icon.
 
 **Tags:** onbase, keyset, employee-lookup, modal, dialog
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:182`](./selectors.ts#L182)
+**Source:** [`packages/systems/src/onbase/selectors.ts:59`](./selectors.ts#L59)
 
 ## `keysetLookup.frame()` — verified 2026-07-02
 
@@ -156,7 +156,7 @@ The modal's search-form iframe (`ReverseKeysetLookup.aspx`). The OBToken in the 
 
 **Tags:** onbase, keyset, employee-lookup, modal, iframe, frame
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:189`](./selectors.ts#L189)
+**Source:** [`packages/systems/src/onbase/selectors.ts:61`](./selectors.ts#L61)
 
 ## `keysetLookup.ucpathIdInput()` — verified 2026-07-02
 
@@ -164,7 +164,7 @@ The modal's OWN UCPath ID search field (distinct from the import form's).
 
 **Tags:** onbase, keyset, employee-lookup, modal, ucpath-id, search, textbox
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:197`](./selectors.ts#L197)
+**Source:** [`packages/systems/src/onbase/selectors.ts:64`](./selectors.ts#L64)
 
 ## `keysetLookup.findButton()` — verified 2026-07-02
 
@@ -172,7 +172,7 @@ The modal's Find button (runs the employee search).
 
 **Tags:** onbase, keyset, employee-lookup, modal, find, search, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:204`](./selectors.ts#L204)
+**Source:** [`packages/systems/src/onbase/selectors.ts:67`](./selectors.ts#L67)
 
 ## `keysetLookup.selectEmployeeButton()` — verified 2026-07-02
 
@@ -180,7 +180,7 @@ The modal's Find button (runs the employee search).
 
 **Tags:** onbase, keyset, employee-lookup, modal, select, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:212`](./selectors.ts#L212)
+**Source:** [`packages/systems/src/onbase/selectors.ts:70`](./selectors.ts#L70)
 
 ## `keysetLookup.closeButton()` — verified 2026-07-02
 
@@ -188,7 +188,7 @@ The modal's Find button (runs the employee search).
 
 **Tags:** onbase, keyset, employee-lookup, modal, close, cancel, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:222`](./selectors.ts#L222)
+**Source:** [`packages/systems/src/onbase/selectors.ts:75`](./selectors.ts#L75)
 
 ## `keysetLookup.noMatchMessage()` — verified 2026-07-02
 
@@ -196,7 +196,7 @@ The "No matching records were found" message (search returned nothing = bad/unkn
 
 **Tags:** onbase, keyset, employee-lookup, modal, no-match, message
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:232`](./selectors.ts#L232)
+**Source:** [`packages/systems/src/onbase/selectors.ts:80`](./selectors.ts#L80)
 
 ## `keysetLookup.noMatchOkButton()` — verified 2026-07-02
 
@@ -204,7 +204,7 @@ OK button on the no-match alert dialog.
 
 **Tags:** onbase, keyset, employee-lookup, modal, no-match, ok, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:239`](./selectors.ts#L239)
+**Source:** [`packages/systems/src/onbase/selectors.ts:83`](./selectors.ts#L83)
 
 ## `documentQueue.frame()` — verified 2026-07-02
 
@@ -212,7 +212,7 @@ The Document Queue iframe (`frmViewer`, src `FileUploadEnhancedRightPage.aspx`) 
 
 **Tags:** onbase, import, document-queue, iframe, frame, frmviewer
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:259`](./selectors.ts#L259)
+**Source:** [`packages/systems/src/onbase/selectors.ts:88`](./selectors.ts#L88)
 
 ## `documentQueue.queuedRow()` — verified 2026-07-02
 
@@ -220,7 +220,7 @@ A queued document's row by filename (cell text). Appearing with status "Pending 
 
 **Tags:** onbase, import, document-queue, row, pending-import, attach, confirm
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:267`](./selectors.ts#L267)
+**Source:** [`packages/systems/src/onbase/selectors.ts:91`](./selectors.ts#L91)
 
 ## `documentQueue.removeButtons()` — verified 2026-07-02
 
@@ -228,4 +228,4 @@ Every "Remove" button in the queue — used to clear leftover rows from a failed
 
 **Tags:** onbase, import, document-queue, remove, clear, button
 
-**Source:** [`packages/systems/src/onbase/selectors.ts:276`](./selectors.ts#L276)
+**Source:** [`packages/systems/src/onbase/selectors.ts:94`](./selectors.ts#L94)
