@@ -3,115 +3,55 @@ import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as ts from "typescript";
 import { SYSTEMS_DIR } from "./search-lib.js";
+import { z } from "zod";
 
-export interface SelectorRecord {
-  /** Fully qualified name — e.g. `smartHR.tab.personalData` or top-level `getContentFrame`. */
-  name: string;
-  /** First line of JSDoc, with the `verified ...` suffix stripped. */
-  summary: string;
-  /** Tags from a `@tags a, b, c` JSDoc directive (split + trimmed). */
-  tags: string[];
-  /** ISO date from a `verified YYYY-MM-DD` mention in the JSDoc. */
-  verifiedDate: string | null;
-  /** 1-indexed line number of the selector definition. */
-  line: number;
-}
+const selectorEvidence = z.strictObject({
+  name: z.string().min(1),
+  summary: z.string().trim().min(1),
+  tags: z.array(z.string().trim().min(1)),
+  verifiedDate: z.iso.date().nullable(),
+});
+
+export type SelectorRecord = z.infer<typeof selectorEvidence> & { line: number };
+type Definition = Pick<SelectorRecord, "name" | "line">;
 
 function isExported(node: ts.Node): boolean {
   const modifiers = ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined;
   return !!modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 }
 
-function getJsDocBlock(node: ts.Node): ts.JSDoc | undefined {
-  const jsdocs = ts.getJSDocCommentsAndTags(node).filter(ts.isJSDoc);
-  return jsdocs[jsdocs.length - 1]; // The closest preceding block.
-}
-
-function extractSummaryTagsVerified(jsdoc: ts.JSDoc | undefined): {
-  summary: string;
-  tags: string[];
-  verifiedDate: string | null;
-} {
-  if (!jsdoc) return { summary: "(no JSDoc)", tags: [], verifiedDate: null };
-  const commentText =
-    typeof jsdoc.comment === "string"
-      ? jsdoc.comment
-      : (jsdoc.comment ?? []).map((c) => c.text).join("");
-  // Strip "verified YYYY-MM-DD" from the summary so it doesn't appear twice
-  // (the verified date is rendered as a separate column in the catalog).
-  const verifiedMatch = commentText.match(/verified\s+(\d{4}-\d{2}-\d{2})/);
-  const verifiedDate = verifiedMatch ? verifiedMatch[1] : null;
-  // Multi-line JSDoc summaries (where the first sentence wraps) were being
-  // truncated when we took only `split("\n")[0]`. Take all lines until the
-  // first blank line or @-tag line and collapse whitespace into a single
-  // sentence so the catalog shows the full summary.
-  const summaryLines: string[] = [];
-  for (const line of commentText.split("\n")) {
-    const trimmed = line.trim();
-    if (trimmed === "" || trimmed.startsWith("@")) break;
-    summaryLines.push(trimmed);
-  }
-  const summary = summaryLines
-    .join(" ")
-    .replace(/\s*verified\s+\d{4}-\d{2}-\d{2}.*$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const tags: string[] = [];
-  for (const tag of jsdoc.tags ?? []) {
-    if (tag.tagName.text === "tags") {
-      const tagText =
-        typeof tag.comment === "string"
-          ? tag.comment
-          : (tag.comment ?? []).map((c) => c.text).join("");
-      tags.push(...tagText.split(",").map((t) => t.trim()).filter(Boolean));
-    }
-  }
-
-  return { summary: summary || "(no summary)", tags, verifiedDate };
-}
-
 function visitObjectLiteral(
   obj: ts.ObjectLiteralExpression,
   prefix: string,
   sf: ts.SourceFile,
-  out: SelectorRecord[],
+  out: Definition[],
 ): void {
   for (const prop of obj.properties) {
     if (!ts.isPropertyAssignment(prop)) continue;
     if (!ts.isIdentifier(prop.name)) continue;
     const propName = prop.name.text;
     const fqn = `${prefix}.${propName}`;
-    const jsdoc = getJsDocBlock(prop);
 
     if (
       ts.isArrowFunction(prop.initializer) ||
       ts.isFunctionExpression(prop.initializer)
     ) {
-      const { summary, tags, verifiedDate } = extractSummaryTagsVerified(jsdoc);
       const { line } = sf.getLineAndCharacterOfPosition(prop.getStart());
-      out.push({ name: fqn, summary, tags, verifiedDate, line: line + 1 });
+      out.push({ name: fqn, line: line + 1 });
     } else if (ts.isObjectLiteralExpression(prop.initializer)) {
       visitObjectLiteral(prop.initializer, fqn, sf, out);
     }
   }
 }
 
-/**
- * Pure: parse a TypeScript source string and return all exported selectors.
- * `filePath` is used only for `ts.createSourceFile`'s file-name arg + line
- * computation — no disk reads.
- */
-export function extractSelectors(filePath: string, source: string): SelectorRecord[] {
+export function extractSelectors(filePath: string, source: string, evidence: unknown): SelectorRecord[] {
   const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true);
-  const out: SelectorRecord[] = [];
+  const out: Definition[] = [];
 
   for (const stmt of sf.statements) {
     if (ts.isFunctionDeclaration(stmt) && stmt.name && isExported(stmt)) {
-      const jsdoc = getJsDocBlock(stmt);
-      const { summary, tags, verifiedDate } = extractSummaryTagsVerified(jsdoc);
       const { line } = sf.getLineAndCharacterOfPosition(stmt.getStart());
-      out.push({ name: stmt.name.text, summary, tags, verifiedDate, line: line + 1 });
+      out.push({ name: stmt.name.text, line: line + 1 });
     } else if (ts.isVariableStatement(stmt) && isExported(stmt)) {
       for (const decl of stmt.declarationList.declarations) {
         if (!ts.isIdentifier(decl.name) || !decl.initializer) continue;
@@ -120,25 +60,38 @@ export function extractSelectors(filePath: string, source: string): SelectorReco
           ts.isArrowFunction(decl.initializer) ||
           ts.isFunctionExpression(decl.initializer)
         ) {
-          const jsdoc = getJsDocBlock(stmt);
-          const { summary, tags, verifiedDate } = extractSummaryTagsVerified(jsdoc);
           const { line } = sf.getLineAndCharacterOfPosition(decl.getStart());
-          out.push({ name: declName, summary, tags, verifiedDate, line: line + 1 });
+          out.push({ name: declName, line: line + 1 });
         } else if (ts.isObjectLiteralExpression(decl.initializer)) {
           visitObjectLiteral(decl.initializer, declName, sf, out);
         }
       }
     }
   }
-  return out;
+  const entries = selectorEvidence.array().parse(evidence);
+  const byName = new Map(entries.map(entry => [entry.name, entry]));
+  if (entries.length !== byName.size) throw new Error(filePath + ": duplicate selector evidence");
+  const records = out.map(({ name, line }) => {
+    const entry = byName.get(name);
+    if (!entry) throw new Error(filePath + ": missing or reused evidence for " + name);
+    byName.delete(name);
+    return { ...entry, line };
+  });
+  if (byName.size) throw new Error(filePath + ": stale selector evidence for " + [...byName.keys()].join(", "));
+  return records;
 }
 
-/** Pure: build a SELECTORS.md from records. */
+export function readSelectors(system: string): SelectorRecord[] {
+  const dir = join(SYSTEMS_DIR, system);
+  const path = join(dir, "selectors.ts");
+  return extractSelectors(path, readFileSync(path, "utf8"), JSON.parse(readFileSync(join(dir, "selectors.json"), "utf8")));
+}
+
 export function renderCatalog(system: string, records: SelectorRecord[]): string {
   const lines: string[] = [
     `# ${system} — Selector Catalog`,
     "",
-    `_Auto-generated by \`npm run selectors:catalog\` from \`${SYSTEMS_DIR}/${system}/selectors.ts\`. Do not hand-edit — re-run the script after changing selectors.ts._`,
+    `_Auto-generated by \`npm run selectors:catalog\` from \`${SYSTEMS_DIR}/${system}/selectors.ts\`. Evidence comes from [selectors.json](./selectors.json). Regenerate after changing either file._`,
     "",
     `**${records.length} selectors** · regenerated ${new Date().toISOString().slice(0, 10)}`,
     "",
@@ -173,9 +126,7 @@ function main(): void {
   const systems = listSystems();
   let totalSelectors = 0;
   for (const sys of systems) {
-    const filePath = join(SYSTEMS_DIR, sys, "selectors.ts");
-    const source = readFileSync(filePath, "utf8");
-    const records = extractSelectors(filePath, source);
+    const records = readSelectors(sys);
     const md = renderCatalog(sys, records);
     const outPath = join(SYSTEMS_DIR, sys, "SELECTORS.md");
     writeFileSync(outPath, md, "utf8");

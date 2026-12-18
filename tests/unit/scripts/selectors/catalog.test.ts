@@ -4,78 +4,39 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { extractSelectors, renderCatalog } from "../../../../tooling/selectors/catalog.js";
+import { extractSelectors, readSelectors, renderCatalog } from "../../../../tooling/selectors/catalog.js";
 
-test("extractSelectors handles top-level exported functions", () => {
-  const src = `
-import type { Page, Locator } from "playwright";
-/**
- * Returns the iframe content frame.
- * verified 2026-03-16
- * @tags iframe, frame, content
- */
-export function getContentFrame(page: Page): Locator {
-  return page.frameLocator("#x") as unknown as Locator;
-}`;
-  const records = extractSelectors("test.ts", src);
-  assert.equal(records.length, 1);
-  assert.equal(records[0].name, "getContentFrame");
-  assert.equal(records[0].summary, "Returns the iframe content frame.");
-  assert.deepEqual(records[0].tags, ["iframe", "frame", "content"]);
-  assert.equal(records[0].verifiedDate, "2026-03-16");
+const evidence = (name: string) => ({
+  name,
+  summary: "Open the search panel.",
+  tags: ["search", "panel"],
+  verifiedDate: "2026-03-16",
 });
 
-test("extractSelectors handles top-level const arrow functions", () => {
-  const src = `
-import type { Page, Locator } from "playwright";
-/** Returns the search input. verified 2026-04-01 */
-export const searchInput = (page: Page): Locator => page.getByRole("textbox");`;
-  const records = extractSelectors("test.ts", src);
-  assert.equal(records.length, 1);
-  assert.equal(records[0].name, "searchInput");
-  assert.equal(records[0].verifiedDate, "2026-04-01");
+test("catalog joins exported functions, arrows and nested groups by qualified name", () => {
+  const src = [
+    "function internal() {}",
+    "export function open() {}",
+    "export const search = () => true;",
+    "export const ui = { tab: { open: () => true } };",
+  ].join("\n");
+  const records = extractSelectors("test.ts", src, [
+    evidence("ui.tab.open"), { ...evidence("search"), tags: [], verifiedDate: null }, evidence("open"),
+  ]);
+  assert.deepEqual(records, [
+    { ...evidence("open"), line: 2 },
+    { ...evidence("search"), tags: [], verifiedDate: null, line: 3 },
+    { ...evidence("ui.tab.open"), line: 4 },
+  ]);
 });
 
-test("extractSelectors recurses into exported object literals (smartHR.tab.X pattern)", () => {
-  const src = `
-import type { Page, Locator } from "playwright";
-export const smartHR = {
-  /** Sidebar link. verified 2026-03-16 */
-  sidebarLink: (page: Page): Locator => page.getByRole("link"),
-  tab: {
-    /** Personal data tab. verified 2026-03-16 */
-    personalData: (page: Page): Locator => page.getByRole("tab"),
-    /** Job data tab. verified 2026-03-16 */
-    jobData: (page: Page): Locator => page.getByRole("tab"),
-  },
-};`;
-  const records = extractSelectors("test.ts", src);
-  assert.equal(records.length, 3);
-  assert.deepEqual(
-    records.map((r) => r.name).sort(),
-    ["smartHR.sidebarLink", "smartHR.tab.jobData", "smartHR.tab.personalData"],
-  );
-});
-
-test("extractSelectors omits non-exported declarations", () => {
-  const src = `
-const internalHelper = (x: number) => x;
-/** Public selector. */
-export const publicSelector = (x: number) => x;`;
-  const records = extractSelectors("test.ts", src);
-  assert.equal(records.length, 1);
-  assert.equal(records[0].name, "publicSelector");
-});
-
-test("extractSelectors handles selectors without JSDoc gracefully", () => {
-  const src = `
-import type { Page, Locator } from "playwright";
-export const noDoc = (page: Page): Locator => page.getByRole("textbox");`;
-  const records = extractSelectors("test.ts", src);
-  assert.equal(records.length, 1);
-  assert.equal(records[0].summary, "(no JSDoc)");
-  assert.deepEqual(records[0].tags, []);
-  assert.equal(records[0].verifiedDate, null);
+test("selector evidence must match the registry exactly and carry valid verification dates", () => {
+  const src = "export const find = () => true;";
+  const find = evidence("find");
+  assert.throws(() => extractSelectors("test.ts", src, []), /missing/);
+  assert.throws(() => extractSelectors("test.ts", src, [find, find]), /duplicate/);
+  assert.throws(() => extractSelectors("test.ts", src, [find, evidence("old")]), /stale/);
+  assert.throws(() => extractSelectors("test.ts", src, [{ ...find, verifiedDate: "2026-02-30" }]), /date/);
 });
 
 test("renderCatalog produces stable markdown", () => {
@@ -114,11 +75,9 @@ test("committed SELECTORS.md matches regenerated catalog (drift gate)", () => {
   ]);
 
   for (const sys of systemsWithSelectors) {
-    const selectorsPath = join(SYSTEMS_DIR, sys, "selectors.ts");
     const catalogPath = join(SYSTEMS_DIR, sys, "SELECTORS.md");
 
-    const source = readFileSync(selectorsPath, "utf8");
-    const records = extractSelectors(selectorsPath, source);
+    const records = readSelectors(sys);
     const expected = normalizeDate(renderCatalog(sys, records));
 
     let actual: string;

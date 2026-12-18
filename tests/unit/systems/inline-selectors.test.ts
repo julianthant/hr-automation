@@ -1,72 +1,8 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { promises as fs } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-/**
- * Guard: no inline Playwright selectors outside per-system `selectors.ts`.
- *
- * This test walks every `.ts` file under `src/systems/<name>/` (with some
- * explicit allowlist exceptions) and rejects the common Playwright locator-
- * constructor patterns. New selectors must be added to `selectors.ts` and
- * invoked from callers as `<system>Selectors.group.name(root)`.
- *
- * Patterns checked (on a single line):
- *   - `.locator(` immediately followed by a string literal
- *   - `.getByRole(`
- *   - `.getByLabel(`
- *   - `.getByText(`
- *   - `.getByPlaceholder(`
- *   - `.getByTestId(`
- *   - `.frameLocator(`
- *
- * Allowlist:
- *   - `selectors.ts` in every system (this is where selectors belong)
- *   - `types.ts` and `index.ts` — no selectors expected there
- *   - `common/` directory — shared helpers may wrap locator invocations
- *   - Per-file opt-out: `// allow-inline-selectors` anywhere in the file
- *   - Per-line opt-out: `// allow-inline-selector` at the end of the
- *     offending line
- */
-
-const SYSTEMS_DIR = path.resolve(
-  fileURLToPath(new URL("../../../packages/systems/src", import.meta.url)),
-);
-
-const ALLOWED_FILENAMES = new Set(["selectors.ts", "types.ts", "index.ts"]);
-const ALLOWED_DIRS = new Set(["common"]);
-
-// Conservative patterns. Aim: catch common Playwright locator constructors
-// without false-positiving on DOM queries inside page.evaluate() bodies.
-const INLINE_PATTERNS: Array<{ name: string; re: RegExp }> = [
-  { name: ".locator('...')", re: /\.locator\(\s*["'`]/ },
-  { name: ".getByRole(", re: /\.getByRole\(/ },
-  { name: ".getByLabel(", re: /\.getByLabel\(/ },
-  { name: ".getByText(", re: /\.getByText\(/ },
-  { name: ".getByPlaceholder(", re: /\.getByPlaceholder\(/ },
-  { name: ".getByTestId(", re: /\.getByTestId\(/ },
-  { name: ".frameLocator(", re: /\.frameLocator\(/ },
-];
-
-/**
- * Walk a dir recursively, returning all `.ts` files not in ignored locations.
- */
-async function findTsFiles(dir: string): Promise<string[]> {
-  const entries = await fs.readdir(dir, { withFileTypes: true });
-  const out: string[] = [];
-  for (const entry of entries) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (ALLOWED_DIRS.has(entry.name)) continue;
-      out.push(...(await findTsFiles(p)));
-    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
-      if (ALLOWED_FILENAMES.has(entry.name)) continue;
-      out.push(p);
-    }
-  }
-  return out;
-}
+import { readFileSync } from "node:fs";
+import { repoRelative, walkFiles } from "../architecture/helpers/guard-files.js";
+import { collectInlineSelectors, inlineSelectors } from "../../_utils/inline-selectors.js";
 
 const LOGIN_PROBES = [
   "await page.getByRole(\"link\", { name: \"University of California, San Diego\" }).click({ timeout: 10_000 });",
@@ -79,64 +15,102 @@ const LOGIN_PROBES = [
   "(await p.locator(\"text=Manage My Department\").count()) > 0,",
 ];
 
+const reviewed = {
+  "packages/systems/src/auth/login.ts": [
+    "page.getByRole(\"link\", { name: \"University of California, San Diego\" })",
+    "page.getByRole(\"button\", { name: /log in to ucpath/i })",
+    "page.getByRole(\"link\", { name: /log in to ucpath/i })",
+    "page.locator(\"select\")",
+    "page.locator(\"text=Manage My Department\")",
+    "page.locator(\"#ssousername\")",
+    "page.locator(\"#ssopassword\")",
+    "p.locator(\"text=Manage My Department\")"
+  ],
+  "packages/systems/src/crm/history.ts": [
+    "rows.nth(i).locator(\":scope > td, :scope > th\")"
+  ],
+  "packages/systems/src/crm/search.ts": [
+    "rows.locator(\"a\")"
+  ],
+  "packages/systems/src/i9/create.ts": [
+    "errorSummary.locator(\"..\").locator(\"div\")",
+    "errorSummary.locator(\"..\")",
+    "errorSummary.locator(\"..\").locator(\"div\")",
+    "errorSummary.locator(\"..\")"
+  ],
+  "packages/systems/src/i9/search.ts": [
+    "row .getByRole(\"link\", { name: new RegExp(`^${escapeRegExp(result.lastName)}$`, \"i\") })",
+    "row.getByRole(\"link\")",
+    "row.getByRole(\"gridcell\")",
+    "row.getByRole(\"link\")"
+  ],
+  "packages/systems/src/i9/signer.ts": [
+    "row.getByRole(\"cell\")",
+    "page.getByText(\"Electronic I-9 Audit Trail\")",
+    "page.getByText(\"Audit History\")"
+  ],
+  "packages/systems/src/kuali/navigate.ts": [
+    "deptCombo.locator(\"option\")"
+  ],
+  "packages/systems/src/old-kronos/reports.ts": [
+    "f.locator(sel)",
+    "wsFrame.locator(\"select\")",
+    "select.locator(\"option\")"
+  ],
+  "packages/systems/src/ucpath/job-summary.ts": [
+    "page.frameLocator(\"#main_target_win0\").locator(\"body\")",
+    "page.frameLocator(\"#main_target_win0\")",
+    "page.locator(\"body\")",
+    "page.frameLocator(\"#main_target_win0\")",
+    "root .getByText(\"No matching values were found.\")",
+    "page.frameLocator(\"#main_target_win0\")",
+    "page.frameLocator(\"#main_target_win0\")"
+  ],
+  "packages/systems/src/ucpath/navigate.ts": [
+    "frame.locator(processingSelector)",
+    "page.locator(\"#pt_modalMask, .ps_modalmask\")",
+    "page.frameLocator(\"#main_target_win0\")"
+  ],
+  "packages/systems/src/ucpath/ss-smart-hr.ts": [
+    "frame .locator(\"body\")",
+    "frame .locator(\"body\")",
+    "frame.locator(\"body\")"
+  ],
+  "packages/systems/src/ucpath/transaction.ts": [
+    "frame.locator(\"body\")",
+    "frame.locator(\"input[type=button], input[type=submit], button, a[role=button]\")",
+    "txnFrame.getByRole(\"link\", { name: linkText })",
+    "frame.getByRole(\"link\", { name: linkText })",
+    "frame.locator(\"body\")",
+    "frame.locator(\"body\")",
+    "frame.locator(\"body\")",
+    "frame.locator(\"body\")"
+  ]
+};
+
 describe("inline-selectors guard", () => {
-  it("packages/systems/src/<system>/ files (other than selectors.ts / types.ts / index.ts) contain no inline Playwright selector constructors", async () => {
-    const files = await findTsFiles(SYSTEMS_DIR);
-    const loginProbes: string[] = [];
-    const offenders: Array<{
-      file: string;
-      line: number;
-      match: string;
-      pattern: string;
-    }> = [];
+  it("pins each reviewed locator and its multiplicity outside system registries", () => {
+    const files = walkFiles("packages/systems/src", { extensions: [".ts"] }).map(repoRelative)
+      .filter(file => !/\/(?:selectors|types|index)\.ts$|\/common\//.test(file));
+    assert.deepEqual(collectInlineSelectors(files), reviewed,
+      "Move new locators to the owning selectors.ts and record their evidence in selectors.json");
+    const login = readFileSync("packages/systems/src/auth/login.ts", "utf8");
+    const probes = login.split("\n").map(line => line.trim()).filter(line => LOGIN_PROBES.includes(line));
+    assert.deepEqual(probes, LOGIN_PROBES);
+  });
 
-    for (const file of files) {
-      const content = await fs.readFile(file, "utf-8");
-      if (content.includes("// allow-inline-selectors")) continue;
-
-      const lines = content.split("\n");
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (line.includes("// allow-inline-selector")) continue;
-        const trimmed = line.trim();
-        if (trimmed.startsWith("//")) continue;
-        if (trimmed.startsWith("*")) continue;
-        if (trimmed.startsWith("/*")) continue;
-
-        for (const pat of INLINE_PATTERNS) {
-          if (pat.re.test(line)) {
-            if (file === path.join(SYSTEMS_DIR, "auth", "login.ts")) {
-              loginProbes.push(trimmed);
-              break;
-            }
-            offenders.push({
-              file: path.relative(process.cwd(), file),
-              line: i + 1,
-              match: line.trim().slice(0, 140),
-              pattern: pat.name,
-            });
-            break;
-          }
-        }
-      }
-    }
-
-    assert.deepEqual(loginProbes, LOGIN_PROBES);
-
-    if (offenders.length > 0) {
-      const msg = offenders
-        .map(
-          (o) =>
-            `  ${o.file}:${o.line}\n    [${o.pattern}] ${o.match}`,
-        )
-        .join("\n");
-      assert.fail(
-        `Found ${offenders.length} inline Playwright selector(s) outside selectors.ts:\n${msg}\n\n` +
-          `Fix: move the selector to the per-system selectors.ts registry, or add\n` +
-          `  // allow-inline-selector\n` +
-          `at the end of the offending line (for rare cases like dynamic regex\n` +
-          `matchers or JS-eval paths that can't reasonably factor).`,
-      );
-    }
+  it("counts nested, repeated and multiline calls even when a legacy marker is present", () => {
+    const source = [
+      "// allow-inline-selectors",
+      'page.locator(',
+      '  "form").getByPlaceholder("Search"); // allow-inline-selector',
+      'page["getByText"]("Ready");',
+      'page["getByText"]("Ready");',
+      'const text = "page.locator(example)";',
+    ].join("\n");
+    assert.deepEqual(inlineSelectors("fixture.ts", source), [
+      'page.locator( "form").getByPlaceholder("Search")', 'page.locator( "form")',
+      'page["getByText"]("Ready")', 'page["getByText"]("Ready")',
+    ]);
   });
 });

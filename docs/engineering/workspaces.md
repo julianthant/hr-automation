@@ -185,6 +185,16 @@ Import drivers through the named entries of [systems](../../packages/systems/pac
 
 The [selector tools](../../tooling/selectors/) read the nine registries in [the workspace](../../packages/systems/src/). Run `npm run selector:search "comp rate"` to look up a selector or lesson and `npm run selectors:catalog` to regenerate the catalogs. The [drift gate](../../tests/unit/scripts/selectors/catalog.test.ts) checks all nine systems. Regeneration does not verify a selector against a site.
 
+#### Selector evidence
+
+In each system, pair every exported selector function in `selectors.ts` with one record in `selectors.json`. Use the qualified name, a concise summary, search tags and a verified ISO date. Keep `verifiedDate` null when per-function evidence is absent. The [generator](../../tooling/selectors/catalog.ts) reads line links from TypeScript and rejects missing, duplicate, stale or malformed records. The [system](../../tests/unit/systems/inline-selectors.test.ts) and [workflow](../../tests/unit/architecture/inline-selectors-workflows.test.ts) guards match the exact reviewed locator calls, including chained and dynamic probes. New selectors belong in the registry.
+
+The migration preserves the catalog evidence at `f0539d4f`. Several older stamps applied to groups, constants or adjacent lines outside the indexed descriptions. Keep these separate from the individual catalog dates.
+
+- ServiceNow HR Inquiry recorded Subject, Description, file and Submit on 2026-05-01, the two Select2 fields and their visible anchors on 2026-06-02, search and result selection on 2026-06-04 and inherited attachment confirmation on 2026-07-08. Open the visible anchor before typing into the drop. The accessible focus input sits offscreen.
+- New Kronos recorded the first result slat on 2026-07-06. Old Kronos recorded the Run, View, Check Status and Refresh Status fallback lists on 2026-03-16.
+- UCPath recorded the Classic frame and Smart HR tabs on 2026-03-16, PayPath edit controls on 2026-03-17, oath signature on 2026-04-22, Person Org Summary, PayPath and transaction status on 2026-04-24, and SS Smart HR search and emergency contact IDs on 2026-08-05. Resolve Classic content through `getContentFrame`. Grid IDs can change after refresh. Keep the accessible name first where reliable and retain the refreshed and original ID fallbacks.
+
 ### Workflow catalog and operations
 
 [Workflows](../../packages/workflows/package.json) owns the 15 daemon imports in [the catalog](../../packages/workflows/src/catalog.ts). Listing names loads no implementations. The worker, dispatch, orphan recovery and run planner share the lazy lookup. [Registration](../../packages/workflows/src/registration.ts) supplies the browser session, desktop setup checks, daemon capability and in-process delegation to the kernel. The desktop entries initialize the selected profile first. [Dashboard metadata](../../packages/workflows/src/metadata.ts) registers the full dashboard set, including OCR and SharePoint. Old Kronos Reports remains source-only and retains its original workbook location.

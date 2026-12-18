@@ -820,30 +820,10 @@ packages/systems/src/ucpath/
 
 ### The selector registry contract
 
-Every Playwright selector lives in `selectors.ts` as a **function** returning `Locator`/`FrameLocator`:
+Define reusable locators in `selectors.ts` and store [selector evidence](workspaces.md#selector-evidence) in the adjacent `selectors.json`.
 
-```ts
-// packages/systems/src/ucpath/selectors.ts
-export const smartHR = {
-  /**
-   * Save & Submit button on Smart HR transaction page.
-   * Often arrives disabled — force-click to bypass.
-   * @tags smart-hr, save, submit, button
-   */
-  // verified 2026-04-16
-  saveSubmitButton: (frame: FrameLocator) =>
-    frame
-      .getByRole("button", { name: "Save and Submit" })
-      .or(frame.locator("input[value='Save']")) // fallback
-      .or(frame.locator("#SAVE_PB")), // 2nd fallback
-  // ...
-};
-```
-
-**Three conventions enforced by unit tests:**
-
-1. **No inline selectors outside `selectors.ts`** — `tests/unit/systems/inline-selectors.test.ts` rejects `page.locator(...)` calls in any other `packages/systems/src/**/*.ts` file. `row.locator("td").nth(1)` rooted in a registry selector is allowed via `// allow-inline-selector` EOL comment.
-2. **Drift gate** — `tests/unit/scripts/selectors-catalog.test.ts` regenerates `SELECTORS.md` and fails if it doesn't match the committed version.
+1. [System](../../tests/unit/systems/inline-selectors.test.ts) and [workflow](../../tests/unit/architecture/inline-selectors-workflows.test.ts) tests pin the reviewed inline calls. Put new calls in the registry.
+2. The [catalog drift gate](../../tests/unit/scripts/selectors/catalog.test.ts) verifies that the generated Markdown follows the source definitions and evidence.
 3. **Lesson format gate** — every `LESSONS.md` entry has `**Tried:**`, `**Failed because:**`, `**Fix:**`, `**Tags:**`.
 
 ### `safeClick` / `safeFill` — telemetry on fallback matches
@@ -863,7 +843,7 @@ Enforced in every per-system CLAUDE.md:
    → does a matching selector exist in any system? If yes, USE IT.
 2. Check LESSONS.md for related failure modes
 3. Map a new selector via playwright-cli (opens a headed browser, dumps accessibility tree with refs)
-4. Add JSDoc + @tags + // verified <today> in selectors.ts
+4. Add the function in selectors.ts and its evidence in selectors.json
 5. npm run selectors:catalog to regen SELECTORS.md
 6. If you hit a non-obvious failure — append a lesson to LESSONS.md
 ```
@@ -875,7 +855,7 @@ flowchart TB
     C -->|yes| USE[use existing]
     C -->|no| D[read LESSONS.md]
     D --> E[playwright-cli snapshot]
-    E --> F[add to selectors.ts<br/>+ JSDoc + @tags + verified date]
+    E --> F[add to selectors.ts<br/>+ evidence in selectors.json]
     F --> G[npm run selectors:catalog]
     G --> H{hit a non-obvious<br/>failure?}
     H -->|yes| I[append LESSONS.md entry]

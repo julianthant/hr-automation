@@ -127,7 +127,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 
 ## Playwright And Selectors
 
-- System selectors live in `packages/systems/src/<system>/selectors.ts` and generated `SELECTORS.md`.
+- System selectors live in `packages/systems/src/<system>/selectors.ts` with [evidence in selectors.json](workspaces.md#selector-evidence). Regenerate `SELECTORS.md` with `npm run selectors:catalog`.
 - Do not inline `page.locator(...)` in system/workflow files in new code. Existing exceptions are tracked by the inline-selector guard.
 - Use `safeClick` and `safeFill` for selector registry calls where fallback behavior matters.
 - UCPath PeopleSoft iframe work should use shared UCPath navigation helpers.
