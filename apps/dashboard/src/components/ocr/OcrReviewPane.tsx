@@ -390,11 +390,9 @@ function useOcrReviewPrepApi(
     });
   }, [renderList]);
 
-  const totalPages = data?.pageStatusSummary?.total ?? renderList.length;
-  const approvableRecords = useMemo(
-    () => records.filter((r) => isApprovable(r)),
-    [records],
-  );
+  const sourcePageCount = data?.pageStatusSummary?.total;
+  const totalPages = sourcePageCount ?? renderList.length;
+  const approvableRecords = useMemo(() => records.filter(r => isApprovable(r)), [records]);
   const selectedCount = useMemo(
     () => approvableRecords.filter((r) => r.selected).length,
     [approvableRecords],
@@ -416,10 +414,11 @@ function useOcrReviewPrepApi(
   const previewApprovalGate = useMemo(
     () => derivePreviewApprovalGate({
       requiredPages: requiredPreviewPages,
+      sourcePageCount,
       previewStatusByPage,
       selectedCount,
     }),
-    [requiredPreviewPages, previewStatusByPage, selectedCount],
+    [requiredPreviewPages, sourcePageCount, previewStatusByPage, selectedCount],
   );
 
   const approveBlockedReason: string | undefined = dependenciesUnknown

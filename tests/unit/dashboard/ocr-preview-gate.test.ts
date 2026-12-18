@@ -107,6 +107,16 @@ describe("derivePreviewApprovalGate", () => {
     }
   });
 
+  it("rejects out-of-range proof when a page total exists and permits a lone later page in older records", () => {
+    const review = (sourcePageCount?: number) => derivePreviewApprovalGate({
+      requiredPages: [4], previewStatusByPage: { 4: "ok" }, selectedCount: 1, sourcePageCount,
+    });
+    assert.equal(review(3).blocked, true);
+    assert.equal(review(0).blocked, true);
+    assert.equal(review(4).approveVisible, true);
+    assert.equal(review().approveVisible, true);
+  });
+
   it("counts shared proof once and preserves the order of outstanding page numbers", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [8, 3, 1, 3],
