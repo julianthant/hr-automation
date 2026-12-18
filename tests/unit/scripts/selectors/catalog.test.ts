@@ -1,4 +1,5 @@
 // tests/unit/scripts/selectors/catalog.test.ts
+import { execFileSync } from "node:child_process";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -136,5 +137,15 @@ test("committed SELECTORS.md matches regenerated catalog (drift gate)", () => {
       expected,
       `SELECTORS.md drift detected for ${sys} — run \`npm run selectors:catalog\` and commit the result.`,
     );
+  }
+});
+
+test("a Windows Git checkout preserves LF in generated selector catalogs", () => {
+  const catalogs = execFileSync("git", ["ls-files", "packages/systems/src/*/SELECTORS.md"], { encoding: "utf8" })
+    .trim().split("\n");
+  assert.equal(catalogs.length, 9);
+  for (const path of catalogs) {
+    const checkout = execFileSync("git", ["-c", "core.autocrlf=true", "cat-file", "--filters", ":" + path], { encoding: "utf8" });
+    assert.doesNotMatch(checkout, /\r/, path);
   }
 });
