@@ -58,7 +58,65 @@ On Windows with Node 26.1.0, `npm test` passed 5,018 unit and 34 serial tests. T
 
 Selector search and generation covered nine catalogs without drift. The isolated CLI checks exercised help, local record validation, a synthetic Data Bank and 12 schema exports. Dashboard integration and both benchmarks passed. The source, development bundle and relocated worker each validated all 15 registrations. Fresh relocation verified browser isolation, profile setup, migration, rollback and restore with 254 app files and 308 browser files unchanged. The redirected installer fixture passed interrupted upgrade, repair, rollback, uninstall and reinstall.
 
-Task 10J still needs a clean checkout with full Git history and `npm ci`. Run all exit checks above with fresh synthetic storage, including `npm run check:architecture -- --staged`, `npm run lint:legacy-tests-ratchet` and `eslint scripts/architecture tooling`. Both configured type projects, source lint, supplemental tooling lint and staged guards passed in 10I. The legacy test ratchet reported 1,256 existing errors and two warnings, 88 diagnostics removed from baseline and no new or replaced diagnostics. No live HR systems, real operator data, installed application, signing or distribution were exercised. Prebuilt distribution stays deferred to Step 18.
+### Task 10J verification
+
+Task 10 passed the exit checks on Windows x64 at `481257187522b20ec7a9e51ca7ff6d071b572e3b` with Node 26.1.0 and npm 11.13.0. The first clean clone at `e4cfa1de` exposed drift in all nine generated selector catalogs when Git converted LF to CRLF. [Git attributes](../../.gitattributes) now preserve LF for those catalogs. The [regression test](../../tests/unit/scripts/selectors/catalog.test.ts) exercises Git checkout filters with `core.autocrlf=true`. The existing content comparison remains exact apart from the generation date.
+
+A second local clone started clean with 2,604 commits, no private inputs and no inherited dependencies. All 14 workspace links resolved into that clone. All 447 exported entries resolved. The workspace checks found no cycles, app imports across workspaces or legacy source bridges. Only the 13 deferred guides remain in root `src`.
+
+To repeat the checks, start in the branch checkout with a clean process environment and the [Windows prerequisites](../../windows/README.md#local-staging). Keep the default Windows temporary path short for the installer fixture. Run the suites in sequence.
+
+```powershell
+$root = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N').Substring(0, 12))
+git clone --no-hardlinks --branch refactor/monorepo . "$root\repo"
+if ($LASTEXITCODE) { throw "Clone failed" }
+Set-Location -LiteralPath "$root\repo" -ErrorAction Stop
+git switch --detach 481257187522b20ec7a9e51ca7ff6d071b572e3b
+if ($LASTEXITCODE -or (git status --porcelain --ignored)) { throw "Expected a clean checkout" }
+git status --short --branch
+git rev-parse HEAD --is-shallow-repository
+git merge-base --is-ancestor 263fcbcd HEAD
+if ($LASTEXITCODE) { throw "Missing source policy history" }
+$env:HRAUTO_TRACKER_DIR = (New-Item -ItemType Directory "$root\tracker").FullName
+npm.cmd ci
+if ($LASTEXITCODE) { throw "Dependency installation failed" }
+npm.cmd test
+npm.cmd run test:architecture
+npm.cmd run typecheck:all
+npm.cmd run lint
+.\node_modules\.bin\eslint.cmd scripts/architecture tooling --max-warnings 0
+npm.cmd run lint:legacy-tests-ratchet
+npm.cmd run check:architecture
+npm.cmd run check:architecture -- --staged
+npm.cmd run check:architecture -- 85be8ef3
+npm.cmd run check:architecture -- --staged 85be8ef3
+node scripts/check-staged-private-data.mjs --self-test
+node scripts/check-staged-private-data.mjs
+npm.cmd run cli -- --help
+npm.cmd run selector:search -- "comp rate"
+npm.cmd run selectors:catalog
+npm.cmd run worker:validate
+npm.cmd run build:dashboard
+npm.cmd run build:desktop-server
+npm.cmd run build:desktop-worker
+node dist/desktop/worker.mjs --validate
+npm.cmd run build:desktop
+node --import tsx windows/check-dashboard.mjs --integrated
+npm.cmd run bench:queue
+npm.cmd run bench:updates
+npm.cmd run stage:browser
+npm.cmd run stage:desktop
+npm.cmd run verify:desktop
+npm.cmd run build:installer
+npm.cmd run verify:installer
+```
+
+- **Tests and guards** passed with 5,019 unit, 34 serial and 188 standalone architecture tests. Both type projects and lint runs passed. The source guards checked the migration from `85be8ef3` in both modes. The staged guards also checked the actual fix. The ratchet reported 1,256 existing errors and two warnings, 88 diagnostics removed and zero new or replaced diagnostics.
+- **Developer commands** regenerated 489 selectors with only date changes. Setup with empty credential fields, local record validation with `--no-llm`, 12 schema exports and a synthetic Data Bank build passed. Vite served the dashboard and design kit with the API proxy and Live indicator working. Use `localhost:5173` and backend port 3838 together. The development event stream targets 3838 directly. Both 2,500-row benchmarks and the source and bundled desktop probes passed.
+- **Builds and isolation** passed for the dashboard, server, worker and Windows host. The isolated browser integration used 250 synthetic rows. Source, development and relocated workers loaded all 15 registrations. Dashboard and release checks found no private markers or fixture leakage. Relocation exercised profile initialization, migration, rollback, tray restore and offline Chromium in ephemeral and persistent contexts. All 254 application and 308 browser files remained unchanged.
+- **Installer** verification passed with redirected known folders and file-backed registration, including interrupted activation, upgrade, browser reuse, repair, rollback, uninstall, reinstall and preservation of user files. A nested temporary path exceeded the installer’s path limit during first-install staging. The same check passed with a fresh fixture directly under the standard temporary root.
+
+npm reported 36 dependency vulnerabilities at install time (23 moderate, 11 high and two critical). Dependency review remains open. The optional dashboard diagnostics and legacy test lint debt remain separate. Verification excluded live systems, credentials, real migration, actual installation, signing and distribution. Prebuilt distribution stays deferred to Step 18.
 
 ## Typed workflow inputs
 
