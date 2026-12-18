@@ -23,7 +23,7 @@ import {
 import { TerminalDrawer } from "./components/terminal-drawer/TerminalDrawer";
 import { TerminalDrawerProvider } from "./components/hooks/useTerminalDrawer";
 import { OperationQueueParentRunIdProvider } from "./components/hooks/useOperationQueueContext";
-import { useEntries, type Receive } from "./components/hooks/useEntries";
+import { queueState, useEntries, type Receive } from "./components/hooks/useEntries";
 import { WorkflowsProvider, useWorkflow, useWorkflows, autoLabel } from "./lib/workflows-context";
 import { buildWorkflowRailEntryCounts } from "./lib/workflow-rail-counts";
 import {
@@ -110,8 +110,8 @@ export function App() {
       });
     }
   }, [navigation, workflow, date, wfLabel, currentNotifications, handleSelectEntry]);
-  const { entries, groups: mergeGroups, entriesKey, workflows, wfCounts, wfQueuedCounts, failureCounts, connected, loading } =
-    useEntries(workflow, date, receive);
+  const queue = useEntries(workflow, date, receive);
+  const { entries, groups: mergeGroups, entriesKey, workflows, wfCounts, wfQueuedCounts, failureCounts, connected } = queue;
 
   const dedupedEntries = useMemo<TrackerEntry[]>(
     () => {
@@ -440,7 +440,7 @@ export function App() {
             onDateChange={handleDateChange}
             workflows={workflows}
             wfCounts={wfCounts}
-            failureCounts={failureCounts ?? {}}
+            failureCounts={failureCounts} countsAvailable={queue.countsAvailable} state={queueState(queue)}
             date={date}
             onPick={handleWorkflowChange}
           />
@@ -480,7 +480,7 @@ export function App() {
           onEnterOperationQueue={handleEnterOperationQueue}
           onExitOperationQueue={handleExitOperationQueue}
           onOpenOperationPreview={handleOpenOperationPreview}
-          loading={loading}
+          state={queueState(queue)}
           queueSortMode={queueSortMode}
           onQueueSortModeChange={changeSort}
           onDateChange={handleDateChange}

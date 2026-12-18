@@ -55,6 +55,11 @@ test("only a valid registry warms upload caches and reports each set of startup 
   assert.equal(warning.mock.calls.length, 1);
 });
 
+test("a missing account source cannot unlock the form or claim a saved account", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ username: "", configured: false, autofill: true }));
+  await assert.rejects(readAccountStatus("status", new AbortController().signal), /status unavailable/);
+});
+
 test("account status uses only a no-store status request, clears on close, and recovers on reopening", async () => {
   const delayed = Promise.withResolvers<Response>();
   const status = { username: "synthetic", configured: true, autofill: false, source: "windows" };

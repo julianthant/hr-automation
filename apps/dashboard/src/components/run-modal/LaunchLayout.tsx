@@ -105,8 +105,8 @@ export function LaunchLayout({ layout, stages, index, go, busy, disabled, childr
           <div key={index} className="flex-1 min-h-0 overflow-y-auto p-5 space-y-6">{children}</div>
         </div>
       </fieldset>
-      <DialogFooter className="shrink-0 bg-card justify-between">
-        <div className="text-xs text-muted-foreground" aria-live="polite">{hint}</div>
+      <DialogFooter className="shrink-0 flex-wrap bg-card justify-between">
+        <div className="min-w-0 wrap-anywhere text-xs text-muted-foreground" aria-live="polite">{hint}</div>
         <button type="button" disabled={busy || disabled} onClick={last ? submit : () => go(index + 1)}
           className="flex shrink-0 items-center gap-2 px-4 h-8 font-medium rounded-lg bg-info text-info-foreground cursor-pointer hover:bg-info/90 disabled:opacity-50 disabled:cursor-default">
           {last && <Play aria-hidden className="size-3.5" />}{busy ? "Starting…" : last ? label : "Continue"}

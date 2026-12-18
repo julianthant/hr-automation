@@ -645,7 +645,7 @@ function useOcrReviewPrepApi(
           <h2 className="min-w-0 max-w-[min(100%,28rem)] truncate text-sm font-semibold text-foreground">
             {data.pdfOriginalName || "Prep review"}
           </h2>
-          <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 basis-auto grow flex-wrap items-center justify-end gap-2">
             {failedPages.length > 0 && (
               <ReocrWholePdfButton
                 sessionId={sessionId}
@@ -683,7 +683,7 @@ function useOcrReviewPrepApi(
               </button>
             )}
             {(onReupload || isDelegation) && (
-              <div className="inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-secondary/40 p-0.5">
+              <div className="prep-actions inline-flex max-w-full flex-wrap items-center gap-y-1 rounded-lg border border-border bg-secondary/40 p-0.5">
                 {isDelegation && (
                   <>
                     <button
@@ -790,7 +790,7 @@ function useOcrReviewPrepApi(
 
   const body = (
       <div ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-secondary/30">
-        <div className="space-y-5 px-6 py-5">
+        <div className="prep-pages space-y-5 px-6 py-5">
           {renderListWithOrdinals.map((renderEntry) => {
             if (renderEntry.kind === "failed") {
               return (
@@ -813,7 +813,7 @@ function useOcrReviewPrepApi(
                   key={`empty-${renderEntry.page}`}
                   className="border-b border-border pb-5 last:border-b-0 last:pb-0"
                 >
-                  <div className="grid grid-cols-[minmax(420px,1.15fr)_minmax(360px,0.85fr)] gap-4 p-4">
+                  <div className="prep-page"><div className="prep-columns">
                     <div className="self-start">
                       <PdfPagePreview
                         workflow={entry.workflow}
@@ -832,7 +832,7 @@ function useOcrReviewPrepApi(
                         marked={markedBlankPages.has(renderEntry.page)}
                       />
                     </div>
-                  </div>
+                  </div></div>
                 </section>
               );
             }

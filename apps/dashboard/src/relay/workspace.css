@@ -74,3 +74,20 @@ body { font-family: var(--font-sans); }
 .relay-fields > div:only-child { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
 .rail-count { white-space: nowrap; }
 .relay-columns .relay-queue-body { scrollbar-width: thin; }
+
+.prep-page { container-type: inline-size; padding: 16px; }
+.prep-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow-wrap: anywhere; }
+.prep-columns > * { min-width: 0; }
+@container (min-width: 796px) {
+  .prep-columns { grid-template-columns: minmax(420px, 1.15fr) minmax(360px, .85fr); }
+  .prep-columns > .prep-sticky { position: sticky; top: 16px; }
+}
+@container (max-width: 550px) {
+  .prep-pages, .prep-pages .prep-page { padding-inline: 8px; }
+}
+@container (max-width: 480px) {
+  .prep-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .prep-actions > span { display: none; }
+  .prep-actions > button { justify-content: center; }
+  .prep-actions > button:only-child, .prep-actions > button:last-child:nth-of-type(3) { grid-column: 1 / -1; }
+}

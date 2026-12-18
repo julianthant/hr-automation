@@ -11,7 +11,7 @@ This table tracks work on the development branches. It does not describe what a 
 | 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. The [dashboard type gate](#step-11f-dashboard-indexed-access) and [test lint gate](#step-11g-test-lint) are active. | The private-path hook protects the extension pending a separate decision. |
 | 2. Instructions | [Step 12](#2-replace-the-instruction-tree-and-retire-lessons) consolidated seven guides, retired the former stores and tools, and verified the repository without root `src`. | Keep one root pointer. |
 | 3. Agent tools | [Step 13A](#step-13a-retained-skills) checked three retained skills. [Step 13B](#step-13b-consolidation) retired five packages and moved their guidance. [Step 13C](#step-13c-staged-safeguards) consolidated the repository checks. | Keep the extension protected pending separate review. |
-| 4. Frontend map | [Step 14A](#step-14a-component-and-design-review) traced production, editor and demo imports and consolidated design guidance. | Apply scoped 14B fixes and complete 14C synthetic and keyboard verification. |
+| 4. Frontend map | [Step 14A](#step-14a-component-and-design-review) traced production, editor and demo imports and consolidated design guidance. [Step 14B](#step-14b-dashboard-fixes) fixed the seven reviewed areas. | Complete 14C synthetic and keyboard verification and the full checkpoint. |
 | 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions, operational services, system adapters, workflows and operator actions. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Review distribution, sign and verify on clean machines. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
 | 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
@@ -285,7 +285,7 @@ All checkpoint checks passed after the focused retry. The full suites ran once. 
 
 ### Step 14 handoff
 
-Continue from [Step 14A](#step-14a-component-and-design-review) with [14B visual fixes](frontend-map.md#step-14b-visual-fixes), then [14C verification](frontend-map.md#step-14c-verification). Preserve the protected extension and [release follow-ups](workspaces.md#task-10j-verification), including dependency review, clean-machine verification, signing and distribution. Prebuilt distribution stays deferred to Step 18.
+Continue from [Step 14B](#step-14b-dashboard-fixes) with [14C verification](frontend-map.md#step-14c-verification). Preserve the protected extension and [release follow-ups](workspaces.md#task-10j-verification), including dependency review, clean-machine verification, signing and distribution. Prebuilt distribution stays deferred to Step 18.
 
 ## 4. Make the frontend map authoritative
 
@@ -294,7 +294,7 @@ Continue from [Step 14A](#step-14a-component-and-design-review) with [14B visual
 - [x] Move the remaining visual checks into the map and retire competing design instructions.
 - [x] Check the map against tracked and visible untracked TSX files in the architecture suite.
 - [x] Recheck imports, shared controls, state owners and design references after the workspace and effect migrations.
-- [ ] 14B. Reproduce and address the [visual gaps](frontend-map.md#step-14b-visual-fixes) with targeted fixtures. Preserve the existing surfaces and authorization boundaries.
+- [x] 14B. Reproduce and address the [visual gaps](frontend-map.md#step-14b-visual-fixes) with targeted fixtures. Preserve the existing surfaces and authorization boundaries.
 - [ ] 14C. Complete the [synthetic review](frontend-map.md#step-14c-verification) and run the [full checkpoint](../../AGENTS.md#verification) once at the end.
 
 ### Step 14A component and design review
@@ -304,6 +304,14 @@ At `9312dd99`, the dashboard had 158 Git-visible TSX files. Following local runt
 The [frontend map](frontend-map.md) now records the local CSS and React evidence, a read-only comparison with HR Relay `f543db9` and the proposed review targets. The [API reference](dashboard-api-reference.md) and [historical demo brief](../../apps/dashboard/src/components/dev/rebuild-demo/DESIGN.md) point there. Keep the [inventory guard](../../tests/unit/architecture/source-policy.test.ts) and the frozen rebuild records intact. Step 14A changes documentation only. Browser measurements, focus behavior and visual outcomes remain open.
 
 **Focused verification.** On Windows with Node 26.1.0, 12 selected architecture cases passed across seven files. The map matched all 158 TSX paths exactly once. An isolated Git fixture confirmed the existing helper includes tracked and visible untracked components and excludes ignored files. Local link and anchor checks covered the map, incoming references, plan, API reference, documentation index and demo brief.
+
+### Step 14B dashboard fixes
+
+The [seven findings and fixture results](frontend-map.md#step-14b-visual-fixes) cover queue and history disconnects, overview counts, OCR panel width, Settings, search and stage cards, keyboard navigation, notifications and launch feedback. The production tab list now lives in `SurfaceTabs`, bringing the TSX inventory to 159. The overview measure counts non-failed work, which can include active runs. Stacked OCR panels scroll together. Wide layouts retain the sticky column. Reupload keeps its larger controls and separate flow. Account reads and automation use the existing backend contracts.
+
+**Focused verification.** On Windows with Node 26.1.0, 94 tests passed in 11 selected files. Dashboard type checking, changed-file ESLint and staged safeguards passed. Run `node windows/check-dashboard-surfaces.mjs` for the [isolated Chromium scenarios](../../windows/check-dashboard-surfaces.mjs). Four runs covered light and dark themes at 1366 × 768 and 1024 × 720, including reduced motion, compact dialogs and 376 px and 920 px review panels. The fixture wrote 124 screenshots to a fresh temporary directory. It uses synthetic streams, isolated browser storage and stubbed reads with writes blocked.
+
+**14C handoff.** Exercise the production entry and stream lifecycle with synthetic data, complete the [keyboard, zoom and integration cases](frontend-map.md#step-14c-verification) and run the full checkpoint once. Chromium focus and accessibility tree checks leave spoken announcements unverified.
 
 ## 5. Separate the Windows application, operator profile and work files
 

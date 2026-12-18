@@ -70,7 +70,7 @@ export function PrepReviewFormCard(props: PrepReviewFormCardProps) {
 
       <div className="space-y-3">{props.children}</div>
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {props.matchStateBadge}
         </div>

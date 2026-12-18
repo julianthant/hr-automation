@@ -1,11 +1,32 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { nextSurface } from "../../../apps/dashboard/src/components/log-panel/SurfaceTabs.js";
+import { uploadStatus } from "../../../apps/dashboard/src/components/run-modal/RunModal.js";
 import { resolveQueueSelection } from "../../../apps/dashboard/src/lib/dashboard-selection.js";
 import { resolveRosterChoice, type RosterChoice } from "../../../apps/dashboard/src/components/run-modal/roster-choice.js";
 import { resolveLogFilter } from "../../../apps/dashboard/src/components/log-panel/LogStream.js";
 import {
   currentPlace, goBack, goForward, initNavHistory, selectPlace,
 } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-nav-history.js";
+
+describe("run panel controls", () => {
+  it("moves through visible tabs only and leaves vertical arrows alone", () => {
+    const tabs = [{ key: "logs" }, { key: "screenshots" }, { key: "edit-data" }] as const;
+    assert.equal(nextSurface(tabs, 0, "ArrowLeft"), "edit-data");
+    assert.equal(nextSurface(tabs, 2, "ArrowRight"), "logs");
+    assert.equal(nextSurface(tabs, 1, "ArrowRight"), "edit-data");
+    assert.equal(nextSurface(tabs, 1, "Home"), "logs");
+    assert.equal(nextSurface(tabs, 1, "End"), "edit-data");
+    assert.equal(nextSurface(tabs, 1, "ArrowDown"), undefined);
+  });
+
+  it("distinguishes pending upload and server confirmation", () => {
+    assert.equal(uploadStatus(null), "Preparing upload…");
+    assert.equal(uploadStatus(0), "Preparing upload…");
+    assert.equal(uploadStatus(43), "Uploading · 43%");
+    assert.equal(uploadStatus(100), "Upload sent. Waiting for the server…");
+  });
+});
 
 describe("merged queue selection", () => {
   const groups = [{ primary: { id: "new" }, siblings: [{ id: "prior" }] }];

@@ -108,7 +108,7 @@ export function GroupRowBase({
         duration: elapsedLabel && elapsed?.frozen ? elapsedLabel : null,
         metaProps: interactive
           ? {
-              ...drillInProps,
+              onClick: drillInProps.onClick,
               className:
                 "cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset rounded-sm",
             }

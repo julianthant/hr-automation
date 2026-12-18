@@ -59,7 +59,7 @@ export function FailedPageCard({ failedPage, totalPages, sessionId, runId, onRet
   const triedFamilies = Array.from(new Set(failedPage.attemptedKeys.map(providerFamily)));
 
   return (
-    <div className="rounded-md border border-destructive/40 bg-card p-4">
+    <div className="wrap-anywhere rounded-md border border-destructive/40 bg-card p-4">
       <div className="flex items-start gap-3">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
         <div className="flex min-w-0 flex-1 flex-col gap-2">

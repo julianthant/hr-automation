@@ -103,8 +103,8 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
     setRuns(remainingRuns);
     setActiveRunId(remainingRuns[remainingRuns.length - 1]?.runId ?? null);
   };
-  const { logs, loading: logsLoading } = useLogs(logSourceWorkflow, activeItemId, activeRunId, date);
-  const { events } = useRunEvents(logSourceWorkflow, activeItemId, activeRunId, date);
+  const { logs, loading: logsLoading, disconnected: logsOffline } = useLogs(logSourceWorkflow, activeItemId, activeRunId, date);
+  const { events, loading: eventsLoading, disconnected: eventsOffline } = useRunEvents(logSourceWorkflow, activeItemId, activeRunId, date);
   const { active: coordinatorAggregateActive, logs: coordinatorLogs } =
     useCoordinatorAggregatedLogs({ entry, coordinatorLogs: logs, childEntries, date });
   const screenshotEventCount = useMemo(
@@ -259,7 +259,7 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
         </>}
         summarySlot={<>
           {showSkeleton ? (
-            <div className="flex items-center gap-3 px-6 py-4 border-b border-border">
+            <div className="flex items-center gap-3 px-6 py-4 overflow-hidden border-b border-border">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="flex items-center">
                   {i > 0 && <Skeleton className="w-8 h-0.5 mx-1.5" />}
@@ -319,7 +319,7 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
         </>}
         logs={displayedLogs}
         events={events}
-        loading={logsLoading}
+        loading={logsLoading} eventsLoading={eventsLoading} logsOffline={logsOffline} eventsOffline={eventsOffline}
         footerRunLabel={footerRunLabel}
         failureBanner={failureBanner ?? eidApprovalBanner}
         sourceLabelOf={sourceLabelOf}

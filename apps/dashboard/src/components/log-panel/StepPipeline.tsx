@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { Check, Circle, LoaderCircle, Minus, X } from "lucide-react";
 import { formatStepName, formatStepDuration, type TrackerEntry } from "@/components/shared/types";
 import {
@@ -184,9 +185,14 @@ export function computeOcrPipelineView(
   return { steps: visible, currentStep: after, status };
 }
 
-export function StepPipeline({ steps, currentStep, status, stepDurations, entry, stepDisplay }: StepPipelineProps) {
-  if (steps.length === 0) return null;
+function detailPanel(node: HTMLElement | null) {
+  return node?.closest(".relay-detail") ?? node?.parentElement ?? null;
+}
 
+export function StepPipeline({ steps, currentStep, status, stepDurations, entry, stepDisplay }: StepPipelineProps) {
+  const [boundary, setBoundary] = useState<Element | null>(null);
+  const panelRef = useCallback((node: HTMLElement | null) => setBoundary(detailPanel(node)), []);
+  if (steps.length === 0) return null;
   const displaySteps = applyStepDisplay(steps, stepDisplay, formatStepName);
   const displayLabels = new Map(displaySteps.map((d) => [d.step, d.label]));
 
@@ -194,7 +200,7 @@ export function StepPipeline({ steps, currentStep, status, stepDurations, entry,
     computeStepViews(displaySteps.map((d) => d.step), currentStep, status, stepDurations),
   );
   return (
-    <nav className="relay-timeline" aria-label="Run timeline">
+    <div ref={panelRef} role="group" className="relay-timeline" aria-label="Run timeline">
       <TooltipProvider delayDuration={100} skipDelayDuration={300}>
         {nodes.map((node, index) => {
           const children = isAuthGroup(node) ? node.children : [];
@@ -210,16 +216,16 @@ export function StepPipeline({ steps, currentStep, status, stepDurations, entry,
           return (
             <Tooltip key={name}>
               <TooltipTrigger asChild>
-                <button type="button" className="relay-stage" data-status={status}
+                <span role="group" tabIndex={0} className="relay-stage" data-status={status}
                   aria-label={[label, stateLabel, duration].filter(Boolean).join(" · ")}>
                   <span className="relay-stage-label"><span className="truncate">{label}</span></span>
                   <span aria-hidden className="relay-stage-bar" data-testid={"step-dot-" + name} />
                   {timing && <span className="relay-stage-time">{timing}</span>}
-                </button>
+                </span>
               </TooltipTrigger>
-              <TooltipContent side="bottom" align={index >= nodes.length - 2 ? "end" : "start"}
-                sideOffset={6} avoidCollisions={false} className="relay-stage-tooltip">
-                <div className="log-step-card">
+              <TooltipContent side="bottom" align={index > 0 && index >= nodes.length - 2 ? "end" : "start"}
+                sideOffset={6} collisionBoundary={boundary} collisionPadding={6} avoidCollisions={false} className="relay-stage-tooltip">
+                <div className="log-step-card" data-dense={children.length > 8 || undefined}>
                   <p className="log-step-card-head">
                     <span className="log-step-card-title">{label}</span>
                     <span className="log-step-card-meta">{[stateLabel, duration].filter(Boolean).join(" · ")}</span>
@@ -240,6 +246,6 @@ export function StepPipeline({ steps, currentStep, status, stepDurations, entry,
           );
         })}
       </TooltipProvider>
-    </nav>
+    </div>
   );
 }

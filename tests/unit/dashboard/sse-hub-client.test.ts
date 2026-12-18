@@ -336,7 +336,7 @@ test("each connection starts with replacement history, including hub rebuilds an
   await flushMicrotasks();
   const first = lastInstance();
   first.onerror!();
-  assert.deepEqual(history.snapshot(), { entries: [], loading: false });
+  assert.deepEqual(history.snapshot(), { entries: [], loading: false, disconnected: true });
   deliver(first, [1, 2]);
   deliver(first, [3]);
   const current = history.snapshot();
@@ -354,10 +354,14 @@ test("each connection starts with replacement history, including hub rebuilds an
   deliver(next, [4]);
   assert.deepEqual(history.snapshot().entries, [2, 3, 4]);
   next.onerror!();
-  assert.deepEqual(history.snapshot().entries, [2, 3, 4]);
+  assert.deepEqual(history.snapshot(), { entries: [2, 3, 4], loading: false, disconnected: true });
   deliver(next, [4, 5]);
   deliver(next, [6]);
   assert.deepEqual(history.snapshot().entries, [4, 5, 6]);
+  assert.ok(!history.snapshot().disconnected);
+  next.onerror!();
+  deliver(next, []);
+  assert.deepEqual(history.snapshot(), { entries: [], loading: false });
   stopOther();
   stop();
   await flushMicrotasks();

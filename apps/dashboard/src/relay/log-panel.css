@@ -36,19 +36,21 @@
   .relay-log-row { flex-wrap: wrap; gap: 6px; }
   .relay-log-tools { gap: 2px; max-width: 100%; flex-wrap: wrap; }
   .relay-log-row h2 { max-width: 55%; }
-  .relay-log-footer { padding-inline: 6px; gap: 4px; }
+  .relay-log-footer { padding-inline: 6px; gap: 4px; flex-wrap: wrap; }
+  .relay-log-footer > div { min-width: 0; flex-wrap: wrap; }
   .relay-log-footer button { min-width: 23px; padding: 0 3px; }
 }
 
 .log-step-card { box-sizing: border-box; padding: 8px 12px; font-size: 12px; line-height: 18px; }
 .log-step-card p { margin: 0; }
-.log-step-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.log-step-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .log-step-card-head:not(:last-child) { padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--ui-primary) 12%, transparent); }
-.log-step-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ui-primary); }
+.log-step-card-title { min-width: 0; overflow-wrap: anywhere; font-weight: 500; color: var(--ui-primary); }
 .log-step-card-meta { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ui-muted); }
 .log-step-card-rows { margin: 0; padding: 6px 0 0; list-style: none; }
-.log-step-card-rows li { display: flex; height: 20px; align-items: center; gap: 8px; line-height: 20px; }
-.log-step-card[data-dense] .log-step-card-rows li { height: 16px; line-height: 16px; }
+.log-step-card-rows li { display: flex; min-height: 20px; overflow-wrap: anywhere; align-items: center; gap: 8px; line-height: 20px; }
+.log-step-card-rows svg { flex: none; }
+.log-step-card[data-dense] .log-step-card-rows li { min-height: 16px; line-height: 16px; }
 .relay-timeline {
   display: grid; grid-auto-columns: minmax(60px, 1fr); grid-auto-flow: column;
   flex: none; gap: 4px; padding: 8px 16px; overflow-x: auto; scrollbar-width: thin;
@@ -65,5 +67,10 @@
 .relay-stage[data-status=failed], .log-step-card svg[data-status=failed] { color: var(--ui-danger); }
 .relay-stage[data-status=pending] .relay-stage-label::before { background: transparent; border: 1px solid currentColor; }
 .relay-stage[data-status=pending] .relay-stage-bar { background: var(--ds-surface-3); }
-.relay-stage-tooltip { padding: 0; background: var(--ui-table); border-radius: 12px; }
+.relay-stage:focus-visible { outline: 2px solid var(--ui-info); border-radius: 4px; }
+.relay-stage-tooltip {
+  padding: 0; background: var(--ui-table); border-radius: 12px;
+  max-width: min(360px, var(--radix-tooltip-content-available-width));
+  max-height: var(--radix-tooltip-content-available-height); overflow-y: auto; overscroll-behavior: contain;
+}
 .relay-stage:hover .relay-stage-bar { filter: brightness(.9); }

@@ -24,7 +24,7 @@ export function createHistoryStore<T>(
 ) {
   const { workflow, itemId, runId, date } = params;
   const initial = { entries: [] as T[], loading: enabled && Boolean(itemId) };
-  let snapshot = initial;
+  let snapshot: typeof initial & { disconnected?: boolean } = initial;
 
   function subscribe(notify: () => void) {
     if (!initial.loading) return () => {};
@@ -43,8 +43,8 @@ export function createHistoryStore<T>(
     }, () => {
       if (!active) return;
       connection = undefined;
-      if (!snapshot.loading) return;
-      snapshot = { ...snapshot, loading: false };
+      if (snapshot.disconnected) return;
+      snapshot = { ...snapshot, loading: false, disconnected: true };
       notify();
     });
 

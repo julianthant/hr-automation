@@ -28,7 +28,7 @@ export function EmptyPagePlaceholder({
       <div className="flex flex-col gap-1">
         <span className="text-sm font-semibold">OCR found no records on this page.</span>
         <span className="text-xs text-muted-foreground">
-          Compare against the page on the left. If it&apos;s a real form, add a row manually
+          Compare with the source page. If it&apos;s a real form, add a row manually
           and type the printed name + EID. If it&apos;s blank or not part of this batch, mark it.
         </span>
       </div>

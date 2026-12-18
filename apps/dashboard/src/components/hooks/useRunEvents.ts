@@ -31,8 +31,8 @@ export function useRunEvents(
   itemId: string | null,
   runId: string | null,
   date: string,
-): { events: RunEvent[]; loading: boolean } {
-  const { entries, loading } = useSseHistoryStream<RunEvent>("runEvents", {
+): { events: RunEvent[]; loading: boolean; disconnected?: boolean } {
+  const { entries, loading, disconnected } = useSseHistoryStream<RunEvent>("runEvents", {
     workflow,
     itemId,
     runId,
@@ -44,5 +44,5 @@ export function useRunEvents(
     buildParams: buildRunEventParams,
   });
 
-  return { events: entries, loading };
+  return { events: entries, loading, disconnected };
 }

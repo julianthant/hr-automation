@@ -16,14 +16,14 @@ import { formatLogMessageForDisplay } from "./log-display";
 const ICON_MAP: Record<LogCategory, { icon: typeof Check; color: string }> = {
   fill: { icon: Pencil, color: "text-log-cyan" },
   navigate: { icon: MousePointer, color: "text-log-slate" },
-  extract: { icon: ArrowDownToLine, color: "text-warning" },
+  extract: { icon: ArrowDownToLine, color: "text-ui-warning" },
   search: { icon: Search, color: "text-info" },
   select: { icon: ListFilter, color: "text-log-teal" },
   auth: { icon: KeyRound, color: "text-log-violet" },
   download: { icon: Download, color: "text-success" },
-  success: { icon: Check, color: "text-[#4ade80]" },
+  success: { icon: Check, color: "text-ui-positive" },
   error: { icon: X, color: "text-destructive" },
-  waiting: { icon: Hourglass, color: "text-[#fbbf24]" },
+  waiting: { icon: Hourglass, color: "text-ui-warning" },
   step: { icon: ArrowRight, color: "text-info" },
   debug: { icon: ChevronRight, color: "text-muted-foreground/40" },
 };
@@ -74,7 +74,7 @@ function LogLineImpl({ entry, kind, isCurrent, onCopy, sourceLabel }: LogLinePro
       )}
       <span className={cn(
         "flex-1 min-w-0 break-words",
-        category === "success" && "text-[#4ade80]",
+        category === "success" && "text-ui-positive",
         category === "error" && "text-destructive",
         category === "debug" && "text-muted-foreground/60",
         isCurrent && "text-primary",

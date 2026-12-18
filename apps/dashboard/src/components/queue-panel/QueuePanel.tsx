@@ -16,8 +16,9 @@ import { isAuthRunningEntry } from "./queue-status";
 import { StatPills } from "./StatPills";
 import { QueueRows, queueItemKey } from "./QueueRows";
 import { EntryItem } from "./EntryItem";
+import type { QueueState } from "../hooks/useEntries.js";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { QueueEmptyCta } from "./QueueEmptyCta";
+import { QueueEmptyCta, QueueLoadingSkeleton, QueueNotice } from "./QueueEmptyCta";
 import { toast } from "@/lib/notify";
 import { useWorkflowActionDispatcher } from "@/components/hooks/useWorkflowActionDispatcher";
 import { findEnabledAction } from "@/lib/workflow-action-utils";
@@ -77,7 +78,7 @@ interface QueuePanelProps {
   onEnterOperationQueue?: (parentRunId: string) => void;
   onExitOperationQueue?: () => void;
   onOpenOperationPreview?: () => void;
-  loading: boolean;
+  state: QueueState;
   queueBulkActionsSlot?: ReactNode;
   runControlsSlot?: ReactNode;
   queueSortMode: QueueSortMode;
@@ -133,30 +134,11 @@ function bandOf(item: {kind:"group";row:QueueGroupProjectionRow} | {kind:"flat";
   return 3;
 }
 
-function QueueLoadingSkeleton() {
-  return (
-    <div className="space-y-0">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="px-5 py-3.5 border-b border-border">
-          <div className="flex justify-between mb-2">
-            <div className="h-4 w-32 rounded bg-muted motion-safe:animate-pulse" />
-            <div className="h-4 w-16 rounded bg-muted motion-safe:animate-pulse" />
-          </div>
-          <div className="h-3 w-48 rounded bg-muted motion-safe:animate-pulse mt-1" />
-          <div className="h-3 w-24 rounded bg-muted motion-safe:animate-pulse mt-2" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function QueuePanel({
   entries,
   delegationSourceEntries,
   statPanelEntries,
-  workflow,
-  workflowLabel,
-  displayNames,
+  workflow, workflowLabel, displayNames,
   runtimePolicies,
   resolvePresentation,
   selectedId,
@@ -172,15 +154,15 @@ export function QueuePanel({
   onEnterOperationQueue,
   onExitOperationQueue,
   onOpenOperationPreview,
-  loading,
-  onDateChange, onStartRun, busyCount,
+  state, onDateChange, onStartRun, busyCount,
   queueBulkActionsSlot,
   runControlsSlot,
   queueSortMode,
   onQueueSortModeChange,
   fill,
 }: QueuePanelProps) {
-  const [grouped,setGrouped] = useState(true);
+  const [grouped, setGrouped] = useState(true);
+  const loading = state === "pending" || state === "unavailable";
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
   const visibleEntries = useMemo(
@@ -421,20 +403,22 @@ export function QueuePanel({
 
   const shortcuts = useMemo(() => windowShortcuts(e => {
     if (e.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return;
-    if (isEditableFocus(e.target)) return;
+    if (isEditableFocus(e.target) || (e.target instanceof Element && e.target.closest('[role="tablist"], [role="menu"]'))) return;
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return handleRowAction(e);
     if (!navigableIds.length) return;
-
     e.preventDefault();
     const down = e.key === "ArrowDown";
-    const index = navigableIds.indexOf(selectedId ?? "");
+    const focused = e.target instanceof HTMLElement ? e.target.dataset.queueEntryId : undefined;
+    const index = navigableIds.indexOf(focused ?? selectedId ?? "");
     const start = index === -1 && !down ? navigableIds.length : index;
     const nextId = navigableIds[start + (down ? 1 : -1)];
     if (!nextId) return;
     onSelect(nextId);
     requestAnimationFrame(() => {
       const node = scrollAreaRef.current?.querySelector(`[data-queue-entry-id="${CSS.escape(nextId)}"]`);
-      if (node instanceof HTMLElement) node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (!(node instanceof HTMLElement)) return;
+      if (focused && document.activeElement === e.target) node.focus();
+      else node.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
   }), [handleRowAction, navigableIds, onSelect, selectedId]);
 
@@ -517,7 +501,7 @@ export function QueuePanel({
               {date && onDateChange && <DayPicker date={date} onDateChange={onDateChange}/>}
               <QueueSortDropdown value={queueSortMode} onChange={onQueueSortModeChange} disabled={loading} className="w-full"/>
               {!operationQueueParentRunId && <>
-                <StatPills entries={collapsedStatPillEntries} activeFilter={statusFilter} onFilter={setStatusFilter}/>
+                {!loading && <StatPills entries={collapsedStatPillEntries} activeFilter={statusFilter} onFilter={setStatusFilter}/>}
                 <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={grouped} onChange={e=>setGrouped(e.target.checked)} />Group by attention</label>
               </>}
               <button type="button" className="text-left text-info" onClick={()=>{setGrouped(true);setStatusFilter(null);onQueueSortModeChange("start-newest");onDateChange?.(dateLocal());}}>Reset to defaults</button>
@@ -555,8 +539,9 @@ export function QueuePanel({
         </div>
       ) : null}
 
+      <QueueNotice state={state} />
       <div ref={scrollAreaRef} className="relay-queue-body flex-1 overflow-y-auto">
-        {operationQueueParentRunId ? (
+        {state === "unavailable" ? null : state === "pending" ? <QueueLoadingSkeleton /> : operationQueueParentRunId ? (
           <OperationQueueMemberList
             members={sortedOperationMembers}
             projections={focusedOperationProjection?.operationMembers}
@@ -568,9 +553,7 @@ export function QueuePanel({
           />
         ) : (
           <>
-            {loading && sortedUnifiedQueueRows.length === 0 ? (
-              <QueueLoadingSkeleton />
-            ) : sortedUnifiedQueueRows.length === 0 ? (
+            {sortedUnifiedQueueRows.length === 0 ? (state === "live" || statusFilter) && (
               <EmptyState
                 icon={FileText}
                 title={statusFilter ? "No matching runs" : "No runs on this day"}

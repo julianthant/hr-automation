@@ -1,6 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { createEntriesStore, isEntriesEnvelope } from "../../../apps/dashboard/src/components/hooks/useEntries.js";
+import { createEntriesStore, isEntriesEnvelope, queueState } from "../../../apps/dashboard/src/components/hooks/useEntries.js";
+import { summarizeOverview } from "../../../apps/dashboard/src/components/overview/OverviewPanel.js";
 import { buildEntriesHash, entryRenderHash } from "../../../apps/dashboard/src/lib/entry-list.js";
 import type { TrackerEntry } from "../../../apps/dashboard/src/components/shared/types.js";
 
@@ -24,6 +25,42 @@ const one: TrackerEntry = {
 };
 const two: TrackerEntry = { ...one, id: "b", runId: "b#1", timestamp: "2026-05-07T13:00:00Z" };
 const update = { entries: [one, two], workflows: ["ocr"], wfCounts: { ocr: 2 }, wfQueuedCounts: { ocr: 2 } };
+
+test("initial failure, reconnect, retained rows and a fresh empty day are distinct", () => {
+  const stream = feed();
+  assert.equal(queueState(stream.snapshot()), "pending");
+  stream.disconnect();
+  assert.equal(queueState(stream.snapshot()), "unavailable");
+  assert.equal(summarizeOverview(stream.snapshot()), null);
+  stream.receive({ ...update, failureCounts: { ocr: 1 } });
+  assert.equal(queueState(stream.snapshot()), "live");
+  assert.equal(summarizeOverview(stream.snapshot())?.okRate, 50);
+  stream.disconnect();
+  assert.equal(queueState(stream.snapshot()), "retained");
+  assert.equal(stream.snapshot().entries.length, 2);
+  stream.receive({ entries: [], workflows: ["ocr"], wfCounts: { ocr: 0 }, failureCounts: {} });
+  assert.equal(queueState(stream.snapshot()), "live");
+  assert.deepEqual(summarizeOverview(stream.snapshot()), { totalRuns: 0, totalFailed: 0, okRate: null, rows: [] });
+  stream.disconnect();
+  assert.equal(queueState(stream.snapshot()), "retained");
+  stream.stop();
+});
+
+test("sparse failures are meaningful only with a complete current totals map", () => {
+  const stream = feed();
+  stream.receive({ ...update, failureCounts: {} });
+  assert.equal(summarizeOverview(stream.snapshot())?.okRate, 100);
+  for (const value of [update, { ...update, wfCounts: undefined, failureCounts: {} },
+    { ...update, wfCounts: {}, failureCounts: {} }, { ...update, failureCounts: { ocr: -1 } },
+    { ...update, failureCounts: { unknown: 1 } }]) {
+    stream.receive(value);
+    assert.equal(summarizeOverview(stream.snapshot()), null);
+  }
+  stream.receive({ ...update, failureCounts: { ocr: 3 } });
+  assert.equal(summarizeOverview(stream.snapshot())?.okRate, null);
+  assert.equal(summarizeOverview(stream.snapshot())?.totalFailed, 3);
+  stream.stop();
+});
 
 test("an empty first snapshot establishes the date and a repeat leaves the store untouched", () => {
   const stream = feed();

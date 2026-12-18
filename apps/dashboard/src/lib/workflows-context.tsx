@@ -94,19 +94,19 @@ export function WorkflowsProvider({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <div className="p-6 text-sm">
-        <div className="mb-3">Failed to load workflow config: {error.message}</div>
+      <div role="alert" className="mx-auto max-w-lg p-6 text-sm">
+        <div className="mb-3 wrap-anywhere text-ui-danger">Failed to load workflow config: {error.message}</div>
         <button
           type="button"
           onClick={refresh}
-          className="rounded-md border border-border bg-card px-3 py-1.5 text-xs"
+          className="relay-secondary focus-visible:outline-2 focus-visible:outline-ui-info"
         >
           Retry
         </button>
       </div>
     )
   }
-  if (!workflows) return <div>Loading…</div>
+  if (!workflows) return <div role="status" className="p-6 text-sm text-ui-secondary">Loading workflows…</div>
   return <WorkflowsContext.Provider value={workflows}>{children}</WorkflowsContext.Provider>
 }
 

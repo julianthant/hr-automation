@@ -1,5 +1,5 @@
 :root {
-  --ds-sidebar-width: 232px;
+  --ds-sidebar-width: clamp(232px, 18.5vw, 252px);
   --ds-layer-bar: 20;
   --ds-layer-assistant: 25;
   --ds-layer-menu: 45;

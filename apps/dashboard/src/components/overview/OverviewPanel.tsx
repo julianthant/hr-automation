@@ -1,10 +1,12 @@
 import { DayPicker } from "../navigation/TopBar";
-import { useMemo } from "react";
+import type { QueueState } from "../hooks/useEntries.js";
 import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkflows, autoLabel } from "@/lib/workflows-context";
 
 interface OverviewPanelProps {
+  state: QueueState;
+  countsAvailable: boolean;
   workflows: string[];
   wfCounts: Record<string, number>;
   failureCounts: Record<string, number>;
@@ -42,7 +44,38 @@ function StatCard({
   );
 }
 
+export function summarizeOverview({ workflows, wfCounts, failureCounts, countsAvailable }: Pick<OverviewPanelProps,
+  "workflows" | "wfCounts" | "failureCounts" | "countsAvailable">) {
+  const known = new Set(workflows);
+  if (!countsAvailable || known.size !== workflows.length ||
+    Object.keys({ ...wfCounts, ...failureCounts }).some(key => !known.has(key))) return null;
+  const rows = [];
+  let totalRuns = 0;
+  let totalFailed = 0;
+  for (const wf of workflows) {
+    const total = wfCounts[wf];
+    if (total === undefined) return null;
+    const failed = failureCounts[wf] ?? 0;
+    if (total || failed) rows.push({ wf, total, failed });
+    totalRuns += total;
+    totalFailed += failed;
+  }
+  rows.sort((a, b) => b.total - a.total || b.failed - a.failed);
+  const okRate = totalRuns && rows.every(row => row.failed <= row.total)
+    ? 100 * (totalRuns - totalFailed) / totalRuns : null;
+  return { rows, totalRuns, totalFailed, okRate };
+}
+
+function overviewMessage(state: QueueState, available: boolean) {
+  if (state === "pending") return "Loading overview…";
+  if (state === "unavailable") return "Overview unavailable. Waiting for a connection.";
+  if (state === "retained") return available
+    ? "Disconnected. Showing the last available counts." : "Disconnected. Workflow counts unavailable.";
+  return available ? null : "Workflow counts unavailable.";
+}
+
 export function OverviewPanel({
+  state, countsAvailable,
   workflows,
   wfCounts,
   failureCounts,
@@ -54,21 +87,8 @@ export function OverviewPanel({
   const labelFor = (wf: string): string =>
     registered.find((r) => r.name === wf)?.label ?? autoLabel(wf);
 
-  const rows = useMemo(() => {
-    return workflows
-      .map((wf) => {
-        const total = wfCounts[wf] ?? 0;
-        const failed = failureCounts[wf] ?? 0;
-        return { wf, total, failed, ok: Math.max(0, total - failed) };
-      })
-      .filter((r) => r.total > 0 || r.failed > 0)
-      .sort((a, b) => b.total - a.total || b.failed - a.failed);
-  }, [workflows, wfCounts, failureCounts]);
-
-  const totalRuns = rows.reduce((s, r) => s + r.total, 0);
-  const totalFailed = rows.reduce((s, r) => s + r.failed, 0);
-  const activeWorkflows = rows.length;
-  const okRate = totalRuns > 0 ? Math.round(((totalRuns - totalFailed) / totalRuns) * 100) : 100;
+  const summary = summarizeOverview({ workflows, wfCounts, failureCounts, countsAvailable });
+  const message = overviewMessage(state, Boolean(summary));
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-background p-6">
@@ -81,14 +101,29 @@ export function OverviewPanel({
         Every workflow at a glance for the selected day. Click a row to open its queue.
       </p>
 
+      {message && <p role="status" className="mb-3 text-sm text-ui-secondary">{message}</p>}
+      {summary && <OverviewCounts {...summary} live={state === "live"} date={date} labelFor={labelFor} onPick={onPick} />}
+    </div>
+  );
+}
+
+function OverviewCounts({ rows, totalRuns, totalFailed, okRate, date, live, labelFor, onPick }:
+  NonNullable<ReturnType<typeof summarizeOverview>> & Pick<OverviewPanelProps, "date" | "onPick"> & {
+    live: boolean; labelFor: (workflow: string) => string;
+  }) {
+  const activeWorkflows = rows.length;
+  const rateLabel = !live || okRate === null ? "—" :
+    okRate < 100 && okRate >= 99.5 ? ">99%" : `${Math.round(okRate)}%`;
+  return (
+    <>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Runs" value={totalRuns} sub={`across ${activeWorkflows} workflow${activeWorkflows === 1 ? "" : "s"}`} />
-        <StatCard label="Failed" value={totalFailed} tone="failed" sub={totalFailed === 0 ? "all clear" : "needs attention"} />
+        <StatCard label="Failed" value={totalFailed} tone="failed" sub={totalFailed ? "needs attention" : undefined} />
         <StatCard label="Workflows active" value={activeWorkflows} />
-        <StatCard label="Non-failed rate" value={`${okRate}%`} tone={okRate >= 90 ? "ok" : "review"} />
+        <StatCard label="Non-failed rate" value={rateLabel} tone={!live || okRate === null ? "default" : okRate >= 90 ? "ok" : "review"} />
       </div>
 
-      {rows.length === 0 ? (
+      {rows.length === 0 ? live && (
         <div className="rounded-xl border border-border bg-card p-10 text-center text-[13px] text-muted-foreground">
           No runs on {date}.
         </div>
@@ -109,46 +144,51 @@ export function OverviewPanel({
             </thead>
             <tbody>
               {rows.map((r) => {
-                const okPct = r.total > 0 ? (r.ok / r.total) * 100 : 100;
-                return (
-                  <tr
-                    key={r.wf}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onPick(r.wf)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onPick(r.wf);
-                      }
-                    }}
-                    className="cursor-pointer border-b border-border last:border-0 outline-none transition-colors hover:bg-secondary focus-visible:bg-secondary"
-                  >
-                    <td className="px-4 py-3 font-semibold text-foreground">{labelFor(r.wf)}</td>
-                    <td className="px-4 py-3 font-mono tabular-nums">{r.total}</td>
-                    <td
-                      className={cn(
-                        "px-4 py-3 font-mono tabular-nums",
-                        r.failed > 0 ? "text-destructive" : "text-muted-foreground",
-                      )}
-                    >
-                      {r.failed}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="inline-flex h-1.5 w-[140px] overflow-hidden rounded-full bg-accent align-middle">
-                        <span
-                          className={cn("h-full", r.failed > 0 ? "bg-warning" : "bg-success")}
-                          style={{ width: `${okPct}%` }}
-                        />
-                      </span>
-                    </td>
-                  </tr>
-                );
+                return <OverviewRow key={r.wf} r={r} label={labelFor(r.wf)} live={live} onPick={onPick} />;
               })}
             </tbody>
           </table>
         </div>
       )}
-    </div>
+    </>
+  );
+}
+
+function OverviewRow({ r, label, live, onPick }: Pick<OverviewPanelProps, "onPick"> & {
+  r: { wf: string; total: number; failed: number }; label: string; live: boolean;
+}) {
+  const okPct = live && r.total && r.failed <= r.total ? 100 * (r.total - r.failed) / r.total : null;
+  return (
+    <tr
+      role="button"
+      tabIndex={0}
+      onClick={() => onPick(r.wf)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onPick(r.wf);
+        }
+      }}
+      className="cursor-pointer border-b border-border last:border-0 outline-none transition-colors hover:bg-secondary focus-visible:bg-secondary"
+    >
+      <td className="px-4 py-3 font-semibold text-foreground">{label}</td>
+      <td className="px-4 py-3 font-mono tabular-nums">{r.total}</td>
+      <td
+        className={cn(
+          "px-4 py-3 font-mono tabular-nums",
+          r.failed > 0 ? "text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {r.failed}
+      </td>
+      <td className="px-4 py-3">
+        {okPct === null ? "—" : <span className="inline-flex h-1.5 w-[140px] overflow-hidden rounded-full bg-accent align-middle">
+          <span
+            className={cn("h-full", r.failed > 0 ? "bg-warning" : "bg-success")}
+            style={{ width: `${okPct}%` }}
+          />
+        </span>}
+      </td>
+    </tr>
   );
 }

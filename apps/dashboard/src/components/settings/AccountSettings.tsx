@@ -14,11 +14,19 @@ async function accountRequest(action: string, account?: {username: string; passw
   });
   if (!response.ok) throw new Error("Account update unavailable");
   const { username, configured, source, autofill } = await response.json() as Status;
+  if (typeof username !== "string" || typeof configured !== "boolean" || typeof autofill !== "boolean" ||
+    !["windows", "environment", "none"].includes(source)) throw new Error("Account status unavailable");
   return { username, configured, source, autofill };
 }
 
 export function readAccountStatus(action: "status", signal: AbortSignal) {
   return accountRequest(action, undefined, signal);
+}
+
+function AccountHint({ status, unavailable }: { status?: Status; unavailable: boolean }) {
+  if (unavailable) return <span role="alert">Account unavailable. Open the updated Windows app to manage this account.</span>;
+  if (!status) return <span role="status">Reading account settings…</span>;
+  return status.source === "windows" ? "Leave the password blank to keep it." : "Saving stores credentials on this PC.";
 }
 
 export function AccountSettings() {
@@ -87,8 +95,8 @@ export function AccountSettings() {
           </div>
         </div>
         <div className="ds-switch-row">
-          <span className="ds-field-description">{status?.source === "windows" ? "Leave the password blank to keep it." : "Saved on this PC."}</span>
-          <div className="flex gap-2">
+          <span className="ds-field-description"><AccountHint status={status} unavailable={Boolean(unavailable)} /></span>
+          <div className="flex flex-wrap gap-2">
           {status?.source === "windows" && <button type="button" className="settings-action" onClick={() => void update("remove")}>Remove account</button>}
           <button type="button" className="settings-action settings-action-primary" onClick={() => void update("save")}>
             {busy ? "Saving…" : "Save account"}
@@ -97,7 +105,7 @@ export function AccountSettings() {
         </div>
       </Card>
       </fieldset>
-      {(unavailable || error) && <p role="alert" className="text-destructive">{unavailable ? "Open the updated Windows app to manage this account." : error}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
       <DuoSetup />
     </div>
   );

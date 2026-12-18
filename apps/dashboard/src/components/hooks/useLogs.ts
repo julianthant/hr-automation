@@ -22,8 +22,8 @@ export function useLogs(
   itemId: string | null,
   runId: string | null,
   date: string,
-): { logs: CollapsedLogEntry[]; loading: boolean } {
-  const { entries: rawLogs, loading } = useSseHistoryStream<LogEntry>("logs", {
+): { logs: CollapsedLogEntry[]; loading: boolean; disconnected?: boolean } {
+  const { entries: rawLogs, loading, disconnected } = useSseHistoryStream<LogEntry>("logs", {
     workflow,
     itemId,
     runId,
@@ -46,5 +46,5 @@ export function useLogs(
     return out;
   }, [rawLogs]);
 
-  return { logs: collapsed, loading };
+  return { logs: collapsed, loading, disconnected };
 }

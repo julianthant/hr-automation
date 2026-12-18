@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronsDown, Check, ListFilter, Database, Eye, Image as ImageIcon, Maximize2, Minimize2, ScrollText, Search, SquarePen, X } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronsDown, Check, ListFilter, Maximize2, Minimize2, Search, X } from "lucide-react";
+import { SURFACES, SurfaceTabs, type Surface } from "./SurfaceTabs.js";
 import { LogLine } from "./LogLine";
 import type { CollapsedLogEntry } from "@/components/hooks/useLogs";
 import type { LogCategory, RunEvent } from "@/components/shared/types";
@@ -18,6 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+export { SURFACES };
+
 type LazySlot = ReactNode | (() => ReactNode);
 
 interface LogStreamProps {
@@ -27,6 +29,9 @@ interface LogStreamProps {
   logs: CollapsedLogEntry[];
   events?: RunEvent[];
   loading: boolean;
+  eventsLoading?: boolean;
+  logsOffline?: boolean;
+  eventsOffline?: boolean;
   screenshotsSlot?: ReactNode;
   editDataSlot?: ReactNode;
   editDataAvailable?: boolean;
@@ -45,24 +50,15 @@ interface LogStreamProps {
   onToggleMaximize?: () => void;
 }
 
-type Surface = "logs" | "screenshots" | "preview" | "view-data" | "edit-data";
 type Category = "all" | "errors" | "fill" | "navigate" | "extract" | "debug" | "events";
-
-export const SURFACES: readonly { key: Surface; label: string; icon: LucideIcon }[] = [
-  { key: "logs", label: "Logs", icon: ScrollText },
-  { key: "screenshots", label: "Screenshots", icon: ImageIcon },
-  { key: "preview", label: "Preview", icon: Eye },
-  { key: "view-data", label: "View Data", icon: Database },
-  { key: "edit-data", label: "Edit Data", icon: SquarePen },
-];
 
 type CategoryOption = { key: Category; label: string; categories: LogCategory[]; dot: string };
 const CATEGORIES: [CategoryOption, ...CategoryOption[]] = [
   { key: "all", label: "All", categories: [], dot: "bg-muted-foreground" },
   { key: "errors", label: "Errors", categories: ["error"], dot: "bg-destructive" },
-  { key: "fill", label: "Fill", categories: ["fill"], dot: "bg-log-teal" },
-  { key: "navigate", label: "Navigate", categories: ["navigate"], dot: "bg-info" },
-  { key: "extract", label: "Extract", categories: ["extract"], dot: "bg-log-cyan" },
+  { key: "fill", label: "Fill", categories: ["fill"], dot: "bg-log-cyan" },
+  { key: "navigate", label: "Navigate", categories: ["navigate"], dot: "bg-log-slate" },
+  { key: "extract", label: "Extract", categories: ["extract"], dot: "bg-ui-warning" },
   { key: "debug", label: "Debug", categories: ["debug"], dot: "bg-log-slate" },
   { key: "events", label: "Events", categories: [], dot: "bg-log-violet" },
 ];
@@ -155,26 +151,13 @@ export function mergeDisplayItems(logs: CollapsedLogEntry[], events: RunEvent[])
 }
 
 export function LogStream({
-  headingSlot, summarySlot, actionsSlot,
-  logs,
-  events = [],
-  loading,
-  screenshotsSlot,
-  editDataSlot,
-  editDataAvailable,
-  viewDataSlot,
-  viewDataAvailable,
-  previewSlot,
-  previewHeaderSlot,
-  previewAvailable,
+  headingSlot, summarySlot, actionsSlot, logs, events = [],
+  loading: logsLoading, eventsLoading, logsOffline, eventsOffline,
+  screenshotsSlot, editDataSlot, editDataAvailable, viewDataSlot, viewDataAvailable,
+  previewSlot, previewHeaderSlot, previewAvailable,
   wrapPreview = children => children,
-  runControlsSlot,
-  footerRunLabel,
-  failureBanner,
-  sourceLabelOf,
-  initialTab,
-  maximized,
-  onToggleMaximize,
+  runControlsSlot, footerRunLabel, failureBanner, sourceLabelOf,
+  initialTab, maximized, onToggleMaximize,
 }: LogStreamProps) {
   const [filter, setFilter] = useState<LogFilter>(() => ({ ...parseInitialTab(initialTab), initialTab }));
   const { category, surface } = filter;
@@ -259,6 +242,10 @@ export function LogStream({
     toast.success("Copied to clipboard", { duration: 1500 });
   }, []);
 
+  const id = useId();
+  const includesEvents = category === "events" || category === "all";
+  const loading = (category !== "events" && logsLoading) || (includesEvents && eventsLoading);
+  const offline = (category !== "events" && logsOffline) || (includesEvents && eventsOffline);
   const previewHeader = previewVisible ? renderMaybeFactory(previewHeaderSlot) : undefined;
   const previewBody = previewVisible ? renderMaybeFactory(previewSlot) : undefined;
 
@@ -268,15 +255,9 @@ export function LogStream({
         <div className="relay-log-row">
           {headingSlot}
           <div className="relay-log-tools">
-            <div role="tablist" aria-label="Log panel surface">
-              {visibleSurfaces.map(s => (
-                <button key={s.key} type="button" role="tab" aria-label={s.label}
-                  title={s.label} aria-selected={surface === s.key}
-                  onClick={() => { setFilter({ ...filter, surface: s.key }); setSearching(false); setFilterText(""); }}>
-                  <s.icon aria-hidden />
-                </button>
-              ))}
-            </div>
+            <SurfaceTabs id={id} surface={surface} visible={visibleSurfaces} select={next => {
+              setFilter({ ...filter, surface: next }); setSearching(false); setFilterText("");
+            }} />
             {isLogs && <DropdownMenu>
               <DropdownMenuTrigger type="button" aria-label={"Log category: " + activeCategory.label}
                 title={"Log category: " + activeCategory.label} data-filtered={category !== "all"}>
@@ -309,7 +290,7 @@ export function LogStream({
           <input autoFocus value={filterText} onChange={e => setFilterText(e.target.value)}
             onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); closeSearch(); } }}
             placeholder="Search logs" aria-label="Filter log lines" />
-          {filterText.trim() && <span role="status" className="text-xs text-ui-muted">
+          {!loading && !offline && filterText.trim() && <span role="status" className="text-xs text-ui-muted">
             {visible.length === 1 ? "1 match" : visible.length + " matches"}
           </span>}
           <button type="button" aria-label="Close search" onClick={closeSearch}><X aria-hidden /></button>
@@ -318,6 +299,11 @@ export function LogStream({
       {!maximized && summarySlot}
       {failureBanner && <div className="shrink-0 border-b border-border px-4 py-2.5">{failureBanner}</div>}
 
+      <div role="tabpanel" id={id + "panel"} aria-labelledby={id + surface} tabIndex={0}
+        className="flex min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-info">
+      {isLogs && offline && <div role="status" className="px-4 py-2 text-xs text-ui-secondary">
+        History disconnected. {displayed.length ? "Showing the last available entries." : "Waiting for a connection."}
+      </div>}
       {previewVisible && wrapPreview(
         <>
           {previewHeader ? (
@@ -327,9 +313,7 @@ export function LogStream({
           ) : null}
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-border bg-secondary/30">
             {previewBody ?? (
-              <div className="px-6 py-4 text-sm text-muted-foreground">
-                Preview is unavailable for this row.
-              </div>
+              <div className="px-6 py-4 text-sm text-muted-foreground">Preview is unavailable for this row.</div>
             )}
           </div>
         </>
@@ -348,9 +332,7 @@ export function LogStream({
       {surface === "view-data" && (
         <div className="flex flex-1 overflow-y-auto border-b border-border">
           {viewDataSlot ?? (
-            <div className="flex-1 px-6 py-4 text-sm text-muted-foreground">
-              View Data is unavailable for this run.
-            </div>
+            <div className="flex-1 px-6 py-4 text-sm text-muted-foreground">View Data is unavailable for this run.</div>
           )}
         </div>
       )}
@@ -358,9 +340,7 @@ export function LogStream({
       {surface === "edit-data" && (
         <div className="flex flex-1 overflow-y-auto border-b border-border">
           {editDataSlot ?? (
-            <div className="flex-1 px-6 py-4 text-sm text-muted-foreground">
-              Edit Data is unavailable for this run.
-            </div>
+            <div className="flex-1 px-6 py-4 text-sm text-muted-foreground">Edit Data is unavailable for this run.</div>
           )}
         </div>
       )}
@@ -369,7 +349,7 @@ export function LogStream({
         ref={attachLog}
         className={cn("flex-1 overflow-y-auto border-b border-border py-3", !isLogs && "hidden")}
       >
-        {loading && visible.length === 0 ? (
+        {offline && !displayed.length ? null : loading && visible.length === 0 ? (
           <div className="space-y-[6px] px-6 py-3">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3.5 py-[3px]">
@@ -433,8 +413,11 @@ export function LogStream({
         )}
       </div>
 
+      </div>
       <footer className="relay-log-footer">
-        {isLogs && <span className="sr-only" aria-live="polite">{visible.length} log entries</span>}
+        {isLogs && !offline && !filterText.trim() && <span className="sr-only" role="status">
+          {loading ? "Loading run history…" : visible.length + " log entries"}
+        </span>}
         {footerRunLabel && (
           <span
             className="truncate text-xs font-mono text-ui-muted"

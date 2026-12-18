@@ -34,6 +34,7 @@ export function QueueRowCard({
     <div className="px-3 pt-2 first:pt-3">
       <div
         {...rootProps}
+        onKeyDown={event => { if (event.target === event.currentTarget) rootProps?.onKeyDown?.(event); }}
         className={cn(
           "group relative bg-card border border-border rounded-lg outline-none overflow-hidden transition-colors duration-100",
           accent && "border-l-[3px]",

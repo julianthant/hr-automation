@@ -75,7 +75,7 @@ export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStar
     <Dialog.Overlay className="search-palette-scrim" />
     <Dialog.Content className="search-palette" aria-describedby={undefined}
       onOpenAutoFocus={e => { e.preventDefault(); input.current?.focus(); }}
-      onEscapeKeyDown={e => { if (query) { e.preventDefault(); setQuery(""); reset(); } }}>
+      onEscapeKeyDown={e => { if (input.current?.value) { e.preventDefault(); setQuery(""); reset(); } }}>
       <Dialog.Title className="sr-only">Search HR Automation</Dialog.Title>
       <div className="search-palette-field">
         <div className="relay-search-input">

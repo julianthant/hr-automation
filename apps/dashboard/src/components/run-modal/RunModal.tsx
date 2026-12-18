@@ -307,7 +307,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
       : "Use the currently queued SharePoint download when it finishes.";
 
   const uploadForm = (
-        <div className={launch ? "space-y-6" : "px-[38px] pt-[24px] pb-0 space-y-6"}>
+        <div className={launch ? "space-y-6" : "min-h-0 overflow-y-auto px-5 py-5 space-y-6"}>
           {showOathUploadMode && (
             <section>
               <div className="text-[9.5px] uppercase tracking-[0.10em] font-medium mb-2 text-muted-foreground">
@@ -539,7 +539,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
           {error && (
             <div
               role="alert"
-              aria-live="polite"
               className="flex items-start gap-2 rounded-md p-3"
               style={{
                 border: "1px solid var(--border)",
@@ -582,7 +581,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
           <div className="flex justify-between px-4 py-3">Screenshots<span>Always on</span></div>
         </RunList>
         <RunList title="Checks">
-          <div role="status" className="px-4 py-3">{submitting ? `Uploading \u00b7 ${progress ?? 0}%`
+          <div role="status" className="px-4 py-3">{submitting ? uploadStatus(progress)
             : ready ? "PDF selection ready" : "Review the PDF and form settings."}</div>
         </RunList>
         {error && <p role="alert" className="text-destructive">{error} <SetupLink message={error} close={launch.close} /></p>}
@@ -604,11 +603,11 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
       <DialogContent
         hideClose
         className={cn(
-          "overflow-hidden p-0 gap-0",
-          "sm:max-w-[640px] rounded-[20px] max-h-[92vh] overflow-y-auto",
+          "flex flex-col overflow-hidden p-0 gap-0",
+          "max-w-[min(640px,96vw)] rounded-xl max-h-[94dvh]",
         )}
       >
-        <DialogHeader className="relative grid gap-3 px-[38px] pt-[36px] pb-0 space-y-0 border-b-0">
+        <DialogHeader className="relative shrink-0 py-4 pr-12">
           <div className="flex flex-col" style={{ maxWidth: 360 }}>
             <DialogTitle className="text-[15px] font-normal tracking-[-0.005em]">
               {config.title(ctx)}
@@ -634,10 +633,9 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
           >
             <X aria-hidden className="h-3.5 w-3.5" />
           </button>
-          <hr aria-hidden className="m-0 border-0 border-t border-border/60" />
         </DialogHeader>
         {uploadForm}
-        <DialogFooter className="flex flex-row items-center gap-2.5 border-t border-border/60 px-[38px] py-[18px] mt-[24px] [&_button]:box-border">
+        <DialogFooter className="shrink-0 flex-wrap bg-card [&_button]:box-border">
           {effectiveShowWorkers && (
             <WorkerStepper
               value={workerChoice}
@@ -653,7 +651,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
             disabled={files.length === 0 || submitting}
             className={cn(
               MODAL_FOOTER_CONTROL_HEIGHT,
-              "flex-1 inline-flex items-center justify-center gap-1.5 rounded-[7px] px-3.5",
+              "flex-1 basis-20 inline-flex items-center justify-center gap-1.5 rounded-[7px] px-3.5",
               "text-[12.5px] font-medium",
               "bg-transparent transition-colors",
               "border",
@@ -905,11 +903,13 @@ function FileRows({
   );
 }
 
-function UploadProgress({
-  fileName,
-  fileSize,
-  progress,
-}: {
+export function uploadStatus(progress: number | null) {
+  if (!progress) return "Preparing upload…";
+  if (progress >= 100) return "Upload sent. Waiting for the server…";
+  return `Uploading · ${progress}%`;
+}
+
+function UploadProgress({ fileName, fileSize, progress }: {
   fileName: string;
   fileSize: number;
   progress: number;
@@ -921,7 +921,7 @@ function UploadProgress({
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[13px] truncate">{fileName}</span>
-        <span className="text-[11px] font-mono text-muted-foreground/80">{progress}%</span>
+        {progress > 0 && <span className="text-[11px] font-mono text-muted-foreground/80">{progress}%</span>}
       </div>
       <div
         className="h-[1.5px] w-full overflow-hidden rounded-full"
@@ -933,12 +933,8 @@ function UploadProgress({
           aria-hidden
         />
       </div>
-      <div
-        className="text-[11px] text-muted-foreground/80"
-        aria-live="polite"
-        role="status"
-      >
-        Uploading {formatBytes((fileSize * progress) / 100)} of {formatBytes(fileSize)}…
+      <div className="text-[11px] text-muted-foreground/80" role="status">
+        {progress > 0 && progress < 100 ? `Uploading ${formatBytes((fileSize * progress) / 100)} of ${formatBytes(fileSize)}…` : uploadStatus(progress)}
       </div>
     </div>
   );

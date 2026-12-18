@@ -22,8 +22,8 @@ export function PrepReviewPersonSection({
   eagerLoadPreview,
 }: PrepReviewPersonSectionProps) {
   return (
-    <div className="p-4">
-      <div className="grid grid-cols-[minmax(420px,1.15fr)_minmax(360px,0.85fr)] gap-4">
+    <div className="prep-page">
+      <div className="prep-columns">
         <div className="flex flex-col gap-3 self-start">
           {pages.map(({ page, label }) => (
             <figure key={page} className="flex flex-col gap-1">
@@ -41,7 +41,7 @@ export function PrepReviewPersonSection({
             </figure>
           ))}
         </div>
-        <div className="sticky top-4 self-start">{formCard}</div>
+        <div className="prep-sticky self-start">{formCard}</div>
       </div>
     </div>
   );

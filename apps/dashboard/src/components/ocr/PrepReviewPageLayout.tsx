@@ -20,11 +20,11 @@ export function PrepReviewPageLayout({
   screenshotStrip,
 }: PrepReviewPageLayoutProps) {
   const cards = normalizeFormCards(formCards);
-  const pdfColumnClass = sticky ? "sticky top-4 self-start" : "self-start";
+  const pdfColumnClass = sticky ? "prep-sticky self-start" : "self-start";
   const stackForm = sticky || cards.length > 1;
 
   return (
-    <div className="p-4">
+    <div className="prep-page">
       {title ? (
         <div className="mb-3 rounded-lg border border-border bg-card px-4 py-3">
           {title}
@@ -35,7 +35,7 @@ export function PrepReviewPageLayout({
           {screenshotStrip}
         </div>
       ) : null}
-      <div className="grid grid-cols-[minmax(420px,1.15fr)_minmax(360px,0.85fr)] gap-4">
+      <div className="prep-columns">
         <div className={pdfColumnClass}>{pdfPreview}</div>
         <div className={stackForm ? "flex flex-col gap-3" : undefined}>
           {cards.map((card, i) => (
