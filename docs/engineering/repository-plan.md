@@ -295,7 +295,7 @@ Continue from [Step 14B](#step-14b-dashboard-fixes) with [14C verification](fron
 - [x] Check the map against tracked and visible untracked TSX files in the architecture suite.
 - [x] Recheck imports, shared controls, state owners and design references after the workspace and effect migrations.
 - [x] 14B. Reproduce and address the [visual gaps](frontend-map.md#step-14b-visual-fixes) with targeted fixtures. Preserve the existing surfaces and authorization boundaries.
-- [ ] 14C. Complete the [synthetic review](frontend-map.md#step-14c-verification) and run the [full checkpoint](../../AGENTS.md#verification) once at the end.
+- [x] 14C. Complete the [synthetic review](frontend-map.md#step-14c-verification) and run the [full checkpoint](../../AGENTS.md#verification) once at the end.
 
 ### Step 14A component and design review
 
@@ -311,11 +311,11 @@ The [seven findings and fixture results](frontend-map.md#step-14b-visual-fixes) 
 
 **Focused verification.** On Windows with Node 26.1.0, 94 tests passed in 11 selected files. Dashboard type checking, changed-file ESLint and staged safeguards passed. Run `node windows/check-dashboard-surfaces.mjs` for the [isolated Chromium scenarios](../../windows/check-dashboard-surfaces.mjs). Four runs covered light and dark themes at 1366 × 768 and 1024 × 720, including reduced motion, compact dialogs and 376 px and 920 px review panels. The fixture wrote 124 screenshots to a fresh temporary directory. It uses synthetic streams, isolated browser storage and stubbed reads with writes blocked.
 
-**14C handoff.** Exercise the production entry and stream lifecycle with synthetic data, complete the [keyboard, zoom and integration cases](frontend-map.md#step-14c-verification) and run the full checkpoint once. Chromium focus and accessibility tree checks leave spoken announcements unverified.
-
 ### Step 14C checkpoint
 
-The [synthetic review](frontend-map.md#step-14c-findings-and-repeat-checks) records responsive, focus and contrast fixes and their verification boundaries.
+The Step 14 checkpoint passed with focused retries for architecture and gallery fixes. The run covered both type projects, source and strict test lint, the frozen lint ratchet, 5,100 unit tests, 34 serial tests and 197 standalone architecture tests. All 15 workflows passed source and bundled validation. The dashboard, server, worker and desktop builds passed.
+
+The [synthetic review](frontend-map.md#step-14c-findings-and-repeat-checks) covered 250-row loopback integration, light and dark surfaces and lifecycle checks including the editor and demo. After the last gallery changes, only the affected type, lint, build, lifecycle and integration checks ran again. Contrast and keyboard coverage was sampled and zoom was emulated. Spoken screen reader output, the native picker, installed WebView2 and live operator workflows remain unverified.
 
 ## 5. Separate the Windows application, operator profile and work files
 
