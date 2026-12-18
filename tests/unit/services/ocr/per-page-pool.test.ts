@@ -36,16 +36,12 @@ describe("describeOcrRecords", () => {
   });
 
   it("marks a false boolean as a real read (✗), never as illegible", () => {
-    // `employeeSigned: false` is the model ANSWERING "was it signed?" — the
-    // fail-safe unsigned state, not a failure to read the page.
     assert.deepEqual(describeOcrRecords([{ formKind: "oath", printedName: "Mia Tran", employeeSigned: false }]), [
       "oath · Mia Tran · signed ✗",
     ]);
   });
 
   it("reads an EC record's name from the nested employee.name field (F9)", () => {
-    // Realistic EC shape: the employee name lives at employee.name, not at the
-    // top level. Previously this logged as `emergency-contact: —`.
     const json = [
       {
         formKind: "emergency-contact",
@@ -59,14 +55,12 @@ describe("describeOcrRecords", () => {
   });
 
   it("falls back to emergencyContact.name then employee.employeeId for a name-blank EC record", () => {
-    // No employee.name (blank on paper) → fall to the contact name.
     assert.deepEqual(
       describeOcrRecords([
         { formKind: "emergency-contact", employee: { name: null, employeeId: "10099887" }, emergencyContact: { name: "Robin Goiset" } },
       ]),
       ["emergency-contact · Robin Goiset · eid ✓ · contact ✓"],
     );
-    // Neither name present → fall to the nested EID.
     assert.deepEqual(
       describeOcrRecords([
         { formKind: "emergency-contact", employee: { name: null, employeeId: "10099887" }, emergencyContact: { name: null } },
@@ -113,9 +107,6 @@ describe("describeOcrRecords", () => {
   });
 
   describe("i9 records", () => {
-    // The i9 schema carries every field on every record, so a Section 1 record
-    // holds `section2Name: null` and vice versa. Each record must only be
-    // marked on the fields its own kind is responsible for.
     const section1 = {
       formKind: "i9",
       lastName: "Harbor",
@@ -141,8 +132,6 @@ describe("describeOcrRecords", () => {
     });
 
     it("marks an illegible field ✗ rather than reading as clean", () => {
-      // The whole i9 trust model rests on this: a null the model FLAGGED is an
-      // admission it could not read, and must not look like a blank field.
       assert.deepEqual(
         describeOcrRecords([{ ...section1, ssn: null, illegible: ["ssn"] }]),
         ["i9 §1 · " + privateValue("name:d0882bf04afb3147") + " · ssn ✗ illegible · dob ✓"],
@@ -164,7 +153,6 @@ describe("describeOcrRecords", () => {
     });
 
     it("labels a Section 2 sheet `i9 §2` with its own uniform fields", () => {
-      // The sheet is the trust oracle — it must not read as a filler page.
       assert.deepEqual(
         describeOcrRecords([
           {

@@ -13,13 +13,6 @@ import { onbaseWorkflow } from "@hr-automation/workflows/onbase/workflow";
 import { personLookupWorkflow } from "@hr-automation/workflows/person-lookup";
 import { resolveQueueRowPresentation } from "@hr-automation/domain/queue-row-presentation";
 
-/**
- * HRAUTO_E2E_STUBS bridge: `loadWorkflow` wraps mapped workflows with
- * scripted handlers — same metadata/steps/schema/trace code, `systems: []`,
- * per-step operator data from the real input, hold-gate aware. Unmapped
- * workflows load REAL (loudly) so sweeps/metadata loading keep working.
- */
-
 afterEach(() => {
   delete process.env.HRAUTO_E2E_STUBS;
 });
@@ -74,7 +67,6 @@ test("wrapped workflow keeps metadata but drops systems", () => {
   assert.deepEqual([...stub.config.steps], ["crm-verify", "ucpath-auth", "transaction"]);
   assert.deepEqual(stub.config.systems, []);
   assert.notEqual(stub.config.handler, oathSignatureWorkflow.config.handler);
-  // The real registered workflow is untouched (clone, not mutation) — crm + ucpath.
   assert.equal(oathSignatureWorkflow.config.systems.length, 2);
 });
 
@@ -115,7 +107,6 @@ test("scripted handler parks at a held step and resumes on release", async () =>
         finished = true;
       });
 
-    // Poll until the handler reaches the held step, then verify it parks.
     for (let i = 0; i < 100 && !calls.some((c) => c.step === "transaction"); i++) {
       await new Promise((r) => setTimeout(r, 20));
     }
@@ -139,9 +130,6 @@ test("scripted handler throws at an armed fail gate, stamps no success data, the
 
     const stub = wrappedOathSignature();
 
-    // First run: the fail gate fires at `transaction` — handler rejects with a
-    // non-cancel error (kernel → terminal `failed` row + Retry), and the
-    // failed step never stamped its success data (emplId/name).
     const first = makeFakeCtx(dir);
     await assert.rejects(
       stub.config.handler(first.ctx as never, { emplId: "10000009", name: "Fail, Test", date: "06/12/2026" } as never),
@@ -151,8 +139,6 @@ test("scripted handler throws at an armed fail gate, stamps no success data, the
     assert.ok(first.calls.some((c) => c.step === "transaction"), "reached the failing step");
     assert.equal(first.data.emplId, undefined, "a failed step stamps no success data");
 
-    // Retry replays the SAME original input; the gate self-consumed, so the
-    // replay walks both steps to completion.
     const retry = makeFakeCtx(dir);
     await stub.config.handler(retry.ctx as never, { emplId: "10000009", name: "Fail, Test", date: "06/12/2026" } as never);
     const steps = retry.calls.filter((c) => c.kind === "step").map((c) => c.step);
@@ -177,12 +163,6 @@ test("loadWorkflow wraps only when HRAUTO_E2E_STUBS=1", async () => {
 });
 
 test("person-lookup EID-only stub echoes a resolved name so the row title is not the bare EID (ISS-008)", async () => {
-  // RED pin: an EID-only person-lookup row finishes `done` but, in stub mode,
-  // never gets a resolved name echoed onto its data — so `data.name` is unset
-  // and `data.searchName` stays the bare EID. The person-kind title resolver
-  // then falls through to that EID, titling the row "id:39b15d04d9aabc41" instead of a
-  // person name. The REAL handler stamps `searchName = result.name` (the
-  // UCPath-resolved name), so the stub is the layer that must echo a name.
   const dir = mkdtempSync(join(tmpdir(), "e2e-stub-pl-eid-"));
   try {
     const stub = maybeWrapE2EStub(
@@ -192,8 +172,6 @@ test("person-lookup EID-only stub echoes a resolved name so the row title is not
     const { ctx, data } = makeFakeCtx(dir);
     await stub.config.handler(ctx as never, { emplId: privateValue("id:39b15d04d9aabc41") });
 
-    // Project the finished row's data through the single title/subtitle resolver
-    // as a person-kind row (what an EID person-lookup row renders as).
     const presentation = resolveQueueRowPresentation({
       id: "row-1",
       data: { ...data, queueRowKind: "person" },
@@ -213,7 +191,6 @@ test("onbase scripted stub is registered, walks all four steps, and stamps opera
   const dir = mkdtempSync(join(tmpdir(), "e2e-stub-ob-"));
   try {
     const stub = maybeWrapE2EStub("onbase", onbaseWorkflow as unknown as AnyRegisteredWorkflow);
-    // Metadata preserved; systems dropped.
     assert.equal(stub.config.name, "onbase");
     assert.deepEqual([...stub.config.steps], ["authenticate", "prepare-import", "fill-keywords", "import"]);
     assert.deepEqual(stub.config.systems, []);
@@ -234,17 +211,14 @@ test("onbase scripted stub is registered, walks all four steps, and stamps opera
     const steps = calls.filter((c) => c.kind === "step").map((c) => c.step);
     assert.deepEqual(steps, ["authenticate", "prepare-import", "fill-keywords", "import"]);
 
-    // Upfront fields (mirroring real handler's pre-step ctx.updateData).
     assert.equal(data.e2eStub, "true");
     assert.equal(data.ucpathId, "10001234");
     assert.equal(data.employeeName, "Smith, Jane");
     assert.equal(data.documentType, "X_HR_Emergency Contact");
     assert.equal(data.sourcePage, "3");
 
-    // fill-keywords stamps keysetAutofilled.
     assert.equal(data.keysetAutofilled, "true");
 
-    // import stamps dry-run status.
     assert.equal(data.status, "Dry Run Complete");
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -1,4 +1,3 @@
-// tests/unit/scripts/selectors/catalog.test.ts
 import { execFileSync } from "node:child_process";
 import { test } from "vitest";
 import assert from "node:assert/strict";
@@ -68,8 +67,6 @@ test("committed SELECTORS.md matches regenerated catalog (drift gate)", () => {
     }
   });
 
-  // Sanity: confirm the catalog covers the systems we expect. Guards against
-  // a future selectors.ts being added but never wired into the catalog walk.
   assert.deepEqual(systemsWithSelectors.sort(), [
     "crm", "i9", "kuali", "new-kronos", "old-kronos", "onbase", "servicenow", "sharepoint", "ucpath",
   ]);

@@ -9,13 +9,6 @@ export interface WalkFilesOptions {
   readonly missing?: "error" | "planned-empty";
 }
 
-/**
- * Deterministic recursive file walk shared by architecture guards.
- *
- * Missing roots fail by default. The only permitted soft-missing mode is the
- * explicitly named pre-activation state used while `temp_src` does not yet
- * exist; callers must still prove non-vacuity once that root is activated.
- */
 export function walkFiles(
   root: string,
   options: WalkFilesOptions = {},
@@ -44,13 +37,6 @@ export function repoRelative(path: string): string {
   return relative(REPO_ROOT, path).replaceAll("\\", "/");
 }
 
-/**
- * Repository-visible files: tracked files plus non-ignored untracked files.
- *
- * Architecture inventories use this instead of the raw filesystem so ignored
- * OS artifacts and empty local scratch directories cannot make a clean
- * worktree behave differently from an isolated Git worktree.
- */
 export function gitVisibleFiles(paths: readonly string[]): string[] {
   if (paths.length === 0) return [];
   return execFileSync(
@@ -73,7 +59,6 @@ export interface CountAllowlistMessages {
   readonly stale: (file: string, expected: number) => string;
 }
 
-/** Fail-both-ways audit for the architecture suite's reviewed count ratchets. */
 export function auditCountAllowlist(
   found: ReadonlyMap<string, number>,
   allowlist: CountAllowlist,

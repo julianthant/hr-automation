@@ -4,14 +4,6 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// The real `ocrKernelHandler` delegates to `runOcrOrchestrator`. Mock the
-// orchestrator so the test can drive each terminal outcome directly (the heavy
-// LLM/roster/lookup pipeline is exercised by `orchestrator.test.ts`).
-//
-// `vi.resetModules()` + the dynamic `import()` inside each test is required so
-// the mock intercept is applied BEFORE `workflow.ts` captures its
-// `runOcrOrchestrator` binding — a static top-level import would bind the real
-// function first (same pattern as `ctx-delegate-to-daemon.test.ts`).
 const { runOcrOrchestratorMock } = vi.hoisted(() => ({
   runOcrOrchestratorMock: vi.fn(),
 }));
@@ -55,18 +47,12 @@ describe("ocrKernelHandler (ocrWorkflow.config.handler)", () => {
   });
 
   it("seeds the rich review payload (mode:prepare) when a standalone run completes", async () => {
-    // A standalone run reaches person-lookup and the orchestrator returns the
-    // 2026-06-06 `complete` outcome AFTER emitting its own rich terminal `done`
-    // snapshot. The handler must seed that payload onto accumulated ctx data so
-    // the kernel's auto-emitted terminal `done` row stays a preview row instead
-    // of clobbering the rich one with a sparse, title-less row.
     runOcrOrchestratorMock.mockImplementation(async (_input, opts) => {
       opts.onReviewData?.({
         pdfOriginalName: "scan.pdf",
         records: JSON.stringify([{ name: "Jordan" }]),
         formType: "verify",
         mode: "prepare",
-        // kernel-owned delegated scope — must be stripped from `data`.
         parentRunId: "kernel-owned",
       });
       return { status: "complete" };
@@ -95,9 +81,6 @@ describe("ocrKernelHandler (ocrWorkflow.config.handler)", () => {
   });
 
   it("does NOT seed on a discarded outcome (the discard route owns the terminal row)", async () => {
-    // Guards branch ordering: only `complete` (and the approve/failure paths)
-    // seed data — `discarded` returns untouched so it can't accidentally inherit
-    // the complete-branch seeding.
     runOcrOrchestratorMock.mockResolvedValue({ status: "discarded" });
 
     const handler = await loadHandler();

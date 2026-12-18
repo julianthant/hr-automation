@@ -5,7 +5,6 @@ import {
   type TeardownAction,
 } from '@hr-automation/domain/teardown-transition'
 
-// Base: a deliberate cancel (neither stop flag set).
 const base = {
   reassignInFlight: false,
   forceShutdown: false,
@@ -44,9 +43,6 @@ test('cancel: neither flag set (deliberate /cancel-current or browser-disconnect
 })
 
 test('reassign requires a taskId: responsive peer but no taskId → falls through to cancel (no force)', () => {
-  // reassignInFlight + a responsive peer but hasTaskId=false: not reassignable,
-  // and with no pid-alive peers and no force, it is a cancel (mirrors the
-  // claim-loop/sweep else branch).
   assert.deepEqual(
     resolve({ reassignInFlight: true, responsivePeerCount: 1, pidAlivePeerCount: 0, hasTaskId: false }),
     { kind: 'cancel' },
@@ -74,9 +70,6 @@ test('reassign takes precedence over force when both flags + a responsive peer a
 })
 
 test('reassignInFlight + zero peers + no force → cancel (last daemon, per-instance stop)', () => {
-  // reassign requested but there is NO peer at all (responsive or pid-alive)
-  // and force is not set → the claim-loop/sweep else (cancel). Faithful to the
-  // pre-refactor chains, which fell through to the cancel branch here.
   assert.deepEqual(
     resolve({ reassignInFlight: true, responsivePeerCount: 0, pidAlivePeerCount: 0, hasTaskId: true }),
     { kind: 'cancel' },

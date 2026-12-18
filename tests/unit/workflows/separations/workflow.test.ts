@@ -7,20 +7,6 @@ import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 import { DEFAULT_DIR, dateLocal } from "@hr-automation/tracker/jsonl";
 
-/**
- * Tests covering the separations migration's shape:
- * - 4-system interleaved auth chain declares correctly on `defineWorkflow`
- * - `ctx.parallel` with 4 keys returns `PromiseSettledResult` per key,
- *   mixing fulfilled + rejected results the same way Phase-1 does
- * - `runWorkflowBatch` sequential mode + `deriveItemId` + `onPreEmitPending`
- *   pair per-docId pending emissions with kernel-internal runIds
- *
- * These sit alongside `schema.test.ts` (pure-function coverage for date math
- * + reason code mapping) and exercise the kernel-level surface the migration
- * depends on. Live browser runs are out of scope — verification via launchFn
- * injection (same pattern as kronos-reports workflow.test.ts).
- */
-
 function fakeSlot() {
   return {
     page: { bringToFront: async () => {} } as unknown as import("playwright").Page,
@@ -48,9 +34,6 @@ test("separations shape: ctx.parallel returns 4-keyed PromiseSettledResult (Phas
     schema: z.object({ id: z.string() }),
     handler: async (ctx) => {
       await ctx.step("fan", async () => {
-        // Mirrors Phase-1's 4-way fan-out: 3 fulfilled + 1 rejected, each
-        // returning distinct shapes. Fallback semantics: the handler reads
-        // .status === "fulfilled" / "rejected" and logs errors on the latter.
         const r = await ctx.parallel({
           oldK: async () => ({ found: true, date: "03/20/2026" as string | null }),
           newK: async () => ({ found: false, date: null as string | null }),
@@ -147,7 +130,6 @@ test("separations shape: runWorkflowBatch (sequential) + deriveItemId threads do
   assert.equal(result.succeeded, 3);
   assert.equal(result.failed, 0);
 
-  // Each docId should have fired exactly one pending callback in input order.
   assert.deepEqual(
     pendings.map((e) => e.docId),
     ["DOC-1", "DOC-2", "DOC-3"],

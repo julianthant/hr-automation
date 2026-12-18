@@ -24,7 +24,6 @@ interface FakePage extends Page {
   queuedDocs: number;
 }
 
-/** Fake page whose Main-Menu visibility + body text can flip across a goto. */
 function fakePage(opts: {
   menuVisible?: boolean;
   body?: string;
@@ -55,13 +54,6 @@ function fakePage(opts: {
   return page;
 }
 
-/**
- * Load `openImportDocument` with the `common` helpers + selector registry
- * mocked. Uses resetModules + doMock + dynamic import (the codebase pattern for
- * onbase-login.test.ts) because the vitest single-fork run shares the module
- * registry across files — a top-level `vi.mock` would lose to whichever file
- * imported the real `selectors.js` first.
- */
 async function loadOpenImportDocument() {
   vi.resetModules();
   vi.doMock("@hr-automation/systems/common", () => ({
@@ -90,23 +82,17 @@ async function loadOpenImportDocument() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Main Menu locator: isVisible reflects the page flag; waitFor is a no-op.
   mocks.mainMenuButton.mockImplementation((page: FakePage) => ({
     isVisible: vi.fn(async () => page.menuVisible),
     waitFor: vi.fn(async () => undefined),
   }));
-  // Not visible until the Main Menu is opened (openImportDocument only clicks
-  // the launcher when the item isn't already on screen).
   mocks.importDocumentMenuItem.mockImplementation(() => ({
     isVisible: vi.fn(async () => false),
   }));
-  // The import iframe + the UCPath ID field the flow waits on after opening.
   mocks.frame.mockImplementation(() => ({}));
   mocks.ucpathIdInput.mockImplementation(() => ({
     waitFor: vi.fn(async () => undefined),
   }));
-  // Document Queue: frame passes the page through so removeButtons can read +
-  // mutate the page's queuedDocs counter (each Remove click drops one row).
   mocks.queueFrame.mockImplementation((page: FakePage) => page);
   mocks.queueRemoveButtons.mockImplementation((page: FakePage) => ({
     count: async () => page.queuedDocs,
@@ -124,13 +110,11 @@ describe("openImportDocument recovery", () => {
     const page = fakePage({ menuVisible: true });
     await openImportDocument(page);
     expect(page.goto).not.toHaveBeenCalled();
-    // Clicked Main Menu then Import Document.
     expect(mocks.safeClick).toHaveBeenCalledTimes(2);
   });
 
   it("re-navigates NavPanel on a ViewState-MAC error, then opens once recovered", async () => {
     const openImportDocument = await loadOpenImportDocument();
-    // Start on the ViewState error page; a fresh goto rebuilds the app.
     const page = fakePage({
       menuVisible: false,
       body: VIEWSTATE_BODY,
@@ -151,14 +135,12 @@ describe("openImportDocument recovery", () => {
       name: "OnbasePageStateError",
       state: "session-closed",
     });
-    // Session death is unrecoverable here — never burned a re-nav attempt.
     expect(page.goto).not.toHaveBeenCalled();
     expect(mocks.safeClick).not.toHaveBeenCalled();
   });
 
   it("throws with the real landing state after exhausting fresh-nav attempts", async () => {
     const openImportDocument = await loadOpenImportDocument();
-    // ViewState error that never clears across re-navs.
     const page = fakePage({ menuVisible: false, body: VIEWSTATE_BODY });
     await expect(openImportDocument(page)).rejects.toMatchObject({
       name: "OnbasePageStateError",
@@ -172,7 +154,7 @@ describe("openImportDocument recovery", () => {
     const page = fakePage({ menuVisible: true, queuedDocs: 2 });
     await openImportDocument(page);
     expect(page.queuedDocs).toBe(0);
-    expect(mocks.safeClick).toHaveBeenCalledTimes(2); // Main Menu + Import Document only
+    expect(mocks.safeClick).toHaveBeenCalledTimes(2);
   });
 
   it("throws when the Document Queue count() itself fails — does not swallow to 'empty' (duplicate-import risk)", async () => {
@@ -200,9 +182,6 @@ describe("openImportDocument recovery", () => {
 
   it("re-clicks an inert Import Document menu item until the form renders (live 2026-07-02 race)", async () => {
     const openImportDocument = await loadOpenImportDocument();
-    // First click lands on a visible-but-inert item (handlers not attached yet):
-    // the form never renders. The menu stays open, so attempt 2 clicks the item
-    // directly (no launcher re-toggle) and the form appears.
     const formWaitFor = vi
       .fn()
       .mockRejectedValueOnce(new Error("Timeout 7000ms exceeded"))
@@ -218,7 +197,6 @@ describe("openImportDocument recovery", () => {
 
     const page = fakePage({ menuVisible: true });
     await openImportDocument(page);
-    // menu launcher once + the item twice (inert first click, real second).
     expect(mocks.safeClick).toHaveBeenCalledTimes(3);
     expect(formWaitFor).toHaveBeenCalledTimes(2);
   });

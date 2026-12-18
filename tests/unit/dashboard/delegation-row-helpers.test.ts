@@ -26,8 +26,6 @@ function child(over: Partial<TrackerEntry>): TrackerEntry {
 
 describe("aggregateOperationCounts", () => {
   it("counts each status bucket", () => {
-    // Distinct members have distinct ids (the item identity); aggregateOperationCounts
-    // dedupes by id, so give each member a unique id.
     const result = aggregateOperationCounts([
       child({ id: "a", status: "done" }),
       child({ id: "b", status: "done" }),
@@ -66,9 +64,6 @@ describe("aggregateOperationCounts", () => {
   });
 
   it("counts cancelled members (failed+step=cancelled) in a separate cancelled bucket, not failed (E2E-103)", () => {
-    // A member with status=failed but step=cancelled is a deliberate operator
-    // action — it should land in `cancelled`, not `failed`, consistent with how
-    // statusKeyForEntry classifies it for the per-member chip.
     const result = aggregateOperationCounts([
       child({ id: "a", status: "failed" }),
       child({ id: "b", status: "failed", step: "cancelled" }),
@@ -79,9 +74,6 @@ describe("aggregateOperationCounts", () => {
   });
 
   it("collapses a retried member to its latest run — counts the subject once (ISS-003)", () => {
-    // A 3-signer operation where signer "b" failed then was retried: the retry is
-    // a NEW run (runId b#2, runOrdinal 2) under the SAME item id "b". The header
-    // must read 3 members (2 done + 1 done-retry), NOT 4 with a stray failed.
     const result = aggregateOperationCounts([
       child({ id: "a", runId: "a#1", runOrdinal: 1, status: "done" }),
       child({ id: "b", runId: "b#1", runOrdinal: 1, status: "failed" }),
@@ -321,8 +313,6 @@ describe("resolveOperationAccent", () => {
   });
 
   it("returns success (not destructive) when all non-done members are cancelled", () => {
-    // A batch where some members were cancelled by the operator but none genuinely
-    // failed should not go red — the operator chose to stop those rows.
     assert.equal(
       resolveOperationAccent({ done: 2, running: 0, queued: 0, failed: 0, cancelled: 1, total: 3 }),
       "success",

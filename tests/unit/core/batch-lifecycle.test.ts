@@ -59,8 +59,6 @@ test('withBatchLifecycle: trackerStub suppresses ALL session events (no phantom 
       trackerStub: true,
     },
     async ({ instance, makeObserver, markTerminated }) => {
-      // The observer must still record auth timings (auth-gating contract is
-      // unchanged) even though it emits nothing.
       const { observer, getAuthTimings } = makeObserver('1')
       observer.onAuthStart?.('sys', 'b1')
       observer.onBrowserLaunch?.('sys', 'b1', 123)
@@ -71,9 +69,6 @@ test('withBatchLifecycle: trackerStub suppresses ALL session events (no phantom 
     },
   )
 
-  // Nothing should have been written to the (temp) tracker dir — the real bug
-  // was these landing in the DEFAULT .tracker/sessions/ and surfacing a
-  // phantom "authenticating" card in a live dashboard.
   assert.equal(readSessions(dir).length, 0, 'no session events emitted under trackerStub')
 })
 
@@ -161,10 +156,6 @@ test('withBatchLifecycle: body throws after partial markTerminated → only un-t
   } catch (ignored) { void ignored; }
 
   const entries = readTracker(dir, 'partialfail')
-  // Only item c should have a failed row written by the fanout.
-  // ra/rb were marked terminated so fanout skips them; c stays.
-  // In post-auth failure (progress made), the fanout does NOT stamp a step
-  // (because attributing post-auth throws to auth would be wrong).
   const failedFanout = entries.filter((e: any) => e.status === 'failed')
   const failedIds = failedFanout.map((e: any) => e.id).sort()
   assert.deepEqual(failedIds, ['c'], 'only un-terminated item c got fanout failed row')
@@ -202,7 +193,6 @@ test('withBatchLifecycle: ownSigint=false skips installing the SIGINT handler', 
       ownSigint: false,
     },
     async () => {
-      // Inside the body, listener count must equal `before` — no handler was added.
       assert.equal(process.listenerCount('SIGINT'), before, 'no SIGINT handler installed when ownSigint=false')
     },
   )

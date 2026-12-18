@@ -5,10 +5,6 @@ import { createHistoryStore } from "../../../apps/dashboard/src/components/hooks
 import { createSessionsStore } from "../../../apps/dashboard/src/components/hooks/useSessions.js";
 import { SseHub } from "../../../apps/dashboard/src/lib/sse-hub.js";
 
-// ---------------------------------------------------------------------------
-// Minimal in-process EventSource mock
-// ---------------------------------------------------------------------------
-
 interface MockEventSourceInstance {
   url: string;
   onmessage: ((ev: { data: string }) => void) | null;
@@ -43,13 +39,8 @@ class MockEventSource implements MockEventSourceInstance {
 }
 
 function flushMicrotasks(): Promise<void> {
-  // Two levels of Promise resolution to ensure queueMicrotask callbacks fire.
   return Promise.resolve().then(() => Promise.resolve());
 }
-
-// ---------------------------------------------------------------------------
-// Test lifecycle — install/restore the mock per test
-// ---------------------------------------------------------------------------
 
 let hub: SseHub;
 
@@ -65,10 +56,6 @@ afterEach(() => {
   hub.dispose();
   vi.unstubAllGlobals();
 });
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 test("1. subscribe returns an unsubscribe function", () => {
   const unsub = hub.subscribe("entries", {}, () => {});
@@ -126,8 +113,6 @@ test("5. envelope dispatch: listener fires with correct data and undefined event
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
 
-  // The envelope's `sub` field must match the id assigned to this subscription.
-  // We read it from the encoded URL.
   const url = lastInstance!.url;
   const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as Array<{ id: string }>;
   const subId = decoded[0].id;
@@ -208,7 +193,6 @@ test("8. envelope for an unknown sub id → no throw, no listener called", async
   });
   await flushMicrotasks();
 
-  // Use a sub id that does not exist.
   assert.doesNotThrow(() => {
     lastInstance!.onmessage!({ data: JSON.stringify({ sub: "s9999", data: {} }) });
   });
@@ -260,25 +244,21 @@ test("10. unsubscribing the last sub closes the EventSource and sets es to null"
   await flushMicrotasks();
 
   assert.equal(instance.closed, true);
-  // Access private field via type cast for test verification.
   assert.equal(hub["es"], null);
 });
 
 test("12. listener that throws does not prevent a second sub's listener from being called", async () => {
   const received: unknown[] = [];
 
-  // s1 throws on every message
   hub.subscribe("entries", {}, () => {
     throw new Error("s1 deliberate throw");
   });
-  // s2 records all deliveries
   hub.subscribe("logs", { id: "x" }, (data) => {
     received.push(data);
   });
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
 
-  // Read sub ids from the encoded URL
   const url = lastInstance!.url;
   const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as Array<{
     id: string;
@@ -286,7 +266,6 @@ test("12. listener that throws does not prevent a second sub's listener from bei
   }>;
   const s2Id = decoded.find((s) => s.topic === "logs")!.id;
 
-  // Deliver an envelope to s2; the hub must not crash from s1's throw
   assert.doesNotThrow(() => {
     lastInstance!.onmessage!({
       data: JSON.stringify({ sub: s2Id, data: { hello: "world" } }),
@@ -333,11 +312,11 @@ test("11. subscribing again after close opens a fresh EventSource on the next mi
 
   unsub1();
   await flushMicrotasks();
-  assert.equal(constructorCallCount, 1); // still 1 — just closed
+  assert.equal(constructorCallCount, 1);
 
   hub.subscribe("logs", {}, () => {});
   await flushMicrotasks();
-  assert.equal(constructorCallCount, 2); // fresh EventSource opened
+  assert.equal(constructorCallCount, 2);
 });
 
 const selection = { workflow: "demo", itemId: "one", runId: "a", date: "2030-01-01" };

@@ -16,12 +16,10 @@ test('withTrackedWorkflow: preAssignedInstance skips workflow_start/end and stam
     'test-wf',
     'item-1',
     async (_setStep, _updateData) => {
-      // body is a no-op
     },
     { dir, preAssignedInstance: 'Pool 1', preAssignedRunId: 'run-1' },
   )
 
-  // Use readSessionEvents to aggregate all dated session files (rotation-aware).
   const events = readSessionEvents(dir)
   const starts = events.filter((e: any) => e.type === 'workflow_start')
   const ends = events.filter((e: any) => e.type === 'workflow_end')
@@ -54,7 +52,6 @@ test('withTrackedWorkflow: preAssignedInstance also skips emitWorkflowEnd on err
   }
   assert.ok(caught, 'error rethrown')
 
-  // Use readSessionEvents to aggregate all dated session files (rotation-aware).
   const events = readSessionEvents(dir)
   const ends = events.filter((e: any) => e.type === 'workflow_end')
   assert.equal(ends.length, 0, 'no workflow_end emitted under preAssignedInstance on error')
@@ -66,12 +63,10 @@ test('withTrackedWorkflow: without preAssignedInstance, still emits workflow_sta
     'test-wf-legacy',
     'item-legacy',
     async () => {
-      // no-op
     },
     { dir, preAssignedRunId: 'run-legacy' },
   )
 
-  // Use readSessionEvents to aggregate all dated session files (rotation-aware).
   const events = readSessionEvents(dir)
   const starts = events.filter((e: any) => e.type === 'workflow_start')
   const ends = events.filter((e: any) => e.type === 'workflow_end')

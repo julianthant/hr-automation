@@ -1,15 +1,3 @@
-/**
- * Pins resolveSearchResult — the New Kronos employee-search outcome resolver.
- *
- * Regression guard for ISS-B04 (surfaced by the live separations e2e): a New
- * Kronos search for an employee with no usable record timed out after 15s and
- * THREW `[New Kronos] Timed out waiting for search results`, a fatal-looking `✗`
- * even though New Kronos is a BEST-EFFORT source (the separations handler falls
- * back to the Kuali Last Day Worked when New Kronos returns nothing). The race
- * now resolves a both-waiters-rejected timeout to NOT FOUND (`false`) with a
- * `log.warn`, not a throw.
- */
-
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -55,8 +43,6 @@ describe("mmddyyyyToDate", () => {
 });
 
 describe("resolveSeparationTimecardDates", () => {
-  // 12/01/2025 – 01/31/2026: the Dec→Jan boundary window that used to
-  // year-stamp December rows with January's year.
   const range = { start: new Date(2025, 11, 1), end: new Date(2026, 0, 31) };
 
   it("resolves each raw month/day against the requested range (Dec→Jan safe)", () => {
@@ -145,13 +131,6 @@ describe("scanTimecardEmployeeHeader", () => {
   });
 });
 
-/**
- * Pins the pay-rule commit readback (fail-loud guard for the live 2026-07-02
- * EID 10416352 failure: the lookup-modal OK click intermittently no-ops, so the
- * modal-hidden wait timed out AND, worse, could have closed without committing
- * the code — `addPayRule` now gates Save on this predicate matching the grid
- * cell so an empty/wrong pay rule is never persisted).
- */
 describe("payRuleCodeCommittedInCell", () => {
   it("matches the chosen code regardless of surrounding whitespace/nested-span noise", () => {
     assert.equal(payRuleCodeCommittedInCell("  SX-8Hol-8-OT-30 ", "SX-8Hol-8-OT-30"), true);
@@ -172,15 +151,6 @@ describe("payRuleCodeCommittedInCell", () => {
   });
 });
 
-/**
- * Pins the batch employee-switch identity check (fail-loud guard for the live
- * 2026-07-02 "redoes the old one" bug: `waitForPeopleEmployee` matched the
- * searched EID anywhere in `document.body` — including the still-open global
- * Employee Search box — so batch item 2 reported "already open" while the People
- * editor still displayed the PREVIOUS person, re-adding the pay rule to them.
- * The check now reads the editor's `.empName` header, whose title is
- * "<Full Name> <EID>").
- */
 describe("peopleHeaderShowsEid", () => {
   it("matches the EID in the .empName title format '<Name> <EID>'", () => {
     assert.equal(peopleHeaderShowsEid("KentHodge, Michele L 10604376", "10604376"), true);
@@ -194,7 +164,6 @@ describe("peopleHeaderShowsEid", () => {
   });
 
   it("is false when the header shows a DIFFERENT employee (the previous person)", () => {
-    // The target 10416352 lingers elsewhere on the page, but the header is the previous person.
     assert.equal(peopleHeaderShowsEid("KentHodge, Michele L 10604376", "10416352"), false);
   });
 
@@ -222,8 +191,8 @@ describe("resolveSearchPresence", () => {
 describe("resolveSearchResult", () => {
   it("returns true when the result checkbox appears first", async () => {
     const result = await resolveSearchResult(
-      Promise.resolve(), // checkbox visible
-      new Promise(() => {}), // no-results sentinel never appears
+      Promise.resolve(),
+      new Promise(() => {}),
       privateValue("id:dfa73f9264a72c07"),
     );
     assert.equal(result, true);
@@ -231,8 +200,8 @@ describe("resolveSearchResult", () => {
 
   it("returns false when the no-results sentinel appears first", async () => {
     const result = await resolveSearchResult(
-      new Promise(() => {}), // checkbox never appears
-      Promise.resolve(), // "no items to display"
+      new Promise(() => {}),
+      Promise.resolve(),
       "10000002",
     );
     assert.equal(result, false);
@@ -254,14 +223,6 @@ describe("resolveSearchResult", () => {
   });
 });
 
-/**
- * Pins the "Select range" date helpers. The WFD range fields are DUAL-MODE
- * (`ng-attr-type="{{rangeInput.useNativeDateInput ? 'date' : 'text'}}"`, live
- * 2026-07-30): `toIsoDate` is what `setRangeDate` fills in NATIVE mode, and
- * `normalizeRangeDateReadback` is what makes the readback verify mode-agnostic;
- * `parseMmddyyyy`, `calendarDayLabelPattern`, and `parseCalendarHeaderOrdinal`
- * drive the calendar grid (the one path that works in BOTH modes).
- */
 describe("toIsoDate", () => {
   it("converts M/D/YYYY to the ISO value a native date input accepts", () => {
     assert.equal(toIsoDate("5/11/2026"), "2026-05-11");
@@ -275,17 +236,8 @@ describe("toIsoDate", () => {
   });
 });
 
-/**
- * Regression guard for the 2026-07-30 production abort (WFP-00889): the
- * calendar had ALREADY set the right day, but the field read back `5/10/2026`
- * (text mode) while the verify string-compared against ISO `2026-05-10`, so a
- * CORRECT range was rejected and the separations run lost its Kronos read.
- * The verify now compares calendar dates, in either mode's spelling.
- */
 describe("normalizeRangeDateReadback", () => {
   it("accepts the TEXT-mode spelling the live field actually returns", () => {
-    // Live 2026-07-30: WFD does not pad consistently — the same open picker
-    // showed start "07/30/2026" and end "7/30/2026".
     assert.equal(normalizeRangeDateReadback("5/10/2026"), "2026-05-10");
     assert.equal(normalizeRangeDateReadback("05/10/2026"), "2026-05-10");
     assert.equal(normalizeRangeDateReadback("12/1/2026"), "2026-12-01");
@@ -360,9 +312,6 @@ describe("parseCalendarHeaderOrdinal", () => {
 });
 
 describe("createSearchOutcomeSettler", () => {
-  // 2026-08-21 (doc 4546, EID id:ea6e83d95fe7d057): the no-results sentinel is ALSO the
-  // search panel's pre-search resting state, so a single poll of
-  // "sentinel visible + no result yet" must NOT resolve not-found.
   it("stays pending while the sentinel has not held for the stable window", () => {
     const s = createSearchOutcomeSettler(2_000);
     assert.equal(s.observe(false, true, 0), "pending");
@@ -387,7 +336,7 @@ describe("createSearchOutcomeSettler", () => {
     const s = createSearchOutcomeSettler(2_000);
     s.observe(false, true, 0);
     assert.equal(s.observe(false, false, 1_500), "pending");
-    assert.equal(s.observe(false, true, 3_000), "pending"); // clock restarted at 3000
+    assert.equal(s.observe(false, true, 3_000), "pending");
     assert.equal(s.observe(false, true, 4_999), "pending");
     assert.equal(s.observe(false, true, 5_000), "not-found");
   });

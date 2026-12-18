@@ -11,18 +11,6 @@ import type { CaptureFileOpts } from '@hr-automation/runtime/kernel/types'
 
 type Shot = { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }
 
-/**
- * A fake Playwright Page that records page-level `screenshot` calls and writes a
- * tiny byte stub to disk (so `captureAll`'s `fs.stat` sizing succeeds). The
- * scroll-and-capture control flow runs without a browser; `evaluate` is
- * disambiguated by a UNIQUE token in the source of the passed fn:
- *  - `scrollIntoView` → the centerSelector scroll (flags `centered`)
- *  - `docWidth`       → the width-pin probe → { innerWidth, innerHeight, docWidth }
- *  - `MIN_OVERFLOW`   → planScrollCapture → { mode, scrollHeight, clientHeight }
- *  - `contentWindow`  → scrollCaptureTo (records the scroll offset) → clip rect
- *  - `__hrcapRestore` → the restore wrapper → undefined
- * `scrollOffsets` records the Y offsets passed to `scrollCaptureTo`, in order.
- */
 function makeFakePage(opts: { fullHeight?: number; docWidth?: number; clientHeight?: number; mode?: 'window' | 'element' | 'iframe' } = {}): {
   page: any
   shots: Shot[]
@@ -66,11 +54,6 @@ function makeFakePage(opts: { fullHeight?: number; docWidth?: number; clientHeig
   return { page, shots, state, scrollOffsets }
 }
 
-/**
- * Like `makeFakePage`, but `screenshot` returns a REAL solid-color PNG sized to
- * the requested clip — so `stitch:true` can actually decode + composite the
- * bands (the PNGSTUB fake above only exercises the decode-failure degrade path).
- */
 function makeRealPngFakePage(opts: { fullHeight?: number; docWidth?: number; clientHeight?: number; mode?: 'window' | 'iframe' } = {}): {
   page: any
   shots: Shot[]
@@ -125,18 +108,13 @@ test('formatCaptureFilename: canonical single-file name, and -cNN for a page sli
 })
 
 test('computeSliceOffsets: short page → one slice; tall page → clamped top→bottom offsets', () => {
-  // Fits one slice → single image.
   assert.deepEqual(computeSliceOffsets(600, 1200, 120, 30), [0])
   assert.deepEqual(computeSliceOffsets(1200, 1200, 120, 30), [0])
-  // Tall page: step = 1200 - 120 = 1080; last offset clamped to fullHeight - sliceHeight.
   assert.deepEqual(computeSliceOffsets(3000, 1200, 120, 30), [0, 1080, 1800])
-  // Each slice covers the whole page (last anchored to the bottom, no gap, no dup).
   const ys = computeSliceOffsets(3000, 1200, 120, 30)
   assert.equal(ys[0], 0, 'first slice is the top')
   assert.equal(ys[ys.length - 1], 3000 - 1200, 'last slice reaches the bottom')
-  // Runaway guard.
   assert.equal(computeSliceOffsets(100000, 1200, 120, 5).length, 5)
-  // Degenerate geometry → one slice.
   assert.deepEqual(computeSliceOffsets(0, 1200, 120, 30), [0])
   assert.deepEqual(computeSliceOffsets(Number.NaN, 1200, 120, 30), [0])
 })
@@ -146,22 +124,18 @@ test('shouldAutoStitchOffsets: over-overlapped final band → true; designed ove
   const overlap = 120
   const designStep = bandHeight - overlap
 
-  // Slightly taller than one band — second offset clamped to maxY, ~92% overlap.
   assert.equal(shouldAutoStitchOffsets([0, 100], bandHeight, overlap), true)
 
-  // Tall page with interior full steps — keep slicing despite bottom-clamped last gap.
   assert.equal(shouldAutoStitchOffsets([0, designStep, designStep * 2], bandHeight, overlap), false)
   const even = computeSliceOffsets(4440, bandHeight, overlap, 30)
   assert.equal(shouldAutoStitchOffsets(even, bandHeight, overlap), false)
 
-  // One slice — nothing to stitch.
   assert.equal(shouldAutoStitchOffsets([0], bandHeight, overlap), false)
 })
 
 test('captureFullPage: auto-stitches a slightly-tall page into ONE image (no -cNN)', async (t) => {
   const dir = await fs.mkdtemp(join(tmpdir(), 'auto-stitch-'))
   t.onTestFinished(async () => { await fs.rm(dir, { recursive: true, force: true }) })
-  // 1300px content in a 1200px band → two heavily-overlapping offsets without stitch opt.
   const fullHeight = 1300
   const clientHeight = 1200
   const { page, shots } = makeRealPngFakePage({ fullHeight, docWidth: 1280, clientHeight, mode: 'window' })
@@ -181,7 +155,6 @@ test('captureFullPage: auto-stitches a slightly-tall page into ONE image (no -cN
 test('captureFullPage: a SHORT window page is ONE tight single-image fullPage shot (no -cNN)', async (t) => {
   const dir = await fs.mkdtemp(join(tmpdir(), 'short-'))
   t.onTestFinished(async () => { await fs.rm(dir, { recursive: true, force: true }) })
-  // fullHeight (700) fits one band (clientHeight 1200) in window mode → one tight shot.
   const { page, shots } = makeFakePage({ fullHeight: 700, docWidth: 1280, clientHeight: 1200, mode: 'window' })
   const base = join(dir, 'one.png')
   const slicePath = (chunk: number | null): string =>
@@ -204,18 +177,14 @@ test('captureFullPage: a TALL page stitches to ONE image BY DEFAULT (no -cNN chu
   const slicePath = (chunk: number | null): string =>
     chunk === null ? base : base.replace(/\.png$/, `-c${String(chunk + 1).padStart(2, '0')}.png`)
 
-  // No stitch opt → the DEFAULT composites every band into one image (never a chunked set).
   const written = await Session.captureFullPage(page, slicePath)
 
   assert.deepEqual(written, [base], 'default stitch collapses all bands to one file — no -cNN chunks')
   const expectedOffsets = computeSliceOffsets(fullHeight, clientHeight, CAPTURE.sliceOverlap, CAPTURE.maxSlices)
   assert.ok(expectedOffsets.length > 1, 'the 3000px page really is multi-band')
-  // The target was still scroll-captured band by band, top→bottom.
   assert.deepEqual(scrollOffsets, expectedOffsets, 'scrolled to each band offset in order')
-  // Each band is a painted-VIEWPORT clip buffer (no path) — NOT a fullPage render.
   assert.equal(shots.length, expectedOffsets.length)
   assert.ok(shots.every((s) => s.fullPage === undefined && s.clip?.x === 0))
-  // The stitched PNG spans the whole page (last offset + band height) at 1× scale.
   const png = PNG.sync.read(await fs.readFile(base))
   assert.equal(png.height, expectedOffsets[expectedOffsets.length - 1] + clientHeight, 'one continuous image spanning the page')
 })
@@ -321,7 +290,6 @@ test('makeScreenshotFn: centerSelector flows through, and the event lists every 
   const fakeSession = {
     captureAll: async (o: CaptureFileOpts) => {
       seen = o
-      // A tall page returns multiple slice files; the capture event must list them all.
       return [
         { system: 'crm', path: '/tmp/x-c01.png', bytes: 7 },
         { system: 'crm', path: '/tmp/x-c02.png', bytes: 7 },
@@ -350,13 +318,10 @@ test('captureFullPage stitch:true — a TALL page becomes ONE composited image (
 
   const written = await Session.captureFullPage(page, slicePath, { stitch: true })
 
-  // The multi-band page collapses to ONE file at the single (no-chunk) name.
   assert.deepEqual(written, [base], 'one stitched file, no -cNN suffix')
-  // It captured each band as a clip buffer (no path) — the stitch loop, not the slice loop.
   const offsets = computeSliceOffsets(fullHeight, clientHeight, CAPTURE.sliceOverlap, CAPTURE.maxSlices)
   assert.equal(shots.length, offsets.length, 'one clip shot per band')
   assert.ok(shots.every((s) => s.path === undefined && s.clip?.x === 0), 'bands captured to buffers, not files')
-  // The stitched PNG spans the whole page (last offset + band height) at 1× scale.
   const png = PNG.sync.read(await fs.readFile(base))
   assert.equal(png.height, offsets[offsets.length - 1] + clientHeight, 'one continuous image spanning the page')
 })
@@ -364,8 +329,6 @@ test('captureFullPage stitch:true — a TALL page becomes ONE composited image (
 test('captureFullPage: degrades to -cNN slices when a band cannot be composited (default path)', async (t) => {
   const dir = await fs.mkdtemp(join(tmpdir(), 'stitch-degrade-'))
   t.onTestFinished(async () => { await fs.rm(dir, { recursive: true, force: true }) })
-  // The PNGSTUB fake returns invalid PNG bytes → the DEFAULT stitch throws → fall back
-  // to raw slices, so a chunked set only survives as the compositing-failure safety net.
   const { page } = makeFakePage({ fullHeight: 3000, docWidth: 1280, clientHeight: 1200, mode: 'window' })
   const base = join(dir, 'txn.png')
   const slicePath = (chunk: number | null): string =>
@@ -389,19 +352,16 @@ test('shouldStitchComposite: pure cap decision — over-cap degrades, unknown es
 
 test('estimateStitchedPixels: mirrors the stitch canvas sizing from PNG headers alone', () => {
   const solid = (w: number, h: number): Buffer => PNG.sync.write(new PNG({ width: w, height: h }))
-  // Two 1280×1200 bands at 1× DPR, second at CSS offset 1080 → canvas 1280 × (1080 + 1200).
   const bands = [
     { buffer: solid(1280, 1200), offsetCss: 0, clipHeightCss: 1200 },
     { buffer: solid(1280, 1200), offsetCss: 1080, clipHeightCss: 1200 },
   ]
   assert.equal(estimateStitchedPixels(bands), 1280 * (1080 + 1200))
-  // 2× DPR: decoded band height is 2× the CSS clip height, so tops scale by 2 too.
   const retina = [
     { buffer: solid(2560, 2400), offsetCss: 0, clipHeightCss: 1200 },
     { buffer: solid(2560, 2400), offsetCss: 1080, clipHeightCss: 1200 },
   ]
   assert.equal(estimateStitchedPixels(retina), 2560 * (2160 + 2400))
-  // An unreadable band buffer → NaN (caller attempts the stitch and lets decode failure degrade).
   assert.ok(Number.isNaN(estimateStitchedPixels([
     { buffer: Buffer.from('PNGSTUB'), offsetCss: 0, clipHeightCss: 1200 },
   ])))
@@ -411,9 +371,6 @@ test('estimateStitchedPixels: mirrors the stitch canvas sizing from PNG headers 
 test('captureFullPage: a VERY tall page degrades to -cNN slices instead of one over-cap composite', async (t) => {
   const dir = await fs.mkdtemp(join(tmpdir(), 'stitch-cap-'))
   t.onTestFinished(async () => { await fs.rm(dir, { recursive: true, force: true }) })
-  // 40,000 CSS px tall at 1280 wide, 1200px bands → maxSlices (30) bands, estimated
-  // composite ≈ 1280 × 32,520 ≈ 41.6M px > MAX_STITCH_PIXELS → the default stitch
-  // must NOT build the giant canvas; the capture degrades to the band slices.
   const fullHeight = 40_000
   const clientHeight = 1200
   const { page } = makeRealPngFakePage({ fullHeight, docWidth: 1280, clientHeight, mode: 'window' })

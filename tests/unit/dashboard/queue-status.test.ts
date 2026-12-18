@@ -57,7 +57,6 @@ test("queueGroupMatchesStatusFilter shows batch when any member matches", () => 
 });
 
 test("OCR awaiting-approval rows count under Active, not Done", () => {
-  // New approval contract (2026-05-25): awaiting-approval is status="running".
   const ocrAwaiting: TrackerEntry = {
     workflow: "ocr",
     id: "ocr-session-1",
@@ -74,7 +73,6 @@ test("OCR awaiting-approval rows count under Active, not Done", () => {
 });
 
 test("entryMatchesStatusFilter maps OCR awaiting-approval to Active pill, not Done", () => {
-  // New approval contract (2026-05-25): awaiting-approval is status="running".
   const ocrAwaiting: TrackerEntry = {
     workflow: "ocr",
     id: "ocr-session-2",
@@ -100,8 +98,6 @@ test("cancelled and discarded rows bucket under 'cancelled', never 'failed' (E2E
   assert.equal(counts.failed, 1);
   assert.equal(counts.done, 1);
 
-  // Filtering "Failed" excludes deliberate operator actions; "cancelled"
-  // matches both the row × and the discard mirror.
   assert.equal(entryMatchesStatusFilter(entry("failed", "cancelled"), "failed"), false);
   assert.equal(entryMatchesStatusFilter(entry("failed", "discarded"), "failed"), false);
   assert.equal(entryMatchesStatusFilter(entry("failed", "submit"), "failed"), true);

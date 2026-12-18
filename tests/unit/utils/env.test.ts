@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { numEnv } from "@hr-automation/platform/env";
 import { validateEnv, EnvValidationError } from "@hr-automation/platform/credentials";
 
-// Store original env values for restoration
 let originalUserId: string | undefined;
 let originalPassword: string | undefined;
 
@@ -14,7 +13,6 @@ describe("validateEnv", () => {
   });
 
   afterEach(() => {
-    // Restore original env values
     if (originalUserId !== undefined) {
       process.env.UCPATH_USER_ID = originalUserId;
     } else {

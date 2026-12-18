@@ -2,39 +2,19 @@ import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, test, beforeAll, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 
-/**
- * `runTransactionCheck` decouples two concerns (2026-06-24):
- *   1. APPROVED-reuse detection via the effdt-gated SS Smart HR search
- *      (`findTerminationTransactionStatus`).
- *   2. A DATE-AGNOSTIC pending sweep of the "Transactions in Progress" grid
- *      (`deletePendingTransaction`) on every create-bound path.
- *
- * Both ucpath system functions are mocked at the module boundary; a fake ctx
- * supplies `page()` + `screenshot()`. These tests pin that the sweep runs
- * independently of what the SS Smart HR search returned — the regression that
- * let a prior run's pending termination (different effective date) survive both
- * date-keyed backstops and become a visible duplicate.
- */
-
 const mocks = vi.hoisted(() => ({
   findTerminationTransactionStatus: vi.fn(),
   deletePendingTransaction: vi.fn(),
 }));
 
-// This repo's vitest runs single-fork with a SHARED module cache, so a static
-// top-level import of the step would bind the REAL ucpath functions before the
-// mock applies (same gotcha as dry-run.test.ts). `vi.resetModules()` + a dynamic
-// import in beforeAll makes the mock intercept land first.
 vi.resetModules();
 
-// Keep every other ucpath export real; stub only the two functions the step calls.
 vi.mock("@hr-automation/systems/ucpath", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hr-automation/systems/ucpath")>()),
   findTerminationTransactionStatus: mocks.findTerminationTransactionStatus,
   deletePendingTransaction: mocks.deletePendingTransaction,
 }));
 
-// Dynamically loaded AFTER the mocks register (see vi.resetModules above).
 let runTransactionCheck: typeof import(
   "@hr-automation/workflows/separations/steps/transaction-check"
 )["runTransactionCheck"];
@@ -47,9 +27,6 @@ beforeAll(async () => {
 
 const EID = "10779506";
 
-// Minimal ctx: the step only awaits ctx.page("ucpath") and best-effort
-// ctx.screenshot(). The returned "page" is opaque — the real system calls are
-// mocked — so an empty object is enough.
 function makeCtx() {
   const page = {};
   return {
@@ -109,9 +86,6 @@ describe("runTransactionCheck — pending sweep (concern 2)", () => {
   });
 
   test("REGRESSION: SS Smart HR found NOTHING but a stale pending exists in the grid → still swept", async () => {
-    // The core bug: the effdt-gated search doesn't surface the in-progress
-    // pending (different/old effdt), yet the grid sweep must still clear it
-    // before the create — otherwise a duplicate is born.
     mocks.findTerminationTransactionStatus.mockResolvedValue(ter({ found: false }));
     mocks.deletePendingTransaction.mockResolvedValue(1);
     const result = await runTransactionCheck(makeCtx(), EID, {

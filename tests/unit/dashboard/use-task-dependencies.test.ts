@@ -18,8 +18,6 @@ test("applyTaskDependencyPoll keeps prior summary/children and marks unknown on 
 
   const next = applyTaskDependencyPoll(prev, { kind: "error" });
 
-  // The bug: a thrown poll used to clear summary→null, which read as
-  // "0 pending" and silently unblocked Approve. Must NOT happen.
   assert.deepEqual(next.summary, prev.summary);
   assert.deepEqual(next.children, prev.children);
   assert.equal(next.unknown, true);

@@ -99,7 +99,6 @@ test("carries the legal name only when it differs from the lived name", async (t
       sheet: "September 14",
       rosterRow: 3,
     },
-    // Lived Name blank → the legal name is the only name, and becomes the row's.
     {
       source: "person",
       livedName: privateValue("name:75e0d631a086c129"),

@@ -1,20 +1,5 @@
-/**
- * Unit tests for src/control/actions/perform-workflow-action.ts
- *
- * Covers the action dispatcher: routing cancel/retry/delete/bump to the right
- * handler per target status; rejections for invalid action/scope/source combos.
- *
- * Strategy: mock the low-level ops handlers and resolveActionTargets so we can
- * assert the correct handler is called with the expected arguments without
- * requiring a real filesystem or SQLite DB.
- */
 import { describe, it, vi, beforeEach } from "vitest";
 import assert from "node:assert/strict";
-
-// ---------------------------------------------------------------------------
-// Mocks — declared before imports so vi.mock hoisting works.
-//
-// ---------------------------------------------------------------------------
 
 const mockCancelQueuedFn = vi.fn().mockResolvedValue({ ok: true });
 const mockCancelRunningFn = vi.fn().mockResolvedValue({ ok: true });
@@ -44,10 +29,6 @@ vi.mock("@hr-automation/operations/control/actions/resolve-targets", () => ({
   resolveActionTargets: vi.fn(),
 }));
 
-// Descendant tree-cancel path (cancelResolvedTarget's task-not-found branch)
-// reads a prior tracker row before falling through to cancelTarget. Mock it
-// to "no prior row" so those tests exercise cancelDescendantTargets directly
-// without a real SQLite/tracker dir.
 vi.mock("@hr-automation/tracker/emit-inherited", () => ({
   findInheritedPriorEntry: vi.fn().mockReturnValue(null),
 }));
@@ -57,7 +38,6 @@ vi.mock("@hr-automation/runtime/control/shared", () => ({
   emitDashboardCancelTrackerRow: vi.fn(),
 }));
 
-// Import after mocks so the mocked versions are used
 import { performWorkflowAction } from "@hr-automation/operations/control/actions/perform-workflow-action";
 import { resolveActionTargets } from "@hr-automation/operations/control/actions/resolve-targets";
 
@@ -80,7 +60,6 @@ function makeRequest(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Default: resolveActionTargets returns a healthy target set
   mockedResolveTargets.mockReturnValue({
     ok: true,
     targets: [
@@ -260,9 +239,6 @@ describe("performWorkflowAction — cancel action routing", () => {
       ok: true,
       targets: [{ workflow: "oath-upload", id: "sess-1", runId: "run-a", date: "2026-06-11", status: "running" }],
     });
-    // The running handler reports the ACCURATE state without code: "wrong-state"
-    // — falling back to the queued handler would produce a circular
-    // "item is queued — use cancel queued" for a dependency-parked task.
     mockCancelRunningFn.mockResolvedValueOnce({
       ok: false,
       error: "cannot cancel item in state waiting_dependencies",
@@ -294,9 +270,9 @@ describe("performWorkflowAction — descendant tree-cancel (fail loud on partial
         ],
       });
     mockCancelQueuedFn
-      .mockResolvedValueOnce({ ok: false, error: "task not found in SQLite control store" }) // root
-      .mockResolvedValueOnce({ ok: true }) // child-1
-      .mockResolvedValueOnce({ ok: true }); // child-2
+      .mockResolvedValueOnce({ ok: false, error: "task not found in SQLite control store" })
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: true });
 
     const result = await performWorkflowAction(makeRequest({ action: "cancel" }), DEPS);
 
@@ -320,9 +296,9 @@ describe("performWorkflowAction — descendant tree-cancel (fail loud on partial
         ],
       });
     mockCancelQueuedFn
-      .mockResolvedValueOnce({ ok: false, error: "task not found in SQLite control store" }) // root
-      .mockResolvedValueOnce({ ok: true }) // child-1 cancels
-      .mockResolvedValueOnce({ ok: false, error: "browser crashed", status: 500 }); // child-2 stays live
+      .mockResolvedValueOnce({ ok: false, error: "task not found in SQLite control store" })
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, error: "browser crashed", status: 500 });
 
     const result = await performWorkflowAction(makeRequest({ action: "cancel" }), DEPS);
 
@@ -371,7 +347,7 @@ describe("performWorkflowAction — delete action routing", () => {
   it("fails the target when date is missing from the resolved target", async () => {
     mockedResolveTargets.mockReturnValueOnce({
       ok: true,
-      targets: [{ workflow: "work-study", id: "item-1", runId: "run-a" }], // no date
+      targets: [{ workflow: "work-study", id: "item-1", runId: "run-a" }],
     });
 
     const result = await performWorkflowAction(makeRequest({ action: "delete" }), DEPS);

@@ -1,14 +1,3 @@
-/**
- * Unit tests for the Data Bank palette's pure seam — query + kind filtering and
- * the two grouping views (by SYSTEM in catalog order, by ACTION in canonical kind
- * order), plus the available-kinds chip source and recents resolution.
- *
- * Load-bearing properties: the query AND-matches across label/summary/selector/…;
- * an empty kind set means "all"; empty groups are dropped; action view emits kinds
- * in canonical order with ops sorted by id; recents preserve request order and drop
- * unknown ids.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -56,7 +45,6 @@ describe("buildPaletteGroups — system view", () => {
   });
 
   test("query AND-matches across fields and drops empty groups", () => {
-    // "employee" only appears in the kuali Fill EID summary.
     const groups = buildPaletteGroups(SYSTEMS, { view: "system", query: "employee", kinds: [] });
     assert.deepEqual(
       groups.map((g) => g.id),
@@ -78,7 +66,6 @@ describe("buildPaletteGroups — system view", () => {
 describe("buildPaletteGroups — action view", () => {
   test("groups by kind in canonical order, labelled by the kind verb", () => {
     const groups = buildPaletteGroups(SYSTEMS, { view: "action", query: "", kinds: [] });
-    // canonical order: click, fill, select, scrape (navigate/upload/wait/assert/control absent)
     assert.deepEqual(
       groups.map((g) => [g.id, g.label]),
       [

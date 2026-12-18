@@ -1,26 +1,3 @@
-/**
- * P3.13 — Concurrency / Soak: multi-run fan-out, staged cancels, no stall/orphan/drift.
- *
- * Drives TWO parents each fanning out children concurrently through the REAL
- * daemon against a temp tracker root. Children are cancelled at DIFFERENT
- * delegation stages across parents. The full scenario loops SOAK_ITERATIONS
- * times inside one test — fresh parentRunIds each iteration; ONE shared `rt`
- * so cross-iteration count drift is itself an assertion.
- *
- * Invariants pinned every iteration:
- *   - No stalls:       every child reaches a terminal (done / failed+cancelled).
- *   - No orphans:      rt.children(parentA) == 3; rt.children(parentB) == 2.
- *   - No count drift:  5 distinct child runIds total; cancelled → Cancelled;
- *                      released → Done.
- *   - Sibling independence: releasing childA3 while A1/A2 cancel does not harm it.
- *   - Projection:      archetype === "operation-member"; parentRunId correct.
- *   - Group anchors:   parentA.memberCount === 3; parentB.memberCount === 2.
- *   - .tracker/ untouched: temp dir only; real .tracker/ never written.
- *
- * Soak knob (default 5 — keeps `npm test` well under 30s):
- *   HR_SOAK_ITERATIONS=50 npx vitest run tests/delegation/concurrency-soak.test.ts
- */
-
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
@@ -32,20 +9,7 @@ import {
   type DelegationRuntime,
 } from "./_runtime/index.js";
 
-// ---------------------------------------------------------------------------
-// Soak knob
-// ---------------------------------------------------------------------------
-
-/**
- * Number of full scenario iterations per test run.
- * Default 5 keeps `npm test` wall-time well under 30s.
- * Crank with: HR_SOAK_ITERATIONS=50 npx vitest run tests/delegation/concurrency-soak.test.ts
- */
 const SOAK_ITERATIONS = Number(process.env["HR_SOAK_ITERATIONS"] ?? 5);
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const REAL_TRACKER_DIR = ".tracker";
 
@@ -71,21 +35,6 @@ async function waitForQueue(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Per-iteration scenario
-//
-// Parent A — 3 children:
-//   childA1: cancelled mid-hold at `transaction`
-//   childA2: cancelled mid-hold at `transaction` (different child, same parent)
-//   childA3: released → done
-//
-// Parent B — 2 children:
-//   childB1: released → done
-//   childB2: cancelled mid-hold at `transaction`
-//
-// Total: 5 children in flight at once → instances: 5
-// ---------------------------------------------------------------------------
-
 interface IterationResult {
   parentARunId: string;
   parentBRunId: string;
@@ -102,8 +51,6 @@ async function runIteration(
   allPriorParents: Array<{ parentRunId: string; expectedCount: number }>,
 ): Promise<IterationResult> {
   const tag = `iter${iteration}`;
-
-  // ── 1. Enqueue all 5 children under their respective parents ─────────────
 
   rt.holdAll("soak-child", "transaction");
 
@@ -138,11 +85,6 @@ async function runIteration(
     ),
   ]);
 
-  // ── 2. Wait for every child to reach the held `transaction` stage ─────────
-  //
-  // Each child gets its own waitForEvent so we know exactly which child is at
-  // `transaction` before we cancel it — mandatory per the harness rules.
-
   await Promise.all([
     rt.waitForEvent("step:start", { step: "transaction", runId: cA1!.runId, timeoutMs: 15_000 }),
     rt.waitForEvent("step:start", { step: "transaction", runId: cA2!.runId, timeoutMs: 15_000 }),
@@ -150,12 +92,6 @@ async function runIteration(
     rt.waitForEvent("step:start", { step: "transaction", runId: cB1!.runId, timeoutMs: 15_000 }),
     rt.waitForEvent("step:start", { step: "transaction", runId: cB2!.runId, timeoutMs: 15_000 }),
   ]);
-
-  // ── 3. Cancel A1, A2, B2 while held; release A3, B1 ─────────────────────
-  //
-  // Cancel and release in parallel — the held stage rejects on signal-abort,
-  // the released ones proceed to done. These are truly independent daemon runs
-  // so concurrent cancel+release is safe.
 
   await Promise.all([
     rt.cancel(cA1!.runId),
@@ -166,8 +102,6 @@ async function runIteration(
   rt.release(cA3!.runId, "transaction");
   rt.release(cB1!.runId, "transaction");
 
-  // ── 4. Wait for all children to reach terminal ───────────────────────────
-
   await Promise.all([
     rt.waitForEvent("run:terminal", { runId: cA1!.runId, occasion: "cancelled", timeoutMs: 15_000 }),
     rt.waitForEvent("run:terminal", { runId: cA2!.runId, occasion: "cancelled", timeoutMs: 15_000 }),
@@ -176,7 +110,6 @@ async function runIteration(
     rt.waitForEvent("run:terminal", { runId: cB2!.runId, occasion: "cancelled", timeoutMs: 15_000 }),
   ]);
 
-  // Poll until all 5 are in terminal state in JSONL
   const allRunIds = [cA1!.runId, cA2!.runId, cA3!.runId, cB1!.runId, cB2!.runId];
   const cancelledRunIds = new Set([cA1!.runId, cA2!.runId, cB2!.runId]);
   const doneRunIds = new Set([cA3!.runId, cB1!.runId]);
@@ -195,8 +128,6 @@ async function runIteration(
     15_000,
   );
 
-  // ── 5. No-stall invariant ────────────────────────────────────────────────
-
   const finalState = await readQueueStateIncludingTerminals("soak-child", rt.trackerDir);
   const finalFailedIds = new Set(finalState.failed.map((i) => i.runId));
   const finalDoneIds = new Set(finalState.done.map((i) => i.runId));
@@ -209,8 +140,6 @@ async function runIteration(
       `[iter ${iteration}] run ${runId} is stuck — not in failed or done (claimed=${finalClaimedIds.has(runId)}, queued=${finalQueuedIds.has(runId)})`,
     );
   }
-
-  // ── 6. No-orphans invariant ──────────────────────────────────────────────
 
   const kidsA = await rt.children(parentARunId);
   const kidsB = await rt.children(parentBRunId);
@@ -226,7 +155,6 @@ async function runIteration(
     `[iter ${iteration}] parentB should have exactly 2 children, got ${kidsB.length}`,
   );
 
-  // No run belongs to the wrong parent
   const kidsARunIds = new Set(kidsA.map((k) => k.runId));
   const kidsBRunIds = new Set(kidsB.map((k) => k.runId));
 
@@ -239,11 +167,8 @@ async function runIteration(
     assert.ok(!kidsARunIds.has(runId), `[iter ${iteration}] ${runId} must NOT be under parentA`);
   }
 
-  // No duplicates within each parent
   assert.equal(kidsARunIds.size, 3, `[iter ${iteration}] duplicate runIds under parentA`);
   assert.equal(kidsBRunIds.size, 2, `[iter ${iteration}] duplicate runIds under parentB`);
-
-  // ── 7. No-count-drift invariant ──────────────────────────────────────────
 
   const allChildRunIds = [...kidsA, ...kidsB].map((k) => k.runId);
   const distinctChildRunIds = new Set(allChildRunIds);
@@ -254,11 +179,8 @@ async function runIteration(
     `[iter ${iteration}] expected 5 distinct child runIds across both parents, got ${distinctChildRunIds.size}`,
   );
 
-  // ── 8. Dashboard projection asserts ─────────────────────────────────────
-
   const dash = rt.dashboard();
 
-  // Every child is a delegated batch-member with the correct parentRunId
   for (const { runId, parentRunId } of [
     { runId: cA1!.runId, parentRunId: parentARunId },
     { runId: cA2!.runId, parentRunId: parentARunId },
@@ -279,7 +201,6 @@ async function runIteration(
     );
   }
 
-  // Cancelled children
   for (const runId of [cA1!.runId, cA2!.runId, cB2!.runId]) {
     const row = dash.row("soak-child", runId);
     assert.equal(
@@ -299,7 +220,6 @@ async function runIteration(
     );
   }
 
-  // Released children
   for (const runId of [cA3!.runId, cB1!.runId]) {
     const row = dash.row("soak-child", runId);
     assert.equal(
@@ -309,7 +229,6 @@ async function runIteration(
     );
   }
 
-  // Group anchors
   const anchorA = dash.groupAnchor("soak-child", parentARunId);
   const anchorB = dash.groupAnchor("soak-child", parentBRunId);
 
@@ -323,8 +242,6 @@ async function runIteration(
     2,
     `[iter ${iteration}] parentB anchor memberCount must be 2, got ${anchorB.memberCount}`,
   );
-
-  // ── 9. Cross-iteration count-drift check (prior iterations unaffected) ───
 
   for (const { parentRunId: priorParent, expectedCount } of allPriorParents) {
     const priorKids = await rt.children(priorParent);
@@ -346,18 +263,12 @@ async function runIteration(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Test
-// ---------------------------------------------------------------------------
-
 test(
   "concurrency/soak — multi-run fan-out, staged cancels, no stall/orphan/drift",
   { timeout: 120_000 },
   async (t) => {
     const before = snapshotRealTracker();
 
-    // 5 daemon instances so all 5 children across both parents hold `transaction`
-    // concurrently (one daemon = one concurrent run).
     const rt = await createDelegationRuntime({
       workflows: [
         {
@@ -376,21 +287,17 @@ test(
     });
     t.onTestFinished(() => rt.cleanup());
 
-    // Accumulate parent/expected-count pairs so each iteration can assert prior
-    // iterations' children are still stable (cross-iteration count-drift check).
     const allPriorParents: Array<{ parentRunId: string; expectedCount: number }> = [];
 
     for (let i = 0; i < SOAK_ITERATIONS; i++) {
       const result = await runIteration(rt, i + 1, allPriorParents);
 
-      // Register both parents from this iteration for future cross-iter checks.
       allPriorParents.push(
         { parentRunId: result.parentARunId, expectedCount: 3 },
         { parentRunId: result.parentBRunId, expectedCount: 2 },
       );
     }
 
-    // Final cross-iteration count check across ALL iterations' parents.
     for (const { parentRunId, expectedCount } of allPriorParents) {
       const kids = await rt.children(parentRunId);
       assert.equal(
@@ -402,7 +309,6 @@ test(
 
     await rt.cleanup();
 
-    // The real .tracker/ must be completely untouched.
     assert.deepEqual(
       snapshotRealTracker(),
       before,

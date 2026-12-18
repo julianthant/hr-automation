@@ -43,7 +43,6 @@ describe("buildRowLifecycles", () => {
     assert.equal(row.endState.status, "done");
     assert.deepEqual(row.runIds, ["run-1"]);
     assert.equal(row.attemptCount, 1);
-    // accumulated data carries forward across snapshots
     assert.deepEqual(row.history[3]?.data, { name: "Jo" });
     assert.deepEqual(row.history[2]?.dataChanged, ["name"]);
     assert.ok(row.events.some((e) => e.type === "reach-terminal"));
@@ -85,20 +84,16 @@ describe("buildRowLifecycles", () => {
   });
 
   it("attributes a same-runId re-pend (reassign) with cause=reassign, not retry (VL-004)", () => {
-    // A per-instance daemon stop reassigns the in-flight item to a peer:
-    // returnTaskToQueued re-emits `pending` under the SAME runId, then the peer
-    // runs it. Pre-fix this transition carried cause=None (it is not a retry —
-    // a retry re-pends under a NEW runId).
     const rows = buildRowLifecycles("work-study", [
       entry({ id: "ws-7", runId: "run-X", status: "pending", timestamp: ts(0) }),
       entry({ id: "ws-7", runId: "run-X", status: "running", step: "updating", timestamp: ts(1) }),
-      entry({ id: "ws-7", runId: "run-X", status: "pending", timestamp: ts(2) }), // un-claim → reassign
+      entry({ id: "ws-7", runId: "run-X", status: "pending", timestamp: ts(2) }),
       entry({ id: "ws-7", runId: "run-X", status: "running", step: "updating", timestamp: ts(3) }),
       entry({ id: "ws-7", runId: "run-X", status: "done", step: "updating", timestamp: ts(4) }),
     ]);
     assert.equal(rows.length, 1);
     const row = rows[0]!;
-    assert.deepEqual(row.runIds, ["run-X"]); // single runId — NOT a new attempt
+    assert.deepEqual(row.runIds, ["run-X"]);
     assert.equal(row.endState.status, "done");
     const reassign = row.history.find((s) => s.cause === "reassign");
     assert.ok(reassign, "the same-runId re-pend should carry cause=reassign");
@@ -110,8 +105,6 @@ describe("buildRowLifecycles", () => {
   });
 
   it("does not flag a post-terminal surface flip for stable operation anchors", () => {
-    // Oath-signature PDF rows are real operation anchors now. Adding the signer
-    // member changes member count, but the parent stays card:operation.
     const rows = buildRowLifecycles("oath-signature", [
       entry({ workflow: "oath-signature", id: "prep-1", runId: "prep-run", status: "pending", timestamp: ts(0), data: { archetype: "operation", mode: "prepare" } }),
       entry({ workflow: "oath-signature", id: "prep-1", runId: "prep-run", status: "running", step: "ocr", timestamp: ts(1), data: { archetype: "operation", mode: "prepare" } }),

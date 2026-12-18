@@ -11,14 +11,6 @@ import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 import { rowsDir } from '@hr-automation/tracker/paths'
 import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 
-/**
- * The in-process `runWorkflow` real-run path (used by non-daemon `delegateTo`
- * children like OCR/sharepoint-download and by `delegateToAll`) must seed
- * `queueRowKind` + a stable `__traceId` onto EVERY row, not just the pre-emit
- * `pending` one. The dashboard collapses a run to its latest row, so a kind
- * that only lives on `pending` is dropped the instant the run starts.
- */
-
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-runwf-kind-'))
 
 const fakeLaunch = async ({ system: _system }: { system: SystemConfig }) => ({
@@ -88,9 +80,8 @@ test('runWorkflow stamps a trace id on bare in-process runs before the pending r
 test('runWorkflow reuses the trace id frozen on the run\'s pending row (delegation case)', async () => {
   const dir = TMP()
   const runId = 'ccccdddd-1111-2222-3333-444455556666'
-  const frozen = 'os-053126155123-cccc' // e.g. an OCR child pre-emitted by oath-signature (rootCode=os)
+  const frozen = 'os-053126155123-cccc'
 
-  // The delegate pre-emit already wrote a pending row carrying the frozen id.
   emitTrackerRow(
     {
       workflow: 'test-kind-trace',
@@ -122,11 +113,6 @@ test('runWorkflow reuses the trace id frozen on the run\'s pending row (delegati
 })
 
 test('runWorkflow composes <rootTracePrefix>-<ownRunId4> onto every live row when no pending row is frozen', async () => {
-  // Root trace-id propagation (trace/span model): a delegated child carries
-  // `rootTracePrefix` on its `__runtimeOptions` (e.g. an OCR fan-out into
-  // oath-signature). With NO prior frozen pending row, the child COMPOSES
-  // `<prefix>-<ownRunId4>` — every live row shares the operation prefix while
-  // keeping its own tail, not a `kt-...` recompute.
   const dir = TMP()
   const runId = 'eeeeffff-1111-2222-3333-444455556666'
   const ROOT_PREFIX = 'ou-090553'

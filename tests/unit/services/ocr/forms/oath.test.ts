@@ -20,12 +20,6 @@ describe("OathRosterOcrRecordSchema", () => {
     assert.deepEqual(parsed.originallyMissing, []);
   });
 
-  // Regression (2026-06-04): the prompt shows the model the page-format codes
-  // (signin/upay585/upay586/unknown), so it emits one of them ("upay586") as
-  // documentType instead of the abstract "expected". A strict
-  // z.enum(["expected","unknown"]) rejected it, and per-page finalize() drops
-  // the WHOLE record on any field failure → an otherwise-perfect row (name,
-  // EID, both signatures) vanished and the operator saw 0 records to approve.
   it("coerces a page-format documentType to 'expected' instead of dropping the record", () => {
     const parsed = OathRosterOcrRecordSchema.safeParse({
       sourcePage: 1,
@@ -53,8 +47,6 @@ describe("OathRosterOcrRecordSchema", () => {
     assert.equal(OathRosterOcrRecordSchema.parse({ sourcePage: 1 }).documentType, "expected");
   });
 
-  // 2026-06-06: oath formKind can now be "emergency-contact" or "unknown"
-  // when the model classifies a page as non-oath in a standalone oath run.
   it("accepts formKind 'emergency-contact' (EC page inside an oath run)", () => {
     const parsed = OathRosterOcrRecordSchema.safeParse({
       sourcePage: 2,
@@ -80,11 +72,6 @@ describe("OathRosterOcrRecordSchema", () => {
     assert.equal(parsed.formKind, "oath");
   });
 
-  // Regression: `z.enum([...]).default("oath")` only covers `undefined` — a
-  // PRESENT-but-unrecognized formKind string (model hallucination/typo) still
-  // failed safeParse, so per-page finalize() dropped the WHOLE record. Mirrors
-  // the documentType tolerant-coercion fix above; formKind now coerces an
-  // unrecognized value to the safe default instead of vanishing the record.
   it("coerces an unrecognized formKind string to 'oath' instead of dropping the record", () => {
     const parsed = OathRosterOcrRecordSchema.safeParse({
       sourcePage: 1,
@@ -101,13 +88,6 @@ describe("OathRosterOcrRecordSchema", () => {
     assert.equal(parsed.data.printedName, "Marbell, Carlos, D");
   });
 
-  // Regression (F13, 2026-06-07): the prompt tells the model to NULL
-  // oath-specific fields (printedName, dateSigned, employeeSigned, officerSigned)
-  // for non-oath pages. `z.string().optional()` / `z.boolean().optional()`
-  // REJECT an explicit `null` (they only allow `undefined`), so a correctly
-  // classified EC/unknown page with those fields nulled was schema-dropped →
-  // per-page.ts flipped it to success:false → data loss. printedName /
-  // employeeSigned are now `.nullable().optional()`.
   it("accepts null cross-form fields on a wrong-form page (EC/unknown inside an oath run)", () => {
     const parsed = OathRosterOcrRecordSchema.safeParse({
       sourcePage: 2,
@@ -130,14 +110,6 @@ describe("OathRosterOcrRecordSchema", () => {
   });
 });
 
-// ─── oathOcrFormSpec.approveTo.canFanOut ─────────────────────────────────────
-// An EC/unknown page classified inside an oath run must NOT be fanned out as
-// an oath signer row, even if it happens to have `selected: true` and a valid
-// EID. The `canFanOut` guard blocks this before the approve fan-out.
-
-// Base record for canFanOut tests — using the raw shape the spec's approveTo receives.
-// We avoid typing this as OathPreviewRecord directly to prevent the "two types with
-// the same name" TS ambiguity between the backend oath.ts type and the frontend types.ts type.
 function makeApprovedOathRecord(overrides: Record<string, unknown> = {}) {
   return {
     formKind: "oath" as "oath" | "emergency-contact" | "unknown",

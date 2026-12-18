@@ -44,23 +44,16 @@ function trackerSource(dir: string, date: string): ProjectionSourceRef {
   };
 }
 
-// A ProjectionSourceRef whose `path` is a non-string object. The bind for
-// `@sourcePath` inside applyTrackerEntry's INSERT throws, so the live apply
-// fails — but the DB handle stays healthy, so a follow-up rebuild can recover.
-// This models a "bad row / schema drift" failure, not a dead connection.
 function poisonedSource(): ProjectionSourceRef {
   return {
     sourceKind: "tracker",
     workflow: "onboarding",
     trackerDate: "2026-05-21",
-    // Deliberately wrong type to force a bind error inside applyTrackerEntry.
     path: { broken: true } as unknown as string,
     offset: 0,
   };
 }
 
-// C2: consecutive apply failures trigger a deferred async rebuild that
-// recovers the projection from the JSONL audit log.
 test("applyTrackerEntryLive triggers a deferred rebuild after consecutive failures", async () => {
   const dir = tmpTracker();
   __resetProjectionFailureStateForTests();
@@ -68,36 +61,21 @@ test("applyTrackerEntryLive triggers a deferred rebuild after consecutive failur
     openStateDb(dir);
     const date = "2026-05-21";
 
-    // Model real drift: the JSONL audit line exists on disk but was never
-    // applied to the projection. Workflows append JSONL *before* the
-    // projection apply, so a failing live apply leaves the row in JSONL only.
-    // We write the line directly so it carries no `projection_sources` offset
-    // and no `(source_path, source_offset)` dedup record — exactly the state a
-    // failed live apply leaves behind. (`rebuildProjectionForDate` is an
-    // incremental, dedup-guarded replay: it recovers never-applied lines, but
-    // would correctly no-op on a row that was applied and then deleted.)
     mkdirSync(rowsDir(dir), { recursive: true });
     const jsonlPath = rowFilePath("onboarding", date, dir);
     appendFileSync(jsonlPath, `${JSON.stringify(trackerEntry(date))}\n`);
 
-    // Sanity: the projection has no row for this item yet.
     const before = openStateDb(dir)
       .prepare("SELECT COUNT(*) AS n FROM runs WHERE item_id = '" + privateValue("ucsd:d584e8c08670091b") + "'")
       .get() as { n: number };
     assert.equal(before.n, 0, "projection should not have the row before rebuild");
 
-    // Three consecutive failures (poisoned source) must elevate to log.error
-    // and, on the 3rd, schedule a deferred rebuild. The synchronous calls
-    // themselves must not throw — a transient projection error never aborts
-    // a workflow.
     for (let i = 0; i < 3; i++) {
       assert.doesNotThrow(() => applyTrackerEntryLive(trackerEntry(date), poisonedSource(), dir));
     }
 
-    // The deferred rebuild runs on the next setImmediate tick.
     await delay(50);
 
-    // After the rebuild, the projection reflects the JSONL row.
     const verifyDb = openDatabase(stateDbPath(dir));
     try {
       const row = verifyDb
@@ -115,9 +93,6 @@ test("applyTrackerEntryLive triggers a deferred rebuild after consecutive failur
   }
 });
 
-// C2: fewer than the threshold of consecutive failures must NOT trigger a
-// rebuild — drift is logged but the recovery action is reserved for sustained
-// failure.
 test("applyTrackerEntryLive does not rebuild below the consecutive-failure threshold", async () => {
   const dir = tmpTracker();
   __resetProjectionFailureStateForTests();
@@ -127,7 +102,6 @@ test("applyTrackerEntryLive does not rebuild below the consecutive-failure thres
     trackEvent(trackerEntry(date), dir);
     openStateDb(dir).exec("DELETE FROM runs");
 
-    // Two failures — one short of the threshold.
     for (let i = 0; i < 2; i++) {
       assert.doesNotThrow(() => applyTrackerEntryLive(trackerEntry(date), poisonedSource(), dir));
     }
@@ -147,14 +121,12 @@ test("applyTrackerEntryLive does not rebuild below the consecutive-failure thres
   }
 });
 
-// C2: a success between failures resets the consecutive-failure counter.
 test("applyTrackerEntryLive resets the failure counter on a successful apply", async () => {
   const dir = tmpTracker();
   __resetProjectionFailureStateForTests();
   try {
     openStateDb(dir);
     const date = "2026-05-21";
-    // A clean live apply succeeds — counter stays at 0.
     assert.doesNotThrow(() => applyTrackerEntryLive(trackerEntry(date), trackerSource(dir, date), dir));
     const row = openDatabase(stateDbPath(dir))
       .prepare("SELECT latest_status FROM runs WHERE item_id = '" + privateValue("ucsd:d584e8c08670091b") + "'")
@@ -167,7 +139,6 @@ test("applyTrackerEntryLive resets the failure counter on a successful apply", a
   }
 });
 
-// H1: the SIGINT-path SQLite apply mirrors the terminal failed state.
 test("applySigintTerminalToProjection writes failed status to the projection", () => {
   const dir = tmpTracker();
   __resetProjectionFailureStateForTests();
@@ -175,7 +146,6 @@ test("applySigintTerminalToProjection writes failed status to the projection", (
     const relativeDir = relative(process.cwd(), dir);
     openStateDb(relativeDir);
     const date = "2026-05-21";
-    // Simulate the run already being "running" in the projection.
     trackEvent(trackerEntry(date, "running"), relativeDir);
 
     const trackEntry: TrackerEntry = {
@@ -245,7 +215,6 @@ test("applySigintTerminalToProjection writes failed status to the projection", (
   }
 });
 
-// H1: a missing/unready projection makes the SIGINT apply a silent no-op.
 test("applySigintTerminalToProjection is a silent no-op when the projection is not ready", () => {
   const dir = tmpTracker();
   __resetProjectionFailureStateForTests();
@@ -268,7 +237,6 @@ test("applySigintTerminalToProjection is a silent no-op when the projection is n
       message: "Process terminated (SIGINT)",
       ts: `${date}T20:05:00.000Z`,
     };
-    // No openStateDb call — projection DB does not exist. Must not throw.
     assert.doesNotThrow(() =>
       applySigintTerminalToProjection(
         trackEntry,

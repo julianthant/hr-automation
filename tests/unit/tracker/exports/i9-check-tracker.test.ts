@@ -1,8 +1,3 @@
-/**
- * Master I-9 retention tracker — the 5-year retention rule + the single-sheet
- * append (header creation, text-format PPS EIDs, lock serialization,
- * always-append re-run semantics).
- */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
@@ -18,7 +13,7 @@ import {
   type I9CheckTrackerRow,
 } from "@hr-automation/services/workbooks/i9-check-tracker";
 
-const TODAY = new Date(2026, 6, 16); // 7/16/2026 local
+const TODAY = new Date(2026, 6, 16);
 
 function baseRow(over: Partial<I9CheckTrackerRow>): I9CheckTrackerRow {
   return {
@@ -55,7 +50,6 @@ describe("decideI9RetentionAction", () => {
   });
 
   it("found + separation within 5 years → Keep with the operator's 'Shred on sep+5y+1d' note", () => {
-    // Mirrors the operator's manual sheet: sep 9/19/2021 → "Shred on 9/20/2026".
     const d = decideI9RetentionAction({
       found: true,
       hasRosterRow: true,
@@ -67,7 +61,6 @@ describe("decideI9RetentionAction", () => {
   });
 
   it("boundary: retention end exactly today → still Keep (Shred only once passed)", () => {
-    // sep + 5y === today (7/16/2021 + 5y = 7/16/2026)
     const d = decideI9RetentionAction({
       found: true,
       hasRosterRow: true,
@@ -95,7 +88,6 @@ describe("decideI9RetentionAction", () => {
       separationDate: "2/29/2024",
       today: new Date(2026, 6, 16),
     });
-    // 2/29/2024 + 5y → 3/1/2029; +1 day note = 3/2/2029
     assert.equal(d.action, "Keep");
     assert.equal(d.note, "Shred on 3/2/2029");
   });
@@ -153,7 +145,6 @@ describe("appendI9CheckTrackerRow", () => {
     assert.equal(ws.getRow(1).font?.bold, true);
     assert.equal(ws.getRow(1).cellCount, I9_CHECK_TRACKER_COLUMNS.length);
     assert.equal(ws.getRow(2).getCell(1).value, "Vega, Omar");
-    // Leading zeros preserved — stored as the string, column formatted as text.
     assert.equal(ws.getRow(2).getCell(2).value, "000039549");
     assert.equal(ws.getColumn(2).numFmt, "@");
   });
@@ -165,13 +156,13 @@ describe("appendI9CheckTrackerRow", () => {
 
     await appendI9CheckTrackerRow(path, baseRow({ employeeName: "One, Person" }));
     await appendI9CheckTrackerRow(path, baseRow({ employeeName: "Two, Person" }));
-    await appendI9CheckTrackerRow(path, baseRow({ employeeName: "One, Person" })); // re-run
+    await appendI9CheckTrackerRow(path, baseRow({ employeeName: "One, Person" }));
 
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(path);
     assert.equal(wb.worksheets.length, 1, "one sheet, never daily tabs");
     const ws = wb.getWorksheet(I9_CHECK_SHEET_NAME);
-    assert.equal(ws?.actualRowCount, 4); // header + 3 appends
+    assert.equal(ws?.actualRowCount, 4);
     assert.equal(ws?.getRow(4).getCell(1).value, "One, Person");
   });
 
@@ -199,7 +190,6 @@ describe("appendI9CheckTrackerRow", () => {
     const path = join(dir, "i9-check-tracker.xlsx");
     const lockPath = `${path}.lock`;
     writeFileSync(lockPath, "99999");
-    // Age the lock past the stale threshold.
     const past = (Date.now() - 120_000) / 1000;
     const { utimesSync } = await import("node:fs");
     utimesSync(lockPath, past, past);

@@ -4,12 +4,6 @@ import assert from "node:assert/strict";
 import { mergeDisplayItems } from "../../../apps/dashboard/src/components/log-panel/LogStream.js";
 import type { LogEntry, RunEvent } from "../../../apps/dashboard/src/components/shared/types.js";
 
-// mergeDisplayItems builds the "all" tab's interleaved log + event stream.
-// `step_change` events are dropped from the merge because every ctx.step
-// transition already renders here as the richer `Phase: X` level-"step" log
-// line — rendering the bare step_change event line too would double up each
-// transition. The events still drive session state and remain in the dedicated
-// Events tab (which bypasses this merge).
 function log(partial: Partial<LogEntry> & { ts: string }): LogEntry & { count: number } {
   return {
     workflow: "onboarding",
@@ -36,12 +30,6 @@ describe("mergeDisplayItems", () => {
     assert.equal(merged[0]?.kind, "log");
   });
 
-  // USR-002 regression pin: daemon_phase events must NOT appear in the merged
-  // Logs/"all" stream. They fire on a ~1–2s heartbeat (102 events vs 67
-  // item_start in a typical session) and carry no per-run detail — they
-  // flood the log panel with noise. They remain visible in the Events category
-  // (which bypasses this merge) and continue to drive session-card daemonPhase
-  // state; only the merged view suppresses them.
   it("drops daemon_phase events from the merged stream (USR-002)", () => {
     const merged = mergeDisplayItems(
       [log({ ts: "2026-05-15T12:00:00.000Z", message: "Phase: extraction" })],

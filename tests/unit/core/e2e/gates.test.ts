@@ -7,13 +7,6 @@ import { existsSync } from "node:fs";
 import { awaitGateRelease, consumeFailGate, isGateHeld, waitWithSignal } from "@hr-automation/workflows/e2e/gates";
 import { e2eGatesDir, e2eGateHoldPath, e2eGateFailPath } from "@hr-automation/tracker/paths";
 
-/**
- * File-based hold gates for HRAUTO_E2E_STUBS scripted runs: a workflow-level
- * `<wf>.hold` or step-level `<wf>--<step>.hold` file under
- * `<trackerDir>/e2e-gates/` parks the scripted step until removed; the run's
- * abort signal unwinds a held step immediately (cancel path).
- */
-
 function tmpTracker(): string {
   return mkdtempSync(join(tmpdir(), "e2e-gates-"));
 }
@@ -114,10 +107,8 @@ test("consumeFailGate is ONE-SHOT: fires once, then self-consumes so the retry p
     mkdirSync(e2eGatesDir(dir), { recursive: true });
     const fail = e2eGateFailPath("oath-signature", "transaction", dir);
     writeFileSync(fail, "");
-    // First reach at the step → armed → fires (the organic fail).
     assert.equal(consumeFailGate({ workflow: "oath-signature", step: "transaction", trackerDir: dir }), true);
     assert.equal(existsSync(fail), false, "the gate file is deleted when it fires");
-    // The Retry replay reaches the same step → gate gone → passes.
     assert.equal(consumeFailGate({ workflow: "oath-signature", step: "transaction", trackerDir: dir }), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });

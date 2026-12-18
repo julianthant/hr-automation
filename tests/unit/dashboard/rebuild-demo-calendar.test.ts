@@ -12,26 +12,11 @@ import {
   topLevelRowsForDay,
 } from "@/components/dev/rebuild-demo/demo-days";
 
-/**
- * DEV-ONLY (`?view=rebuild-demo`) — the TOP BAR's date picker.
- *
- * The control it replaced was a `<span>`: a calendar glyph, a date and a count,
- * none of which opened anything. Making it real put two contracts on the grid
- * that are worth holding with a test rather than by pressing keys.
- *
- *  1. **A cell's count is the corpus count.** It comes off `topLevelRowsForDay`
- *     — the one function the rail badges, the Status Bar pills and the queue
- *     already read — so the number you press and the number you land on cannot
- *     be two derivations of the same fact.
- *  2. **Arrow keys CLAMP, they do not wrap.** Running off the right edge of the
- *     last week must stop rather than teleport to the first.
- */
 describe("rebuild demo — the date navigator's month grid", () => {
   it("is always six Sunday-first weeks, so stepping a month never reflows the popover", () => {
     for (const month of ["2026-01", "2026-02", "2026-07", "2026-08", "2027-02"]) {
       const cells = buildDemoMonth(month);
       expect(cells).toHaveLength(42);
-      // Sunday-first: the first cell is a Sunday in every month.
       expect(new Date(`${cells[0].day}T00:00:00Z`).getUTCDay()).toBe(0);
     }
   });
@@ -50,7 +35,6 @@ describe("rebuild demo — the date navigator's month grid", () => {
         continue;
       }
       expect(cell.count).toBe(topLevelRowsForDay(cell.day).length);
-      // and the pill's own badge agrees with the cell the operator pressed
       expect(cell.count).toBe(badge[cell.day]);
     }
   });

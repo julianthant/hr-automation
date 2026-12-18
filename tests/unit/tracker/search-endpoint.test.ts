@@ -8,7 +8,6 @@ import {
 } from "@hr-automation/tracker/dashboard/search";
 import { dateLocal, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 
-/** Build a quick TrackerEntry fixture — defaults cover the common shape. */
 function entry(partial: Partial<TrackerEntry>): TrackerEntry {
   return {
     workflow: "onboarding",
@@ -21,11 +20,6 @@ function entry(partial: Partial<TrackerEntry>): TrackerEntry {
   };
 }
 
-/**
- * In-memory deps — keyed by workflow → date → entries. The search handler
- * walks workflows × dates via these callbacks, so the fixture doubles as
- * the date-range filter check.
- */
 function makeDeps(
   bucket: Record<string, Record<string, TrackerEntry[]>>,
 ): SearchDeps {
@@ -73,23 +67,19 @@ describe("buildSearchHandler", () => {
     };
     const handler = buildSearchHandler(makeDeps(bucket));
 
-    // Name match across workflows
     const smithResults = handler("smith", { days: 365 });
     assert.equal(smithResults.length, 2);
     assert.ok(smithResults.some((r) => r.id === privateValue("ucsd:d584e8c08670091b")));
     assert.ok(smithResults.some((r) => r.id === "DOC-123"));
 
-    // emplId match
     const empResults = handler("EMP-998", { days: 365 });
     assert.equal(empResults.length, 1);
     assert.equal(empResults[0].id, privateValue("ucsd:16cce0623cf46eb5"));
 
-    // docId match
     const docResults = handler("doc-123", { days: 365 });
     assert.equal(docResults.length, 1);
     assert.equal(docResults[0].id, "DOC-123");
 
-    // id (email) match — case-insensitive
     const emailResults = handler("JANE@UCSD", { days: 365 });
     assert.equal(emailResults.length, 1);
     assert.equal(emailResults[0].id, privateValue("ucsd:d584e8c08670091b"));
@@ -107,9 +97,9 @@ describe("buildSearchHandler", () => {
     };
     const rows = buildSearchHandler(makeDeps(bucket))("alice", { days: 365 });
     assert.equal(rows.length, 3);
-    assert.equal(rows[0].id, privateValue("ucsd:015f4314eca6250d")); // 12:00
-    assert.equal(rows[1].id, privateValue("ucsd:12a61ab58f3a1f38")); // 10:30
-    assert.equal(rows[2].id, privateValue("ucsd:7aec6ca531790983")); // 09:00
+    assert.equal(rows[0].id, privateValue("ucsd:015f4314eca6250d"));
+    assert.equal(rows[1].id, privateValue("ucsd:12a61ab58f3a1f38"));
+    assert.equal(rows[2].id, privateValue("ucsd:7aec6ca531790983"));
   });
 
   it("respects the limit parameter", () => {
@@ -123,7 +113,6 @@ describe("buildSearchHandler", () => {
     const handler = buildSearchHandler(makeDeps({ onboarding: { "2026-04-15": entries } }));
     const rows = handler("alice", { limit: 5, days: 365 });
     assert.equal(rows.length, 5);
-    // Newest-first ordering
     assert.equal(rows[0].id, privateValue("ucsd:645072f908b7ff2e"));
   });
 
@@ -143,9 +132,6 @@ describe("buildSearchHandler", () => {
   });
 
   it("aggregates multiple status rows for the same runId into one (keeps latest)", () => {
-    // JSONL is append-only — a single run emits pending, running, done. The
-    // search handler should collapse them into a single row with the final
-    // status.
     const bucket = {
       onboarding: {
         "2026-04-15": [
@@ -162,9 +148,6 @@ describe("buildSearchHandler", () => {
   });
 
   it("collapses retries for the same id into one row showing the latest run", () => {
-    // Two runs for the same id (a failed #1, then a successful retry #2).
-    // The dropdown should show one row per id, reflecting the latest run's
-    // runId + status — duplicates per-doc clutter the dropdown otherwise.
     const bucket = {
       onboarding: {
         "2026-04-15": [
@@ -181,9 +164,6 @@ describe("buildSearchHandler", () => {
   });
 
   it("respects the days window (excludes older dates)", () => {
-    // Use a synthetic "today" via real today's date so we can be sure the
-    // cutoff math works against today's calendar. We pick a date 40 days ago
-    // which should always be excluded under the default 30-day window.
     const today = new Date();
     const older = new Date();
     older.setDate(older.getDate() - 40);

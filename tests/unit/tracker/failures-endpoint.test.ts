@@ -57,10 +57,9 @@ describe("buildFailuresHandler", () => {
     };
     const rows = buildFailuresHandler(makeDeps(bucket))({ date: "2026-04-28" });
     assert.equal(rows.length, 2);
-    assert.equal(rows[0].workflow, "onboarding");  // 11:00 newer
-    assert.equal(rows[1].workflow, "separations"); // 10:00
+    assert.equal(rows[0].workflow, "onboarding");
+    assert.equal(rows[1].workflow, "separations");
     assert.equal(rows[1].error, "Kuali down");
-    // Row title resolves from the entry's subject data (legacy fallback path).
     assert.equal(rows[0].title, "X Y");
     assert.equal(rows[1].title, "Smith");
   });
@@ -93,10 +92,10 @@ describe("buildFailuresHandler", () => {
     const rows = buildFailuresHandler(makeDeps(bucket))({ date: "2026-04-28" });
     const doc9 = rows.find((r) => r.id === "DOC-9")!;
     const bare = rows.find((r) => r.id === "DOC-bare")!;
-    assert.equal(doc9.title, "I9_Doe.pdf"); // file kind → PDF filename
+    assert.equal(doc9.title, "I9_Doe.pdf");
     assert.equal(doc9.traceId, "oc-100000-doc9");
-    assert.equal(bare.title, ""); // only the id is known → empty, never the UUID
-    assert.equal(bare.traceId, undefined); // no __traceId stamped
+    assert.equal(bare.title, "");
+    assert.equal(bare.traceId, undefined);
   });
 
   it("filters retries: latest run for an id wins", () => {
@@ -120,7 +119,7 @@ describe("buildFailuresHandler", () => {
       },
     };
     const rows = buildFailuresHandler(makeDeps(bucket))({ date: "2026-04-28" });
-    assert.equal(rows.length, 0); // latest run for B is done
+    assert.equal(rows.length, 0);
   });
 
   it("returns empty for a date with no entries", () => {

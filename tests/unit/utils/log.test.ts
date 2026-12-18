@@ -1,7 +1,6 @@
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
-// Capture console output
 let logOutput: string[] = [];
 let errorOutput: string[] = [];
 let originalLog: typeof console.log;
@@ -27,7 +26,6 @@ describe("log", () => {
   });
 
   it("log.step() output does not contain any env var value", async () => {
-    // Set known dummy values
     const origUser = process.env.UCPATH_USER_ID;
     const origPass = process.env.UCPATH_PASSWORD;
     process.env.UCPATH_USER_ID = "SENTINEL_USER_XYZ";
@@ -46,7 +44,6 @@ describe("log", () => {
       "Output must not contain password value",
     );
 
-    // Restore
     if (origUser !== undefined) process.env.UCPATH_USER_ID = origUser;
     else delete process.env.UCPATH_USER_ID;
     if (origPass !== undefined) process.env.UCPATH_PASSWORD = origPass;

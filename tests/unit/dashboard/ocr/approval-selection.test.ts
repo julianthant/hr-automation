@@ -118,10 +118,6 @@ describe("scrubHardBlockedSelection", () => {
 });
 
 describe("promoteManualEidMatch", () => {
-  // The live case (batch 2, 2026-07-28): Person Lookup came back `ambiguous`
-  // for a name with four UCPath candidates, leaving the row `unresolved` with
-  // no EID. Typing the EID must make the row approvable — before this, it
-  // could not be approved no matter what the operator entered.
   it("promotes an unresolved row to resolved/manual when the operator types an EID", () => {
     const base = ecRecord({ matchState: "unresolved", employeeId: "", selected: true });
     const typed = ecRecord({ matchState: "unresolved", employeeId: privateValue("id:8998bec701a40c77"), selected: true });
@@ -149,8 +145,6 @@ describe("promoteManualEidMatch", () => {
   });
 
   it("drops stale confidence and verification when overriding a resolved EID", () => {
-    // The lookup's verification/confidence describe the OLD identity — they
-    // must not follow a different, hand-typed one onto the card.
     const base = { ...ecRecord({ matchState: "resolved", employeeId: privateValue("id:012d16a0ac796d9f") }), matchConfidence: 0.97 };
     const typed = {
       ...ecRecord({ matchState: "resolved", employeeId: privateValue("id:8998bec701a40c77"), verification: VERIFIED }),

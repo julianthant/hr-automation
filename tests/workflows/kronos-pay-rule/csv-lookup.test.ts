@@ -39,14 +39,11 @@ describe("Kronos Pay Rule - CSV lookup", () => {
   });
 
   it("fails loud at load when a required exact-key column is missing (renamed header)", () => {
-    // A renamed "Pay Rule In UKG if applicable" header would otherwise read ""
-    // for every row and silently skip the whole roster as "Not in UKG".
     const dir = mkdtempSync(join(tmpdir(), "kp-csv-"));
     const badCsv = join(dir, "renamed-header.csv");
     writeFileSync(
       badCsv,
       [
-        // "Pay Rule In UKG if applicable" renamed; "Currect Election" typo "fixed".
         'Employee Name,Employee ID,Union Code,UKG Pay Rule,Correct Election,"Election eff. 7/1/2026","Timekeeping System updated eff. 7/1/26"',
         "Test Person," + privateValue("id:dfa73f9264a72c07") + ",SX,SX-8Hol-8-CT-30,Comp Time,,",
       ].join("\n"),

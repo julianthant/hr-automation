@@ -60,13 +60,9 @@ test("fillHrInquiryForm: fills subject, description, attaches file, drives Speci
       return Promise.resolve();
     },
     isVisible: () => Promise.resolve(true),
-    // Select2 choice anchors show the chosen option's label as their text.
     textContent: () => Promise.resolve(label),
-    // Attachment-confirmation readback (`getByText(...).first().waitFor(...)`).
     waitFor: () => { calls.push(`waitFor[${label}]`); return Promise.resolve(); },
     first: () => fakeLocator(`${label}[0]`),
-    // Select2 v3 helpers chain off getByRole (xpath ancestor) and page.locator
-    // (`.filter({ hasText }).first()`); the fake mirrors that chaining.
     locator: (sel) => fakeLocator(`${label}»${sel}`),
     filter: () => fakeLocator(`${label}.filtered`),
   });
@@ -95,12 +91,10 @@ test("fillHrInquiryForm: fills subject, description, attaches file, drives Speci
     calls.includes("fill[Description]=Please see attached oaths for employees hired under HDH."),
     `expected Description fill in calls: ${calls.join(" | ")}`,
   );
-  // setInputFiles must hit the file input (registry uses page.locator('input[type="file"]').first()).
   assert.ok(
     calls.some((c) => c.startsWith("setInputFiles[") && c.endsWith("=/tmp/oaths.pdf")),
     `expected setInputFiles call for /tmp/oaths.pdf: ${calls.join(" | ")}`,
   );
-  // Specifically + Category were exercised somehow.
   assert.ok(
     calls.some((c) => c.includes("Specifically")),
     `expected Specifically interaction: ${calls.join(" | ")}`,
@@ -129,7 +123,6 @@ test("fillHrInquiryForm: throws if the attachment never shows a confirmation (fa
     setInputFiles: async () => {},
     selectOption: async () => {},
     textContent: () => Promise.resolve(label),
-    // The attachment confirmation never surfaces — simulates a failed/lagged upload.
     waitFor: () => Promise.reject(new Error("timeout waiting for element")),
     first: () => fakeLocator(`${label}[0]`),
     locator: (sel) => fakeLocator(`${label}»${sel}`),
@@ -169,13 +162,10 @@ test("fillHrInquiryForm: throws on Select2 Enter-to-accept readback mismatch (bl
   const fakeLocator = (label: string): FakeLocator => ({
     fill: async () => {},
     click: async () => {
-      // The "option" locator always misses — forces the Enter-to-accept fallback.
       if (label.includes("Select Specifically")) throw new Error("option not found");
     },
     setInputFiles: async () => {},
     selectOption: async () => {},
-    // The Select2 choice anchor ends up showing something OTHER than what we
-    // typed — the blind Enter keypress landed on the wrong highlighted match.
     textContent: () => Promise.resolve("Some Unrelated Option"),
     waitFor: async () => {},
     first: () => fakeLocator(`${label}[0]`),

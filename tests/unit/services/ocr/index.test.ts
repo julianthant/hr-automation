@@ -16,9 +16,6 @@ import { OcrProviderError } from "@hr-automation/services/ocr/types";
 const Sample = z.array(z.object({ name: z.string(), age: z.number().int() }));
 type SampleT = z.infer<typeof Sample>;
 
-// Returns `OcrResult<never>` so the call signature `<T>` accepts it without
-// casting at every callsite. Tests inspect r.data via deepEqual on the runtime
-// value, so the structural type is irrelevant.
 function happyResult(data: unknown): OcrResult<never> {
   return {
     data: data as never,
@@ -67,8 +64,6 @@ describe("ocrDocument — happy path", () => {
   });
 
   it("re-calls the provider on every invocation (no result cache)", async () => {
-    // OCR result caching was removed — operators need fresh Gemini output
-    // every time, so identical inputs must round-trip through the model.
     let callCount = 0;
     const fake: OcrProvider = {
       id: "gemini",
@@ -109,7 +104,6 @@ describe("ocrDocument — validation retry", () => {
       call: async () => {
         calls += 1;
         if (calls === 1) {
-          // Wrong shape — age as string
           return happyResult([{ name: "Alice", age: "not-a-number" }] as unknown as SampleT);
         }
         return happyResult([{ name: "Alice", age: 30 }]);
@@ -171,7 +165,6 @@ describe("ocrDocument — provider rotation", () => {
     __setProviderForTests(fake);
     const r = await ocrDocument({ pdfPath, schema: Sample, schemaName: "Person" });
     assert.equal(r.data[0].name, "Alice");
-    // First attempt used key 1, second used key 2 (rotation past throttled).
     assert.deepEqual(usedIndices, [1, 2]);
   });
 

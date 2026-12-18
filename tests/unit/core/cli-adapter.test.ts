@@ -81,8 +81,6 @@ test("buildCliAdapter merges pendingExtras after standard pending data", async (
   await runner("A");
 
   const seenData = (seen[0] as { data: Record<string, string> }).data;
-  // Trace id is non-deterministic (timestamp + runId fragment) — match its
-  // shape, then deepEqual the rest of the stamped record.
   assert.match(seenData.__traceId, /^cl-\d{6}-runa$/);
   const { __traceId, ...rest } = seenData;
   assert.deepEqual(rest, {

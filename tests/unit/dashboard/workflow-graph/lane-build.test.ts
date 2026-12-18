@@ -1,17 +1,3 @@
-/**
- * Unit tests for the lane-build projection — the replacement for the old
- * free-floating op-node wall. A workflow's mined ops are NESTED under their
- * presentation step (`groupLaneOps`), and cross-step data flow (a scrape's
- * `{var}` feeding a later step's fill) becomes a lane→lane link
- * (`buildDataFlowEdges`).
- *
- * Load-bearing properties: ops attach to the matching presentation step;
- * unmapped mined steps become read-only extra lanes (never dropped); data-flow
- * edges link a producer lane to the FIRST later consumer lane per var (deduped),
- * are order-insensitive to `{}`/case/pipe-alternatives, and never link within a
- * single lane; empty/undefined bank → empty.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -95,7 +81,6 @@ describe("buildDataFlowEdges", () => {
       { nodeId: stepNodeId("save"), ops: byStep.save },
     ];
     const edges = buildDataFlowEdges(lanes);
-    // navigation scrapes {employeeName}; fill-form reads `employeeName` → one link.
     assert.equal(edges.length, 1);
     const e = edges[0];
     assert.equal(e.type, EDGE_DATAFLOW);
@@ -138,7 +123,6 @@ describe("buildDataFlowEdges", () => {
     const targets = edges.map((e) => e.target);
     assert.ok(targets.includes("b"));
     assert.ok(targets.includes("c"));
-    // one edge per producer→consumer pair, no duplicates
     assert.equal(new Set(edges.map((e) => e.id)).size, edges.length);
   });
 });

@@ -1,11 +1,3 @@
-/**
- * Stderr allowlist for vitest runs. See tests/log-audit.ts for per-test hooks.
- *
- * Vitest `onConsoleLog` only sees `console.*` output. Libraries such as pdfjs
- * write directly to `process.stderr`; we patch `process.stderr.write` in
- * log-audit.ts to capture those lines too.
- */
-
 export interface StderrViolation {
   file: string;
   log: string;
@@ -17,21 +9,12 @@ let activeTestFile = "";
 let stderrHookInstalled = false;
 let origStderrWrite: typeof process.stderr.write | undefined;
 
-/**
- * Lines tests may emit on stderr without failing the audit.
- * Use `files` to scope allowlist entries to specific test files when the line
- * is expected only in that fixture.
- */
-/** Library noise we contract-test elsewhere — never fail the audit. */
 const IGNORED_STDERR: RegExp[] = [
-  // pdfjs when opening valid pdf-lib fixtures; see render-pages + orchestrator setup asserts
   /^Warning: Indexing all PDF objects$/,
 ];
 
 const ALLOWED_STDERR: Array<{ pattern: RegExp; files?: RegExp }> = [
-  // log.error — intentional failure-path tests
   { pattern: /^✗ / },
-  // sse-hub-client malformed envelope test
   { pattern: /^SseHub: malformed envelope/ },
 ];
 
@@ -64,7 +47,6 @@ function drainStderrChunk(chunk: string, file: string): void {
   }
 }
 
-/** Called from vitest.config.ts onConsoleLog for stderr lines. */
 export function recordConsoleLog(
   log: string,
   type: "stdout" | "stderr",

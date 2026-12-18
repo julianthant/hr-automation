@@ -150,7 +150,6 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
         }, remaining: number) => void;
       }) => {
         const itemId = opts.expectedItemIds[0] ?? "";
-        // The i9 child RUN succeeds (status "done") but its DATA reports an error.
         const outcome: {
           workflow: string;
           itemId: string;

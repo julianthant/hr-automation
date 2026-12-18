@@ -1,12 +1,3 @@
-/**
- * Unit tests for the notification model behind the NotificationBell — the
- * single structure every inbox-worthy dashboard event follows (`notify()` →
- * store + toast). These pin the pure seam: dedupe-on-record, the live-store ⊕
- * `/api/failures`-backfill merge (live wins on a key collision so a failure
- * isn't double-carded), the unread timestamp watermark, the default
- * `<workflow>:<id>:<runId>:<kind>` dedupe key, and the kind→severity map.
- */
-
 import { test, describe, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 
@@ -109,7 +100,6 @@ describe("mergeNotification", () => {
       list = mergeNotification(list, mk({ id: `n${i}`, ts: i }));
     }
     assert.equal(list.length, NOTIFICATION_CAP);
-    // Newest-first, so the freshest survives and the oldest is gone.
     assert.equal(list[0].id, `n${NOTIFICATION_CAP + 4}`);
     assert.ok(!list.some((n) => n.id === "n0"));
   });

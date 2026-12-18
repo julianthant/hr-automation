@@ -1,24 +1,3 @@
-/**
- * Unit tests for the pure/near-pure helpers in src/control/ops/worker-control.ts.
- *
- * `buildDaemonsListHandler` (which composes these three) already has
- * integration-level coverage in tests/unit/tracker/dashboard-ops.test.ts, and
- * `shouldSynthesizeStopInstanceEnd` (ISS-004) is thoroughly pinned there too
- * ("shouldSynthesizeStopInstanceEnd (ISS-004 double workflow_end)") — not
- * duplicated here. This file targets the three previously-unexported pure
- * helpers directly, at the level of their own parsing/mapping edge cases:
- *
- * - `countItemsProcessed` — folds `.queue.jsonl` lines into a per-instance
- *   completed-item count.
- * - `discoverLockfileWorkflows` — reads workflow names from `.tracker/daemons/`
- *   lockfiles.
- * - `workerToDaemonInfo` — maps a `WorkerRow` (+ optional matching lockfile +
- *   runtime stats) to the dashboard-facing `DaemonInfo` shape.
- *
- * Minimal extraction note: these three functions were module-private; they
- * were changed to `export` (no behavior change) so they can be unit-tested
- * directly instead of only through the full `buildDaemonsListHandler` handler.
- */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
@@ -31,8 +10,6 @@ import {
 } from "@hr-automation/runtime/control/worker-control";
 import type { WorkerRow, BrowserProcessRow } from "@hr-automation/runtime/daemon/worker-store";
 import type { Daemon } from "@hr-automation/contracts/daemon";
-
-// ── countItemsProcessed ─────────────────────────────────────────────────────
 
 describe("countItemsProcessed", () => {
   const enqueueLine = (id: string, runId: string) =>
@@ -60,8 +37,6 @@ describe("countItemsProcessed", () => {
   });
 
   it("does not count a terminal event with no matching prior claim", () => {
-    // done/failed carry runId but not claimedBy, so an orphaned terminal event
-    // (no claim line for that runId) must not be attributed to anyone.
     const lines = [doneLine("item-1", "run-orphan")];
     assert.equal(countItemsProcessed("inst-a", lines), 0);
   });
@@ -92,9 +67,6 @@ describe("countItemsProcessed", () => {
   });
 
   it("does not double-count a runId re-claimed and completed twice (reassignment)", () => {
-    // A reassignment scenario: item-1 was claimed+completed by inst-a, then a
-    // NEW runId for the same item is claimed and completed by inst-a again.
-    // Each distinct runId contributes exactly one terminal count.
     const lines = [
       claimLine("item-1", "inst-a", "run-1"),
       doneLine("item-1", "run-1"),
@@ -104,8 +76,6 @@ describe("countItemsProcessed", () => {
     assert.equal(countItemsProcessed("inst-a", lines), 2);
   });
 });
-
-// ── discoverLockfileWorkflows ────────────────────────────────────────────────
 
 describe("discoverLockfileWorkflows", () => {
   let tmp: string;
@@ -179,8 +149,6 @@ describe("discoverLockfileWorkflows", () => {
     assert.deepEqual(discoverLockfileWorkflows(tmp), []);
   });
 });
-
-// ── workerToDaemonInfo ───────────────────────────────────────────────────────
 
 function makeWorker(overrides: Partial<WorkerRow> = {}): WorkerRow {
   return {

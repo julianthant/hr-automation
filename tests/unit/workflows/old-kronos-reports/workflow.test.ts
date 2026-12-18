@@ -7,17 +7,6 @@ import { z } from "zod";
 import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 
-/**
- * Tests covering the kronos-reports pool-mode contract:
- * - `runWorkflowBatch` in pool mode pairs `onPreEmitPending` with per-item runIds
- *   (the dashboard's "show the queue before auth finishes" shape).
- * - `opts.poolSize` override propagates through `runWorkflowBatch` into
- *   `runWorkflowPool`.
- *
- * These sit alongside `tests/unit/core/pool.test.ts` but verify the shape the
- * retired kronos adapter used, not just the direct `runWorkflowPool` path.
- */
-
 function fakeSlot() {
   return {
     page: { bringToFront: async () => {} } as unknown as import("playwright").Page,
@@ -78,8 +67,6 @@ test("runWorkflowBatch (pool): onPreEmitPending paired with runId per employeeId
   assert.equal(result.succeeded, 3);
   assert.equal(result.failed, 0);
 
-  // Each item should have fired exactly one pending callback, keyed on
-  // employeeId in input order (pre-emit is synchronous before workers start).
   assert.deepEqual(
     pendingEmissions.map((e) => e.employeeId),
     ["10111", "10222", "10333"],
@@ -102,7 +89,6 @@ test("runWorkflowBatch (pool): opts.poolSize overrides wf.config.batch.poolSize"
     systems: [{ id: "old-kronos", login: async () => {} }],
     steps: ["searching"] as const,
     schema: z.object({ employeeId: z.string() }),
-    // Default poolSize is 4 — runtime override below should bring this to 2.
     batch: { mode: "pool", poolSize: 4 },
     handler: async (ctx) => {
       await ctx.step("searching", async () => {

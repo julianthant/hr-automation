@@ -121,10 +121,6 @@ test("runEventsTopic uses SQLite tracker rows for workflowInstance attribution",
   }
 });
 
-// The duplicate-tails bug: a fetcher that is NOT strictly append-only (run-events
-// folds in runId-less events into the SORTED MIDDLE; the logs projection can make
-// equal-ms rows visible out of order). Positional `slice(sentCount)` re-emits the
-// suffix after the inserted entry; the client appends it → the tail duplicates.
 test("makeDeltaTopic identity delta does not re-send the suffix on a mid-array insert", async () => {
   vi.useFakeTimers();
   try {
@@ -137,16 +133,14 @@ test("makeDeltaTopic identity delta does not re-send the suffix on a mid-array i
       (e) => e.id,
     );
     try {
-      await flushMicrotasks(); // immediate first tick
+      await flushMicrotasks();
       assert.deepEqual(sends, [[{ id: "a" }, { id: "b" }, { id: "c" }]]);
 
-      // `x` lands BETWEEN already-sent `a` and `b` (sorted-middle insertion).
       current = [{ id: "a" }, { id: "x" }, { id: "b" }, { id: "c" }];
       await vi.advanceTimersByTimeAsync(500);
       assert.equal(sends.length, 2);
       assert.deepEqual(sends[1], [{ id: "x" }], "only the new entry, not the b/c suffix again");
 
-      // A steady tick with no new entries sends nothing.
       await vi.advanceTimersByTimeAsync(500);
       assert.equal(sends.length, 2, "no empty/duplicate batch when nothing changed");
     } finally {
@@ -157,9 +151,6 @@ test("makeDeltaTopic identity delta does not re-send the suffix on a mid-array i
   }
 });
 
-// Guard the fallback: with no keyOf, the legacy positional delta is unchanged
-// (and still re-emits the suffix on a mid-array insert — the behavior identity
-// tracking exists to fix). Pins that other future callers are unaffected.
 test("makeDeltaTopic positional fallback (no keyOf) preserves slice-by-count behavior", async () => {
   vi.useFakeTimers();
   try {
@@ -199,7 +190,6 @@ test("makeSnapshotTopic suppresses identical payloads and re-sends on change", a
     try {
       assert.equal(sends.length, 1, "first tick sends the full snapshot");
 
-      // Identical payload (new object, same serialized form) → suppressed.
       snapshot = { entries: [{ id: "a" }], counts: { a: 1 } };
       await vi.advanceTimersByTimeAsync(3_000);
       assert.equal(sends.length, 1, "unchanged snapshots are not re-sent");
@@ -235,7 +225,7 @@ test("makeSnapshotTopic contains a fetcher throw to the tick and recovers", asyn
       assert.equal(sends.length, 1);
 
       shouldThrow = true;
-      await vi.advanceTimersByTimeAsync(1_000); // must not blow up the interval
+      await vi.advanceTimersByTimeAsync(1_000);
       assert.equal(sends.length, 1);
 
       shouldThrow = false;
@@ -267,7 +257,7 @@ test("makeDeltaTopic contains a fetcher rejection to the tick and recovers", asy
       assert.equal(sends.length, 1);
 
       shouldReject = true;
-      await vi.advanceTimersByTimeAsync(500); // an unhandled rejection here would fail the test run
+      await vi.advanceTimersByTimeAsync(500);
       assert.equal(sends.length, 1);
 
       shouldReject = false;

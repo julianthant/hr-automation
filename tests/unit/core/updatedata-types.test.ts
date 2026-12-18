@@ -54,7 +54,6 @@ test('updateData preserves Date ISO string in tracker entry', async (t) => {
   })
 
   const entries = readTrackerEntries(tmp, wfName)
-  // Find a running or done entry that holds the merged data.
   const withWhen = entries.find((e) => {
     const d = e.data as Record<string, string> | undefined
     return d && typeof d.when === 'string' && d.when.length > 0

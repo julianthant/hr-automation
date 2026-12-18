@@ -1,7 +1,3 @@
-/**
- * Employee Action History loader + I-9 cross-ref — pure match helpers + a
- * fixture xlsx built in-memory so the live Action History file is not required.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, test } from "vitest";
 import assert from "node:assert/strict";
@@ -232,12 +228,6 @@ describe("resolveI9ActionHistoryPath / loadEmployeeActionHistory", () => {
   });
 });
 
-/**
- * The two-pass contract, and the ONE systematic difference between the sources:
- * an I-9 Section 1 has a Middle INITIAL box, the Action History carries a full
- * middle name. An exact-string name index missed every person who has one
- * (live 2026-07-16: "Abramson, Michelle M" ≠ "Abramson, Michelle Meili").
- */
 describe("crossRefI9Record — name pass tolerates I-9 middle initials", () => {
   const meili = row({
     name: "Abramson, Michelle Meili",
@@ -271,7 +261,6 @@ describe("crossRefI9Record — name pass tolerates I-9 middle initials", () => {
     assert.deepEqual(crossRefI9Record({ name: "Abramson, Michelle R" }, index), {});
   });
 
-  // Never coin-flip a PPS ID onto a real HR record.
   it("REFUSES to guess when last+first is ambiguous across two Empl IDs", () => {
     const a = row({ name: privateValue("name:7aa544769aa9f906"), ucpathEmplId: privateValue("id:dfa73f9264a72c07"), ppsEid: "000000011" });
     const b = row({ name: privateValue("name:7aa544769aa9f906"), ucpathEmplId: "10000002", ppsEid: "000000022" });

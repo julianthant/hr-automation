@@ -83,11 +83,6 @@ describe("pickTerminationRow", () => {
   });
 });
 
-/**
- * Onboarding's pre-submit duplicate-hire probe: the hire-family analogue of
- * `pickTerminationRow`. A `HIR`/`REH` row for the searched person means a hire
- * is already in flight, so the submit must be skipped.
- */
 describe("pickHireRow", () => {
   it("returns null when there is no hire row (only TER/XFR)", () => {
     const rows = [
@@ -138,9 +133,6 @@ describe("pickHireRow", () => {
 });
 
 describe("buildHireSearchName", () => {
-  // LIVE-VERIFIED 2026-08-20: the SS Smart HR "Name" box matches the DISPLAY
-  // name ("name:8096aac1c5592ba3" → 1 of 1; "name:11e6f33fffe74fc2" → 2 incl. the Pending hire);
-  // every Last,First / LAST,FIRST / Last-only variant returned no rows.
   it("builds the PeopleSoft display-name key (First Last)", () => {
     assert.equal(buildHireSearchName("Jane", "Doe"), privateValue("name:01332c876518a793"));
     assert.equal(buildHireSearchName("Ali", "Example"), privateValue("name:8096aac1c5592ba3"));
@@ -165,15 +157,7 @@ describe("buildHireSearchName", () => {
   });
 });
 
-/**
- * Grid parse from a cell-text matrix. The live failure (EID 10759273, "Ava
- * Tolles", 2026-06-24): SS Smart HR showed an APPROVED TER, but the header-only
- * scan returned nothing, so transaction-check wrongly created a duplicate that
- * UCPath then rejected. The dual-pass parse must find the TER both with AND
- * without a clean header row.
- */
 describe("parseSsSmartHrRows", () => {
-  // Image #3 layout: Transaction ID | Template Sequence | Name | Empl ID | Action | Approval Status | Business Unit
   const HEADER = ["Transaction ID", "Template Sequence", "Name", "Empl ID", "Action", "Approval Status", "Business Unit"];
   const tollesData = [
     ["T002168976", "2176494", "Ava Tolles", "10759273", "TER", "Approved", "SDCMP"],
@@ -193,7 +177,6 @@ describe("parseSsSmartHrRows", () => {
   });
 
   it("pattern fallback: still finds the APPROVED TER when the header row is missing/merged", () => {
-    // No header row at all — the nested/split-table case the header-only scan missed.
     const parsed = parseSsSmartHrRows(tollesData);
     const ter = pickTerminationRow(parsed);
     assert.ok(ter, "pattern pass must recover the TER without a header");
@@ -224,17 +207,10 @@ describe("parseSsSmartHrRows", () => {
   it("skips rows without a transaction id or without a status; empty matrix → []", () => {
     assert.deepEqual(parseSsSmartHrRows([]), []);
     assert.deepEqual(parseSsSmartHrRows([["just", "some", "chrome", "row"]]), []);
-    // A T-id with no recognizable status is not a transaction row.
     assert.deepEqual(parseSsSmartHrRows([["T002168976", "no status here", "SDCMP"]]), []);
   });
 });
 
-/**
- * An employee can be terminated for a PRIOR job, leaving an old TER on the SS
- * Smart HR list that is NOT this separation. The TER's effective date must be
- * close to the Kuali separation date ("a week or two max") for it to be reused;
- * a far-off effdt is a prior termination and a fresh transaction must be made.
- */
 describe("isWithinSeparationWindow", () => {
   it("treats the SAME date (either format) as within the window", () => {
     assert.equal(isWithinSeparationWindow("2026-06-17", "06/17/2026"), true);
@@ -253,7 +229,6 @@ describe("isWithinSeparationWindow", () => {
   });
 
   it("rejects a PRIOR termination for a different job (the Megan Pateno screenshot)", () => {
-    // TER effdt 2023-10-08 vs a 2026 separation → years apart → not this one.
     assert.equal(isWithinSeparationWindow("2023-10-08", "06/17/2026"), false);
   });
 
@@ -274,19 +249,6 @@ describe("isWithinSeparationWindow", () => {
   });
 });
 
-/**
- * Onboarding's duplicate-hire skip was originally a NAME + hire-action match with
- * NO approval-status or effective-date disambiguation. Two real defects:
- *   1. A DIFFERENT same-named person's stale HIR row made today's onboarding of a
- *      different "Nguyen,John" wrongly match → "Already Submitted" → the real
- *      person was never hired (fires on the FIRST run, not just retries).
- *   2. A prior Denied/Error/Pushed-Back hire (one that did NOT go through and
- *      legitimately needs resubmitting) also tripped the skip and could never be
- *      resubmitted.
- * The gate now skips ONLY on a HIGH-CONFIDENCE match, biasing to SUBMIT on any
- * uncertainty (a false skip — never hiring someone — is worse than the
- * probe-guarded double-submit risk).
- */
 describe("isHireInFlightStatus", () => {
   it("treats Pending / Approved / Manually Processed as in-flight/succeeded (skip-eligible)", () => {
     assert.deepEqual(
@@ -358,20 +320,17 @@ describe("decideHireDuplicateSkip", () => {
     assert.equal(d.skip, false);
   });
 
-  // Defect #1 — the false positive that silently skipped a legit hire.
   it("does NOT skip a same-named person's STALE hire row (effdt differs → submit)", () => {
     const d = decideHireDuplicateSkip(hire("HIR", "Pending"), "2026-06-24", RUN);
     assert.equal(d.skip, false, "a different-dated hire is a different hire event / different person");
   });
 
-  // Defect #2 — the status-blind skip that blocked resubmitting a failed hire.
   it("does NOT skip a terminal-FAILED hire even with a matching effdt (must resubmit)", () => {
     assert.equal(decideHireDuplicateSkip(hire("HIR", "Denied"), "2026-07-01", RUN).skip, false);
     assert.equal(decideHireDuplicateSkip(hire("HIR", "Error"), "2026-07-01", RUN).skip, false);
     assert.equal(decideHireDuplicateSkip(hire("HIR", "Pushed Back"), "2026-07-01", RUN).skip, false);
   });
 
-  // Fail-open on ambiguity — uncertainty must resolve to SUBMIT, never skip.
   it("does NOT skip when the drilled effdt is unreadable (fail-open → submit)", () => {
     const d = decideHireDuplicateSkip(hire("HIR", "Pending"), "", RUN);
     assert.equal(d.skip, false);
@@ -395,17 +354,6 @@ describe("decideHireDuplicateSkip", () => {
   });
 });
 
-/**
- * The receipt-identity assertion behind the post-submit readback
- * (`readSubmittedHireReceipt` → `readSsSmartHrReceiptFields`).
- *
- * Live fact it encodes (verified 2026-08-04): an UNKNOWN transaction id on
- * `UC_EXTENSIONS.UC_SS_TBH.GBL` renders the ordinary SS Smart HR search form
- * with NO error and NO banner, and the bare route URL is byte-identical after a
- * reload. So neither "the page loaded" nor the URL is state evidence — the ONLY
- * proof that a detail page is the transaction we asked for is that the
- * Transaction ID span RESOLVED and its text EQUALS the requested id.
- */
 describe("receiptMatchesRequestedTransaction", () => {
   it("accepts an exact match, case- and whitespace-insensitively", () => {
     assert.equal(receiptMatchesRequestedTransaction("T002204014", "T002204014"), true);
@@ -414,8 +362,6 @@ describe("receiptMatchesRequestedTransaction", () => {
   });
 
   it("an unknown id (search-form fallback: the field never resolves) is NOT a receipt", () => {
-    // The search form carries no Transaction ID display span at all, so the
-    // read comes back blank — that must never pass as a receipt.
     for (const blank of ["", "   ", null, undefined]) {
       assert.equal(receiptMatchesRequestedTransaction(blank, "T002204014"), false);
     }
@@ -423,7 +369,6 @@ describe("receiptMatchesRequestedTransaction", () => {
 
   it("a DIFFERENT transaction's detail page is NOT this run's receipt", () => {
     assert.equal(receiptMatchesRequestedTransaction("T002114817", "T002204014"), false);
-    // Prefix/suffix overlap must not pass either.
     assert.equal(receiptMatchesRequestedTransaction("T00220401", "T002204014"), false);
     assert.equal(receiptMatchesRequestedTransaction("T0022040140", "T002204014"), false);
   });
@@ -437,7 +382,6 @@ describe("receiptMatchesRequestedTransaction", () => {
 
 
 describe("SS Smart HR auto-opened detail page readers (live page text, 2026-08-20)", () => {
-  // name:8096aac1c5592ba3's detail page (single match): routing strip + Hire Details grid.
   const ALI = "Transaction Details Transaction Status Approved Transaction ID T002214646 Hire Details "
     + "Name Type of Hire Start Date Action Country 1 " + privateValue("name:947cd5cdd5afc9fd") + " Employee 09/11/2026 HIR USA "
     + "HIRE Expand Transaction: T002214646, ID: " + privateValue("id:20e342654ecc133d") + ", Effdt: 2026-09-11, Unit: SDCMP : Approved";
@@ -571,9 +515,6 @@ describe("isSsSmartHrReturnToSearchEligible", () => {
   });
 
   it("rejects a bare Return to Search (Job Summary detail false positive)", () => {
-    // Live 2026-09-18: Workforce Job Summary detail exposes "Return to Search"
-    // with no #UC_SS_TRANSACT_UC_TRANSACT_ID — treating that as SS Smart HR
-    // detail clicked the wrong button and timed out on the Name box.
     assert.equal(
       isSsSmartHrReturnToSearchEligible({
         detailReceiptPresent: false,

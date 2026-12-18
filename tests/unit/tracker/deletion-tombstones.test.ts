@@ -28,11 +28,6 @@ import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 const DATE = "2026-07-16";
 let dir: string;
 
-/**
- * Tombstone manifests are partitioned by DELETION time (deletedAt = now),
- * not by the deleted row's tracker date — so the file to assert on is
- * today's partition, whatever day the suite runs.
- */
 function todayDeletionPartition(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");

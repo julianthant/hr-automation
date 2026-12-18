@@ -1,17 +1,6 @@
-/**
- * Shared utilities for architecture tests that scan the source tree.
- *
- * Extracted from the three architecture test files that previously inlined
- * these helpers: delegate-to-usage.test.ts, tracker-row-emission.test.ts,
- * and delegate-to-all-impl-callers.test.ts.
- */
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * Recursively collect all `.ts` / `.tsx` files under `dir`, excluding `.d.ts`
- * declaration files. Returns absolute paths.
- */
 export function listSourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
@@ -26,15 +15,6 @@ export function listSourceFiles(dir: string): string[] {
   return out;
 }
 
-/**
- * Strip single-line (`//`) and block (`/* … *\/`) comments from TypeScript
- * source while preserving line numbers. String literals (single, double,
- * template) are passed through verbatim so comment-like sequences inside
- * strings don't trigger stripping.
- *
- * Used by architecture guards that pattern-match against source lines so a
- * `/* runWorkflow(...) *\/` comment doesn't false-positive as a live call.
- */
 export function stripCommentsPreserveLines(src: string): string {
   let out = "";
   let inBlock = false;

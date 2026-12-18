@@ -1,9 +1,3 @@
-/**
- * All workflow.ts files that contain a defineWorkflow call must declare an
- * explicit `archetype:` field. The kernel auto-assigns "single" or "operation"
- * from the batch config shape, but explicit declarations make the root row
- * shape visible; preview workflows must opt in explicitly.
- */
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -24,7 +18,7 @@ for (const dir of workflowDirs()) {
   try {
     src = readFileSync(workflowFile, "utf8");
   } catch {
-    continue; // no workflow.ts — skip (e.g. index-only dirs)
+    continue;
   }
 
   if (!src.includes("defineWorkflow(")) continue;

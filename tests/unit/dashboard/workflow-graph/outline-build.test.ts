@@ -1,12 +1,3 @@
-/**
- * Unit tests for the merged sidebar's outline model — the page derives the same
- * spine the OutlineRail used to read from the live canvas, but purely from the
- * projection (`overrideToGraph`) + mined `laneOps`. Load-bearing properties:
- * numbered pipeline steps carry their op counts, unmapped extra lanes append
- * unnumbered, lane ids cover steps + extra lanes (the collapse-all set), and the
- * totals/system count aggregate every lane.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -41,14 +32,13 @@ describe("buildOutlineModel", () => {
 
   test("numbers pipeline steps with op counts; appends unnumbered extra lanes", () => {
     const m = buildOutlineModel(base(), {}, "demo", laneOps);
-    // 4 pipeline steps (numbered, in base order) + 1 extra lane (no number)
     assert.deepEqual(
       m.steps.map((s) => s.num),
       [1, 2, 3, 4, undefined],
     );
     assert.deepEqual(
       m.steps.map((s) => s.meta),
-      ["0", "3", "1", "0", "2"], // auth:0, search:3, verify:1, submit:0, extra:2
+      ["0", "3", "1", "0", "2"],
     );
     assert.equal(m.steps[4].label, "Extra lane");
   });
@@ -63,8 +53,8 @@ describe("buildOutlineModel", () => {
   test("aggregates totals + distinct systems across every lane", () => {
     const m = buildOutlineModel(base(), {}, "demo", laneOps);
     assert.equal(m.stepCount, 5);
-    assert.equal(m.totalOps, 6); // 3 + 1 + 2
-    assert.equal(m.systemCount, 2); // ucpath + crm
+    assert.equal(m.totalOps, 6);
+    assert.equal(m.systemCount, 2);
   });
 
   test("a default non-delegating workflow has no delegation entries", () => {

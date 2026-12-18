@@ -27,7 +27,6 @@ const ROW_B = JSON.stringify({
   workflow: "x", timestamp: "2026-07-16T10:00:01.000Z", id: "item-1", runId: "r1",
   status: "running", data: { archetype: "single" },
 });
-/** A crash mid-write: a torn fragment with NO trailing newline. */
 const TORN_FRAGMENT = '{"workflow":"x","sta';
 
 let dir: string;
@@ -158,7 +157,6 @@ describe("torn-write self-heal on append (appendJsonlWithSource tail check)", ()
     );
 
     const lines = readFileSync(rowFile, "utf8").split("\n").filter(Boolean);
-    // Every line parses — the torn fragment did NOT fuse with the new row.
     for (const line of lines) JSON.parse(line);
     assert.equal(lines.length, 2);
     const entries = readEntriesForDate("x", date, dir);
@@ -209,7 +207,6 @@ describe("projection checkpoint after torn-tail truncation", () => {
     const date = dateLocal();
     mkdirSync(rowsDir(dir), { recursive: true });
     const rowFile = rowFilePath("x", date, dir);
-    // Two complete rows + a torn tail on disk when the projection checkpoints.
     writeFileSync(rowFile, `${ROW_A}\n${ROW_B}\n${TORN_FRAGMENT}`);
 
     const db = openStateDb(dir);
@@ -220,8 +217,6 @@ describe("projection checkpoint after torn-tail truncation", () => {
         .get(rowFile) as { byte_offset: number };
       assert.equal(checkpoint.byte_offset, ROW_A.length + ROW_B.length + 2);
 
-      // Boot recovery truncates, then a new complete row is appended — the
-      // file is now SHORTER than the checkpoint plus one row.
       assert.equal(truncateToLastNewline(rowFile), TORN_FRAGMENT.length);
       const rowC = JSON.stringify({
         workflow: "x", timestamp: "2026-07-16T10:00:02.000Z", id: "item-1", runId: "r1",
@@ -229,8 +224,6 @@ describe("projection checkpoint after torn-tail truncation", () => {
       });
       appendFileSync(rowFile, `${rowC}\n`);
 
-      // The shrink-detection path (rebuild.ts parseJsonlFrom) resets to 0 and
-      // INSERT OR IGNORE dedupes the replayed rows — the new row must land.
       rebuildProjectionForDate(db, { dir, date });
       const run = db
         .prepare(`SELECT latest_status FROM runs WHERE workflow = 'x' AND run_id = 'r1' AND tracker_date = ?`)

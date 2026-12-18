@@ -9,7 +9,6 @@ describe("getEventSortKey", () => {
   });
 
   it("falls back to ts (numeric) converted to ISO when timestamp missing", () => {
-    // 1776722504377 ms = 2026-04-20T22:01:44.377Z
     const key = getEventSortKey({ type: "screenshot", ts: 1776722504377 } as never);
     assert.strictEqual(key, "2026-04-20T22:01:44.377Z");
   });

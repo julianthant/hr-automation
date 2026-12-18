@@ -1,10 +1,3 @@
-/**
- * Unit tests for the graph ↔ design-scaffold projections. graphToDesignSpec must
- * capture the WHOLE graph (config slices + intent), and designSpecToGraph must
- * recover the intent nodes + a position overlay. Determinism matters — the spec
- * is persisted and re-generated, so the same graph must yield the same spec.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -110,11 +103,9 @@ describe("designSpecToGraph", () => {
     const spec = graphToDesignSpec(model(), "demo", "2026-01-01T00:00:00.000Z");
     const overlay = designSpecToGraph(spec);
 
-    // positions for every node (config + intent)
     assert.deepEqual(overlay.positions.row, { x: 0, y: 40 });
     assert.deepEqual(overlay.positions["custom-1"], { x: 100, y: 560 });
 
-    // only intent nodes are rebuilt
     assert.deepEqual(
       overlay.intentNodes.map((n) => n.id).sort(),
       ["custom-1", "group-1", "note-1"],
@@ -152,7 +143,6 @@ describe("designSpecToGraph", () => {
     const m: GraphModel = { nodes: [actionNode], edges: [] };
     const spec = graphToDesignSpec(m, "separations", "2026-01-01T00:00:00.000Z");
 
-    // Spec captures the action type and op data
     assert.equal(spec.nodes.length, 1);
     const sn = spec.nodes[0];
     assert.equal(sn.type, "action");
@@ -165,11 +155,9 @@ describe("designSpecToGraph", () => {
       inputVar: "eid",
       note: "8 digits",
     });
-    // No intent or config on an action node
     assert.equal(sn.intent, undefined);
     assert.equal(sn.config, undefined);
 
-    // designSpecToGraph puts the action node in intentNodes (for the GraphCanvas gate)
     const overlay = designSpecToGraph(spec);
     assert.deepEqual(overlay.positions["act-1"], { x: 50, y: 300 });
     assert.equal(overlay.intentNodes.length, 1);
@@ -202,13 +190,10 @@ describe("designSpecToGraph", () => {
       "onbase",
       "2026-01-01T00:00:00.000Z",
     );
-    // The capture records the step association via parentGroup.
     assert.equal(spec.nodes[0].parentGroup, "step:prepare-import");
 
     const overlay = designSpecToGraph(spec);
-    // It is NOT a free intent node…
     assert.equal(overlay.intentNodes.length, 0);
-    // …it is restored under its owning step.
     assert.deepEqual(Object.keys(overlay.addedOps), ["prepare-import"]);
     const added = overlay.addedOps["prepare-import"];
     assert.equal(added.length, 1);
@@ -231,7 +216,6 @@ describe("designSpecToGraph", () => {
     const spec = graphToDesignSpec({ nodes: [row], edges }, "demo", "2026-01-01T00:00:00.000Z");
     const overlay = designSpecToGraph(spec);
 
-    // Only the custom edge is restored (the sequence edge is re-derived from config).
     assert.equal(overlay.customEdges.length, 1);
     assert.equal(overlay.customEdges[0].id, "custom:abc");
     assert.equal(overlay.customEdges[0].type, EDGE_CUSTOM);
@@ -264,16 +248,13 @@ describe("mergeAddedOpsIntoModel", () => {
     const model: GraphModel = { nodes: [stepNode("collect", 360)], edges: [] };
     const merged = mergeAddedOpsIntoModel(model, { collect: [op] });
 
-    // Original nodes preserved + one action node appended, parented to the step.
     assert.equal(merged.nodes.length, 2);
     const action = merged.nodes.find((n) => n.id === "a1");
     assert.ok(action);
     assert.equal(action?.type, NODE_ACTION);
     assert.equal(action?.parentId, "step:collect");
-    // Position is derived from the step node's position (a stable design hint).
     assert.equal(action?.position.x, 360);
 
-    // The full round trip recovers the added op under its step.
     const overlay = designSpecToGraph(graphToDesignSpec(merged, "demo", "2026-01-01T00:00:00.000Z"));
     assert.deepEqual(overlay.addedOps["collect"].map((o) => o.opId), ["kuali.x#fill"]);
     assert.equal(overlay.addedOps["collect"][0].outputVar, "x");

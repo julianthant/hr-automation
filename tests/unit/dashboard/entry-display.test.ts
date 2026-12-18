@@ -73,8 +73,6 @@ test("buildDisplayNameMap falls back to the workflow label when no employee name
 
   const displayNames = buildDisplayNameMap([row], "Separation");
 
-  // Single workflow-level entry — buildDisplayNameMap suppresses the ordinal
-  // (to avoid "Active Check 1" noise), so resolveEntryName falls through to __subject.
   assert.equal(resolveEntryName(row, displayNames), "Separation separation-doc-1");
 });
 

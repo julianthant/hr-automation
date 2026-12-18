@@ -31,7 +31,6 @@ function fakePage(opts: {
   title?: string;
   content?: string;
   menuVisible?: boolean;
-  /** Child-frame contents (the contention marker lives in a nested iframe). */
   frameContents?: string[];
 }): Page {
   const {

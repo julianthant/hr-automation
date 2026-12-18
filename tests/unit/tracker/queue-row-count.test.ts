@@ -35,9 +35,6 @@ test("groupMergedTrackerEntries: two item ids, same emplId → one group", () =>
 });
 
 test("groupMergedTrackerEntries: EID-keyed search stays primary over a newer name search", () => {
-  // OCR often fans out BOTH an EID lookup and a name lookup for the same
-  // person. The name run finishes later, but Search must still show the
-  // original query (the EID), not the name-search sibling's typed name.
   const rows: TrackerEntry[] = [
     {
       workflow: "person-lookup",
@@ -107,9 +104,6 @@ test("countSidebarRowsFromTrackerHistory: merges + excludes resolved prep", () =
 });
 
 test("countSidebarRowsFromTrackerHistory: approved OCR review rows are resolved and hidden", () => {
-  // New approval contract (2026-05-25): OCR `done` is only emitted after
-  // operator approves, so approved rows are resolved-prep — they drop out
-  // of the active sidebar count, just like discarded rows do.
   const raw: TrackerEntry[] = [
     {
       workflow: "ocr",
@@ -226,15 +220,6 @@ test("dedupeLatestByIdWithCarriedEmplId: carries emplId from older line", () => 
   assert.equal(deduped[0].data?.emplId, "300");
 });
 
-/**
- * A DISCARDED OCR prep coordinator is retired: the dashboard drops it before
- * rendering (`isDiscardedPrepRow`, keyed on `mode === "prepare"`), so it must
- * not reach `wfCounts` either. The backend's discard filter used to be gated on
- * `isPreviewAnchor`, which only matched shape `preview` (+ a legacy ocr/batch
- * compat branch) — an `operation` prep coordinator (separations' "Run I-9
- * Check", oath-signature, emergency-contact, onbase) slipped through and the
- * rail badge read one HIGHER than the rendered queue per discarded prep.
- */
 test("countSidebarRowsFromTrackerHistory: a discarded `operation` prep coordinator is not counted", () => {
   const raw: TrackerEntry[] = [
     {
@@ -260,7 +245,6 @@ test("countSidebarRowsFromTrackerHistory: a discarded `operation` prep coordinat
   assert.equal(countSidebarRowsFromTrackerHistory(raw), 1);
 });
 
-/** An APPROVED prep coordinator still renders in the queue, so it stays counted. */
 test("countSidebarRowsFromTrackerHistory: an approved `operation` prep coordinator IS still counted", () => {
   const raw: TrackerEntry[] = [
     {

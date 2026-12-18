@@ -161,15 +161,13 @@ describe("sweepStaleRunScreenshots", () => {
 
     const result = sweepStaleRunScreenshots(trackerDir, screenshotsDir, 30);
 
-    // Registered + run not terminal → terminal-run pass keeps it.
-    // Orphan pass also skips it because it's registered in `files`.
     assert.equal(result.terminalRunFilesDeleted, 0);
     assert.equal(result.orphanFilesDeleted, 0);
     assert.equal(existsSync(pngPath), true);
   });
 
   it("backstop deletes orphan PNGs > 30 days old that are not in files table", () => {
-    openStateDb(trackerDir); // initialize DB
+    openStateDb(trackerDir);
     const oldOrphan = writePng(screenshotsDir, `wf-item-step-sys-${msDaysAgo(45)}.png`);
     const freshOrphan = writePng(screenshotsDir, `wf-item-step-sys-${msDaysAgo(5)}.png`);
 
@@ -182,7 +180,6 @@ describe("sweepStaleRunScreenshots", () => {
 
   it("skips orphan PNGs registered in files (regardless of age)", () => {
     const db = openStateDb(trackerDir);
-    // A registered but RUNNING run's screenshot. Orphan pass must not delete it.
     seedRun(db, { runId: "run-X", itemId: "iX", status: "running", ts: isoDaysAgo(45) });
     const png = writePng(screenshotsDir, `wf-iX-step-sys-${msDaysAgo(45)}.png`);
     registerLocalFile(db, {
@@ -217,7 +214,6 @@ describe("sweepStaleRunScreenshots", () => {
 
   it("stamps runs.terminal_at when status becomes terminal", () => {
     const db = openStateDb(trackerDir);
-    // Use a single tracker_date so all three events hit the same PK row.
     const today = new Date();
     const baseDate = today.toISOString().slice(0, 10);
     const runningTs = `${baseDate}T01:00:00.000Z`;
@@ -236,14 +232,12 @@ describe("sweepStaleRunScreenshots", () => {
       .get("r1") as { terminal_at: string | null };
     assert.equal(row.terminal_at, doneTs);
 
-    // Subsequent non-terminal events must not clear it.
     seedRun(db, { runId: "r1", itemId: "i1", status: "running", ts: laterRunningTs });
     row = db
       .prepare("SELECT terminal_at FROM runs WHERE run_id = ?")
       .get("r1") as { terminal_at: string | null };
     assert.equal(row.terminal_at, doneTs, "terminal_at preserved on later non-terminal write");
 
-    // Silence unused-imports.
     void resolve(screenshotsDir);
     if (!existsSync(screenshotsDir)) mkdirSync(screenshotsDir);
   });

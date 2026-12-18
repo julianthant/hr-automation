@@ -5,15 +5,6 @@ import {
   isForceVerifiedOverride,
 } from "@hr-automation/workflows/oath-signature/workflow";
 
-/**
- * Pins the two pure Edit-Data override guards on the oath-signature handler.
- *
- * `isForceVerifiedOverride` bypasses the CRM onboarding gate entirely, so its
- * allowlist must NEVER match a negative annotation — the original substring
- * regex (/verif/i) matched "Not verified"/"Unverified" and silently pushed an
- * UNVERIFIED oath into UCPath.
- */
-
 describe("isForceVerifiedOverride", () => {
   it("accepts the exact positive tokens (case-insensitive)", () => {
     for (const v of [

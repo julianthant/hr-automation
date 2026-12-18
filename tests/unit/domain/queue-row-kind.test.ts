@@ -1,13 +1,3 @@
-/**
- * Unit tests for src/domain/queue-row-kind.ts
- *
- * Covers:
- *   - subjectToQueueRowKind: all InputSubject values mapping to QueueRowKind
- *   - resolveQueueRowKind: stamped kind on entry data
- *   - resolveQueueRowKindFromValue: literal and resolver forms
- *   - queueRowKindFromInputSubject: converts subject or resolver to kind or kind-resolver
- *   - isQueueRowKind / isInputSubject
- */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {

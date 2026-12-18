@@ -5,20 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 test("sharepoint-download: registers as kernel workflow on import", async () => {
-  // vi.resetModules() gives the workflow file a fresh registry to register
-  // into. We must then re-import both the registry and the workflow module
-  // so getByName queries the same instance the workflow just registered
-  // into — the statically-imported registry.js would point at a different
-  // (cleared) module instance.
   vi.resetModules();
   const { getByName } = await import("@hr-automation/runtime/kernel/registry");
   await import("@hr-automation/workflows/sharepoint-download/workflow");
   const meta = getByName("sharepoint-download");
   assert.ok(meta, "sharepoint-download should be registered");
   assert.equal(meta.label, "SharePoint Download");
-  // authSteps: true → kernel auto-prepends `auth:sharepoint` before the
-  // declared steps. The workflow must appear in the dropdown with 3 effective
-  // phases (auth + navigate + download).
   assert.deepEqual(meta.steps, ["auth:sharepoint", "navigate", "download"]);
   assert.deepEqual(meta.systems, ["sharepoint"]);
   assert.deepEqual(meta.detailFields, [
@@ -43,9 +35,6 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
     outDir: tmp,
     getEnv: (name) =>
       name === "ONBOARDING_ROSTER_URL" ? "https://example.com/file.xlsx" : undefined,
-    // Mock the kernel runner — don't actually launch a browser. We delay
-    // to simulate the real run taking time, so the handler's 202 must be
-    // returned BEFORE this promise resolves.
     runWorkflowFn: async (_wf, input) => {
       captured.push(input as CapturedInput);
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -65,7 +54,6 @@ test("buildSharePointRosterDownloadHandler: fires kernel runWorkflow and returns
   }
   assert.ok(elapsed < 40, `handler should return before 50ms mock runWorkflow (got ${elapsed}ms)`);
 
-  // Let the background run complete so the lock clears.
   await new Promise((resolve) => setTimeout(resolve, 80));
   assert.equal(captured.length, 1, "runWorkflow should be called exactly once");
   const input = captured[0];
@@ -82,7 +70,6 @@ test("buildSharePointRosterDownloadHandler: default outDir is data/rosters (PATH
 
   const captured: Array<{ outDir: string }> = [];
   const handler = buildSharePointRosterDownloadHandler({
-    // NOTE: no `outDir` option → exercises the defaultOutDir resolution.
     getEnv: (name) => (name === "ONBOARDING_ROSTER_URL" ? "https://example.com/file.xlsx" : undefined),
     runWorkflowFn: async (_wf, input) => {
       captured.push(input as { outDir: string });
@@ -171,7 +158,6 @@ test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind
   });
 
   const first = handler({ id: "onboarding" });
-  // Wait one tick so the first handler flips the lock before the second call.
   await new Promise((resolve) => setImmediate(resolve));
   const second = await handler({ id: "onboarding" });
   assert.equal(second.kind, "accepted");
@@ -183,10 +169,6 @@ test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind
   const queuedStatus = getSharePointDownloadStatus();
   assert.equal(queuedStatus.inFlight, true);
   assert.equal(queuedStatus.queued.length, 1);
-  // The shared status shape (domain/sharepoint-download-status.ts) carries the
-  // richer fields the client used to drop in its lossy re-declaration: the
-  // in-flight registry id, and per-job queueId + createdAt. Pin them so a future
-  // lossy narrowing fails here.
   assert.equal(queuedStatus.inFlightId, "onboarding");
   assert.ok(queuedStatus.current);
   assert.equal(queuedStatus.current?.id, "onboarding");
@@ -197,7 +179,6 @@ test("buildSharePointRosterDownloadHandler: queues a fresh concurrent run behind
   assert.match(queuedJob?.queueId ?? "", /^spq-\d+$/);
   assert.match(queuedJob?.createdAt ?? "", /^\d{4}-\d{2}-\d{2}T/);
 
-  // Drain both queued runs so the module lock clears for any subsequent tests.
   await first;
   await new Promise((resolve) => setTimeout(resolve, 250));
   assert.deepEqual(started, ["onboarding", "onboarding"]);

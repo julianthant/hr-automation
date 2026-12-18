@@ -26,19 +26,6 @@ function rosterRow(name: string, eid: string): RosterRow {
   return { eid, name };
 }
 
-// ─── PermissiveRecordSchema (OCR-pass decoupling) ───────────────────────────
-//
-// Regression guard for the "zero records extracted from clearly-filled EC form"
-// bug: the strict EmergencyContactSchema required sameAddressAsEmployee: boolean
-// (no default), but the vision LLM never emits this computed field → safeParse
-// failed → per-page finalize() dropped every EC record silently.  The fix
-// decouples the OCR-pass schema (PermissiveRecordSchema) from the strict
-// downstream schema so:
-//   1. sameAddressAsEmployee is optional in the OCR pass.
-//   2. name / relationship are nullable so partially-filled forms still extract.
-//   3. matchRecord + deriveInput still compile and produce valid downstream
-//      EmergencyContactRecord shapes.
-
 describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
   it("parses a fully-filled EC record", () => {
     const parsed = PermissiveRecordSchema.safeParse({
@@ -64,14 +51,10 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
   });
 
   it("parses when sameAddressAsEmployee is OMITTED (the root-cause field) — defaults to true when no address", () => {
-    // This was the failing case: the vision LLM never emits sameAddressAsEmployee
-    // (it is computed, never on the paper).  The strict schema required it →
-    // safeParse failed → per-page finalize() dropped the whole page silently.
     const parsed = PermissiveRecordSchema.safeParse({
       sourcePage: 2,
       employee: { name: "Jordan Lee", employeeId: "10234567" },
       emergencyContact: {
-        // sameAddressAsEmployee intentionally omitted — LLM never sets this field
         name: "Robin Lee",
         relationship: "Parent",
         cellPhone: "(619) 555-0002",
@@ -83,20 +66,17 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
       parsed.success,
       `EC record with omitted sameAddressAsEmployee must parse — got: ${JSON.stringify(!parsed.success && parsed.error.issues)}`,
     );
-    // No address on contact → blank-address rule forces same-as-employee = true
     assert.equal(parsed.data.emergencyContact.sameAddressAsEmployee, true);
     assert.equal(parsed.data.emergencyContact.address, null);
   });
 
   it("parses when relationship is null/omitted (partially-filled form)", () => {
-    // Partially-filled forms must still extract so the operator can complete them
-    // in the review pane — the previous strict schema required relationship: z.string().min(1).
     const parsed = PermissiveRecordSchema.safeParse({
       sourcePage: 3,
       employee: { name: "Sam Rivera", employeeId: "10345678" },
       emergencyContact: {
         name: "Chris Rivera",
-        relationship: null, // blank on the paper
+        relationship: null,
         cellPhone: "(760) 555-0003",
       },
       documentType: "expected",
@@ -114,7 +94,7 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
       sourcePage: 4,
       employee: { name: "Casey Kim", employeeId: "10456789" },
       emergencyContact: {
-        name: null, // blank on the paper
+        name: null,
         relationship: "Friend",
       },
       documentType: "expected",
@@ -134,30 +114,24 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
       emergencyContact: {
         name: "Morgan Nguyen",
         relationship: "Sibling",
-        // sameAddressAsEmployee omitted — has an address, so should become false
         address: { street: "789 Pine Rd", city: "Chula Vista", state: "CA", zip: "91910" },
       },
       documentType: "expected",
       originallyMissing: [],
     });
     assert.ok(parsed.success, `parse should succeed, got: ${JSON.stringify(!parsed.success && parsed.error.issues)}`);
-    // Address present → same-as-employee = false
     assert.equal(parsed.data.emergencyContact.sameAddressAsEmployee, false);
     assert.ok(parsed.data.emergencyContact.address != null, "address should be present");
   });
 
   it("coerces a STRING contact address into { street } instead of dropping the record (VL-003)", () => {
-    // The vision LLM sometimes returns address as a one-line string rather than
-    // the structured object. Pre-fix, the strict object schema rejected it and
-    // per-page finalize() dropped the WHOLE record (operator saw fewer
-    // approvable EC records than the PDF held). It must survive instead.
     const parsed = PermissiveRecordSchema.safeParse({
       sourcePage: 6,
       employee: { name: privateValue("name:3f232cea919470c6"), employeeId: "10678901" },
       emergencyContact: {
         name: "Kelly Wu",
         relationship: "Sibling",
-        address: "123 Main St, San Diego, CA 92122", // single string, not an object
+        address: "123 Main St, San Diego, CA 92122",
         cellPhone: "(858) 555-0006",
       },
       documentType: "expected",
@@ -167,7 +141,6 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
       parsed.success,
       `EC record with a STRING address must parse — got: ${JSON.stringify(!parsed.success && parsed.error.issues)}`,
     );
-    // String coerced to { street }, so the contact has an address → not same-as-employee.
     assert.equal(parsed.data.emergencyContact.sameAddressAsEmployee, false);
     assert.equal(parsed.data.emergencyContact.address?.street, "123 Main St, San Diego, CA 92122");
   });
@@ -211,9 +184,6 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
   });
 
   it("approveTo.deriveInput: produces an EmergencyContactRecord-compatible shape from a permissive record", () => {
-    // Verify matchRecord + deriveInput compile and produce the downstream shape.
-    // The cast `as EmergencyContactRecord` is intentional — strict re-parse happens
-    // at the EC daemon boundary; this is the OCR-review-to-approve bridge.
     const approveTo = emergencyContactOcrFormSpec.approveTo;
     assert.ok(approveTo, "approveTo must be defined");
     const input = approveTo.deriveInput({
@@ -241,10 +211,6 @@ describe("PermissiveRecordSchema — OCR-pass permissive EC schema", () => {
     assert.equal(input.emergencyContact.name, "Pat Johnson");
   });
 });
-
-// ─── PermissiveRecordSchema.formKind enum (2026-06-06) ─────────────────────
-// The EC schema now accepts "oath" and "unknown" so the EC OCR pass can classify
-// pages that turned out to be oath forms or blank pages.
 
 describe("PermissiveRecordSchema — formKind enum (EC run classifying non-EC pages)", () => {
   it("defaults formKind to 'emergency-contact' when omitted", () => {
@@ -288,12 +254,6 @@ describe("PermissiveRecordSchema — formKind enum (EC run classifying non-EC pa
     assert.equal(parsed.data.formKind, "unknown");
   });
 
-  // Regression: `z.enum([...]).default("emergency-contact")` only covers
-  // `undefined` — a PRESENT-but-unrecognized formKind string (model
-  // hallucination/typo) still failed safeParse, so per-page finalize() dropped
-  // the WHOLE record. Mirrors the documentType tolerant-coercion precedent;
-  // formKind now coerces an unrecognized value to the safe default instead of
-  // vanishing the record.
   it("coerces an unrecognized formKind string to 'emergency-contact' instead of dropping the record", () => {
     const parsed = PermissiveRecordSchema.safeParse({
       sourcePage: 5,
@@ -309,13 +269,6 @@ describe("PermissiveRecordSchema — formKind enum (EC run classifying non-EC pa
     assert.equal(parsed.data.employee.name, "Alex Johnson");
   });
 
-  // Regression (F13, 2026-06-07): the prompt tells the model to NULL EC-specific
-  // fields (employee, emergencyContact) for non-EC pages. Those were non-nullable
-  // objects, so a correctly classified oath/unknown page with them nulled was
-  // schema-dropped → per-page.ts flipped it to success:false → data loss. They
-  // are now `z.preprocess(v => v ?? {}, …)` so a `null` coerces to an empty
-  // object the permissive sub-schema fills with defaults (downstream
-  // `record.employee.X` reads stay null-safe).
   it("accepts null cross-form fields on a wrong-form page (oath/unknown inside an EC run)", () => {
     const parsed = PermissiveRecordSchema.safeParse({
       sourcePage: 4,
@@ -331,18 +284,12 @@ describe("PermissiveRecordSchema — formKind enum (EC run classifying non-EC pa
       `wrong-form EC record with nulled employee/emergencyContact must parse — got: ${JSON.stringify(!parsed.success && parsed.error.issues)}`,
     );
     assert.equal(parsed.data.formKind, "oath");
-    // null coerces to a defaulted object — downstream reads stay null-safe.
     assert.equal(parsed.data.employee.employeeId, "");
     assert.equal(parsed.data.employee.name, undefined);
     assert.equal(parsed.data.emergencyContact.name, undefined);
-    // The EC sub-schema's blank-address transform still runs → defaults to true.
     assert.equal(parsed.data.emergencyContact.sameAddressAsEmployee, true);
   });
 });
-
-// ─── emergencyContactOcrFormSpec.approveTo.canFanOut ─────────────────────────
-// An oath/unknown page classified inside an EC run must NOT be fanned out as an
-// emergency-contact row.
 
 describe("emergencyContactOcrFormSpec.approveTo.canFanOut", () => {
   const canFanOut = emergencyContactOcrFormSpec.approveTo!.canFanOut!;
@@ -478,7 +425,6 @@ describe("emergencyContactOcrFormSpec.matchRecord auto-accept floor", () => {
   });
 
   it("auto-accepts token-set single candidate (score 0.9 ≥ ROSTER_AUTO_ACCEPT)", async () => {
-    // "John Michael Doe" vs "John Doe" — token-set match, score 0.9
     const result = await emergencyContactOcrFormSpec.matchRecord({
       record: makeRecord("John Michael Doe"),
       roster: [rosterRow("John Doe", "10000002")],
@@ -488,7 +434,6 @@ describe("emergencyContactOcrFormSpec.matchRecord auto-accept floor", () => {
   });
 
   it("does NOT auto-accept single fuzzy candidate below ROSTER_AUTO_ACCEPT (score 0.7)", async () => {
-    // "John Smyth" vs "John Smith" — Levenshtein-1, score 0.7 < 0.85
     const result = await emergencyContactOcrFormSpec.matchRecord({
       record: makeRecord("John Smyth"),
       roster: [rosterRow("John Smith", "10000003")],

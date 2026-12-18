@@ -22,7 +22,6 @@ test("getOperatorSession returns session from /api/operator/session", async () =
   assert.equal(fetchMock.mock.calls.length, 1);
   assert.equal(fetchMock.mock.calls[0]?.[0], "/api/operator/session");
 
-  // Second call is cached — no extra fetch.
   const again = await getOperatorSession();
   assert.equal(again.token, "sess-abc");
   assert.equal(fetchMock.mock.calls.length, 1);

@@ -31,10 +31,6 @@ describe("resolveRosterDirs", () => {
     assert.ok(dirs.some((d) => d.endsWith(join(".tracker", "sharepoint"))));
   });
 
-  // A cwd-anchored `data/rosters` in an ISOLATED root's search path is the
-  // ISS-002 hazard: `makeCaptureFinalize` picks the first EXISTING dir, and
-  // `data/rosters` always exists in the repo — so it would beat the fixture
-  // roster and match a synthetic capture against real employees.
   it("NEVER reaches into data/rosters for a non-default (isolated) tracker root", () => {
     const isolated = mkdtempSync(join(tmpdir(), "iso-tracker-"));
     try {
@@ -177,9 +173,6 @@ describe("loadRoster", () => {
     assert.equal(rows[0].eid, "10001");
   });
 
-  // The Employee Action History Report ships "Employee Name Current" — an
-  // "existing" roster run picks it up (newest file in data/rosters), so it must
-  // load rather than throw "no recognizable header row".
   it("recognizes an 'Employee Name Current' column (Action History Report shape)", async () => {
     const p = join(tmp, "action-history.xlsx");
     const wb = new ExcelJS.Workbook();
@@ -194,15 +187,13 @@ describe("loadRoster", () => {
   });
 
   it("loads a .csv roster (quoted 'Last, First' names, extra columns, BOM)", async () => {
-    // Mirrors the shape of a real OT-elections export: Employee Name /
-    // Employee ID plus many unrelated columns, quoted comma names.
     const p = join(tmp, "elections.csv");
     writeFileSync(
       p,
       "﻿Employee Name,Employee ID,Employee Status,Union Code\n" +
         '"' + privateValue("name:17a6fb0c3906628f") + '",10001,Active,CX\n' +
         '"Smith, Bob",10002,Active,CX\n' +
-        ",99999,Active,CX\n", // no name → skipped
+        ",99999,Active,CX\n",
       "utf-8",
     );
     const rows = await loadRoster(p);

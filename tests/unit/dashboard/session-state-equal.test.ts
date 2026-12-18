@@ -67,17 +67,14 @@ test("browsersEqual detects length change", () => {
 test("browsersEqual is order-independent (same set, different order → equal)", () => {
   const x = makeBrowser("authed", "ucpath");
   const y = makeBrowser("authed", "crm");
-  // The binding is by browserId, not position — a reorder is NOT a change.
   assert.equal(browsersEqual([x, y], [y, x]), true);
 });
 
 test("browsersEqual compares each browser to its OWN id, not a positional neighbour", () => {
-  // ucpath authed, crm failed. Swapping array order must NOT make them look
-  // equal to a same-order pair where the states are crossed.
   const aUc = makeBrowser("authed", "ucpath");
   const aCrm = makeBrowser("failed", "crm");
-  const bUc = makeBrowser("failed", "ucpath"); // ucpath now failed
-  const bCrm = makeBrowser("authed", "crm"); // crm now authed
+  const bUc = makeBrowser("failed", "ucpath");
+  const bCrm = makeBrowser("authed", "crm");
   assert.equal(browsersEqual([aUc, aCrm], [bCrm, bUc]), false);
 });
 

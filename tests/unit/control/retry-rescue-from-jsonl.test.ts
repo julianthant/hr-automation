@@ -1,26 +1,3 @@
-/**
- * Finding #14 — Pruned-SQLite + JSONL rescue branch.
- *
- * The existing tests in `retry-uses-original-input.test.ts` always seed a
- * live SQLite task row so `findRetryTaskSnapshot` returns a non-null result
- * and the SQLite-happy path handles the retry. The third branch —
- * "SQLite task row is missing; fall back to JSONL reconstruction via
- * `findEntryInput` + `enqueueFromHttp`" — was never exercised.
- *
- * Strategy: spy on `selectRetryInputFromEntries` (from `src/core/find-input.ts`)
- * and `enqueueFromHttp` (from `src/core/daemon/enqueue-dispatch.ts`). We do
- * NOT seed a SQLite task_attempts/tasks row for the runId under test, so
- * `findRetryTaskSnapshot` returns null and the code falls through to the
- * JSONL rescue branch. We assert:
- *   1. The handler returns `{ ok: true }`.
- *   2. `selectRetryInputFromEntries` was called (confirming JSONL was read).
- *   3. `enqueueFromHttp` was called with the reconstructed input.
- *
- * Note: `enqueueFromHttp` is mocked because it calls `loadWorkflow`, which
- * would attempt a real dynamic import + daemon spawn. The spy intercepts
- * after the rescue branch confirms the reconstructed input — the real
- * daemon path is not what we are testing here.
- */
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
@@ -31,12 +8,6 @@ import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { trackEvent } from "@hr-automation/tracker/jsonl";
 import { buildRetryHandler } from "@hr-automation/operations/control/ops/retry";
 
-// ---------------------------------------------------------------------------
-// Mocks — declared at the top level so vi.mock hoisting works correctly.
-// `enqueueFromHttp` is the production call the rescue branch makes after
-// reconstructing the input from JSONL. We return { ok: true } to simulate a
-// successful re-enqueue without spawning a real daemon.
-// ---------------------------------------------------------------------------
 vi.mock("@hr-automation/operations/dispatch", () => ({
   enqueueFromHttp: vi.fn().mockResolvedValue({ ok: true, workflow: "work-study", enqueued: 1 }),
 }));
@@ -53,10 +24,6 @@ afterEach(() => {
 
 describe("retry JSONL rescue branch (Finding #14 — pruned SQLite row)", () => {
   it("falls back to JSONL reconstruction and calls enqueueFromHttp when no SQLite task row exists", async () => {
-    // 1. Write a minimal JSONL history for the item WITHOUT ever writing a
-    //    SQLite tasks/task_attempts row. This simulates a pruned-SQLite state
-    //    where `npm run clean:tracker` removed the DB rows but JSONL audit
-    //    history is still present.
     const runId = "pruned-run-001";
     const itemId = "9999";
 
@@ -102,26 +69,18 @@ describe("retry JSONL rescue branch (Finding #14 — pruned SQLite row)", () => 
       tmp,
     );
 
-    // 2. Call retry with a runId that has NO corresponding SQLite row.
-    //    `findRetryTaskSnapshot` queries task_attempts JOIN tasks by run_id;
-    //    since we never wrote any task rows, it returns null and the handler
-    //    falls through to the JSONL rescue branch.
     const result = await buildRetryHandler(tmp)({
       workflow: "work-study",
       id: itemId,
       runId,
     });
 
-    // 3. The rescue branch should succeed.
     assert.equal(result.ok, true, `expected ok:true, got: ${JSON.stringify(result)}`);
 
-    // 4. Confirm `enqueueFromHttp` was called (the rescue branch's exit point).
     const { enqueueFromHttp } = await import("@hr-automation/operations/dispatch");
     const mockFn = enqueueFromHttp as ReturnType<typeof vi.fn>;
     assert.equal(mockFn.mock.calls.length >= 1, true, "enqueueFromHttp must be called on the JSONL rescue path");
 
-    // 5. Confirm the reconstructed input passed to enqueueFromHttp is correct.
-    //    The first arg is the workflow name, second is the inputs array.
     const [calledWorkflow, calledInputs] = mockFn.mock.calls[0] as [string, unknown[]];
     assert.equal(calledWorkflow, "work-study");
     assert.ok(Array.isArray(calledInputs) && calledInputs.length === 1, "one input reconstructed");
@@ -131,7 +90,6 @@ describe("retry JSONL rescue branch (Finding #14 — pruned SQLite row)", () => 
   });
 
   it("returns a structured error when the SQLite row is pruned AND the JSONL has no entries for the id", async () => {
-    // No JSONL rows, no SQLite rows — rescue branch finds nothing → error.
     const result = await buildRetryHandler(tmp)({
       workflow: "work-study",
       id: "no-such-id",

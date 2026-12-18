@@ -233,7 +233,6 @@ describe("EmployeeDataSchema", () => {
   });
 
   it("accepts data WITHOUT departmentNumber and recruitmentNumber (optional)", () => {
-    // VALID_DATA has no departmentNumber or recruitmentNumber
     const result = validateEmployeeData(VALID_DATA);
     assert.equal(result.departmentNumber, undefined);
     assert.equal(result.recruitmentNumber, undefined);

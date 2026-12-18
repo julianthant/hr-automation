@@ -88,8 +88,6 @@ test('runRegistry: cancel aborts the controller + returns hardKilled=false when 
   const handle = makeHandle({ runId: 'r1', session: fake })
   r.register(handle)
 
-  // Simulate the run completing gracefully right after cancel: unregister
-  // from another microtask before the watchdog fires.
   const cancelP = r.cancel('r1', { reason: 'test', hardKillAfterMs: 200 })
   setTimeout(() => r.unregister('r1'), 25)
   const result = await cancelP
@@ -140,7 +138,6 @@ test('runRegistry: kill failure inside watchdog surfaces as ok=true (best-effort
   const fake = makeFakeSession({ throwOnKill: true })
   r.register(makeHandle({ runId: 'r1', session: fake }))
 
-  // Should not throw — kill failures must never propagate out of cancel.
   const result = await r.cancel('r1', { reason: 'test', hardKillAfterMs: 50 })
   assert.equal(result.ok, true)
   if (result.ok) {
@@ -149,12 +146,6 @@ test('runRegistry: kill failure inside watchdog surfaces as ok=true (best-effort
 })
 
 test('runRegistry: browserless handle (no session) aborts the controller but skips the watchdog (OCR prep)', async () => {
-  // The in-process OCR prep (`/api/ocr/prepare`) registers a handle with NO
-  // `session` — it runs the orchestrator in the dashboard's Node process with no
-  // chromium. Cancel must still abort the controller (the orchestrator bridges
-  // the signal to its prepare-abort flag), but there is nothing to hard-kill, so
-  // the watchdog is skipped: cancel returns immediately with hardKilled=false even
-  // though the run never unregisters within the window.
   const r = createRunRegistry()
   const handle: RunHandle = {
     runId: 'ocr-prep-1',
@@ -163,12 +154,9 @@ test('runRegistry: browserless handle (no session) aborts the controller but ski
     controller: new AbortController(),
     startedAt: Date.now(),
     source: 'in-process',
-    // no session
   }
   r.register(handle)
 
-  // hardKillAfterMs is non-zero, yet the call returns at once (no 200ms wait)
-  // because the browserless branch short-circuits before the watchdog.
   const started = Date.now()
   const result = await r.cancel('ocr-prep-1', { reason: 'dashboard_in_process', hardKillAfterMs: 200 })
   const elapsed = Date.now() - started
@@ -266,14 +254,11 @@ test('runRegistry: cancelOrigin records the structured origin (VQ-003) — defau
   r.register(makeHandle({ runId: 'user-run' }))
   r.register(makeHandle({ runId: 'shutdown-run' }))
 
-  // No cancel fired yet → no recorded origin.
   assert.equal(r.cancelOrigin('user-run'), undefined)
 
-  // Default origin is 'user' (deliberate cancel — kernel keeps its orange row).
   await r.cancel('user-run', { reason: 'http_cancel_current', hardKillAfterMs: 0 })
   assert.equal(r.cancelOrigin('user-run'), 'user')
 
-  // Explicit 'shutdown' origin (daemon teardown — kernel suppresses its row).
   await r.cancel('shutdown-run', { reason: 'daemon_shutdown', origin: 'shutdown', hardKillAfterMs: 0 })
   assert.equal(r.cancelOrigin('shutdown-run'), 'shutdown')
 })
@@ -287,15 +272,11 @@ test('runRegistry: unregister clears the recorded cancel origin so a reused runI
   r.unregister('reused')
   assert.equal(r.cancelOrigin('reused'), undefined, 'origin cleared on unregister')
 
-  // A fresh run reusing the same id starts with no origin until it cancels.
   r.register(makeHandle({ runId: 'reused' }))
   assert.equal(r.cancelOrigin('reused'), undefined, 'reused runId does not inherit the stale shutdown origin')
 })
 
 test('runRegistry: a second cancel re-records the origin even after the controller already aborted (VQ-003)', async () => {
-  // The suppress check must read the correct origin even when the abort already
-  // fired via another path — so cancel records the origin BEFORE the
-  // already-cancelled short-circuit.
   const r = createRunRegistry()
   r.register(makeHandle({ runId: 'r1' }))
 
@@ -309,11 +290,6 @@ test('runRegistry: a second cancel re-records the origin even after the controll
 })
 
 test('runRegistry: shutdown origin is STICKY — a later user cancel does NOT downgrade it (VQ-003 reverse race)', async () => {
-  // Reverse of the upgrade test: once daemon teardown claims a run (shutdown),
-  // a deliberate /cancel-current (user) arriving afterward must NOT flip the
-  // origin back to 'user' — otherwise the kernel would resume emitting its
-  // terminal cancelled row while the daemon's teardown already owns the sole
-  // terminal, re-introducing the VQ-003 double terminal.
   const r = createRunRegistry()
   r.register(makeHandle({ runId: 'r2' }))
 

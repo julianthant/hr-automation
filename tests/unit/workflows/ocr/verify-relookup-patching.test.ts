@@ -75,7 +75,7 @@ describe("runVerifyRelookup — person lookup", () => {
       { sessionId, runId, recordIndex: 0, lookup: "person" },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async (opts): Promise<ChildOutcome[]> => [
           {
             workflow: "person-lookup",
@@ -113,7 +113,7 @@ describe("runVerifyRelookup — person lookup", () => {
       { sessionId, runId, recordIndex: 0, lookup: "person" },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async (): Promise<ChildOutcome[]> => [],
       },
     );
@@ -134,7 +134,7 @@ describe("runVerifyRelookup — i9 signer lookup", () => {
       { sessionId, runId, recordIndex: 0, lookup: "i9" },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async (opts): Promise<ChildOutcome[]> => [
           {
             workflow: "i9-lookup",
@@ -164,7 +164,7 @@ describe("runVerifyRelookup — i9 signer lookup", () => {
       { sessionId, runId, recordIndex: 0, lookup: "i9" },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async (): Promise<ChildOutcome[]> => [],
       },
     );

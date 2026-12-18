@@ -46,7 +46,6 @@ function writeRow(
     }) + "\n",
     "utf-8",
   );
-  // Create pdf-cache page image so image-missing guard doesn't fire.
   const pageDir = join(dir, "pdf-cache", PDF_FILE_ID);
   mkdirSync(pageDir, { recursive: true });
   writeFileSync(join(pageDir, "page-001.png"), "");
@@ -57,8 +56,6 @@ describe("retry-page mutability gate", () => {
     const { dir } = setup();
     writeRow(dir, { status: "failed", step: "prep-page-extract" });
     const emitted: object[] = [];
-    // Should not throw row-not-mutable — the retry should proceed past the gate.
-    // We stub the OCR page call to return a success so the test completes cleanly.
     await assert.doesNotReject(
       runOcrRetryPage(
         { sessionId: "session-gate-1", runId: "run-gate-1", pageNum: 1 },

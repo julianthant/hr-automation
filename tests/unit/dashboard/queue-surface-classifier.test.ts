@@ -85,9 +85,6 @@ describe("buildQueueSurfaces", () => {
     assert.ok(group, "expected a preview group row");
     assert.equal(group.surface.kind, "preview");
     assert.equal(group.surface.members.length, 0);
-    // The flat parentProjection drives the EntryItem render: PDF-name title,
-    // trace-id subtitle (never "OCR"), and a running row's only enabled action
-    // is cancel.
     assert.ok(group.parentProjection, "expected a flat parentProjection");
     assert.equal(group.parentProjection!.title, "Xerox Scan_04282026111307.pdf");
     assert.equal(group.parentProjection!.subtitle, "oc-095600-5603");
@@ -167,7 +164,6 @@ describe("buildQueueSurfaces", () => {
       workflowLabel: "OCR",
     });
 
-    // A single-signer prep row stays a batch card after approval.
     assert.equal(surfaces.groupRows.length, 1);
     assert.equal(surfaces.groupRows[0]?.kind, "preview");
     assert.deepEqual(surfaces.groupRows[0]?.members.map((entry) => entry.id), [privateValue("id:dfa73f9264a72c07")]);
@@ -196,9 +192,6 @@ describe("buildQueueSurfaces", () => {
       runtimePolicies,
     });
 
-    // person-lookup opts into alwaysOperationDelegatedMembers, so a lone delegated
-    // lookup stays a one-member batch surface rather than collapsing to a flat
-    // single row.
     assert.equal(surfaces.groupRows.length, 1);
     assert.equal(surfaces.groupRows[0]?.kind, "operation");
     assert.deepEqual(surfaces.groupRows[0]?.members.map((entry) => entry.id), ["ocr-oath-run-1-r0"]);
@@ -305,8 +298,6 @@ describe("buildQueueSurfaces", () => {
   });
 
   it("keeps an approved OCR preview row visible without delegation members", () => {
-    // Downstream entries (oath-signature) live in a different workflow's entries
-    // list and are absent from delegationSourceEntries for the OCR queue view.
     const ocr = row({
       workflow: "ocr",
       id: "ocr-session-nochildren",
@@ -318,7 +309,7 @@ describe("buildQueueSurfaces", () => {
 
     const surfaces = buildQueueSurfaces({
       entries: [ocr],
-      delegationSourceEntries: [ocr], // no downstream members
+      delegationSourceEntries: [ocr],
       workflow: "ocr",
       workflowLabel: "OCR",
     });

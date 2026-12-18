@@ -52,7 +52,6 @@ test('runtime warning: declared detailFields never populated emit one warn each'
   assert.equal(missingWarnings.length, 2, `expected 2 missing-field warns, got: ${JSON.stringify(missingWarnings)}`)
   assert.ok(missingWarnings.some((m) => m.includes("'missingKey'")))
   assert.ok(missingWarnings.some((m) => m.includes("'anotherMissing'")))
-  // Populated key must NOT be flagged.
   assert.ok(!missingWarnings.some((m) => m.includes("'populatedKey'")))
 })
 
@@ -72,8 +71,6 @@ test('ISS-004 pin: conditional: true detailField left unpopulated produces NO wa
     ],
     handler: async (ctx) => {
       ctx.updateData({ alwaysPopulated: 'yes' })
-      // conditionalField is intentionally NOT populated (simulates inactive employee path)
-      // normalMissing is intentionally NOT populated (a genuinely dead field)
       await ctx.step('only', async () => {})
     },
   })
@@ -87,13 +84,10 @@ test('ISS-004 pin: conditional: true detailField left unpopulated produces NO wa
   )
 
   const missingWarnings = detailFieldNeverPopulatedWarnings(warnings)
-  // normalMissing MUST warn (non-conditional, unpopulated)
   assert.ok(missingWarnings.some((m) => m.includes("'normalMissing'")),
     `expected warn for 'normalMissing', got: ${JSON.stringify(missingWarnings)}`)
-  // conditionalField must NOT warn (conditional: true, unpopulated is legitimate)
   assert.ok(!missingWarnings.some((m) => m.includes("'conditionalField'")),
     `expected NO warn for 'conditionalField', got: ${JSON.stringify(missingWarnings)}`)
-  // alwaysPopulated must NOT warn (it was populated)
   assert.ok(!missingWarnings.some((m) => m.includes("'alwaysPopulated'")),
     `expected NO warn for 'alwaysPopulated', got: ${JSON.stringify(missingWarnings)}`)
   assert.equal(missingWarnings.length, 1,

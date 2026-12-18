@@ -7,12 +7,6 @@ import {
   stampCredentialSignCounts,
 } from "@hr-automation/browser/launch";
 
-/**
- * Minimal fake Page exposing only the surface `gotoWithRetry` touches
- * (`goto`, `waitForLoadState`, `url`, `waitForTimeout`). `gotoBehavior` may
- * throw to simulate a failed navigation; `waitForTimeout` is a no-op counter so
- * the retry delay doesn't slow the test.
- */
 function makeFakePage(opts: {
   gotoBehavior: (attempt: number) => void;
   url?: string;
@@ -56,13 +50,12 @@ describe("gotoWithRetry", () => {
   it("retries a navigation TIMEOUT and succeeds on a later attempt (regression: timeouts used to fail on attempt 1)", async () => {
     const { page, gotoCalls, delayCalls } = makeFakePage({
       gotoBehavior: (attempt) => {
-        // The exact Playwright/Kuali message that previously was NOT retryable.
         if (attempt < 3) throw new Error("page.goto: Timeout 15000ms exceeded");
       },
     });
     await gotoWithRetry(page, "https://kualibuild.com", undefined, 5, 10);
     expect(gotoCalls()).toBe(3);
-    expect(delayCalls()).toBe(2); // one pause before each of the two retries
+    expect(delayCalls()).toBe(2);
   });
 
   it("retries chromium net errors (net::ERR_TIMED_OUT)", async () => {
@@ -104,7 +97,7 @@ describe("gotoWithRetry", () => {
     const { page, gotoCalls } = makeFakePage({ gotoBehavior: () => {} });
     const verify = async (): Promise<boolean> => {
       verifyCalls++;
-      return verifyCalls >= 2; // first load: element absent; second: present
+      return verifyCalls >= 2;
     };
     await gotoWithRetry(page, "https://x", verify, 5, 10);
     expect(gotoCalls()).toBe(2);
@@ -118,7 +111,6 @@ describe("gotoWithRetry", () => {
       },
       async waitForLoadState(): Promise<void> {},
       url(): string {
-        // First attempt lands on a chrome-error page; second is clean.
         return attempt < 2 ? "chrome-error://chromewebdata/" : "https://x/";
       },
       async waitForTimeout(): Promise<void> {},

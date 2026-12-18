@@ -1,25 +1,3 @@
-/**
- * Pins the pure timecard-date logic in `src/services/timecard/index.ts`:
- *
- * - `formatTimecardDate` — resolves a grid-parsed month/day pair to
- *   MM/DD/YYYY against the REQUESTED date range (candidate-year enumeration,
- *   fail-loud on zero or ≥2 candidates). This kills the Dec→Jan year-stamp
- *   bug for good: the old optional `referenceDate` defaulted to `new Date()`
- *   and every caller omitted it, silently stamping January's year onto
- *   December rows.
- * - `timecardCheckWindows` — the conservative current/previous windows
- *   `runTimecardCheck` derives from "now" (each well under 330 days, so any
- *   month/day resolves to exactly one year).
- * - `didPeriodLabelSwitch` — the positive "did the displayed pay-period
- *   label actually change" check both Old and New Kronos run after a period
- *   switch / custom-range Apply. The dropdown-close (`.waitFor({state:
- *   "hidden"})`) signal only proves a link/option detached, not that the
- *   timecard grid actually switched periods; this predicate is the fail-loud
- *   gate that catches the mismatch before a caller reads the grid. BOTH
- *   labels must be readable: a blank BEFORE (baseline never read) is a
- *   verification failure, never a "switch".
- */
-
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
@@ -33,7 +11,6 @@ import {
 } from "@hr-automation/services/timecard";
 
 describe("formatTimecardDate", () => {
-  // 12/01/2025 – 01/31/2026: the Dec→Jan boundary window.
   const winterWindow = { start: new Date(2025, 11, 1), end: new Date(2026, 0, 31) };
 
   it("resolves a December day in a Dec→Jan window to the EARLIER year", () => {
@@ -98,7 +75,6 @@ describe("timecardCheckWindows", () => {
       const days = (w.end.getTime() - w.start.getTime()) / 86_400_000;
       assert.ok(days < 330, `window spans ${days} days — must stay under 330 for a unique year`);
     }
-    // The previous window reaches further back than the current one.
     assert.ok(previous.start.getTime() < current.start.getTime());
   });
 
@@ -230,8 +206,6 @@ describe("didPeriodLabelSwitch", () => {
   });
 
   it("returns false when a currentLabelPattern still matches the after label, even if it differs from before", () => {
-    // after="Current Pay Period" — changed from the pre-switch range label,
-    // but still the generic "current" label, so the switch did not land.
     assert.equal(
       didPeriodLabelSwitch("3/01/2026 - 4/15/2026", "Current Pay Period", /current pay period/i),
       false,

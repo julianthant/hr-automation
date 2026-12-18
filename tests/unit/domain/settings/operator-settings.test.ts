@@ -1,11 +1,3 @@
-/**
- * Unit tests for the pure operator-settings contract shared by the server and
- * the dashboard Settings page. The invariant that matters most: an empty
- * override is behavior-neutral (merge → defaults), and `diff` is a left inverse
- * of `merge` so the page persists ONLY operator-changed fields (a sparse
- * override keeps `config/settings.json` small and environment defaults predictable).
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -28,9 +20,7 @@ describe("mergeOperatorSettings", () => {
   test("merges one field without disturbing the rest of its section", () => {
     const merged = mergeOperatorSettings({ display: { screenWidth: 3840 } });
     assert.equal(merged.display.screenWidth, 3840);
-    // The unspecified field in the same section keeps its default.
     assert.equal(merged.display.screenHeight, DEFAULT_OPERATOR_SETTINGS.display.screenHeight);
-    // Other sections are untouched.
     assert.deepEqual(merged.ocr, DEFAULT_OPERATOR_SETTINGS.ocr);
   });
 
@@ -57,7 +47,6 @@ describe("diffOperatorSettings", () => {
       display: { screenWidth: 1920 },
       operator: { timekeeperName: "Jordan Lee" },
     });
-    // Sections with no change are absent, not present-and-empty.
     assert.equal("ocr" in diff, false);
     assert.equal("timeouts" in diff, false);
   });

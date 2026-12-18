@@ -1,9 +1,3 @@
-/**
- * Kernel-level edit-and-resume primitives:
- *   - splitPrefilled — strips the prefilledData channel from arbitrary input
- *   - ctx.data — live getter on Ctx returning a fresh shallow copy
- *   - ctx.skipStep — emits a `skipped` row via Stepper's emitSkipped hook
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
@@ -29,8 +23,6 @@ test('splitPrefilled: extracts prefilledData and removes it from cleaned', () =>
 test('splitPrefilled: does NOT mutate the input', () => {
   const input = { docId: '3930', prefilledData: { name: privateValue("name:01332c876518a793") } }
   splitPrefilled(input)
-  // prefilledData is still there on the original — destructuring made a new
-  // object but the kernel's promise is not to mutate the input the user passed.
   assert.deepEqual(input, { docId: '3930', prefilledData: { name: privateValue("name:01332c876518a793") } })
 })
 
@@ -145,7 +137,6 @@ test('ctx.data: each access returns a fresh copy (mutation does not leak back)',
   ctx.updateData({ name: 'Jane' })
   const snap1 = ctx.data
   ;(snap1 as Record<string, unknown>).name = 'Mutated'
-  // Subsequent access still returns the original Jane.
   assert.equal(ctx.data.name, 'Jane')
 })
 
@@ -174,7 +165,6 @@ test('Stepper.skipStep: gracefully no-ops when emitSkipped is absent', () => {
     emitData: () => {},
     emitFailed: () => {},
   })
-  // Should not throw — older callers without the hook still work.
   stepper.skipStep('extraction')
   assert.equal(stepper.getCurrentStep(), 'extraction')
 })

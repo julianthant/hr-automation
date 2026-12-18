@@ -22,34 +22,14 @@ import {
   titlePhases,
 } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-runstart-wire.js";
 
-/**
- * Wave 10 moved run-START capability onto the workflow descriptor, the same
- * move wave 7 made for rail categories: the Run Modal renders what a workflow
- * DECLARES, not what a component knows about it. These pin the two properties
- * that make that claim mean something —
- *
- *   1. every workflow yields the right input kinds and sub-selections, and
- *   2. a workflow with no start path is not offered,
- *
- * plus the drift the demo had accumulated against production (separations types
- * Kuali doc IDs, person-lookup takes EIDs *or* names semicolon-separated,
- * onboarding takes emails, crm-doc-download and oath-signature had no typed
- * path at all).
- */
-
 const capabilityOf = (id: DemoWorkflowId) => requireStartCapability(DEMO_WORKFLOWS[id]);
 const methodKinds = (id: DemoWorkflowId) => capabilityOf(id).methods.map((m) => m.kind);
 
-/** the sub-selections a fresh modal shows for this workflow on this method */
 function choiceKeys(id: DemoWorkflowId, method: StartMethodKind, values: Record<string, string> = {}): string[] {
   const capability = capabilityOf(id);
   const withDefaults = { ...Object.fromEntries(capability.choices.map((c) => [c.key, c.defaultValue])), ...values };
   return visibleChoices(capability, method, withDefaults).map((c) => c.key);
 }
-
-// ---------------------------------------------------------------------------
-// Who is offered, and who is not
-// ---------------------------------------------------------------------------
 
 test("every workflow either declares a start or says why it has none", () => {
   for (const workflow of DEMO_WORKFLOW_LIST) {
@@ -80,16 +60,10 @@ test("a workflow with no start path is not offered", () => {
     "work-study",
   ]);
 
-  // The one that stays delegated-only gives its own reason. Old Kronos
-  // Reports left this list in wave 12: its report timeout was a global setting
-  // for a workflow the dashboard could not start, and the honest fix was to make
-  // the span (and the patience that tracks it) a per-run choice.
   const blocked = unstartableWorkflows().map((b) => b.workflow.id).sort();
   assert.deepEqual(blocked, ["i9-lookup"]);
   for (const entry of unstartableWorkflows()) assert.ok(entry.reason.length > 20, `${entry.workflow.id} has no reason`);
 
-  // ...and asking for a capability they do not have FAILS LOUD rather than
-  // drawing an empty modal.
   assert.throws(() => requireStartCapability(DEMO_WORKFLOWS["i9-lookup"]), /declares no start capability/);
 });
 
@@ -99,18 +73,10 @@ test("the picker groups by the same real categories the rail uses, empty groups 
     groups.map((g) => g.label),
     ["Onboarding", "OnBase", "Separations", "Work Study", "Payroll", "Timekeeping", "Search", "Utils"],
   );
-  // A category with no startable member is DROPPED rather than rendered as an
-  // empty heading. Timekeeping used to prove that by accident (its only member
-  // was unstartable); now that Old Kronos Reports is startable, the property is
-  // asserted directly instead of relying on a fixture that could change again.
   const withoutTimekeeping = startWorkflowGroups(DEMO_WORKFLOW_LIST.filter((w) => w.category !== "Timekeeping"));
   assert.ok(!withoutTimekeeping.some((g) => g.label === "Timekeeping"));
   for (const group of groups) assert.ok(group.workflows.length > 0, `${group.label} rendered empty`);
 });
-
-// ---------------------------------------------------------------------------
-// Input kinds — including the four drift fixes
-// ---------------------------------------------------------------------------
 
 test("every workflow declares the input kinds production actually accepts", () => {
   const expected: Record<string, StartMethodKind[]> = {
@@ -143,12 +109,9 @@ test("the typed values and separators match production, not the demo's old guess
     return method;
   };
 
-  // DRIFT 1: separations types Kuali DOC IDs, not EIDs.
   assert.deepEqual(typed("separations").accepts, ["docId"]);
   assert.equal(typed("separations").separator, "comma");
 
-  // DRIFT 2: person-lookup takes EIDs OR names, and its separator cannot be a
-  // comma because a name holds one ("Battistessa, Johnnie").
   assert.deepEqual(typed("person-lookup").accepts, ["eid", "name"]);
   assert.equal(typed("person-lookup").separator, "semicolon");
   const match = requireStartMethod(capabilityOf("person-lookup"), "typed", { mode: "match" });
@@ -157,10 +120,8 @@ test("the typed values and separators match production, not the demo's old guess
   assert.deepEqual(match.accepts, ["personMatch"]);
   assert.equal(match.separator, "semicolon");
 
-  // DRIFT 3: onboarding is started by campus email, not by name.
   assert.deepEqual(typed("onboarding").accepts, ["email"]);
 
-  // DRIFT 4: crm-doc-download and oath-signature had no typed path at all.
   assert.deepEqual(typed("crm-doc-download").accepts, ["eid", "email"]);
   assert.deepEqual(typed("oath-signature").accepts, ["eid"]);
 
@@ -177,10 +138,6 @@ test("only OnBase merges several files into one document", () => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// Sub-selections
-// ---------------------------------------------------------------------------
-
 test("each workflow offers exactly the sub-selections it declares", () => {
   assert.deepEqual(choiceKeys("separations", "typed"), ["preset", "workers"]);
   assert.deepEqual(choiceKeys("onboarding", "typed"), ["workers"]);
@@ -190,20 +147,13 @@ test("each workflow offers exactly the sub-selections it declares", () => {
   assert.deepEqual(choiceKeys("ocr", "upload"), ["formType", "rosterSource", "rosterFile", "workers"]);
   assert.deepEqual(choiceKeys("emergency-contact", "upload"), ["formType", "rosterSource", "rosterFile", "workers"]);
   assert.deepEqual(choiceKeys("onbase", "upload"), ["onbaseDocType", "rosterSource", "rosterFile", "workers"]);
-  // i9-check: workers ONLY. No roster to match against and no write for a dry
-  // run to suppress, so the absence is the answer, not an oversight.
   assert.deepEqual(choiceKeys("i9-check", "upload"), ["formType", "workers"]);
-  // sharepoint-download declares none, and shows none — no empty scaffolding.
   assert.deepEqual(choiceKeys("sharepoint-download", "bare"), []);
-  // work-study's spreadsheet path hands every setting to the intake, so it
-  // shows none either — a worker count answered here would be answered again
-  // there.
   assert.deepEqual(choiceKeys("work-study", "typed"), ["workers"]);
   assert.deepEqual(choiceKeys("work-study", "spreadsheet"), []);
 });
 
 test("a sub-selection scoped to a method is absent on the others", () => {
-  // A typed EID has no packet, so it has no form type and no roster.
   assert.deepEqual(choiceKeys("oath-signature", "typed"), ["workers"]);
   assert.deepEqual(choiceKeys("oath-signature", "upload"), ["formType", "rosterSource", "rosterFile", "workers"]);
 });
@@ -248,8 +198,6 @@ test("OnBase offers all 24 document types and says which 23 are not wired", () =
   assert.equal(docType?.options.length, 24);
   const unwired = docType?.options.filter((o) => o.unavailable) ?? [];
   assert.equal(unwired.length, 23);
-  // Offered disabled WITH the reason — hiding them would teach the operator the
-  // product has never heard of a type they can see in OnBase.
   for (const option of unwired) assert.ok((option.unavailable ?? "").length > 20, `${option.value} is disabled with no reason`);
   assert.equal(docType?.defaultValue, "X_HR_Emergency Contact");
 });
@@ -272,15 +220,9 @@ test("the OCR form-type picker offers all five specs; every other target locks i
   }
 });
 
-// ---------------------------------------------------------------------------
-// Run flags
-// ---------------------------------------------------------------------------
-
 test("run flags are method-scoped, and absent where there is nothing to suppress", () => {
   const keys = (id: DemoWorkflowId, method: StartMethodKind) => visibleFlags(capabilityOf(id), method).map((f) => f.key);
 
-  // oath-signature: a packet writes, so a rehearsal means something there; a
-  // typed EID signs one oath and the input registry offers no dry run for it.
   assert.deepEqual(keys("oath-signature", "upload"), ["dryRun"]);
   assert.deepEqual(keys("oath-signature", "typed"), []);
 
@@ -296,10 +238,6 @@ test("Person Lookup CRM defaults follow the selected mode", () => {
   assert.equal(defaultFlagValues(capability, { mode: "search" }).crmCheck, true);
   assert.equal(defaultFlagValues(capability, { mode: "match" }).crmCheck, false);
 });
-
-// ---------------------------------------------------------------------------
-// Parsing — per-token discrimination, and a loud refusal per value
-// ---------------------------------------------------------------------------
 
 test("a typed box discriminates PER TOKEN across every kind it accepts", () => {
   const pl = parseEntries("10084412; Battistessa, Johnnie; 99", ["eid", "name"], "semicolon");
@@ -337,10 +275,6 @@ test("Match records keep their internal commas and refuse a line with neither ha
   assert.deepEqual(entries.map((entry) => entry.kind), ["personMatch", "personMatch", undefined]);
   assert.match(entries[2].problem?.message ?? "", /not both/);
 });
-
-// ---------------------------------------------------------------------------
-// The plan — derived from the method's coordinator shape, never from an id
-// ---------------------------------------------------------------------------
 
 const file = (id: string) => {
   const found = UPLOAD_FILES.find((f) => f.id === id);

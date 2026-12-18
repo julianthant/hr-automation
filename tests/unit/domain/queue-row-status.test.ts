@@ -177,7 +177,6 @@ describe("resolveQueueRowStatus — secondaryTag (person-lookup A/IA)", () => {
     });
     const tag = tagFor!(verifyEntry, { isDone: true });
     assert.equal(tag?.text, "0/1 verified");
-    // Fully verified, non-verify, and non-done rows stay untagged.
     assert.equal(tagFor!(entry({ workflow: "ocr", status: "done", data: { formType: "verify", verifiedCount: "2", recordCount: "2" } }), { isDone: true }), null);
     assert.equal(tagFor!(entry({ workflow: "ocr", status: "done", data: { formType: "oath", verifiedCount: "0", recordCount: "1" } }), { isDone: true }), null);
     assert.equal(tagFor!(verifyEntry, { isDone: false }), null);
@@ -190,7 +189,6 @@ describe("isDryRunEntry — cross-workflow dry-run predicate", () => {
   });
 
   it("data.dryRun boolean true → true (in-process initialData / updateData)", () => {
-    // The kernel can carry the raw boolean before stringification.
     assert.equal(isDryRunEntry({ data: { dryRun: true } as unknown as Record<string, string> }), true);
   });
 

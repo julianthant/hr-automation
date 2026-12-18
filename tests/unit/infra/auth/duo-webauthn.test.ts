@@ -26,10 +26,6 @@ import {
 } from "@hr-automation/browser/auth/duo-webauthn";
 import { log } from "@hr-automation/tracker/log";
 
-// All fixture identifiers below are SYNTHETIC placeholders — not real Duo
-// credentials. The parser only checks that these fields are non-empty strings
-// (no base64/DER decoding), so opaque test tokens exercise every path. Do not
-// paste values from `.auth/duo-webauthn.json` here; that file holds real keys.
 const VALID: DuoWebAuthnCredential = {
   rpId: "duosecurity.com",
   credentialId: "test-credential-id-internal",
@@ -394,9 +390,6 @@ describe("ctap2SupportShim", () => {
 });
 
 describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
-  // A minimal in-memory CDP stub. `WebAuthn.enable` is the probe the re-arm
-  // guard uses; flip `staleAfterArm` to make a previously-armed session's probe
-  // throw (simulating a page reload that destroyed the CDP target).
   interface FakeCdp {
     id: number;
     enableThrows: boolean;
@@ -426,8 +419,6 @@ describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
     };
   };
 
-  // Each newCDPSession() hands out a fresh fake CDP; `cdps` keeps them so the
-  // test can flip the FIRST one stale before the second arm.
   const makePage = (cdps: FakeCdp[]) => {
     let nextId = 0;
     const newCDPSession = async (): Promise<FakeCdp> => {
@@ -442,7 +433,6 @@ describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
           if (method === "WebAuthn.addVirtualAuthenticator") {
             return { authenticatorId: `auth-${cdp.id}` };
           }
-          // enable / disable / addCredential / getCredentials / remove → ok
           return {};
         },
         detach: async () => {
@@ -467,7 +457,6 @@ describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
     try {
       assert.equal(await armDuoWebAuthn(page), true);
       assert.equal(cdps.length, 1, "first arm creates one CDP session");
-      // Second arm: probe succeeds → no new CDP session, no detach.
       assert.equal(await armDuoWebAuthn(page), true);
       assert.equal(cdps.length, 1, "probe-OK path must NOT create a second CDP session");
       assert.equal(cdps[0].detached, false);
@@ -486,8 +475,6 @@ describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
       assert.equal(await armDuoWebAuthn(page), true);
       assert.equal(cdps.length, 1);
 
-      // Simulate the page being reloaded out from under the cached authenticator:
-      // the stored CDP target is now dead, so its WebAuthn.enable probe throws.
       cdps[0].enableThrows = true;
 
       assert.equal(await armDuoWebAuthn(page), true, "must self-heal to armed");
@@ -506,26 +493,10 @@ describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
 });
 
 describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
-  // Regression pin for the first-attempt "Duo WebAuthn factor not found" flake
-  // (commit d250edb9): the factor-detection deadline could elapse while the page
-  // was STILL mid SSO→Duo transition (no Duo prompt rendered yet). The old code
-  // mis-read that as "no factor" and fell back to a dead ~180s manual wait. The
-  // fix keeps waiting past the factor deadline (up to an absolute
-  // `promptRenderCap`) WHILE no Duo screen is visible, and only gives up once the
-  // prompt is genuinely up with no matching factor. A live Duo soak cannot force
-  // a slow render (CRM's auto-fire signs before the deadline matters), so the
-  // guard's recovery-on-slow-render is pinned deterministically here.
-  //
-  // Determinism comes from an INJECTED virtual clock: `now()` reads a mutable
-  // counter that the fake page's `waitForTimeout(ms)` advances by `ms`, so time
-  // only moves at each ~600ms poll-loop sleep — no real waiting, no wall clock.
 
-  // These mirror the shipped code defaults (`selectDuoFactor` reads
-  // DUO_FACTOR_PROMPT_RENDER_GRACE_MS = 25_000 internally; the factor window is
-  // the `timeoutMs` argument). promptRenderCap = max(timeoutMs, 20_000) + grace.
   const FACTOR_WINDOW_MS = 1_000;
   const PROMPT_RENDER_GRACE_MS = 25_000;
-  const EXPECTED_CAP_FROM_START = Math.max(FACTOR_WINDOW_MS, 20_000) + PROMPT_RENDER_GRACE_MS; // 45_000
+  const EXPECTED_CAP_FROM_START = Math.max(FACTOR_WINDOW_MS, 20_000) + PROMPT_RENDER_GRACE_MS;
   const CLOCK_BASE = 1_000_000;
 
   const factorOrder = [factorPatternForTransport("internal"), factorPatternForTransport("usb")];
@@ -533,9 +504,6 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
   const matches = (candidate: string, name: RegExp | string): boolean =>
     typeof name === "string" ? candidate.includes(name) : name.test(candidate);
 
-  // A minimal fake Playwright Page whose visible screen is a function of virtual
-  // time. `presentTexts`/`presentLinks` return what the DOM would show at clock
-  // `t` — letting a test model "SSO page now, Duo prompt after N virtual ms".
   const makeFakePage = (opts: {
     clock: { t: number };
     presentTexts: (t: number) => string[];
@@ -546,7 +514,7 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
 
     const labelLocator = (labels: string[]) => {
       const self = {
-        or: () => self, // combined link|button — our scenarios never present these targets
+        or: () => self,
         first: () => self,
         all: async () => labels.map((label) => ({ innerText: async () => label })),
         count: async () => labels.length,
@@ -594,8 +562,6 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
   });
 
   it("(a) recovers when the deadline elapses PRE-PROMPT and the factor renders after it", async () => {
-    // No Duo screen until virtual t = base+3_000 — well past the base+1_000 factor
-    // deadline — then the preferred Touch ID factor appears.
     const clock = { t: CLOCK_BASE };
     const clicks: string[] = [];
     const renderAt = CLOCK_BASE + 3_000;
@@ -615,9 +581,6 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
   });
 
   it("(b) gives up (undefined) WITHOUT extending when a Duo screen is up but no factor matches", async () => {
-    // A Duo screen IS rendered the whole time (the "Use Touch ID" instruction is
-    // visible) but there is no clickable factor link that matches our transports.
-    // The guard must NOT extend — this is the real give-up.
     const clock = { t: CLOCK_BASE };
     const clicks: string[] = [];
     const page = makeFakePage({
@@ -639,8 +602,6 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
   });
 
   it("(c) waits to promptRenderCap then gives up (undefined) when the prompt NEVER renders", async () => {
-    // Pre-prompt forever: no Duo screen ever appears. The guard extends until the
-    // absolute cap (factor window + grace), then gives up — bounded, not infinite.
     const clock = { t: CLOCK_BASE };
     const clicks: string[] = [];
     const page = makeFakePage({
@@ -660,29 +621,18 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
     );
   });
 
-  // ── Strengthening edge cases (the (a)/(b)/(c) trio above already pins the
-  // core regression: the deadline must not elapse — i.e. must not be read as
-  // "no factor" — while the page is still pre-prompt. These two cases probe
-  // the boundary of that guard rather than duplicate it. ──
-
   it("(d) propagates an abort fired DURING the pre-prompt extension instead of silently resolving to undefined (fail loud)", async () => {
-    // A cancellation (e.g. daemon stop, run cancel) that lands while the ISS-005
-    // guard is extending past the initial factor deadline — but still well before
-    // the render cap — must interrupt the wait immediately, not be swallowed by
-    // the extension loop and reported as an ordinary "factor not found" give-up.
     const clock = { t: CLOCK_BASE };
     const clicks: string[] = [];
     const controller = new AbortController();
-    const abortAt = CLOCK_BASE + 1_800; // a few polls into the extended (post-deadline) window
+    const abortAt = CLOCK_BASE + 1_800;
     const abortError = new Error("cancelled: daemon stop");
     const page = makeFakePage({
       clock,
       clicks,
       presentTexts: () => [],
-      presentLinks: () => [], // prompt never renders — same shape as scenario (c)
+      presentLinks: () => [],
     });
-    // Piggyback on waitForTimeout (the only place virtual time advances) to
-    // fire the abort once the clock crosses the threshold.
     const originalWaitForTimeout = page.waitForTimeout.bind(page);
     (page as unknown as { waitForTimeout: (ms?: number) => Promise<void> }).waitForTimeout = async (ms?: number) => {
       await originalWaitForTimeout(ms ?? 0);
@@ -702,12 +652,8 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
   });
 
   it("(e) a factor window larger than the 20s floor scales the render cap accordingly (promptRenderCap = timeoutMs + grace)", async () => {
-    // promptRenderCap = max(timeoutMs, 20_000) + DUO_FACTOR_PROMPT_RENDER_GRACE_MS.
-    // (a)/(b)/(c) all use a sub-20s window, exercising only the 20s floor. This
-    // pins the OTHER branch of the max() — a caller-supplied window bigger than
-    // the floor must extend the cap past 45s, not clamp back down to it.
     const LARGE_FACTOR_WINDOW_MS = 30_000;
-    const EXPECTED_LARGE_CAP = LARGE_FACTOR_WINDOW_MS + PROMPT_RENDER_GRACE_MS; // 55_000
+    const EXPECTED_LARGE_CAP = LARGE_FACTOR_WINDOW_MS + PROMPT_RENDER_GRACE_MS;
     const clock = { t: CLOCK_BASE };
     const clicks: string[] = [];
     const page = makeFakePage({
@@ -732,16 +678,8 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
 });
 
 describe("selectDuoFactor — Phase 1 security-key auto-fire (no early bail)", () => {
-  // Regression pin for the removed Phase-1 early break: the old code bailed
-  // straight to the Phase-2 click path (Escape → "Other options" → factor) the
-  // instant the security-key screen text appeared, assuming CRM's roaming-key
-  // native dialog could never self-answer. The shipped behavior instead stays in
-  // the Phase-1 grace loop — the pre-armed `usb` virtual authenticator CAN answer
-  // an auto-fired security-key ceremony hands-off — and returns "auto" the moment
-  // `hasSigned` flips. Same virtual-clock fake-page pattern as the ISS-005 block:
-  // `waitForTimeout(ms)` advances the injected clock, so no real waiting.
   const FACTOR_WINDOW_MS = 20_000;
-  const PHASE1_GRACE_MS = 12_000; // Phase-1 grace window: min(deadline, now + 12_000)
+  const PHASE1_GRACE_MS = 12_000;
   const CLOCK_BASE = 2_000_000;
 
   const factorOrder = [factorPatternForTransport("internal"), factorPatternForTransport("usb")];
@@ -749,10 +687,6 @@ describe("selectDuoFactor — Phase 1 security-key auto-fire (no early bail)", (
   const matches = (candidate: string, name: RegExp | string): boolean =>
     typeof name === "string" ? candidate.includes(name) : name.test(candidate);
 
-  // Minimal fake page on the Duo prompt showing the security-key screen the
-  // whole time. Records every factor/option click AND every keyboard press —
-  // the old early-bail path pressed Escape and clicked "Other options", so an
-  // empty recording proves Phase 1 never handed off to the click path.
   const makeSecurityKeyPromptPage = (opts: {
     clock: { t: number };
     clicks: string[];
@@ -807,10 +741,6 @@ describe("selectDuoFactor — Phase 1 security-key auto-fire (no early bail)", (
     const keyPresses: string[] = [];
     const page = makeSecurityKeyPromptPage({ clock, clicks, keyPresses });
 
-    // The pre-armed authenticator signs the auto-fired ceremony a few poll
-    // iterations in — well AFTER the point where the old code would already
-    // have bailed to the click path (it broke on the very first sighting of
-    // the security-key screen text).
     const signedAt = CLOCK_BASE + 2_000;
     const hasSigned = async (): Promise<boolean> => clock.t >= signedAt;
 

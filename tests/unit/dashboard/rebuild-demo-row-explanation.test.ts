@@ -10,19 +10,6 @@ import {
 } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-catalog.js";
 import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
-/**
- * The ⓘ on every queue row is DERIVED from the catalog's naming layer, never
- * authored per fixture — that is the whole reason it can be trusted: a new
- * fixture inherits a correct sentence, and the copy cannot drift from the row
- * it describes.
- *
- * These pin the two properties that make it useful. Every one of the eight row
- * variants must produce a COMPLETE explanation (a blank sentence is worse than
- * no affordance — it teaches the operator the ⓘ is not worth pressing), and
- * every one must produce a DISTINCT one (if two shapes read the same, the row
- * has been named without being explained).
- */
-
 const VARIANT_KEYS: RowVariant[] = [
   "person-run",
   "document-run",
@@ -34,7 +21,6 @@ const VARIANT_KEYS: RowVariant[] = [
   "rejected-member",
 ];
 
-/** the catalog's own example row for a variant — the demo's canonical instance */
 function exampleRow(key: RowVariant) {
   const spec = ROW_VARIANTS.find((v) => v.key === key);
   assert.ok(spec, `no catalog spec for ${key}`);
@@ -60,8 +46,6 @@ test("every row variant yields a complete explanation — all three sentences, n
     const ex = rowExplanationOf(exampleRow(key));
     for (const [field, sentence] of Object.entries(ex)) {
       assert.ok(sentence.trim().length > 0, `${key}.${field} is empty`);
-      // a sentence, not a label — the affordance exists because a two-word
-      // caption is what the row already had and did not answer
       assert.ok(sentence.trim().length > 24, `${key}.${field} is too short to explain anything: ${sentence}`);
       assert.ok(sentence.trim().endsWith("."), `${key}.${field} is not a sentence: ${sentence}`);
     }
@@ -81,8 +65,6 @@ test("every row variant reads DIFFERENTLY — no two shapes share an explanation
 });
 
 test("the four shapes an operator confuses each say something different about what they ARE", () => {
-  // a delegated OCR review row · an operation coordinator · a typed-list group
-  // member · a standalone helper run
   const doing = [
     rowExplanationOf(exampleRow("review-run")).doing,
     rowExplanationOf(exampleRow("packet-group")).doing,
@@ -102,9 +84,7 @@ test("the panel sentence is derived from the PANEL KIND, so it matches what open
     if (prior === undefined) byKind.set(kind, panel);
     else assert.equal(panel, prior, `two ${kind} panels are described differently`);
   }
-  // all four panel kinds are covered by the eight variants
   assert.deepEqual([...byKind.keys()].sort(), ["group", "member", "review", "run"]);
-  // and no two panel kinds describe themselves the same way
   assert.equal(new Set(byKind.values()).size, 4);
 });
 
@@ -116,9 +96,7 @@ test("SCOPE changes the review row's reason: a standalone OCR run has nothing to
 
   const a = rowExplanationOf(delegated);
   const b = rowExplanationOf(standalone);
-  // same shape, so the same work and the same panel …
   assert.equal(a.doing, b.doing);
   assert.equal(a.panel, b.panel);
-  // … but not the same reason to exist
   assert.notEqual(a.why, b.why);
 });

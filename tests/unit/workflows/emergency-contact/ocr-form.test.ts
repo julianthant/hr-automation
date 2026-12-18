@@ -91,7 +91,6 @@ test("matchRecord: no form-EID, high roster name match → matched (roster), ski
 });
 
 test("matchRecord: no form-EID, one fuzzy roster candidate below ROSTER_AUTO_ACCEPT → lookup-pending", async () => {
-  // "James Womg" vs "James Wong" → Levenshtein-1 → score 0.7 < 0.85 threshold
   const ocr = {
     formKind: "emergency-contact" as const,
     sourcePage: 2,
@@ -105,8 +104,6 @@ test("matchRecord: no form-EID, one fuzzy roster candidate below ROSTER_AUTO_ACC
 });
 
 test("matchRecord: no form-EID, multiple fuzzy roster candidates → LLM disambiguation can pick", async () => {
-  // Two-token search name required for token-set matching. Single-token names
-  // ("Maria") no longer qualify after the duplicate-token-collapse fix.
   const ocr = {
     formKind: "emergency-contact" as const,
     sourcePage: 2,

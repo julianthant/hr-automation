@@ -242,9 +242,6 @@ test("enqueueFromHttp pre-emits person-lookup input-run batches as batch members
 });
 
 test("enqueueFromHttp batches a SINGLE oath-signature EID input run (alwaysOperationInputRun)", async () => {
-  // oath-signature is never a standalone single row — even one manual EID is a
-  // one-member batch (delegation.alwaysOperationInputRun). person-lookup (the first
-  // test) intentionally stays unparented for a single input.
   const trackerDir = tempTrackerDir();
   const result = await enqueueFromHttp("oath-signature", [{ emplId: privateValue("id:dfa73f9264a72c07") }], { trackerDir });
 

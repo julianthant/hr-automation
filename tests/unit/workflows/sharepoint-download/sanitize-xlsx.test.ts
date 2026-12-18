@@ -8,7 +8,6 @@ import JSZip from "jszip";
 
 import { sanitizeDownloadedXlsx } from "@hr-automation/workflows/sharepoint-download/download";
 
-/** Build a minimal .xlsx-shaped zip with the given table parts. */
 async function writeFixture(
   dir: string,
   tables: Record<string, string>,
@@ -98,8 +97,6 @@ test("does not touch cell data in worksheet parts", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "xlsx-sanitize-"));
   t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
 
-  // A worksheet that merely MENTIONS colorFilter must survive untouched — only
-  // xl/tables/*.xml is rewritten.
   const sheet = "<worksheet><c><v>colorFilter</v></c></worksheet>";
   const path = await writeFixture(
     dir,

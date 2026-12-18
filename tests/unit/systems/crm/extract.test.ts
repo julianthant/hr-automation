@@ -7,21 +7,6 @@ import {
   type CrmRecordFieldSelectors,
 } from "@hr-automation/systems/crm/extract";
 
-/**
- * Unit tests for CRM `extractField` robustness + its pure label helpers.
- *
- * `extractField` drives Playwright `Locator`s from the `record` selector
- * registry. We pass a FAKE registry (`extractField`'s injectable `selectors`
- * param) whose locators resolve against an in-memory `(strategy, label) -> text`
- * store — a fake DOM — instead of a live page. This lets us assert the ordering
- * (verified Visualforce strategies win first, broad fallbacks only fill gaps),
- * the with/without-colon label variants, and label stripping, all PII-free with
- * synthetic data and no browser.
- */
-
-// Keyed by `${strategy}|${label}` → the text a `.first().textContent()` would
-// return. Missing key = the locator throws (no match), mirroring a
-// `.textContent({ timeout })` that times out on a real page.
 const store = new Map<string, string>();
 
 function fakeRegistry(): CrmRecordFieldSelectors {
@@ -92,7 +77,6 @@ describe("labelVariants", () => {
 describe("extractField", () => {
   it("returns the verified th-strategy value first when present", async () => {
     store.set("thLabelFollowingTd|Date Signed", "11/1/2021 1:47 PM");
-    // A fallback would return a wrong value — must NOT be reached.
     store.set("rowLabelLastCell|Date Signed", "WRONG");
     assert.equal(await extract("Date Signed"), "11/1/2021 1:47 PM");
   });
@@ -108,7 +92,6 @@ describe("extractField", () => {
   });
 
   it("falls back to the row-last-cell strategy and strips the label", async () => {
-    // Same-cell label+value (e.g. tr:has-text(...) td:last-child) → strip label.
     store.set("rowLabelLastCell|Date Signed", "Date Signed 11/1/2021 1:47 PM");
     assert.equal(await extract("Date Signed"), "11/1/2021 1:47 PM");
   });

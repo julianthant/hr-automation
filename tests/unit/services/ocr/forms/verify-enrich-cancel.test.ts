@@ -2,13 +2,6 @@ import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 
-// Task A2 residual: when an operator cancels a RUNNING verify prep, the
-// orchestrator trips the in-process prepare-abort flag; the `enrichRecords`
-// `watchChildRuns` calls poll `shouldAbort` and throw a discard-abort error.
-// verify.ts must (1) stop watching and (2) cascade-cancel the still-queued
-// person-lookup / i9-lookup children so a daemon doesn't run them after the
-// operator gave up — then rethrow so the orchestrator unwinds to cancelled.
-
 const mocks = vi.hoisted(() => ({
   cascadeCalls: [] as Array<{ parentRunId: string }>,
   abortRequested: true,
@@ -20,14 +13,12 @@ vi.mock("@hr-automation/runtime/delegate", () => ({
   ),
 }));
 
-// The abort flag is "set" — `shouldAbort()` returns true.
 vi.mock("@hr-automation/services/ocr/prepare-abort", () => ({
   isOcrPrepareAbortRequested: vi.fn(() => mocks.abortRequested),
   isOperatorDiscardAbortError: (err: unknown) =>
     err instanceof Error && err.name === "OcrPrepareOperatorDiscardAbort",
 }));
 
-// The watch honors shouldAbort: when set, throw the discard-abort error.
 vi.mock("@hr-automation/runtime/watch-child-runs", () => ({
   watchChildRuns: vi.fn(async (opts: { shouldAbort?: () => boolean }) => {
     if (opts.shouldAbort?.()) {
@@ -39,7 +30,6 @@ vi.mock("@hr-automation/runtime/watch-child-runs", () => ({
   }),
 }));
 
-// Capture the cascade-cancel call instead of touching real SQLite.
 vi.mock("@hr-automation/tracker/tasks/store", () => ({
   openTaskStore: vi.fn(() => ({ db: {} })),
   cancelQueuedChildTasksForParentRun: vi.fn(

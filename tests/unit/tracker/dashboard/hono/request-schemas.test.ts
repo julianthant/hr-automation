@@ -10,13 +10,6 @@ import {
   zodParse,
 } from "../../../../../apps/server/src/http/request-schemas.js";
 
-/**
- * Pins the fail-loud request contract for the dashboard's JSON mutation
- * routes: malformed bodies 400 with the offending field named — they never
- * coerce (`String({}) === "[object Object]"`), never blank-default a required
- * field, and never silently swap an unknown enum for a default.
- */
-
 function expectFailure(result: unknown): string {
   const r = result as { ok?: unknown; error?: unknown };
   assert.equal(r.ok, false, `expected a parse failure, got: ${JSON.stringify(result)}`);
@@ -140,8 +133,6 @@ describe("zodParse(ocrApproveBatchBody)", () => {
   const parse = zodParse(ocrApproveBatchBody);
 
   it("rejects non-object records instead of silently dropping them", () => {
-    // Approval fans out REAL downstream work — a corrupted records array must
-    // stop the request, not shrink it.
     assert.match(
       expectFailure(parse({ sessionId: "s-1", runId: "r-1", records: [{ a: 1 }, "junk"] })),
       /records/,

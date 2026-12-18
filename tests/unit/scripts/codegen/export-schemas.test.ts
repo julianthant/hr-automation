@@ -5,8 +5,6 @@ import { join } from "node:path";
 import os from "node:os";
 import { exportSchemas } from "../../../../tooling/codegen/export-schemas.js";
 
-// One-shot tmp dir shared across the suite — exportSchemas is deterministic
-// and write-only; no need for a per-test reset.
 const TMP_DIR = join(
   os.tmpdir(),
   `export-schemas-test-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -29,7 +27,6 @@ describe("exportSchemas", () => {
     const filenames = readdirSync(TMP_DIR).filter((f) => f.endsWith(".schema.json"));
     assert.equal(filenames.length, results.length);
 
-    // Spot-check a few expected workflow names — matches the SCHEMA_REGISTRY.
     const byName = new Set(results.map((r) => r.workflowName));
     for (const expected of [
       "person-lookup",
@@ -47,7 +44,6 @@ describe("exportSchemas", () => {
   });
 
   it("each generated file is valid JSON with $schema + object-shaped schema", () => {
-    // Re-run fine — exportSchemas is idempotent.
     mkdirSync(TMP_DIR, { recursive: true });
     const results = exportSchemas(TMP_DIR);
 

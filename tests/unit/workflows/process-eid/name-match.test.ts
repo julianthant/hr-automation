@@ -21,7 +21,6 @@ describe("verifyUcpathTransactionName", () => {
   });
 
   test("matches the legal name when UCPath does not hold the lived name", () => {
-    // Real roster pair: lived "name:d8041f5d6adea3e2", legal "name:48ad2576a56f8612"; UCPath holds legal.
     const verdict = verifyUcpathTransactionName(privateValue("name:48ad2576a56f8612"), {
       livedName: privateValue("name:d8041f5d6adea3e2"),
       legalName: privateValue("name:48ad2576a56f8612"),
@@ -32,7 +31,6 @@ describe("verifyUcpathTransactionName", () => {
   });
 
   test("a one-edit spelling variant matches, and says so", () => {
-    // Real roster pair: lived "name:d241f3f03d3a559c", legal "name:6d58f9292628d62e".
     const verdict = verifyUcpathTransactionName(privateValue("name:6d58f9292628d62e"), {
       livedName: privateValue("name:d241f3f03d3a559c"),
     });
@@ -51,8 +49,6 @@ describe("verifyUcpathTransactionName", () => {
   });
 
   test("a different person does NOT match either roster name", () => {
-    // The live defect this exists for: T002236430 is name:77130188dc6f12ca in UCPath, and
-    // the roster listed it against two other people.
     const verdict = verifyUcpathTransactionName(privateValue("name:77130188dc6f12ca"), {
       livedName: privateValue("name:d08e13c51e091df5"),
       legalName: privateValue("name:75c04f5d30fdc047"),
@@ -66,7 +62,6 @@ describe("verifyUcpathTransactionName", () => {
   });
 
   test("a shortened first name is not proof on its own", () => {
-    // "Chris" vs "Christopher" is 6 edits — only the legal name proves this row.
     assert.equal(
       verifyUcpathTransactionName(privateValue("name:0027d8c4c07cafa4"), { livedName: privateValue("name:427f21ff3767dd07") })
         .matched,

@@ -1,6 +1,3 @@
-/**
- * Pure hire-date corroboration for the i9-check person-lookup path.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -80,7 +77,6 @@ describe("selectPersonLookupByHireDate", () => {
   });
 
   it(`default tolerance is ${I9_HIRE_DATE_TOLERANCE_DAYS} days`, () => {
-    // Exactly 7 days apart → match; 8 days → miss.
     const within = selectPersonLookupByHireDate("04/25/2016", [
       { emplId: "1", name: "A", startDate: "05/02/2016" },
     ]);

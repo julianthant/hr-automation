@@ -14,14 +14,6 @@ import { buildHttpPendingData } from '@hr-automation/runtime/daemon/enqueue-disp
 import { emitTrackerRow } from '@hr-automation/tracker/jsonl'
 import { runIdFragment, tracePrefix } from '@hr-automation/domain/queue-trace-id'
 
-// buildShutdownTrackerData rebuilds the cancelled/shutdown row's `data` from
-// `input`. That re-derives name/EID/archetype/queueRowKind, but it CANNOT
-// reproduce `data.__traceId` — the trace id is frozen once at pre-emit and
-// embeds the original timestamp. These tests pin that the rebuilt row carries
-// the frozen trace id forward (inherited from the run's pending row) so a
-// cancelled row keeps the exact subtitle/hover identity it showed while
-// pending: cancellation changes status only, never the trace-id.
-
 function makeWf() {
   clear()
   return defineWorkflow({
@@ -43,8 +35,6 @@ test('buildShutdownTrackerData carries the frozen __traceId forward from the pen
   const runId = 'aaaabbbb-1111-2222-3333-444455556666'
   const input = { id: 'E12345' }
 
-  // Emit the pending row exactly as the enqueue path does (runId passed → it
-  // stamps data.__traceId).
   const pendingData = buildHttpPendingData(wf, input, undefined, runId)
   assert.ok(pendingData.__traceId, 'precondition: pending row carries a trace id')
   emitTrackerRow(
@@ -74,11 +64,6 @@ test('a cancelled child keeps its composed span trace id (root trace-id propagat
   const runId = 'ccccdddd-1111-2222-3333-444455556666'
   const input = { id: 'E54321' }
 
-  // A delegated child whose pending row was stamped with a COMPOSED span id —
-  // the OCR root's prefix `ou-090553` + this child's OWN runId4 tail (`cccc`)
-  // via root trace-id propagation. `preserveFrozenTraceId` must copy that exact
-  // composed id forward (NOT regenerate an `st-`-prefixed one off this
-  // workflow's own code), so the prefix stays detectable.
   const SPAN_ID = `ou-090553-${runIdFragment(runId)}`
   emitTrackerRow(
     {

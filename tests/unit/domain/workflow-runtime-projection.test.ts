@@ -152,8 +152,6 @@ describe("workflow runtime projection adapters", () => {
       runtimePolicies: phase5Policies,
     });
 
-    // person-lookup opts into alwaysOperationDelegatedMembers, so a single delegated
-    // lookup is a one-member batch surface, not a flat single.
     assert.equal(surfaces.flatEntries.length, 0);
     assert.equal(surfaces.groupRows.length, 1);
     const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {});
@@ -193,22 +191,12 @@ describe("workflow runtime projection adapters", () => {
     const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {});
 
     assert.equal(projection.surfaceType, "operation");
-    // Person batches carry no synthetic title (count badge + member preview
-    // identify the bag of people); session-local `· #1234` ordinals are retired.
     assert.equal(projection.title, "");
     assert.notEqual(projection.subtitle, "oath-batch-run-1234");
     assert.equal(projection.subtitle, undefined);
   });
 
   it("derives the PARENT trace id (shared prefix, parent runId4 tail) as a one-member person batch group subtitle", () => {
-    // oath-signature / person-lookup fan-out: a lone delegated person member
-    // renders as a one-member batch (alwaysOperationDelegatedMembers) with NO parent
-    // row in panel (the parent run lives in another workflow's tracker). The
-    // group card's footer id must identify the PARENT run — derived from
-    // `parentRunId` as `<sharedPrefix>-<parentRunId4>` — NOT the member's own
-    // trace id and never the EID. The member preview renders its OWN trace
-    // (`os-090551-ad01`), so parent footer and member read as one operation yet
-    // differ in the final 4.
     const member = entry({
       workflow: "oath-signature",
       id: "ocr-oath-f85c86b9-r0",
@@ -236,17 +224,12 @@ describe("workflow runtime projection adapters", () => {
     });
 
     assert.equal(projection.surfaceType, "operation");
-    // Shared prefix `os-090551`, parent's runId4 tail `f85c` (from parentRunId
-    // "f85c86b9-2d85") — distinct from the member's own `-ad01` tail.
     assert.equal(projection.subtitle, "os-090551-f85c");
     assert.notEqual(projection.subtitle, "os-090551-ad01");
     assert.notEqual(projection.subtitle, "10874100");
   });
 
   it("uses the TRACE ID as an OCR file preview subtitle, never the workflow label", () => {
-    // A stamped OCR prep row (file kind + trace id) renders its footer subtitle
-    // as the trace id — NOT the `data.__name = "OCR"` fallback that leaks the
-    // literal workflow label.
     const ocr = entry({
       workflow: "ocr",
       id: "ocr-session-trace",
@@ -275,7 +258,6 @@ describe("workflow runtime projection adapters", () => {
     assert.equal(groupProjection.subtitle, "oc-090214-1234");
     assert.notEqual(groupProjection.subtitle, "OCR");
 
-    // The flat EntryItem path (preview with no members) resolves the same id.
     const flatProjection = buildWorkflowRunProjection(ocr, {
       runtimePolicies: phase4Policies,
     });
@@ -284,8 +266,6 @@ describe("workflow runtime projection adapters", () => {
   });
 
   it("keeps the EID as the subtitle for a flat single person row (unchanged)", () => {
-    // Flat single → the footer is the only place the EID shows, so it stays the
-    // EID. preferTraceIdSubtitle is NOT applied to flat rows.
     const single = entry({
       workflow: "person-lookup",
       id: "lookup-flat",
@@ -338,11 +318,6 @@ describe("workflow runtime projection adapters", () => {
     assert.equal(projection.title, "single-oath.pdf");
     assert.equal(projection.rowTypeLabel, "Preview");
   });
-
-  // (Removed 2026-06-02: oath-signature no longer emits `mode: "prepare"` PDF
-  // prep rows — it's EID-only and OCR owns prep/approval. The PDF prep-row
-  // projection behavior is still covered by the emergency-contact + OCR
-  // prep-row tests above, which keep their `prepRow` policy.)
 
   it("groups multiple OCR utility rows by parent run", () => {
     const ocr = entry({
@@ -418,9 +393,6 @@ describe("workflow runtime projection adapters", () => {
   });
 
   it("renders the Oath Upload row as a single-row card with no nested children", () => {
-    // Oath Upload is `archetype: "single"` and does NOT parent OCR / signature
-    // descendants directly. It delegates one oath-signature PDF stage, waits,
-    // and files the ServiceNow ticket when the delegated stage is done.
     const root = entry({
       workflow: "oath-upload",
       id: "upload-session-1",
@@ -440,12 +412,8 @@ describe("workflow runtime projection adapters", () => {
     assert.equal(projection.workflowId, "oath-upload");
     assert.equal(projection.runId, "oath-upload-run-1");
     assert.equal(projection.itemId, "upload-session-1");
-    // Tree-scoped: a full-mode ticket owns a delegated OCR prep that must
-    // unwind with it (E2E-010).
     assert.equal(projection.actions.find((action) => action.kind === "cancel")?.scope, "tree");
-    // No subtitleTemplate on oath-upload — falls back to the item id.
     assert.equal(projection.subtitle, "upload-session-1");
-    // No batch members — single archetype row.
     assert.equal(projection.operationMembers.length, 0);
   });
 
@@ -466,7 +434,6 @@ describe("workflow runtime projection adapters", () => {
       },
     });
 
-    // Before approval: operation surface carries the OCR link, no members.
     const before = buildTrackerQueueSurfaces({
       entries: [operation],
       delegationSourceEntries: [operation],
@@ -485,11 +452,6 @@ describe("workflow runtime projection adapters", () => {
     assert.equal(beforeProjection.actions.find((action) => action.kind === "delete")?.enabled, false);
     assert.equal(beforeProjection.operationMembers.length, 0);
 
-    // After approval: signer children are `operation-member` rows (the operation
-    // analogue of `batch-member`) — collected as the coordinator's inline members,
-    // OCR not duplicated. Each member carries its OWN trace tail (`-s1nr`); the
-    // coordinator footer keeps the operation's own trace (`-op01`), so parent and
-    // member share the `ou-101010` prefix yet differ in the final 4.
     const signer = entry({
       workflow: "oath-signature",
       id: privateValue("id:dfa73f9264a72c07"),
@@ -521,10 +483,8 @@ describe("workflow runtime projection adapters", () => {
     });
     assert.equal(afterProjection.surfaceType, "operation");
     assert.deepEqual(afterProjection.operationMembers.map((member) => member.runId), ["signer-run-1"]);
-    // Member renders as a single row (operation-member → single surface type).
     assert.equal(afterProjection.operationMembers[0]!.surfaceType, "single");
     assert.equal(afterProjection.status, "running");
-    // Coordinator footer = operation's own trace, NOT the member's tail.
     assert.equal(afterProjection.subtitle, "ou-101010-op01");
     assert.notEqual(afterProjection.subtitle, "ou-101010-s1nr");
   });
@@ -583,10 +543,6 @@ describe("workflow runtime projection — phase 5 standard workflows", () => {
       });
       assert.equal(projection.surfaceType, "single");
       assert.equal(projection.rowTypeLabel, "Single");
-      // A queued (pending) row offers bump + cancel only. Retry and delete are
-      // gated off — delete becomes available once the row is cancelled (→
-      // terminal). Each descriptor's `enabled` is the status-driven flag the
-      // unified footer reads.
       const targets = [{ workflowId, id: label, runId: projection.runId, status: "pending" }];
       assert.deepEqual(projection.actions, [
         { ...DEFAULT_ROW_BUMP_ACTION, enabled: true, targets },
@@ -669,7 +625,6 @@ describe("workflow runtime projection — phase 5 standard workflows", () => {
       delegationSourceEntries: [child],
       runtimePolicies: phase5Policies,
     });
-    // alwaysOperationDelegatedMembers keeps even one delegated lookup as a batch.
     assert.equal(surfaces.flatEntries.length, 0);
     assert.equal(surfaces.groupRows.length, 1);
     assert.equal(surfaces.groupRows[0]?.kind, "operation");
@@ -756,9 +711,6 @@ describe("workflow runtime projection — phase 5 standard workflows", () => {
 
 describe("workflow runtime projection — resolvePresentation (Task 4.5)", () => {
   it("member delegation naming lit: resolvePresentation memberTitle+memberSubtitle applied to delegated member", () => {
-    // A delegated member entry (parentRunId set) with a context whose
-    // resolvePresentation returns { delegation: { memberTitle, memberSubtitle } }.
-    // The projection title/subtitle should reflect the delegation naming.
     const member = entry({
       workflow: "oath-signature",
       id: "signer-001",
@@ -774,9 +726,7 @@ describe("workflow runtime projection — resolvePresentation (Task 4.5)", () =>
       },
     });
 
-    // Without resolvePresentation: falls through to default kind dispatch.
     const withoutResolver = buildWorkflowRunProjection(member, {});
-    // With resolvePresentation returning delegation naming.
     const withResolver = buildWorkflowRunProjection(member, {
       resolvePresentation: () => ({
         delegation: {
@@ -786,18 +736,13 @@ describe("workflow runtime projection — resolvePresentation (Task 4.5)", () =>
       }),
     });
 
-    // person-name → "name:17a6fb0c3906628f" (same as without since default also resolves name)
     assert.equal(withResolver.title, privateValue("name:17a6fb0c3906628f"));
-    // trace-only → the trace id, not EID (default for person member is eid-else-trace → EID)
     assert.equal(withResolver.subtitle, "os-120000-abcd");
-    // Confirm the resolver changed the subtitle (default eid-else-trace would return EID "id:dfa73f9264a72c07")
     assert.notEqual(withResolver.subtitle, withoutResolver.subtitle);
     assert.equal(withoutResolver.subtitle, privateValue("id:dfa73f9264a72c07"));
   });
 
   it("prep prepTitle lit: resolvePresentation prepTitle applied to OCR prep row", () => {
-    // An OCR prep row with resolvePresentation returning { delegation: { prepTitle } }.
-    // The projection title should reflect the prepTitle naming.
     const prep = entry({
       workflow: "ocr",
       id: "ocr-prep-001",
@@ -821,7 +766,6 @@ describe("workflow runtime projection — resolvePresentation (Task 4.5)", () =>
       }),
     });
 
-    // pdf-filename → the PDF name
     assert.equal(withResolver.title, "oath-batch.pdf");
   });
 });

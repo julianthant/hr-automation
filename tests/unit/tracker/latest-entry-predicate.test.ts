@@ -157,11 +157,6 @@ test("readLatestTrackerEntriesByRunKey uses tolerant newest-first JSONL scan", (
 });
 
 test("findLatestEntryForPredicate preserves parentRunId from the SQLite runs projection", () => {
-  // Regression: bulk cancel/retry/discard inherit the prior row through the
-  // SQLite fast path (db + runId). The reconstructed entry must carry
-  // parentRunId — otherwise emitInheritedRow drops the batch/operation member's
-  // parent linkage, the synthetic operation anchor evaporates, and every cancelled
-  // member surfaces as a standalone row (the separation cancel-all bug).
   const dir = mkdtempSync(join(tmpdir(), "latest-entry-"));
   try {
     openStateDb(dir);
@@ -195,9 +190,6 @@ test("findLatestEntryForPredicate preserves parentRunId from the SQLite runs pro
 });
 
 test("findLatestEntryForPredicate preserves parentRunId via the SQLite items (itemId) projection", () => {
-  // The items table has no parent_run_id column; the itemId fast path must
-  // recover it from the run's projection so itemId-only inheritance lookups
-  // don't drop member parent linkage either.
   const dir = mkdtempSync(join(tmpdir(), "latest-entry-"));
   try {
     openStateDb(dir);

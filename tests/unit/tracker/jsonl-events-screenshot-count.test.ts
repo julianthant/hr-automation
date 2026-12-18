@@ -33,8 +33,6 @@ test("buildJsonlEventsPayload uses SQLite screenshot_count when projection DB is
 });
 
 test("buildJsonlEventsPayload returns only the oath-upload root row (no children nest under it)", () => {
-  // Oath Upload delegates one oath-signature PDF stage and waits for it; it
-  // does not inline OCR or per-signer descendants into the upload row payload.
   const dir = mkdtempSync(join(tmpdir(), "jsonl-events-oath-context-"));
   try {
     openStateDb(dir);
@@ -48,8 +46,6 @@ test("buildJsonlEventsPayload returns only the oath-upload root row (no children
       step: "wait-signatures",
       data: { archetype: "single", pdfOriginalName: "oath.pdf" },
     }, date, dir);
-    // Children parented to the delegated oath-signature run (different runId)
-    // — these should NOT appear in oath-upload's events payload.
     trackEventForDate({
       workflow: "ocr",
       timestamp: "2026-05-20T10:01:00.000Z",

@@ -55,8 +55,6 @@ test("defaultCrmDocumentName falls back to document-N for unknown indices", () =
 });
 
 test("defaultCrmDocumentName feeds parse/sanitize as a clean fallback", () => {
-  // No Content-Disposition → the position default survives sanitization intact,
-  // spaces and all, so the saved file reads as its known identity.
   const fallback = defaultCrmDocumentName(0);
   assert.equal(
     sanitizeCrmDocumentFilename(parseCrmDocumentFilename(null, fallback), fallback),
@@ -73,7 +71,6 @@ test("buildCrmDocumentDownloadPath lands under data/onboarding/<YYYY-MM-DD>/ (to
     buildCrmDocumentDownloadPath({ firstName: "Jane", lastName: "Doe", middleName: "A" }),
     join(PATHS.onboardingDocsDir, stamp, privateValue("name:17a6fb0c3906628f") + " A. EID"),
   );
-  // An explicit date addresses that day's folder (no zip, plain folder).
   assert.equal(
     buildCrmDocumentDownloadPath({ firstName: "Jane", lastName: "Doe" }, { date: new Date(2026, 7, 18) }),
     join(PATHS.onboardingDocsDir, "2026-08-18", privateValue("name:17a6fb0c3906628f") + " EID"),
@@ -129,7 +126,6 @@ test("buildCrmDocumentFolderName splits compound firstName into first and middle
 });
 
 test("sanitizeOnboardingFolderName drops path separators, keeps name punctuation", () => {
-  // Apostrophes / commas / parens survive; a stray slash does not become a subdir.
   assert.equal(sanitizeOnboardingFolderName("O'Brien, Sean (Seanie) EID"), "O'Brien, Sean (Seanie) EID");
   assert.equal(sanitizeOnboardingFolderName("De/Vries, Anne EID"), "DeVries, Anne EID");
   assert.equal(sanitizeOnboardingFolderName("A:B|C? EID"), "ABC EID");
@@ -192,13 +188,10 @@ test("isCrmPdfResponse rejects HTTP 200 html bodies", () => {
 });
 
 test("buildCrmDocumentFolderName title-cases ALL-CAPS CRM records and formats middle initial", () => {
-  // CRM stores some records fully capitalised. The folder/zip name must look
-  // the same either way — `name:4def3e680f7b6f79 A. EID`, never `name:67d36a8c0c6ed881 ...`.
   assert.equal(
     buildCrmDocumentFolderName({ firstName: "ALI", lastName: "EXAMPLE", middleName: "AARON" }),
     privateValue("name:4def3e680f7b6f79") + " A. EID",
   );
-  // ...and an already well-cased record is unchanged (idempotent).
   assert.equal(
     buildCrmDocumentFolderName({ firstName: "Jaden", lastName: "Wood", middleName: "Evan" }),
     privateValue("name:9f9db2a858657b98") + " E. EID",
@@ -221,12 +214,9 @@ test("buildCrmDocumentFolderName title-cases across hyphens, apostrophes, and mu
 });
 
 test("known document positions get canonical names, not CRM's opaque id", () => {
-  // CRM sends Content-Disposition names like "iDocs-2026-6-49682.pdf", which
-  // identify nothing. Position 0 and 2 have known identities.
   assert.equal(CRM_DOC_DEFAULT_NAMES[0], "Signed Offer Letter");
   assert.equal(CRM_DOC_DEFAULT_NAMES[2], "EE Data Gathering Form");
   assert.equal(defaultCrmDocumentName(0), "Signed Offer Letter.pdf");
   assert.equal(defaultCrmDocumentName(2), "EE Data Gathering Form.pdf");
-  // An unknown position still falls back to a positional name.
   assert.equal(defaultCrmDocumentName(4), "document-5.pdf");
 });

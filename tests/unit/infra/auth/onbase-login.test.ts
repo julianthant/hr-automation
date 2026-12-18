@@ -42,9 +42,7 @@ interface FakeOnbasePage extends Page {
   viewstateBody: boolean;
   menuVisible: boolean;
   reloadCalls: number;
-  /** True while the single-session contention dialog is showing (nested frame). */
   contentionFrame: boolean;
-  /** Set once Logout.aspx has been visited (clears the stale app session). */
   loggedOut: boolean;
   gotoUrls: string[];
 }
@@ -69,10 +67,6 @@ function fakeOnbasePage(): FakeOnbasePage {
         isVisible: vi.fn(async () => this.menuVisible),
       };
     }),
-    // Logout.aspx terminates the stale app session (contention clears);
-    // Login.aspx after a logout rides the still-valid IdP session straight
-    // back to an authenticated NavPanel — mirrors the live behavior captured
-    // 2026-07-02.
     goto: vi.fn(async function goto(this: FakeOnbasePage, url: string) {
       this.gotoUrls.push(url);
       if (url.includes("Logout.aspx")) {
@@ -119,7 +113,6 @@ beforeEach(() => {
   }));
 });
 
-/** Mirrors the authenticated probe in login.ts — kept in sync via behavior pins. */
 async function probeOnbaseAuthenticated(page: Page): Promise<boolean> {
   if (page.url().includes("Login.aspx")) return false;
   return onbaseSelectors.nav
@@ -291,8 +284,6 @@ describe("loginToOnBase", () => {
       requestDuoApproval: mocks.requestDuoApproval,
     }));
     const page = fakeOnbasePage();
-    // Another (stale) session holds the single app-session slot: the landing
-    // shows the abort-only contention dialog instead of the SSO form.
     page.contentionFrame = true;
     mocks.isSsoFormReady.mockResolvedValue(false);
     const { loginToOnBase } = await import("@hr-automation/systems/auth/login");
@@ -300,7 +291,6 @@ describe("loginToOnBase", () => {
     await expect(loginToOnBase(page)).resolves.toBe(true);
     expect(page.gotoUrls.some((u) => u.includes("Logout.aspx"))).toBe(true);
     expect(page.gotoUrls.some((u) => u.includes("Login.aspx"))).toBe(true);
-    // The IdP session carried us straight in — no SSO fill/submit, no Duo.
     expect(mocks.fillSsoCredentials).not.toHaveBeenCalled();
     expect(mocks.pollDuoApproval).not.toHaveBeenCalled();
   });
@@ -328,7 +318,6 @@ describe("loginToOnBase", () => {
     }));
     const page = fakeOnbasePage();
     mocks.pollDuoApproval.mockImplementation(async (p: FakeOnbasePage, options) => {
-      // Post-Duo the slot is still held: contention dialog instead of NavPanel.
       p.contentionFrame = true;
       return options.successCheck(p);
     });

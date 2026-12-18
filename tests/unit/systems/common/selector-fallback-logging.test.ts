@@ -22,8 +22,6 @@ function fakeFillLocator(opts: { rejectWith?: Error } = {}): Locator {
   } as unknown as Locator;
 }
 
-// Dashboard-visible invariant check: message must start with
-// "selector fallback triggered: <label> (" — exactly as SELECTOR_FALLBACK_RE expects.
 function assertFallbackInvariant(msg: string, label: string): void {
   assert.match(
     msg,
@@ -63,17 +61,13 @@ describe("safeClick fallback attempt logging", () => {
   });
 
   it("slow success logs at warn with fallback marker", async () => {
-    // _slowThresholdMs: -1 ensures elapsed > threshold even when both
-    // Date.now() calls land in the same millisecond tick (elapsed = 0 > -1).
     const locator = fakeClickLocator();
     await safeClick(locator, { label: "myLabel", _slowThresholdMs: -1 });
 
     assert.equal(warnSpy.mock.calls.length, 1);
     const msg = warnSpy.mock.calls[0][0] as string;
 
-    // Invariant 1 + 2: literal prefix + "(" delimiter
     assertFallbackInvariant(msg, "myLabel");
-    // Invariant 3: correct level (warn, not error)
     assert.match(msg, /click took \d+ms — likely fallback-hit or page stall\)$/);
 
     assert.equal(debugSpy.mock.calls.length, 0);
@@ -97,9 +91,7 @@ describe("safeClick fallback attempt logging", () => {
     assert.equal(errorSpy.mock.calls.length, 1);
     const msg = errorSpy.mock.calls[0][0] as string;
 
-    // Invariant 1 + 2
     assertFallbackInvariant(msg, "myLabel");
-    // Invariant 3: level is error (caller verifies via spy name)
     assert.match(msg, /click failed after \d+ms — Can't find myLabel\)$/);
 
     assert.equal(debugSpy.mock.calls.length, 0);
@@ -138,8 +130,6 @@ describe("safeFill fallback attempt logging", () => {
   });
 
   it("slow success logs at warn with fallback marker", async () => {
-    // _slowThresholdMs: -1 ensures elapsed > threshold even when both
-    // Date.now() calls land in the same millisecond tick (elapsed = 0 > -1).
     const locator = fakeFillLocator();
     await safeFill(locator, "hello", { label: "myLabel", _slowThresholdMs: -1 });
 

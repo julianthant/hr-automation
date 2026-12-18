@@ -26,7 +26,6 @@ test('defineWorkflow: registers metadata on construction', () => {
   assert.ok(meta)
   assert.deepEqual(meta.steps, ['auth:ucpath', 'a', 'b', 'c'])
   assert.deepEqual(meta.systems, ['ucpath'])
-  // Legacy string-array detailFields are normalized to labeled shape.
   assert.deepEqual(meta.detailFields, [{ key: 'x', label: 'X' }])
   assert.equal(wf.metadata.name, 'test-wf')
 })
@@ -43,9 +42,6 @@ test('defineWorkflow: warns loudly (does NOT crash) on a second workflow with an
       schema: z.object({}),
       handler: async () => {},
     })
-    // A duplicate EXPLICIT code must not crash registration (a trace-id-prefix
-    // collision is an observability issue, not an HR-data one) — it surfaces a
-    // loud warn instead so a genuine mistake is visible at startup.
     defineWorkflow({
       name: 'code-squatter',
       code: 'zz',
@@ -191,7 +187,6 @@ test('defineWorkflow: omitted presets → metadata.presets absent', () => {
 })
 
 test('defineWorkflow: step tuple is typed — typo would be a compile error', () => {
-  // This test exists to document the intent; the actual check happens at compile time.
   const wf = defineWorkflow({
     name: 'typed-steps',
     systems: [],
@@ -275,7 +270,7 @@ test('runWorkflow: does NOT install SIGINT when trackerStub is false (tracker ow
   let observed: number | null = null
   const wf = defineWorkflow({
     name,
-    code: 'sd', // distinct from the earlier 'sigint-observe' test's implicit 'si' code
+    code: 'sd',
     systems: [{ id: 'x', login: async () => {} }],
     steps: ['s1'] as const,
     schema: z.object({}),
@@ -290,17 +285,13 @@ test('runWorkflow: does NOT install SIGINT when trackerStub is false (tracker ow
       context: { close: async () => {} } as never,
       browser: { close: async () => {} } as never,
     }),
-    // trackerStub omitted — real tracker path runs with temp dir for isolation
     trackerDir: tmp,
   })
-  // During handler execution, only withTrackedWorkflow's handler is installed
-  // (exactly +1). If the kernel still installed its own, we'd see +2.
   assert.equal(
     observed,
     before + 1,
     `expected exactly 1 new SIGINT listener during handler (was ${observed} vs baseline ${before})`,
   )
-  // After the run, the tracker removes its handler — listener count returns to baseline.
   assert.equal(process.listeners('SIGINT').length, before, 'listener should be removed after')
 })
 

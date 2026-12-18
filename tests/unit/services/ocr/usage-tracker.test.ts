@@ -92,9 +92,7 @@ describe("UsageTracker", () => {
     const now = 4_000_000;
     const a = t.reserve(cands, now);
     assert.equal(a.kind, "ok");
-    // 150 (est) + 150 would exceed tpm 200 → second reserve waits.
     assert.equal(t.reserve(cands, now + 1).kind, "wait");
-    // The real call only cost 10 tokens; commit reconciles → headroom returns.
     if (a.kind === "ok") t.commit(a.token, 10, now + 2);
     assert.equal(t.reserve(cands, now + 3).kind, "ok");
   });
@@ -148,7 +146,6 @@ describe("UsageTracker", () => {
     t1.flush();
 
     const t2 = new UsageTracker(tmp);
-    // m1 is dead from the persisted state → t2 must pick m2.
     const r = t2.reserve(cands);
     assert.equal(r.kind === "ok" && r.token.model, "m2");
   });
@@ -214,10 +211,9 @@ describe("UsageTracker — accuracy tiers", () => {
     const t = fresh();
     const strong: Candidate = { ...cand("k1", "strong-model", LIM()), tier: 1 };
     const weak: Candidate = { ...cand("k2", "weak-model", LIM(), 2), tier: 2 };
-    // Charge the strong cell twice so naive load-spreading would pick weak.
     assert.equal(t.reserve([strong]).kind, "ok");
     assert.equal(t.reserve([strong]).kind, "ok");
-    const r = t.reserve([weak, strong]); // weak listed first AND lower rpdCount
+    const r = t.reserve([weak, strong]);
     assert.equal(r.kind, "ok");
     if (r.kind === "ok") assert.equal(r.token.model, "strong-model");
   });
@@ -228,7 +224,7 @@ describe("UsageTracker — accuracy tiers", () => {
     const weak: Candidate = { ...cand("k2", "weak-model", LIM(), 2), tier: 2 };
     const first = t.reserve([strong, weak]);
     if (first.kind === "ok") assert.equal(first.token.model, "strong-model");
-    const second = t.reserve([strong, weak]); // strong now rpm-exhausted
+    const second = t.reserve([strong, weak]);
     assert.equal(second.kind, "ok");
     if (second.kind === "ok") assert.equal(second.token.model, "weak-model");
   });
@@ -244,10 +240,6 @@ describe("UsageTracker — accuracy tiers", () => {
 });
 
 describe("UsageTracker — tier-1 patience (preferTier1WaitMs)", () => {
-  // The batch-drift fix: without patience, the instant every tier-1 cell's RPM
-  // window fills (~15-20 pages into a batch), reserve() hands the next page a
-  // tier-2 (handwriting-mangling) cell. With patience, the page WAITS for a
-  // tier-1 cell that frees soon instead.
   let tmp: string;
   const dirs: string[] = [];
   const fresh = (): UsageTracker => {
@@ -259,13 +251,13 @@ describe("UsageTracker — tier-1 patience (preferTier1WaitMs)", () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  const T0 = 1_750_000_000_000; // fixed clock — mid-day UTC, no midnight rollover
+  const T0 = 1_750_000_000_000;
 
   it("waits for a tier-1 cell that frees within patience instead of granting a free tier-2 cell", () => {
     const t = fresh();
     const strong: Candidate = { ...cand("k1", "strong-model", LIM({ rpm: 1 })), tier: 1 };
     const weak: Candidate = { ...cand("k2", "weak-model", LIM(), 2), tier: 2 };
-    assert.equal(t.reserve([strong, weak], T0).kind, "ok"); // strong now rpm-busy for 60s
+    assert.equal(t.reserve([strong, weak], T0).kind, "ok");
     const r = t.reserve([strong, weak], T0 + 10_000, { preferTier1WaitMs: 60_000 });
     assert.equal(r.kind, "wait", "tier-2 is free but a tier-1 cell frees within patience — wait");
     if (r.kind === "wait") assert.equal(r.waitMs, 50_000, "waits exactly until the tier-1 RPM window frees");
@@ -285,7 +277,7 @@ describe("UsageTracker — tier-1 patience (preferTier1WaitMs)", () => {
     const t = fresh();
     const strong: Candidate = { ...cand("k1", "strong-model", LIM({ rpd: 1 })), tier: 1 };
     const weak: Candidate = { ...cand("k2", "weak-model", LIM(), 2), tier: 2 };
-    assert.equal(t.reserve([strong, weak], T0).kind, "ok"); // strong hits its daily wall
+    assert.equal(t.reserve([strong, weak], T0).kind, "ok");
     const r = t.reserve([strong, weak], T0 + 61_000, { preferTier1WaitMs: 90_000 });
     assert.equal(r.kind, "ok", "tier-1 frees at UTC midnight — hours away, never wait that out");
     if (r.kind === "ok") assert.equal(r.token.model, "weak-model");

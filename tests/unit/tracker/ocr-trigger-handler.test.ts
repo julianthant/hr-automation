@@ -2,10 +2,6 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { buildOcrTriggerHandler } from "@hr-automation/operations/ocr/trigger-handler";
 
-// BM-6: the shared OCR operator-trigger HTTP handler factory. These pin the
-// validate → (override ?? run) → onSuccess/mapError → lock contract that
-// force-research / verify-relookup / retry-page now share.
-
 interface Body {
   ok: boolean;
   error?: string;

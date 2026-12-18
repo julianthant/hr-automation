@@ -1,13 +1,3 @@
-/**
- * Unit tests for src/domain/queue-row-presentation.ts
- *
- * Covers:
- *   - resolveQueueRowPresentation: title+subtitle per kind (person/file/catalog)
- *   - pending vs resolved phase (name presence)
- *   - "EID if present else trace id" subtitle rule for person rows
- *   - preferTraceIdSubtitle flag for batch/preview anchors
- *   - returns undefined for unmigrated rows (no queueRowKind stamped)
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -88,9 +78,6 @@ describe("resolveQueueRowPresentation — person kind, subtitle rule (EID else t
   });
 
   it("uses data.ucpathId as the EID subtitle for onbase members (ISS-003) — not the trace id", () => {
-    // OnBase stamps the EID only as `ucpathId` (its schema/getId/deriveItemId
-    // never use emplId); without ucpathId in resolveEid the subtitle fell
-    // through to the trace id for every onbase operation-member row.
     const result = resolveQueueRowPresentation({
       id: "item-1",
       data: {
@@ -190,7 +177,6 @@ describe("resolveQueueRowPresentation — person kind, preferTraceIdSubtitle fla
       { preferTraceIdSubtitle: true },
     );
     assert.ok(result);
-    // With preferTraceIdSubtitle, trace id takes precedence over EID
     assert.equal(result.subtitle, "ws-160000-ij90");
   });
 

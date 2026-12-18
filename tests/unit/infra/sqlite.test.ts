@@ -66,13 +66,11 @@ test("openDatabase readonly opens existing file without applying pragmas", () =>
   const dir = makeTempDir();
   try {
     const path = join(dir, "test.db");
-    // Create + populate.
     const writer = openDatabase(path);
     writer.exec("CREATE TABLE t(x INTEGER)");
     writer.exec("INSERT INTO t VALUES (1)");
     writer.close();
 
-    // Read-only re-open.
     const reader = openDatabase(path, { readonly: true });
     const row = reader.prepare("SELECT x FROM t").get() as { x: number };
     assert.equal(row.x, 1);

@@ -1,20 +1,3 @@
-/**
- * ISS-001: OCR operation/review row aria-label must use the DERIVED status
- * label, not the raw `entry.status`.
- *
- * The operation coordinator row's header-button `aria-label` is composed as
- * `"<name> — <statusLabel>"`. When an operation coordinator is in the
- * awaiting-review state (OCR has finished but not yet been approved:
- * `data.ocrStatus === "awaiting-review"`, coordinator's own
- * `entry.status === "running"`), the status label must be the DERIVED label
- * ("awaiting review" from the `needsReview` config) — NOT the raw tracker
- * status ("running"). A screen-reader user would otherwise hear a different
- * state than sighted users see on the chip.
- *
- * The pure helper `resolveOperationStatusLabel` is extracted so it can be
- * tested without mounting the React component.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -50,10 +33,6 @@ function ocrLink(status: string, step?: string): OperationOcrLink {
   return { runId: "ocr-run-1", sessionId: "sess-1", status, step };
 }
 
-// ---------------------------------------------------------------------------
-// operationHeaderHasTitle — titleless variant detection
-// ---------------------------------------------------------------------------
-
 describe("operationHeaderHasTitle — titleless variant", () => {
   test("returns true for a non-empty title (file-kind PDF coordinator)", () => {
     assert.equal(operationHeaderHasTitle("multiple-oath.pdf"), true);
@@ -64,8 +43,6 @@ describe("operationHeaderHasTitle — titleless variant", () => {
   });
 
   test("returns false for an empty string (person-kind operation anchor)", () => {
-    // operationGroupTitle() returns "" for a person-kind operation coordinator;
-    // projection.title ?? resolveEntryName falls through to "" via the ?? operator.
     assert.equal(operationHeaderHasTitle(""), false);
   });
 
@@ -73,10 +50,6 @@ describe("operationHeaderHasTitle — titleless variant", () => {
     assert.equal(operationHeaderHasTitle("   "), false);
   });
 });
-
-// ---------------------------------------------------------------------------
-// ISS-001: awaiting-review state must NOT say "running"
-// ---------------------------------------------------------------------------
 
 describe("ISS-001: resolveOperationStatusLabel — awaiting-review state", () => {
   test("returns 'awaiting review' (not 'running') when ocr.status is awaiting-review", () => {
@@ -100,7 +73,6 @@ describe("ISS-001: resolveOperationStatusLabel — awaiting-review state", () =>
   test("falls back to raw status label when ocr is absent", () => {
     const entry = coordinatorEntry("running");
     const label = resolveOperationStatusLabel(entry, undefined);
-    // No OCR gate — coordinator is actively running, chip says "Running"
     assert.equal(label, "Running");
   });
 
@@ -108,7 +80,6 @@ describe("ISS-001: resolveOperationStatusLabel — awaiting-review state", () =>
     const entry = coordinatorEntry("running");
     const ocr = ocrLink("running");
     const label = resolveOperationStatusLabel(entry, ocr);
-    // OCR not yet in review — coordinator chip says "Running"
     assert.equal(label, "Running");
   });
 

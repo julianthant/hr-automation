@@ -46,15 +46,15 @@ describe("isPlaywrightChromiumExe", () => {
 describe("selectOrphanedPlaywrightChromium", () => {
   test("keeps browsers owned by a live node or a live chromium, kills orphans", () => {
     const rows: ProcessRow[] = [
-      { pid: 100, ppid: 1, exe: NODE }, // a live daemon
-      { pid: 200, ppid: 100, exe: PW }, // its browser — keep
-      { pid: 201, ppid: 200, exe: PW }, // renderer under a live browser — keep
-      { pid: 300, ppid: 999, exe: PW }, // parent gone — orphan
-      { pid: 400, ppid: 500, exe: PW }, // parent pid reused by an unrelated app — orphan
+      { pid: 100, ppid: 1, exe: NODE },
+      { pid: 200, ppid: 100, exe: PW },
+      { pid: 201, ppid: 200, exe: PW },
+      { pid: 300, ppid: 999, exe: PW },
+      { pid: 400, ppid: 500, exe: PW },
       { pid: 500, ppid: 1, exe: "C:\\Windows\\notepad.exe" },
-      { pid: 600, ppid: 700, exe: PW }, // parent exe unknown — can't prove reuse, keep
+      { pid: 600, ppid: 700, exe: PW },
       { pid: 700, ppid: 1, exe: null },
-      { pid: 800, ppid: 999, exe: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" }, // user Chrome — never
+      { pid: 800, ppid: 999, exe: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" },
     ];
     assert.deepEqual(selectOrphanedPlaywrightChromium(rows, 42).sort(), [300, 400]);
   });

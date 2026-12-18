@@ -1,12 +1,6 @@
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 
-// ANNUAL_DATES is read at module-load time, so each assertion needs a fresh
-// import after mutating process.env. Under vitest we use `vi.resetModules()`
-// to invalidate the ESM cache; under the old node:test runner this was done
-// with `?case=...` query suffixes, which Vite's TS transformer rejects
-// because it can't see the path as a .ts source once a query is appended.
-
 let originalJobEnd: string | undefined;
 let originalKronosEnd: string | undefined;
 let originalKronosStart: string | undefined;
@@ -49,8 +43,6 @@ describe("ANNUAL_DATES", () => {
   });
 
   it("ANNUAL_DATES_END overrides jobEndDate", async () => {
-    // Deliberately NOT the current default — an override test that matches the
-    // default proves nothing once the fiscal year rolls.
     process.env.ANNUAL_DATES_END = "06/30/2028";
     const mod = await import("@hr-automation/services/config");
     assert.equal(mod.ANNUAL_DATES.jobEndDate, "06/30/2028");

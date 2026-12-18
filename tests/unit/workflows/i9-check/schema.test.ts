@@ -1,10 +1,3 @@
-/**
- * The i9-check input schema — the SAFETY seam of the I-9 check workflow since
- * the 2026-07-17 split out of separations. A retried task replays its original
- * input through this schema; these tests pin that an i9-check payload parses
- * only here and can NEVER parse into the separations termination schema (a
- * legacy replay against separations must fail loud, not terminate someone).
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -63,10 +56,6 @@ describe("cross-workflow safety: separations can never claim an i9-check payload
   const separationsSchema = separationsWorkflow.config.schema;
 
   it("a legacy i9-check payload FAILS LOUD against the separations schema", () => {
-    // Pre-split, this input was a valid separations union member. Post-split
-    // the separations schema is termination-only: `docId` is required and the
-    // i9 fields are stripped as unknown keys — a replayed i9-check task can
-    // never become a termination run.
     assert.throws(() => separationsSchema.parse(i9Input()));
   });
 
@@ -76,7 +65,6 @@ describe("cross-workflow safety: separations can never claim an i9-check payload
   });
 
   it("a hybrid payload carrying BOTH docId and mode never runs as a check — the i9 schema owns it, separations strips mode", () => {
-    // The i9-check schema still claims a mode-bearing payload wholesale.
     const parsed = I9CheckMemberInputSchema.parse({ ...i9Input(), docId: "4361" });
     assert.equal(parsed.mode, "i9-check");
     assert.ok(!("docId" in parsed));

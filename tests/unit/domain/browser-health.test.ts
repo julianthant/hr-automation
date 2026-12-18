@@ -18,7 +18,6 @@ test("classifyBrowserHealth: a closed page is `closed` (reopenable, not fatal)",
 test("classifyBrowserHealth: an SSO/login url is `expired` (needs re-auth)", () => {
   assert.equal(classifyBrowserHealth({ closed: false, url: "https://a5.ucsd.edu/idp/profile/SAML2", probed: true }).kind, "expired");
   assert.equal(classifyBrowserHealth({ closed: false, url: "https://api-x.duosecurity.com/frame/prompt", probed: true }).kind, "expired");
-  // A live JS context on the login page must NOT read as ok — url wins.
   assert.equal(isReopenable("expired"), false);
   assert.equal(isRefreshable("expired"), false);
 });
@@ -51,7 +50,6 @@ test("isLoginLikeUrl: SSO/login hosts match; a normal authenticated UCPath url d
   assert.equal(isLoginLikeUrl("https://a5.ucsd.edu/idp/"), true);
   assert.equal(isLoginLikeUrl("https://x.duosecurity.com/frame"), true);
   assert.equal(isLoginLikeUrl("https://idp.example.edu/cas/login"), true);
-  // Must NOT false-positive on the authenticated app (the 'ok' health url).
   assert.equal(isLoginLikeUrl("https://ucpath.universityofcalifornia.edu/psp/UCPATHHM/EMPLOYEE/HRMS"), false);
   assert.equal(isLoginLikeUrl(""), false);
 });

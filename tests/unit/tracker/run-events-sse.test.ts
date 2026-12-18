@@ -18,20 +18,11 @@ async function listeningPort(server: Server): Promise<number> {
   return (server.address() as { port: number }).port;
 }
 
-/**
- * Build a hub URL for a single subscription.
- */
 function hubUrl(port: number, topic: string, params: unknown): string {
   const subs = encodeURIComponent(JSON.stringify([{ id: "s1", topic, params }]));
   return `http://localhost:${port}/events/hub?subs=${subs}`;
 }
 
-/**
- * Collect SSE hub envelopes from `url` until either `stopAfter` messages
- * have arrived or `timeoutMs` elapses. Unwraps the hub envelope to return
- * the inner `data` field as a JSON string, so callers can parse it identically
- * to the legacy SSE behavior.
- */
 async function collectSSE(
   url: string,
   opts: { stopAfter: number; timeoutMs: number },
@@ -49,14 +40,12 @@ async function collectSSE(
       if (done) break;
       const text = decoder.decode(value);
       buffered += text;
-      // Parse complete SSE blocks (double-newline delimited)
       let splitAt = buffered.indexOf("\n\n");
       while (splitAt >= 0 && messages.length < opts.stopAfter) {
         const block = buffered.slice(0, splitAt);
         buffered = buffered.slice(splitAt + 2);
         const dataLine = block.split("\n").find((l) => l.startsWith("data: "));
         if (dataLine) {
-          // Unwrap hub envelope: { sub, data, event? } → serialize data back to JSON string
           const envelope = JSON.parse(dataLine.slice(6)) as { sub: string; data: unknown; event?: string };
           messages.push(JSON.stringify(envelope.data));
         }
@@ -76,8 +65,6 @@ describe("/events/run-events SSE", () => {
 
   beforeEach(async () => {
     tmp = mkdtempSync(join(tmpdir(), "run-evt-sse-"));
-    // Open the DB first so that emitSessionEvent can populate SQLite via the
-    // live projection path (applySessionEventLive -> isStateDbReady -> true).
     openStateDb(tmp);
     server = createDashboardServer({ port: 0, dir: tmp, noClean: true });
     port = await listeningPort(server);
@@ -107,8 +94,6 @@ describe("/events/run-events SSE", () => {
   it("emits delta on subsequent ticks (only new events)", async () => {
     emitSessionEvent({ type: "workflow_start", workflowInstance: "I", runId: "A" }, tmp);
 
-    // Kick off collection in the background; emit the second event mid-flight
-    // so the server's next 500ms tick picks it up and emits a delta message.
     const pending = collectSSE(
       hubUrl(port, "runEvents", { workflow: "onboarding", id: "alice@example.com", runId: "A", date: "2026-04-19" }),
       { stopAfter: 2, timeoutMs: 2500 },
@@ -128,12 +113,7 @@ describe("/events/run-events SSE", () => {
   });
 
   it("does not fall back to JSONL when projection-ready SQLite returns zero rows", async () => {
-    // Projection-ready SQLite is authoritative. A zero-row result means the
-    // run currently has no projected session events; falling back to JSONL
-    // would reintroduce a full session-file scan on every empty tick.
     emitSessionEvent({ type: "workflow_start", workflowInstance: "I", runId: "Z" }, tmp);
-    // Clear SQLite while leaving JSONL intact. The handler's SQLite branch
-    // sees `[]` and should keep that result.
     const db = openStateDb(tmp);
     db.exec("DELETE FROM session_events");
 
@@ -146,10 +126,6 @@ describe("/events/run-events SSE", () => {
   });
 
   it("falls back to JSONL when the SQLite query throws", async () => {
-    // Regression test for the run-events handler's missing try/catch
-    // (added 2026-05-07). Drop the table the handler queries to force a
-    // SQLite-side throw — the handler must catch, log a warn, and continue
-    // through to the JSONL fallback rather than emit an empty stream.
     emitSessionEvent({ type: "workflow_start", workflowInstance: "I", runId: "T" }, tmp);
     const db = openStateDb(tmp);
     db.exec("DROP TABLE session_events");
@@ -207,7 +183,6 @@ describe("/events SSE JSONL fallback", () => {
       await new Promise<void>((resolve) => server.listen(0, resolve));
       try {
         const port = (server.address() as { port: number }).port;
-        // Use the hub endpoint instead of the removed legacy /events endpoint
         const subs = encodeURIComponent(JSON.stringify([{ id: "s1", topic: "entries", params: { workflow: "onboarding", date } }]));
         const controller = new AbortController();
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(1500)]);

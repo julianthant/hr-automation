@@ -1,12 +1,3 @@
-/**
- * Every workflow.ts with a defineWorkflow call must declare an explicit
- * `inputSubject:` (name | eid | email | kualiId | pdf | selector, or a
- * resolver) and a `code:` (2-char provenance prefix for trace ids + daemon
- * instance names). The presentation `queueRowKind` is derived from the input
- * subject; the kernel defaults a missing subject to "name" and a missing code
- * to the first two letters of the name, but explicit declarations keep the
- * input-subject axis visible and the codes collision-free.
- */
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -28,7 +19,7 @@ for (const dir of workflowDirs()) {
   try {
     src = readFileSync(workflowFile, "utf8");
   } catch {
-    continue; // no workflow.ts — skip
+    continue;
   }
   if (!src.includes("defineWorkflow(")) continue;
 

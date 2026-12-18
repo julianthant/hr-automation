@@ -9,26 +9,11 @@ import {
   type DemoWorkflowRef,
 } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-wire.js";
 
-/**
- * The rail groups by each workflow descriptor's OWN `category`, with only the
- * display ORDER hardcoded — the same mechanism production uses
- * (`WorkflowRail.computeDisplayGroups` + `PREFERRED_CATEGORY_ORDER`).
- *
- * The demo previously invented a closed three-value union (People / Documents /
- * Data) and re-binned every workflow into it, so Oath Signature read as
- * `Documents` here and `Onboarding` in the product the demo exists to plan.
- * These pin the real taxonomy, the ordering rules, and the two mechanical
- * properties that stop it drifting back: an empty group is dropped, and an
- * uncategorised workflow lands in a trailing `Other` rather than vanishing.
- */
-
-/** the production categories, in production's order */
 test("the demo registry declares the product's own categories", () => {
   assert.deepEqual(
     [...DEMO_CATEGORY_ORDER],
     ["Onboarding", "OnBase", "Separations", "Work Study", "Payroll", "Timekeeping", "Search", "Utils"],
   );
-  // Nothing in the registry sits under a heading the product does not use.
   for (const w of DEMO_WORKFLOW_LIST) {
     assert.ok(
       DEMO_CATEGORY_ORDER.includes(w.category) || w.category === DEMO_CATEGORY_OTHER,
@@ -38,7 +23,6 @@ test("the demo registry declares the product's own categories", () => {
 });
 
 test("each workflow sits in the group its production descriptor declares", () => {
-  // Mirrors `grep -n 'category:' src/workflows/*/workflow.ts` exactly.
   const expected: Record<string, string> = {
     separations: "Separations",
     "i9-check": "Separations",
@@ -65,14 +49,10 @@ test("each workflow sits in the group its production descriptor declares", () =>
 });
 
 test("the two defects the survey found are closed", () => {
-  // i9-lookup was absent from the registry entirely.
   assert.equal(DEMO_WORKFLOWS["i9-lookup"].code, "i9");
   assert.equal(DEMO_WORKFLOWS["i9-lookup"].category, "Search");
-  // `kronos-reports` reused production's `kr` code under a different id/label.
   assert.equal(DEMO_WORKFLOWS["old-kronos-reports"].code, "kr");
   assert.equal(DEMO_WORKFLOWS["old-kronos-reports"].label, "Old Kronos Reports");
-  // ...and a code is still unique across the registry, since it prefixes every
-  // one of a workflow's trace ids.
   const codes = DEMO_WORKFLOW_LIST.map((w) => w.code);
   assert.equal(new Set(codes).size, codes.length, `duplicate workflow code: ${codes.join(", ")}`);
 });
@@ -89,9 +69,6 @@ test("groups render in the hardcoded order, and every registered workflow is in 
 });
 
 test("a category with no members is DROPPED, never rendered as an empty heading", () => {
-  // Production's dashboard process never imports Old Kronos Reports, so its
-  // `Timekeeping` group renders empty and disappears. The order list keeps the
-  // entry so registering it later needs no rail edit.
   const withoutTimekeeping = DEMO_WORKFLOW_LIST.filter((w) => w.category !== "Timekeeping");
   const groups = buildWorkflowCategoryGroups(withoutTimekeeping);
   assert.ok(!groups.some((g) => g.label === "Timekeeping"));
@@ -101,9 +78,7 @@ test("a category with no members is DROPPED, never rendered as an empty heading"
 test("an uncategorised workflow falls into a trailing Other, and an unlisted category is appended before it", () => {
   const invented: DemoWorkflowRef[] = [
     { ...DEMO_WORKFLOWS.separations, id: "separations", category: "Separations" },
-    // a category the order list has never heard of
     { ...DEMO_WORKFLOWS.ocr, id: "ocr", category: "Recruiting" },
-    // and one that declares none at all
     { ...DEMO_WORKFLOWS["sharepoint-download"], id: "sharepoint-download", category: "" },
   ];
   const groups = buildWorkflowCategoryGroups(invented);

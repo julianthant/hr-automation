@@ -1,11 +1,3 @@
-/**
- * Unit tests for `buildAddWorkerOptions`, the pure helper behind the terminal
- * drawer's "+" add-worker picker. The ordering contract matters: the operator
- * adds workers to relieve a backlog, so the workflows that actually need
- * capacity must sort to the top — most queued work first, then most running
- * workers, then alphabetical for a stable list. Retired workflows are dropped.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -43,8 +35,6 @@ describe("buildAddWorkerOptions", () => {
 
     const options = buildAddWorkerOptions(workflows, workerCounts, queuedCounts);
 
-    // alpha wins on queued (5); bravo next on workers (3); charlie vs delta tie
-    // on queued+workers fallback (1 vs 0) → charlie before delta.
     assert.deepEqual(names(options), ["alpha", "bravo", "charlie", "delta"]);
   });
 

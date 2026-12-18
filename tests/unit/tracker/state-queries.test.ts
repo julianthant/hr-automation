@@ -127,7 +127,6 @@ test("queryEntriesPayload wfCounts carries emplId from earlier person-lookup eve
   try {
     openStateDb(dir);
     const day = "2026-05-10";
-    // Final row has no emplId (e.g. cancel cleanup), but earlier row resolved one — merges with sibling EID item.
     trackEvent(
       {
         workflow: "person-lookup",
@@ -177,10 +176,6 @@ test("queryEntriesPayload wfCounts carries emplId from earlier person-lookup eve
 });
 
 test("queryEntriesPayload wfCounts includes approved OCR prep rows that still render in the queue", () => {
-  // The rail count must match the queue's ALL count for the same workflow.
-  // Approved OCR prep rows are terminal, but they still render as done rows in
-  // the selected OCR queue until deleted, so backend wfCounts must include
-  // them instead of relying on an active-workflow-only frontend override.
   const dir = tmpTracker();
   try {
     openStateDb(dir);
@@ -267,19 +262,11 @@ test("queryEntriesPayload wfCounts do not depend on the selected workflow", () =
 });
 
 test("queryEntriesPayload forward-merges a run that was cancelled after crossing midnight", () => {
-  // Repro: an OCR review starts before local midnight (day D) and the operator
-  // cancels it after midnight (day D+1). Tracker rows are date-partitioned, so
-  // the terminal `failed/cancelled` row lands in D+1's file. The D view's
-  // per-date query would otherwise show the run stuck at `running /
-  // awaiting-approval` forever with a live timer. The forward merge folds the
-  // D+1 terminal row back into the D event stream.
   const dir = tmpTracker();
   try {
     openStateDb(dir);
     const sessionId = "8efa4d4f-cross-midnight";
     const runId = "fd213bd9-cross-midnight";
-    // Day D — run starts and parks at awaiting-approval (noon UTC → same
-    // local calendar day in every realistic test-runner timezone).
     trackEvent({
       workflow: "ocr",
       timestamp: "2026-05-04T12:00:00.000Z",
@@ -289,7 +276,6 @@ test("queryEntriesPayload forward-merges a run that was cancelled after crossing
       step: "awaiting-approval",
       data: { mode: "prepare", formType: "verify", archetype: "preview", pdfOriginalName: "detect-test.pdf" },
     }, dir);
-    // Day D+1 — operator cancels; terminal row lands in tomorrow's partition.
     trackEvent({
       workflow: "ocr",
       timestamp: "2026-05-05T12:00:00.000Z",
@@ -302,20 +288,16 @@ test("queryEntriesPayload forward-merges a run that was cancelled after crossing
     }, dir);
     const db = openStateDb(dir);
 
-    // Sanity: the cancel row is genuinely in the NEXT day's partition.
     const dayAfter = queryEntriesPayload(db, { workflow: "ocr", date: "2026-05-05" });
     assert.equal(dayAfter.entries.length, 1);
     assert.equal((dayAfter.entries[0] as { status: string }).status, "failed");
 
-    // The start-day view must now surface the cancel via the forward merge.
     const startDay = queryEntriesPayload(db, { workflow: "ocr", date: "2026-05-04" });
     const forRun = (startDay.entries as Array<{
       id: string; runId: string; status: string; step?: string; firstLogTs?: string; lastLogTs?: string;
     }>).filter((e) => e.id === sessionId && e.runId === runId);
     const cancelled = forRun.find((e) => e.status === "failed" && e.step === "cancelled");
     assert.ok(cancelled, "the after-midnight cancel row is merged into the start-day stream");
-    // Latest-wins dedupe on the frontend collapses to this terminal row, so the
-    // card flips from Running → Cancelled instead of ticking forever.
     assert.equal(
       cancelled.lastLogTs,
       "2026-05-05T12:00:00.000Z",
@@ -333,8 +315,6 @@ test("queryEntriesPayload forward-merges a run that was cancelled after crossing
 });
 
 test("queryEntriesPayload does not forward-merge a run that already terminated on its own day", () => {
-  // Guard: a run that completed the same day it started must not pull in any
-  // later-partition rows (no spurious duplication / cross-day bleed).
   const dir = tmpTracker();
   try {
     openStateDb(dir);
@@ -357,7 +337,6 @@ test("queryEntriesPayload does not forward-merge a run that already terminated o
       step: "approved",
       data: { mode: "prepare", archetype: "preview", pdfOriginalName: "a.pdf" },
     }, dir);
-    // A later-day row for a DIFFERENT run — must never be merged into this one.
     trackEvent({
       workflow: "ocr",
       timestamp: "2026-05-06T12:00:00.000Z",
@@ -382,21 +361,12 @@ test("queryEntriesPayload does not forward-merge a run that already terminated o
   }
 });
 
-// ── cross-midnight forward merge: per-run readers ─────────────────────────────
-// queryEntriesPayload (the queue card) already forward-merges. These pin the
-// SAME mechanism for the three OTHER date-scoped per-run readers a drill-down
-// hits: the RunSelector/run-detail summary (queryRunsForItem), the run-event
-// timeline (selectRunEventsForRun), and the log panel (selectLogsForRun). All
-// three must agree with the card — never show a cross-midnight run stuck at its
-// last pre-midnight state on its start-day view.
-
 test("queryRunsForItem forward-merges a run cancelled after crossing midnight", () => {
   const dir = tmpTracker();
   try {
     openStateDb(dir);
     const itemId = "10000042";
     const runId = "run-cross-midnight";
-    // Day D — run parks at running/wait-signatures (noon UTC → same local day).
     trackEvent({
       workflow: "oath-upload",
       timestamp: "2026-05-04T12:00:00.000Z",
@@ -405,7 +375,6 @@ test("queryRunsForItem forward-merges a run cancelled after crossing midnight", 
       status: "running",
       step: "wait-signatures",
     }, dir);
-    // Day D+1 — operator cancels; terminal row lands in tomorrow's partition.
     trackEvent({
       workflow: "oath-upload",
       timestamp: "2026-05-05T12:00:00.000Z",
@@ -430,8 +399,6 @@ test("queryRunsForItem forward-merges a run cancelled after crossing midnight", 
 });
 
 test("queryRunsForItem does not pull continuation for a run that terminated on its own day", () => {
-  // Guard: a run done the same day it started must not absorb a later-partition
-  // row even when the run_id is reused for a brand-new run days later.
   const dir = tmpTracker();
   try {
     openStateDb(dir);
@@ -439,7 +406,6 @@ test("queryRunsForItem does not pull continuation for a run that terminated on i
     const runId = "run-reused";
     trackEvent({ workflow: "work-study", timestamp: "2026-05-04T12:00:00.000Z", id: itemId, runId, status: "running", step: "transaction" }, dir);
     trackEvent({ workflow: "work-study", timestamp: "2026-05-04T12:05:00.000Z", id: itemId, runId, status: "done" }, dir);
-    // Reused run_id, a genuinely different logical run two days later.
     trackEvent({ workflow: "work-study", timestamp: "2026-05-06T12:00:00.000Z", id: itemId, runId, status: "running", step: "transaction" }, dir);
     const db = openStateDb(dir);
     const runs = queryRunsForItem(db, { workflow: "work-study", itemId, date: "2026-05-04" });
@@ -472,7 +438,6 @@ test("selectRunEventsForRun does not pull later events for a run that ended on i
     openStateDb(dir);
     trackEvent({ workflow: "onboarding", timestamp: "2026-05-04T12:00:00.000Z", id: "jane", runId: "run-x", status: "running", step: "extraction" }, dir);
     trackEvent({ workflow: "onboarding", timestamp: "2026-05-04T12:05:00.000Z", id: "jane", runId: "run-x", status: "done" }, dir);
-    // Reused run_id on a later day — must stay out of the day-D timeline.
     trackEvent({ workflow: "onboarding", timestamp: "2026-05-06T12:00:00.000Z", id: "jane", runId: "run-x", status: "running", step: "extraction" }, dir);
     const db = openStateDb(dir);
     const rows = selectRunEventsForRun(db, { workflow: "onboarding", trackerDate: "2026-05-04", itemId: "jane", runId: "run-x" });
@@ -487,12 +452,7 @@ test("selectLogsForRun includes after-midnight log lines for a run still open on
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // A run_event on D establishes the run as OPEN on its start day (the logs
-    // continuation is gated on the run's day-D status, since logs carry none).
     trackEvent({ workflow: "work-study", timestamp: "2026-05-04T12:00:00.000Z", id: privateValue("id:dfa73f9264a72c07"), runId: "run-a", status: "running", step: "transaction" }, dir);
-    // Noon-apart on consecutive days → guaranteed-distinct local partitions in
-    // any realistic runner timezone (the 23:59/00:01-UTC pair collapses to one
-    // local day in negative-UTC zones and would not exercise the merge).
     appendLogEntry({ workflow: "work-study", itemId: privateValue("id:dfa73f9264a72c07"), runId: "run-a", level: "step", message: "Before midnight", ts: "2026-05-04T12:30:00.000Z" }, dir);
     appendLogEntry({ workflow: "work-study", itemId: privateValue("id:dfa73f9264a72c07"), runId: "run-a", level: "success", message: "After midnight", ts: "2026-05-05T12:00:00.000Z" }, dir);
     const db = openStateDb(dir);
@@ -511,7 +471,6 @@ test("selectLogsForRun does not pull later logs for a run that ended on its star
     trackEvent({ workflow: "work-study", timestamp: "2026-05-04T12:00:00.000Z", id: privateValue("id:dfa73f9264a72c07"), runId: "run-a", status: "running", step: "transaction" }, dir);
     trackEvent({ workflow: "work-study", timestamp: "2026-05-04T12:05:00.000Z", id: privateValue("id:dfa73f9264a72c07"), runId: "run-a", status: "done" }, dir);
     appendLogEntry({ workflow: "work-study", itemId: privateValue("id:dfa73f9264a72c07"), runId: "run-a", level: "step", message: "On day D", ts: "2026-05-04T12:01:00.000Z" }, dir);
-    // A later log under the reused run_id — must NOT bleed into the day-D panel.
     appendLogEntry({ workflow: "work-study", itemId: privateValue("id:dfa73f9264a72c07"), runId: "run-a", level: "step", message: "Reused later", ts: "2026-05-06T12:00:00.000Z" }, dir);
     const db = openStateDb(dir);
     const rows = selectLogsForRun(db, { workflow: "work-study", trackerDate: "2026-05-04", itemId: privateValue("id:dfa73f9264a72c07"), runId: "run-a" });
@@ -624,14 +583,9 @@ test("queryRunsForItem returns /api/runs-compatible run summaries", () => {
 });
 
 test("queryRunsForItem assigns distinct run_ordinal in live-apply path (regression)", () => {
-  // Repro: previously two runs for the same item both ended up with
-  // run_ordinal=1 because the live applyTrackerEntry path never recomputed
-  // ordinals — only the full rebuildProjectionForDate did. The dashboard
-  // RunSelector then displayed both as "Run #1".
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // First run (older first_work_ts).
     trackEvent({
       workflow: "work-study",
       timestamp: "2026-05-04T20:00:00.000Z",
@@ -647,7 +601,6 @@ test("queryRunsForItem assigns distinct run_ordinal in live-apply path (regressi
       runId: "run-uuid-a",
       status: "done",
     }, dir);
-    // Second run, same item, same day.
     trackEvent({
       workflow: "work-study",
       timestamp: "2026-05-04T20:05:00.000Z",
@@ -788,13 +741,10 @@ test("selectRunEventsForRun filters by run identity and orders by event timestam
   }
 });
 
-// ── queryPriorEntriesByKey ────────────────────────────────────────────────────
-
 test("queryPriorEntriesByKey: returns rows where data[key] === value", () => {
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // Two items with matching eid, one without.
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T10:00:00.000Z", id: "doc-1", runId: "r1", status: "done", data: { eid: "10001" } }, dir);
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T11:00:00.000Z", id: "doc-2", runId: "r2", status: "done", data: { eid: "10001" } }, dir);
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T12:00:00.000Z", id: "doc-3", runId: "r3", status: "done", data: { eid: "99999" } }, dir);
@@ -806,11 +756,9 @@ test("queryPriorEntriesByKey: returns rows where data[key] === value", () => {
       cutoffDate: "2026-01-01",
     });
     assert.equal(rows.length, 2);
-    // Both must have eid 10001.
     for (const row of rows) {
       assert.equal((row.data as Record<string, string>).eid, "10001");
     }
-    // Should not include doc-3 (different eid).
     assert.equal(rows.find((r) => r.id === "doc-3"), undefined);
   } finally {
     closeStateDbForTests(dir);
@@ -822,16 +770,14 @@ test("queryPriorEntriesByKey: respects cutoffDate — excludes rows before cutof
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // Old entry (before cutoff).
     trackEvent({ workflow: "separations", timestamp: "2026-01-01T00:00:00.000Z", id: "doc-old", runId: "r-old", status: "done", data: { eid: "10002" } }, dir);
-    // Recent entry (on or after cutoff).
     trackEvent({ workflow: "separations", timestamp: "2026-04-01T00:00:00.000Z", id: "doc-new", runId: "r-new", status: "done", data: { eid: "10002" } }, dir);
     const db = openStateDb(dir);
     const rows = queryPriorEntriesByKey(db, {
       workflow: "separations",
       keyField: "eid",
       keyValue: "10002",
-      cutoffDate: "2026-03-01", // doc-old is on 2026-01-01, which is before this.
+      cutoffDate: "2026-03-01",
     });
     assert.equal(rows.length, 1);
     assert.equal(rows[0].id, "doc-new");
@@ -886,11 +832,8 @@ test("queryPriorEntriesByKey: cancelled and discarded entries are excluded", () 
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // A cancelled entry (status=failed, step=cancelled).
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T09:00:00.000Z", id: "doc-cancelled", runId: "r1", status: "failed", step: "cancelled", data: { eid: "10004" } }, dir);
-    // A discarded entry (status=failed, step=discarded).
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T09:30:00.000Z", id: "doc-discarded", runId: "r2", status: "failed", step: "discarded", data: { eid: "10004" } }, dir);
-    // A real failure (status=failed, step=something else) — should be included.
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T10:00:00.000Z", id: "doc-failed", runId: "r3", status: "failed", step: "extraction", data: { eid: "10004" } }, dir);
     const db = openStateDb(dir);
     const rows = queryPriorEntriesByKey(db, {
@@ -899,7 +842,6 @@ test("queryPriorEntriesByKey: cancelled and discarded entries are excluded", () 
       keyValue: "10004",
       cutoffDate: "2026-01-01",
     });
-    // Only the real failure should be included; cancelled and discarded are excluded.
     assert.equal(rows.length, 1);
     assert.equal(rows[0].id, "doc-failed");
   } finally {
@@ -912,7 +854,6 @@ test("queryPriorEntriesByKey: dedupes by item_id keeping latest timestamp", () =
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // Same item_id, two dates — should return only the latest.
     trackEvent({ workflow: "separations", timestamp: "2026-04-01T10:00:00.000Z", id: "doc-1", runId: "r1", status: "done", data: { eid: "10005" } }, dir);
     trackEvent({ workflow: "separations", timestamp: "2026-05-01T10:00:00.000Z", id: "doc-1", runId: "r2", status: "done", data: { eid: "10005" } }, dir);
     const db = openStateDb(dir);
@@ -924,7 +865,6 @@ test("queryPriorEntriesByKey: dedupes by item_id keeping latest timestamp", () =
     });
     assert.equal(rows.length, 1);
     assert.equal(rows[0].id, "doc-1");
-    // Should be the latest run (r2).
     assert.equal(rows[0].runId, "r2");
   } finally {
     closeStateDbForTests(dir);
@@ -936,10 +876,8 @@ test("queryPriorEntriesByKey: trims whitespace in stored value — matches trimm
   const dir = tmpTracker();
   try {
     openStateDb(dir);
-    // Store an entry whose data value has surrounding whitespace.
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T10:00:00.000Z", id: "doc-ws", runId: "r1", status: "done", data: { name: "  " + privateValue("name:01332c876518a793") + "  " } }, dir);
     const db = openStateDb(dir);
-    // Query with the trimmed value — must match despite stored whitespace.
     const rows = queryPriorEntriesByKey(db, {
       workflow: "separations",
       keyField: "name",
@@ -960,8 +898,6 @@ test("queryPriorEntriesByKey: key with special chars (quotes, dots) does not thr
     openStateDb(dir);
     trackEvent({ workflow: "separations", timestamp: "2026-05-04T10:00:00.000Z", id: "doc-1", runId: "r1", status: "done", data: { normalKey: "val" } }, dir);
     const db = openStateDb(dir);
-    // Keys with quotes/dots/special chars should not throw — they return no results
-    // since those are not valid top-level data keys in practice.
     assert.doesNotThrow(() => {
       queryPriorEntriesByKey(db, { workflow: "separations", keyField: "key'with'quotes", keyValue: "val", cutoffDate: "2026-01-01" });
     });

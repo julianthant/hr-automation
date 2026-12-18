@@ -6,11 +6,6 @@ import {
   i9CheckResultTag,
 } from "@hr-automation/domain/separations-status";
 
-/**
- * The separations EID-approval status rule. `data.eidApproval` is stamped by the
- * identity-check pause (`"pending"`) and the dismiss action (`"dismissed"`); the
- * derived status drives the dashboard badge that replaces the base `done`.
- */
 function entry(eidApproval?: string) {
   const data: Record<string, string> = {};
   if (eidApproval !== undefined) data.eidApproval = eidApproval;
@@ -47,12 +42,6 @@ describe("separationsStatusExtensions.derivedStatus", () => {
   });
 });
 
-/**
- * The second, independent separations rule: the UCPath found / not-found chip on
- * the per-person member rows fanned back from a "Run I-9 Check" operation. It
- * rides `secondaryTag` (a chip BESIDE the done/failed badge), so it composes
- * with the EID-approval `derivedStatus` above rather than replacing it.
- */
 describe("separationsStatusExtensions.secondaryTag — the I-9 check result chip", () => {
   const tag = (data: Record<string, string>) =>
     separationsStatusExtensions.secondaryTag!({ workflow: "separations", status: "done", data }, { isDone: true });

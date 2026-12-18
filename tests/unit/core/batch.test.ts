@@ -115,12 +115,9 @@ test('runWorkflowBatch (preEmitPending): emits pending for all items with a pre-
     pendingEmissions.map((e) => e.id),
     ['1', '2', '3'],
   )
-  // Each pre-emission must carry a non-empty runId string so callers can
-  // write the initial `pending` row with the same runId the handler will use.
   for (const emission of pendingEmissions) {
     assert.ok(emission.runId && typeof emission.runId === 'string', 'runId must be provided')
   }
-  // All three runIds should be distinct.
   const unique = new Set(pendingEmissions.map((e) => e.runId))
   assert.equal(unique.size, 3, 'runIds must be unique per item')
 })
@@ -150,14 +147,11 @@ test('runWorkflowBatch sequential emits per-item tracker entries', async (t) => 
   assert.equal(result.failed, 0)
 
   const entries = readTrackerEntries(tmp, wfName)
-  // Each item gets pending, at least one running (step emit), and a done.
-  // 2 items × (pending + running + done) = 6 minimum.
   assert.ok(entries.length >= 6, `expected ≥6 tracker entries, got ${entries.length}`)
   assert.ok(entries.some((e) => e.status === 'pending'), 'missing pending status')
   assert.ok(entries.some((e) => e.status === 'running'), 'missing running status')
   assert.ok(entries.some((e) => e.status === 'done'), 'missing done status')
 
-  // Each distinct runId must have pending + done entries paired.
   const byRun = new Map<string, Set<string>>()
   for (const e of entries) {
     const rid = e.runId as string
@@ -195,7 +189,6 @@ test('runWorkflowBatch sequential: emits exactly one workflow_start + one workfl
     },
   )
 
-  // After rotation, events go to sessions-YYYY-MM-DD.jsonl — use readSessionEvents.
   const events = readSessionEvents(tmp)
   assert.ok(events.length > 0, 'session events written')
   const starts = events.filter((e: any) => e.type === 'workflow_start')

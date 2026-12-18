@@ -276,12 +276,9 @@ test("cancelQueuedChildTasksForParentRun cancels non-terminal children of a pare
   const dbPath = tempDbPath();
   try {
     const store = openTaskStoreForTests(dbPath);
-    // Two non-terminal children of our prep run (queued + running) — both cancellable.
     seedChildTask(store, { taskId: "t-queued", workflow: "person-lookup", itemId: "ocr-verify-run-1-r0", runId: "c0", parentRunId: "ocr-run-1", state: "queued" });
     seedChildTask(store, { taskId: "t-running", workflow: "i9-lookup", itemId: "ocr-verify-i9-run-1-r1", runId: "c1", parentRunId: "ocr-run-1", state: "running" });
-    // An already-done child of the same parent — must NOT be re-cancelled.
     seedChildTask(store, { taskId: "t-done", workflow: "person-lookup", itemId: "ocr-verify-run-1-r2", runId: "c2", parentRunId: "ocr-run-1", state: "done" });
-    // A queued child of a DIFFERENT parent run — must be untouched.
     seedChildTask(store, { taskId: "t-other", workflow: "person-lookup", itemId: "ocr-verify-run-9-r0", runId: "c9", parentRunId: "ocr-run-OTHER", state: "queued" });
 
     const cancelled = cancelQueuedChildTasksForParentRun(store, { parentRunId: "ocr-run-1" });
@@ -294,7 +291,6 @@ test("cancelQueuedChildTasksForParentRun cancels non-terminal children of a pare
     assert.equal(stateOf("t-done"), "done", "terminal child is not re-cancelled");
     assert.equal(stateOf("t-other"), "queued", "a different parent run's child is untouched");
 
-    // Cancelling again is a no-op (the children are now terminal).
     assert.equal(cancelQueuedChildTasksForParentRun(store, { parentRunId: "ocr-run-1" }), 0);
   } finally {
     rmSync(join(dbPath, ".."), { recursive: true, force: true });

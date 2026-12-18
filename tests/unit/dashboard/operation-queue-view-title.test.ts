@@ -12,7 +12,6 @@ test("resolveDaemonOperationQueueTitle ignores a non-PDF titleOverride (random/p
     status: "done",
     data: { __name: "irrelevant", batchDisplayOrdinal: "" },
   } as TrackerEntry;
-  // A batch is titled ONLY by a PDF filename. A non-PDF override is dropped.
   assert.equal(
     resolveDaemonOperationQueueTitle("EID Lookup", [member], "1234", "Oath Signature · #1234"),
     "",
@@ -57,8 +56,6 @@ test("resolveDaemonOperationQueueTitle returns '' for person batches (no overrid
 });
 
 test("resolveDaemonOperationQueueTitle treats empty-string override as absent and falls through to ''", () => {
-  // A sloppy caller passing `parent.data?.__name` where the field happens to be ""
-  // must not pin an empty override; with no pdf member the person-batch fallthrough yields "".
   assert.equal(
     resolveDaemonOperationQueueTitle("Oath Signature", [], "abcd1234", ""),
     "",

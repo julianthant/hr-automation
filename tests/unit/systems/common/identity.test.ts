@@ -1,12 +1,3 @@
-/**
- * Pins the shared pre-submit identity gate primitive
- * (`src/systems/common/identity.ts`): the pure compare
- * (`checkDisplayedIdentity`) and the async fail-loud gate
- * (`assertDisplayedIdentity`). This is the extracted core that New Kronos /
- * OnBase / Emergency Contact / Oath Signature all delegate their "is the RIGHT
- * person displayed before I Save/Import?" check to.
- */
-
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -36,7 +27,6 @@ describe("checkDisplayedIdentity (word-boundary)", () => {
   });
 
   it("does not partial-match a longer number (word boundary)", () => {
-    // "106043760" must NOT satisfy expected "10604376".
     const r = checkDisplayedIdentity("10604376", "Employee 106043760");
     assert.equal(r.ok, false);
   });
@@ -150,7 +140,6 @@ describe("assertDisplayedIdentity", () => {
       _now: () => clock,
       extract: async () => {
         calls += 1;
-        // Previous employee for the first two reads, then the switch lands.
         return calls < 3 ? "OldPerson 10999999" : "NewPerson 10604376";
       },
     });

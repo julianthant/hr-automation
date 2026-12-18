@@ -86,8 +86,6 @@ describe("buildRowCancelRequest", () => {
       {
         path: "/api/cancel-queued",
         body: {
-          // The discard handler resolves the prior tracker row by the OCR
-          // run's identity — never the clicked (parent) row's.
           workflow: "ocr",
           id: "ocr-session",
           runId: "ocr-run",
@@ -130,8 +128,6 @@ describe("buildRowCancelRequest", () => {
           scope: "tree",
           source: "queue-panel",
           label: "Cancel workflow tree",
-          // The descriptor targets the OPERATION row — the proxy must not let
-          // this identity reach the discard handler.
           targets: [{ workflowId: "oath-signature", id: "ocr-prep-sess-1", runId: "operation-run", status: "running" }],
           enabled: true,
         }],

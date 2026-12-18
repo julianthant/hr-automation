@@ -11,7 +11,6 @@ import { __resetUsageTrackerForTests } from "@hr-automation/services/ocr/usage-t
 
 const LIMIT = { rpm: 10, tpm: 250_000, rpd: 250, imgTokens: 1000 };
 
-/** A fake pool key whose callText is fully controlled by the test. */
 function fakeKey(
   id: string,
   providerId: TextPoolKey["providerId"],
@@ -62,7 +61,6 @@ test("completeText falls through to the next provider when the first is rate-lim
     const pool = [
       fakeKey("gemini-1", "gemini", 1, ["gemini-2.5-flash"], async () => {
         calls.push("gemini");
-        // 429 with no daily marker → a transient per-minute rate-limit.
         throw new OcrHttpError("gemini", 429, {}, "rate limit exceeded");
       }),
       fakeKey("groq-1", "groq", 1, ["llama"], async (prompt) => {

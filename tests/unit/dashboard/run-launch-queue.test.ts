@@ -19,8 +19,6 @@ test("a planned run and rerun each commit a distinct task and preserve the sourc
   const dir = mkdtempSync(join(tmpdir(), "run-queue-"));
   const workflow = "separations";
   const instanceId = "sep-test";
-  // Register a synthetic live worker before discovery. The spawn hook guards
-  // against accidental process startup even if discovery stops recognizing it.
   __setSpawnDaemonImplForTests(async () => { throw new Error("Unexpected worker startup"); });
   const fetchStub = vi.fn(async (url: string) => Response.json({
     workflow, instanceId: url.includes(":2/") ? "hidden" : instanceId,

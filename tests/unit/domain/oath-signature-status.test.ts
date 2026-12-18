@@ -5,13 +5,6 @@ import {
   oathSignatureStatusExtensions,
 } from "@hr-automation/domain/oath-signature-status";
 
-/**
- * Oath-signature marks intentionally-skipped rows with `data.skipped === "true"`
- * and returns cleanly (row is mechanically `done`). The status extension
- * promotes those to the muted "Skipped" badge; a real done/failed row is left
- * untouched.
- */
-
 describe("isOathSignatureSkipped", () => {
   it("is true only for data.skipped === 'true'", () => {
     assert.equal(isOathSignatureSkipped({ data: { skipped: "true" } }), true);

@@ -1,15 +1,3 @@
-/**
- * Unit tests for the pure gallery logic behind the Screenshots tab. The tab is
- * an image-forward grid with filter chips, and these helpers own the data shape
- * that drives it: collapsing each capture EVENT into one grid item (a multi-
- * slice capture — e.g. 8 `-cNN` page chunks — becomes a single "folder" group,
- * cover = its first slice), building the chip set (All · Errors · Steps · per-
- * system), and filtering the grid in place. The contracts matter — the operator
- * scans to find one capture, so the newest group comes first, a folder counts
- * ONCE (it must not flood the grid), failures keep a dedicated chip, and a
- * vanished filter degrades to "All" instead of an empty grid.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -57,9 +45,7 @@ describe("buildScreenshotGroups", () => {
     const [folder] = groups;
     assert.equal(folder.isFolder, true);
     assert.equal(folder.fileCount, 3);
-    // Cover = the first (top-of-page) slice; the folder's preview.
     assert.equal(folder.cover.path, "/shots/paged-0.png");
-    // The whole capture rides along so the lightbox can page every slice.
     assert.equal(folder.entry.files.length, 3);
   });
 
@@ -123,7 +109,6 @@ describe("buildScreenshotFilters", () => {
   test("always leads with an All chip whose count is the number of tiles", () => {
     const chips = buildScreenshotFilters(
       groupsFrom([
-        // A 3-slice folder must count ONCE — it renders as one tile.
         entry(100, "form", "a", [
           { system: "KUALI" },
           { system: "KUALI" },
@@ -171,7 +156,6 @@ describe("buildScreenshotFilters", () => {
     assert.ok(stepChip, "Steps chip present when a step group exists");
     assert.equal(stepChip?.count, 2);
     assert.equal(stepChip?.tone, "default");
-    // Ordering: All → Errors → Steps → system chips.
     const ids = withSteps.map((c) => c.id);
     assert.ok(ids.indexOf(ERRORS_FILTER) < ids.indexOf(STEPS_FILTER));
     assert.ok(
@@ -200,7 +184,6 @@ describe("buildScreenshotFilters", () => {
     const systems = chips
       .filter((c) => c.id.startsWith("system:"))
       .map((c) => c.label);
-    // UCPATH (2) leads; CRM and KUALI tie at 1 → alphabetical.
     assert.deepEqual(systems, ["UCPATH", "CRM", "KUALI"]);
   });
 });
@@ -226,8 +209,6 @@ describe("filterScreenshotGroups", () => {
 
   test("a system filter returns only that system's groups, newest first", () => {
     const out = filterScreenshotGroups(groups, systemFilterId("KUALI"));
-    // KUALI groups are "boom" (ts 100) and "note" (ts 300) — filtering preserves
-    // the newest-first order from buildScreenshotGroups.
     assert.deepEqual(
       out.map((g) => g.label),
       ["note", "boom"],

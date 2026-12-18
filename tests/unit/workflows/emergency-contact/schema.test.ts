@@ -3,11 +3,6 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { AddressSchema, EmployeeSchema, EmergencyContactSchema, RecordSchema } from "@hr-automation/workflows/emergency-contact/schema";
 
-// ISS-004 (e2e run 20260618-2146): OCR routinely emits a PARTIAL address with a
-// null `street`. A non-null `homeAddress` object with a null `street` must NOT
-// reject the whole approve-batch — before the fix, AddressSchema.street =
-// z.string().min(1) threw "expected string, received null" and the ENTIRE batch
-// failed (operation stuck at awaiting-review, raw Zod dump surfaced).
 describe("AddressSchema — null street tolerance (ISS-004)", () => {
   it("accepts a partial address with null street + present siblings", () => {
     assert.equal(AddressSchema.safeParse({ street: null, city: "UCSD", state: null, zip: "ERC" }).success, true);

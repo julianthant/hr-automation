@@ -155,7 +155,6 @@ test("oathUploadHandler: a MISSING signer outcome THROWS and does NOT file", asy
       }, {
         trackerDir: dir,
         _resolvePdfOverride: RESOLVE_PDF,
-        // Only r0 came back — r1 is missing.
         _watchChildRunsOverride: async () => [doneOutcome("r0")],
         _loginOverride: async () => true,
         _submitOverride: async () => { submitCalled = true; return "x"; },
@@ -260,7 +259,6 @@ test("oathUploadHandler born-at-upload: wait-approval learns the signer set, the
       pdfOriginalName: "oaths.pdf",
       sessionId: "sess-op",
       mode: "full",
-      // NO signerItemIds → born at upload, learns them at approval.
     }, {
       trackerDir: dir,
       _resolvePdfOverride: RESOLVE_PDF,
@@ -340,12 +338,6 @@ test("oathUploadHandler born-at-upload: approval with zero signer rows THROWS an
   }
 });
 
-// ISS-007 (e2e run 20260622): an upstream OCR discard must terminalize the
-// born-at-upload oath-upload ticket on the CANCEL surface (orange Cancelled),
-// not red Failed. The handler used to throw a plain Error, so the kernel froze
-// the terminal row at `step=wait-approval` (red). It now throws a kernel
-// `CancelledError("discarded")` → `kind:"cancelled"` + a `discarded` sentinel
-// step that `statusKeyForEntry` classifies as Cancelled.
 test("oathUploadHandler born-at-upload: a discarded OCR prep throws a CancelledError(discarded) and never files the ticket (ISS-007)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-born-discard-"));
   try {
@@ -427,9 +419,6 @@ test("oathUploadHandler born-at-upload: a hard OCR failure THROWS and never file
   }
 });
 
-// ─── 2026-07-09 walk hardening: ticket idempotency window + wait-signatures
-//     poll-failure distinguishability ───────────────────────────────────────
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import { rowFilePath, rowsDir, dateLocal } from "@hr-automation/tracker/jsonl";
 import { CancelledError } from "@hr-automation/runtime/kernel/types";
@@ -501,8 +490,6 @@ test("oathUploadHandler: a CancelledError from the signature wait propagates AS 
 test("oathUploadHandler: a prior attempt that reached submit WITHOUT a recorded ticket THROWS on retry — a ticket MAY exist; never auto-refile (idempotency window)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-unverified-"));
   try {
-    // The prior attempt's `running step=submit` row durably carried the
-    // pre-submit marker, then the run crashed before any ticketNumber landed.
     seedOathUploadRow(dir, {
       workflow: "oath-upload",
       id: "session-crashed",
@@ -544,9 +531,6 @@ test("oathUploadHandler: a prior attempt that reached submit WITHOUT a recorded 
 test("oathUploadHandler: a prior RECORDED ticket takes precedence over the unverified-submit guard — retry skips and reuses the ticket", async () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-recorded-"));
   try {
-    // Prior run reached submit AND recorded the ticket: marker + ticketNumber
-    // both on disk. The probe must return the ticket (skip path), never the
-    // unverified-submit throw.
     seedOathUploadRow(dir, {
       workflow: "oath-upload",
       id: "session-filed",
@@ -585,7 +569,6 @@ test("oathUploadHandler: a prior RECORDED ticket takes precedence over the unver
 test("oathUploadHandler: the pre-submit marker is stamped BEFORE the submit step on a real run, and never for a dry run", async () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-marker-"));
   try {
-    // Unified event sequence so marker-vs-step ORDER is assertable.
     const events: string[] = [];
     const data: Record<string, unknown> = {};
     const ctx = {
@@ -630,8 +613,6 @@ test("oathUploadHandler: the pre-submit marker is stamped BEFORE the submit step
       `marker must precede the submit step so the step-start row persists it before the ServiceNow POST (events: ${events.join(" → ")})`,
     );
 
-    // Dry run: never stamps the marker (a dry run files nothing, so it must
-    // not arm the unverified-submit guard for later real runs).
     const { ctx: dryCtx, updates: dryUpdates } = makeFakeCtx();
     await oathUploadHandler(dryCtx as never, {
       pdfFileId: "file-1",

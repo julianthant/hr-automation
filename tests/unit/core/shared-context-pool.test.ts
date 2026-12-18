@@ -101,7 +101,6 @@ test('runWorkflowSharedContextPool stamps pool instance on every item and inject
   assert.ok(firstInstance, 'instance stamped')
   assert.ok(dones.every((e: any) => e.data.instance === firstInstance), 'all items share pool instance')
 
-  // Per-item auth steps with REAL recorded timestamps (not all identical)
   for (const id of ['a', 'b']) {
     const itemEntries = entries.filter((e: any) => e.id === id)
     const authUc = itemEntries.find((e: any) => e.step === 'auth:ucpath' && e.status === 'running')

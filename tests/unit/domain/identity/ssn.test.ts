@@ -13,7 +13,6 @@ test("maskSsn keeps only the last four digits", () => {
 });
 
 test("isUcpathRejectedSsn flags the 900-999 area range UCPath refuses", () => {
-  // The live rejection (2026-08-18): "cannot begin with 9 ... 900-999 in 1 to 3 Positions".
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:1438887c12c566c8")), true, "all-9s placeholder");
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:f8c5ef7e1ddb97c6")), true, "bottom of the range");
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:dd6eb82a4d9831b0")), true, "a real ITIN");
@@ -24,7 +23,6 @@ test("isUcpathRejectedSsn leaves ordinary SSNs alone", () => {
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:01a54629efb95228")), false);
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:073109fb3771fce7")), false, "just below the range");
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:6aaac7c44f069e4a")), false, "a 9 that is not in the AREA digits");
-  // A trailing 9999 alone must NOT trip it — only positions 1-3 matter.
   assert.equal(isUcpathRejectedSsn(privateValue("ssn:11930e5e009e15dc")), false);
 });
 
@@ -39,15 +37,11 @@ test("isUcpathRejectedSsn is false for absent or malformed input rather than gue
 test("ssnForUcpathEntry drops a rejected SSN and never substitutes another value", () => {
   assert.equal(ssnForUcpathEntry(privateValue("ssn:1438887c12c566c8")), undefined);
   assert.equal(ssnForUcpathEntry(privateValue("ssn:dd6eb82a4d9831b0")), undefined);
-  // An enterable SSN passes through byte-identical.
   assert.equal(ssnForUcpathEntry(privateValue("ssn:01a54629efb95228")), privateValue("ssn:01a54629efb95228"));
   assert.equal(ssnForUcpathEntry(undefined), undefined);
   assert.equal(ssnForUcpathEntry(""), undefined);
 });
 
-// ── Transaction comment wording (operator-specified, 2026-08-18) ──
-// Lives here because the no-SSN sentence and the SSN-rejection rule are one
-// behaviour: a rejected SSN must produce the "no SSN yet" comment.
 test("buildCommentsText: base line, and the no-SSN sentence appended", async () => {
   const { buildCommentsText } = await import("@hr-automation/systems/ucpath/transaction");
 

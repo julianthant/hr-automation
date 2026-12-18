@@ -14,7 +14,6 @@ test('emitScreenshotEvent appends a screenshot record to a dated sessions file',
     kind: 'form', label: 'kuali-saved', step: 'kuali-finalization',
     files: [{ system: 'kuali', path: '/tmp/a.png' }],
   }, { dir: tmp })
-  // Events now go to a dated sessions-YYYY-MM-DD.jsonl file; use readSessionEvents to find them.
   const events = readSessionEvents(tmp)
   const screenshotEvents = events.filter((e) => e.type === 'screenshot')
   assert.equal(screenshotEvents.length, 1)

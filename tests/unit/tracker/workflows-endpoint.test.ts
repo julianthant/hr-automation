@@ -22,7 +22,6 @@ test('GET /api/workflow-definitions returns registered metadata', () => {
   assert.equal(result.length, 1)
   assert.equal(result[0].name, 'wf-a')
   assert.deepEqual(result[0].steps, ['s1', 's2'])
-  // auto-label falls back to title-cased name when label omitted
   assert.equal(result[0].label, 'Wf A')
 })
 

@@ -69,7 +69,7 @@ test("POST /api/ocr/prepare returns 202 with sessionId+runId on happy path", asy
   _resetSessionLockForTests();
   const handler = buildOcrPrepareHandler({
     trackerDir: dir,
-    runOrchestrator: async () => {/* fire-and-forget stub */},
+    runOrchestrator: async () => { },
   });
   const resp = await handler({
     pdfPath: "/tmp/fake.pdf",
@@ -86,14 +86,11 @@ test("POST /api/ocr/prepare returns 202 with sessionId+runId on happy path", asy
 });
 
 test("POST /api/ocr/prepare accepts a roster-OPTIONAL form with no rosterPath (i9 — found live 2026-07-10)", async () => {
-  // The route defaults rosterMode to "existing" when the modal has no roster
-  // section (separations "Run I-9 Check"). A roster-optional form must proceed
-  // rosterless; only roster-required forms 400 here.
   const dir = setup();
   _resetSessionLockForTests();
   const handler = buildOcrPrepareHandler({
     trackerDir: dir,
-    runOrchestrator: async () => {/* fire-and-forget stub */},
+    runOrchestrator: async () => { },
   });
   const resp = await handler({
     pdfPath: "/tmp/fake-i9.pdf",
@@ -111,7 +108,7 @@ test("POST /api/ocr/prepare still 400s a roster-REQUIRED form with no rosterPath
   _resetSessionLockForTests();
   const handler = buildOcrPrepareHandler({
     trackerDir: dir,
-    runOrchestrator: async () => {/* fire-and-forget stub */},
+    runOrchestrator: async () => { },
   });
   const resp = await handler({
     pdfPath: "/tmp/fake.pdf",
@@ -125,13 +122,11 @@ test("POST /api/ocr/prepare still 400s a roster-REQUIRED form with no rosterPath
 });
 
 test("POST /api/ocr/prepare accepts a roster-REQUIRED form with rosterMode 'none' (explicit operator opt-out)", async () => {
-  // The run modal's "No roster" choice: rosterless even for oath/EC — every
-  // record resolves via person-lookup. Only `existing` without a path 400s.
   const dir = setup();
   _resetSessionLockForTests();
   const handler = buildOcrPrepareHandler({
     trackerDir: dir,
-    runOrchestrator: async () => {/* fire-and-forget stub */},
+    runOrchestrator: async () => { },
   });
   const resp = await handler({
     pdfPath: "/tmp/fake.pdf",
@@ -206,7 +201,6 @@ test("POST /api/ocr/reupload requires sessionId + previousRunId", async () => {
     pdfPath: "/tmp/fake.pdf", pdfOriginalName: "fake.pdf",
     formType: "oath", rosterMode: "existing", rosterPath: "/tmp/r.xlsx",
     isReupload: true,
-    // sessionId + previousRunId omitted
   });
   assert.equal(resp.kind, "invalid");
   rmSync(dir, { recursive: true, force: true });
@@ -445,18 +439,10 @@ test("POST /api/ocr/discard-prepare mirrors explicit parent row with OCR and par
   rmSync(dir, { recursive: true, force: true });
 });
 
-// Bug #6 — when the OCR-parent row itself carries `parentRunId` (i.e. the
-// parent workflow was itself spawned as a delegation child of a batch
-// orchestrator), the discard row mirrored onto the parent must inherit that
-// `parentRunId` via emitInheritedRow. Without it, the discard row orphans
-// from the grandparent batch card.
 test("POST /api/ocr/discard-prepare inherits parentRunId on parent-workflow row when parent was itself a delegation child", async () => {
   const dir = setup();
   const date = todayLocal();
   seedOcrPriorRow(dir, "s-inh", "r-ocr-inh");
-  // Pre-emit a prior parent-workflow row that carries `parentRunId` —
-  // models the case where oath-signature is itself a child of a
-  // batch-orchestrator workflow (e.g. oath-upload's fan-out).
   trackEventForDate(
     {
       workflow: "oath-signature",
@@ -517,8 +503,6 @@ test("sweepStuckOcrRows marks running rows failed and preserves the reached step
   const last = JSON.parse(lines[lines.length - 1]);
   assert.equal(last.status, "failed");
   assert.match(last.error, /Dashboard restarted/);
-  // The reached step rides onto the failed row so the step pipeline marks the
-  // failure on `ocr`, not its step-0 (`loading-roster`) fallback.
   assert.equal(last.step, "ocr");
   rmSync(dir, { recursive: true, force: true });
 });
@@ -651,9 +635,6 @@ test("buildOcrReocrWholePdfHandler replaces records and clears failedPages", asy
     const r = await handler({ sessionId: "s3", runId: "r3" });
     assert.equal(r.kind, "accepted");
     assert.equal((r.value as { ok: boolean }).ok, true);
-    // Handler returns 202 immediately; tracker emits happen in the background
-    // async block. Flush the microtask/macrotask queue so the void promise
-    // settles before we inspect writtenEntries.
     await new Promise((resolve) => setTimeout(resolve, 0));
     const approval = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>)
       .find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
@@ -905,12 +886,7 @@ function emergencyContactPreviewRecord(
   };
 }
 
-// ─── buildOcrApproveHandler: parentRunId forwarding + fannedOutItemIds ────────
-
 test("buildOcrApproveHandler fans out oath approvals to oath-signature + oath-upload", async () => {
-  // OCR-hub fan-out (2026-06-02): oath approve now enqueues per-record
-  // oath-signature signer rows AND one oath-upload ticket row. (Old behavior:
-  // approve omitted fan-out and woke the oath-signature PDF handler — retired.)
   const dir = join(tmpdir(), `ocr-approve-oath-fanout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rowsDir(dir), { recursive: true });
   try {
@@ -975,7 +951,6 @@ test("buildOcrApproveHandler fans out oath approvals to oath-signature + oath-up
     assert.ok(approvedEntry, "post-approve entry should exist");
     assert.equal(approvedEntry.data?.formType, "oath");
     assert.equal(approvedEntry.data?.recordCount, "1");
-    // fannedOutItemIds names the per-record (signer) rows.
     assert.equal(approvedEntry.data?.fannedOutCount, "1");
     assert.deepEqual(JSON.parse(approvedEntry.data.fannedOutItemIds as string), [
       "ocr-oath-run-oath-fanout-r0",
@@ -989,7 +964,6 @@ test("buildOcrApproveHandler forwards parentRunId to ensureDaemonsAndEnqueueOver
   const dir = join(tmpdir(), `ocr-approve-parent-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rowsDir(dir), { recursive: true });
   try {
-    // Pre-write an OCR awaiting-approval tracker entry with parentRunId
     const ocrFile = rowFilePath("ocr", dateLocalForTest(), dir);
     writeFileSync(ocrFile, JSON.stringify({
       workflow: "ocr",
@@ -1008,7 +982,6 @@ test("buildOcrApproveHandler forwards parentRunId to ensureDaemonsAndEnqueueOver
       },
     }) + "\n", "utf-8");
 
-    // Spy that captures args
     let capturedSpyArgs: unknown[] | undefined;
     const spy = async (...args: unknown[]) => {
       capturedSpyArgs = args;
@@ -1034,12 +1007,10 @@ test("buildOcrApproveHandler forwards parentRunId to ensureDaemonsAndEnqueueOver
     assert.ok((resp.value as { ok: boolean }).ok);
     await new Promise((r) => setTimeout(r, 250));
 
-    // Assert spy was called with parentRunId plus the pre-auth child row emitter.
     assert.ok(capturedSpyArgs, "spy should have been called");
     assert.equal((capturedSpyArgs![3] as any).parentRunId, "oath-upload-run-1");
     assert.equal(typeof (capturedSpyArgs![3] as any).onPreEmitPending, "function");
 
-    // Read back the post-approve JSONL entry
     const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
     const approvedEntry = lines.find((e: { step?: string }) => e.step === "approved");
     assert.ok(approvedEntry, "post-approve entry should exist");
@@ -1228,7 +1199,6 @@ test("buildOcrApproveHandler: standalone OCR run (no parentRunId) is REJECTED wi
   const dir = join(tmpdir(), `ocr-approve-noparent-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rowsDir(dir), { recursive: true });
   try {
-    // Pre-write an OCR awaiting-approval entry WITHOUT parentRunId
     const ocrFile = rowFilePath("ocr", dateLocalForTest(), dir);
     writeFileSync(ocrFile, JSON.stringify({
       workflow: "ocr",
@@ -1264,14 +1234,10 @@ test("buildOcrApproveHandler: standalone OCR run (no parentRunId) is REJECTED wi
       records,
     });
 
-    // Standalone approve is rejected loud: the UI never offers Approve for a
-    // standalone run (it completes as a read-only review), and the legacy
-    // both-targets fan-out was removed.
     assert.equal(resp.kind, "invalid", `Expected invalid but got ${resp.kind}: ${JSON.stringify(resp.value)}`);
     assert.match((resp.value as { error: string }).error, /[Ss]tandalone OCR runs have no approve flow/);
     assert.equal(capturedSpyArgs, undefined, "no fan-out is dispatched for a rejected standalone approve");
 
-    // No post-approve entry is written either.
     const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
     const approvedEntry = lines.find((e: { step?: string }) => e.step === "approved");
     assert.equal(approvedEntry, undefined, "no post-approve entry for a rejected standalone approve");
@@ -1327,8 +1293,6 @@ test("discard cascade-cancels still-queued delegated child tasks AND the depende
   const dir = setup();
   seedOcrPriorRow(dir, "s-cascade", "r-cascade");
 
-  // Seed SQLite: two queued person-lookup children parented to the OCR run,
-  // plus the task_kind=ocr dependency anchor (workflow=ocr, item=session).
   const control = openControlDb({ trackerDir: dir });
   const taskStore = createTaskStore(control);
   const children = taskStore.enqueueTasks({
@@ -1349,10 +1313,8 @@ test("discard cascade-cancels still-queued delegated child tasks AND the depende
   const resp = await handler({ sessionId: "s-cascade", runId: "r-cascade", reason: "operator discarded" });
   assert.equal(resp.kind, "completed");
 
-  // Children: cancelled, never claimable for a discarded prep.
   for (const child of children) {
     assert.equal(taskStore.getTask(child.taskId)?.state, "cancelled", `child ${child.id} cancelled`);
   }
-  // Anchor: terminal (cancelled), not a lingering queued/waiting zombie.
   assert.equal(taskStore.getTask(anchor.taskId)?.state, "cancelled", "anchor terminalized");
 });

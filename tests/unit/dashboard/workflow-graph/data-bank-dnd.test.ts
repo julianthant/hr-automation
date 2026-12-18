@@ -1,10 +1,3 @@
-/**
- * Unit tests for the Data Bank drag-and-drop seam — the (de)serialization that
- * carries an op across an HTML5 drag from the palette to the canvas, plus the
- * op→action-node-data projection. parseOpDragPayload must be total (never throw)
- * so a stray drag is a no-op, not a crash.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -57,7 +50,7 @@ describe("serializeOpDrag / parseOpDragPayload", () => {
 
   test("returns null when the required identity fields are missing (a foreign drag)", () => {
     assert.equal(parseOpDragPayload(JSON.stringify({ hello: "world" })), null);
-    assert.equal(parseOpDragPayload(JSON.stringify({ id: "x", kind: "fill" })), null); // no system/label
+    assert.equal(parseOpDragPayload(JSON.stringify({ id: "x", kind: "fill" })), null);
     assert.equal(parseOpDragPayload(JSON.stringify(["a", "b"])), null);
     assert.equal(parseOpDragPayload(JSON.stringify("just a string")), null);
   });
@@ -80,7 +73,6 @@ describe("opToActionData", () => {
     assert.equal(data.accessibleName, "EID*");
     assert.equal(data.inputVar, "{eid}");
     assert.equal(data.note, "8 digits");
-    // palette-only fields are not carried onto the node
     assert.ok(!("summary" in data));
     assert.ok(!("sourceRef" in data));
     assert.ok(!("verified" in data));

@@ -1,11 +1,3 @@
-/**
- * Pin: operation coordinator "Cancel remaining" fires a tree-scoped cancel at
- * /api/cancel-queued with the coordinator's own runId as the root. The
- * backend's `scope: "tree"` BFS (resolve-targets.ts `collectDescendants`)
- * then cancels every non-terminal child WITHOUT touching sibling operations.
- *
- * E2E-102
- */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 

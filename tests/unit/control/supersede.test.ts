@@ -1,15 +1,3 @@
-/**
- * Unit tests for src/control/ops/supersede.ts
- *
- * Proves the "one active run per queue row" guard on the enqueue path: a fresh
- * input run cancels any prior non-terminal ROOT run for the same item, while
- * leaving other items, delegated members, and the new run itself untouched.
- *
- * Exercised against a real control store + real cancel handlers over a tmp
- * tracker dir (seeded pending tracker rows so the cancel handlers can inherit
- * prior-row metadata), matching the buildCancelQueuedHandler tests in
- * tests/unit/tracker/dashboard-ops.test.ts.
- */
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -41,7 +29,6 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-/** Seed a queued root task + its pending tracker row; return the enqueued task. */
 function seedQueued(docId: string, runId: string, opts: { parentRunId?: string } = {}) {
   const [enqueued] = taskStore.enqueueTasks({
     workflow: WORKFLOW,
@@ -73,7 +60,6 @@ describe("buildSupersedePriorRunsHandler", () => {
   it("cancels a prior queued run for the same item when a new run is issued", async () => {
     const prior = seedQueued("3930", "run-1");
 
-    // Simulate run-2 being prepared for the same item (3930).
     const result = await buildSupersedePriorRunsHandler(tmp)({
       workflow: WORKFLOW,
       itemIds: ["3930"],
@@ -88,7 +74,6 @@ describe("buildSupersedePriorRunsHandler", () => {
     const run1 = seedQueued("3930", "run-1");
     const run2 = seedQueued("3930", "run-2");
 
-    // run-3 is about to enqueue: both prior queued runs should be cancelled.
     const result = await buildSupersedePriorRunsHandler(tmp)({
       workflow: WORKFLOW,
       itemIds: ["3930"],
@@ -165,8 +150,6 @@ describe("buildSupersedePriorRunsHandler", () => {
     });
 
     assert.equal(result.cancelled, 1);
-    // Running rows are cooperatively cancelled: state flips to cancel_requested
-    // and a cancel_task worker command is enqueued for the daemon to honor.
     assert.equal(taskStore.getTask(running.taskId)?.state, "cancel_requested");
     const commands = workerStore.db
       .prepare("SELECT command_type FROM worker_commands")
@@ -182,8 +165,6 @@ describe("buildSupersedePriorRunsHandler", () => {
   it("fails loud when cancelling a prior run throws — never lets the new run enqueue as if the old one is gone", async () => {
     seedQueued("3930", "run-1");
 
-    // Force the underlying cancel call to throw (e.g. an unexpected control-
-    // store error), instead of returning a documented `{ ok: false }` result.
     const spy = vi
       .spyOn(cancelOps, "buildCancelQueuedHandler")
       .mockReturnValue(async () => {

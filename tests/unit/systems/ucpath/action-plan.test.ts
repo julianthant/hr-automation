@@ -20,15 +20,12 @@ describe("ActionPlan", () => {
 
       console.log = originalLog;
 
-      // Header and footer present
       assert.ok(logs.some((l) => l.includes("DRY RUN: Transaction Preview")));
       assert.ok(logs.some((l) => l.includes("No changes made to UCPath")));
 
-      // Steps listed with numbering
       assert.ok(logs.some((l) => l.includes("1.") && l.includes("Navigate to Smart HR")));
       assert.ok(logs.some((l) => l.includes("2.") && l.includes("Fill employee name")));
 
-      // Execute functions NOT called
       assert.equal(executeFn.mock.calls.length, 0);
     });
 
@@ -83,7 +80,7 @@ describe("ActionPlan", () => {
 
     it("completes without error for empty plan", async () => {
       const plan = new ActionPlan();
-      await plan.execute(); // Should not throw
+      await plan.execute();
     });
   });
 

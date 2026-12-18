@@ -24,10 +24,6 @@ import { allTopLevelRows } from "@/components/dev/rebuild-demo/demo-archive-wire
 import { DEMO_WORKFLOWS, DEMO_WORKFLOW_LIST } from "@/components/dev/rebuild-demo/demo-wire";
 import type { DemoRow } from "@/components/dev/rebuild-demo/demo-data";
 
-/* =========================================================================
- * The registry is covered — the whole point of the pass
- * ====================================================================== */
-
 test("every workflow the registry serves has a descriptor graph", () => {
   const missing = DEMO_WORKFLOW_LIST.filter((workflow) => !graphFor(workflow.id)).map((w) => w.id);
   assert.deepEqual(missing, []);
@@ -71,10 +67,6 @@ test("Person Lookup serves Search and Match lanes with optional CRM checks on bo
   assert.ok(crmNodes.some((node) => node.when?.includes("Search mode")));
   assert.ok(crmNodes.some((node) => node.when?.includes("Match mode")));
 });
-
-/* =========================================================================
- * Structural integrity — the renderer relies on all of it
- * ====================================================================== */
 
 test("node ids are unique inside a graph, and an alias never shadows another node", () => {
   for (const graph of EXPLORER_GRAPHS) {
@@ -124,10 +116,6 @@ test("a graph either has one implicit lane or names every lane it uses", () => {
   }
 });
 
-/* =========================================================================
- * The dry-run posture — the fact the page must never infer from an absence
- * ====================================================================== */
-
 test("a boundary names a real node, and that node is one a dry run skips", () => {
   for (const graph of EXPLORER_GRAPHS) {
     if (!graph.dryRunBoundaryNodeId) continue;
@@ -163,8 +151,6 @@ test("the boundary lives in the LAST lane, so nothing unrelated renders below th
 });
 
 test("a dry run skips a SET of nodes, not a suffix — the ones above the line are reported", () => {
-  // Separations' Job summary fills the Kuali form, so a rehearsal skips it three
-  // nodes before the boundary. The line alone would claim it runs.
   assert.deepEqual(skippedAboveBoundary(SEPARATIONS_GRAPH), ["Job summary"]);
   for (const graph of EXPLORER_GRAPHS) {
     const boundary = graph.dryRunBoundaryNodeId;
@@ -180,7 +166,6 @@ test("a dry run skips a SET of nodes, not a suffix — the ones above the line a
 test("the three postures are distinct, and each graph lands in exactly the right one", () => {
   const posture = Object.fromEntries(EXPLORER_GRAPHS.map((graph) => [graph.workflowId, dryRunPosture(graph)]));
 
-  // A rehearsal that stops at a line.
   assert.equal(posture.separations, "boundary");
   assert.equal(posture.onboarding, "boundary");
   assert.equal(posture["oath-signature"], "boundary");
@@ -188,11 +173,9 @@ test("the three postures are distinct, and each graph lands in exactly the right
   assert.equal(posture["emergency-contact"], "boundary");
   assert.equal(posture.onbase, "boundary");
 
-  // Writes a system of record and honours NO rehearsal — the hazard case.
   assert.equal(posture["work-study"], "no-rehearsal");
   assert.equal(posture["kronos-pay-rule"], "no-rehearsal");
 
-  // Changes no system of record, so there is nothing to stop short of.
   assert.equal(posture["person-lookup"], "no-system-write");
   assert.equal(posture["i9-lookup"], "no-system-write");
   assert.equal(posture.ocr, "no-system-write");
@@ -240,16 +223,12 @@ test("contract totals and systems are derived, never authored twice", () => {
 });
 
 test("a file write is counted apart from a system write, so the header cannot contradict the chip", () => {
-  // I-9 Check says "changes no system of record" AND appends a retention row.
-  // Both are true; a single `writes` count would have made one of them read as
-  // a lie in the panel header.
   const i9 = graphFor("i9-check") as ExplorerGraph;
   assert.equal(dryRunPosture(i9), "no-system-write");
   const totals = contractTotals(i9);
   assert.equal(totals.writes, 0);
   assert.equal(totals.files, 1);
 
-  // Onboarding has both: two real system writes and the iDocs download.
   const onboarding = graphFor("onboarding") as ExplorerGraph;
   const onTotals = contractTotals(onboarding);
   assert.ok(onTotals.writes > 0);
@@ -263,10 +242,6 @@ test("no graph counts a system write while claiming it changes no system of reco
   }
 });
 
-/* =========================================================================
- * The overlay — derived, and never claiming an outcome it did not achieve
- * ====================================================================== */
-
 function rowById(id: string): DemoRow {
   const row = allTopLevelRows().find((candidate) => candidate.id === id);
   assert.ok(row, `fixture ${id} is gone`);
@@ -277,8 +252,6 @@ test("a live run's unrecorded node is NOT REACHED; an ended run's is OFF PATH", 
   const live = overlayForRun(SEPARATIONS_GRAPH, rowById("sep-nathan"));
   const finished = overlayForRun(SEPARATIONS_GRAPH, rowById("d2-sep-lena"));
 
-  // A node the live run has NOT recorded at all — the multi-document lane, which
-  // a single-document run never enters.
   const liveTail = live.nodes.find((n) => n.nodeId === "Parse typed input");
   assert.equal(liveTail?.state, "pending");
   assert.equal(liveTail?.skippedBecause, "not reached yet");
@@ -300,7 +273,6 @@ test("no node of any run's overlay is ever reported done without a recorded step
         assert.ok(descriptor);
         const labels = [descriptor.id, ...(descriptor.aliases ?? [])];
         const recordedStep = option.row.steps.some((step) => labels.includes(step.label));
-        // A gate has no step of its own — its `done` comes from the row's gate.
         assert.ok(
           recordedStep || descriptor.kind === "gate",
           `${graph.workflowId}/${node.nodeId} claims done with nothing recorded`,
@@ -327,16 +299,12 @@ test("a waiting run stops on its gate, and the overlay names where it stopped", 
 });
 
 test("a gate the run RECORDED a step for reads that step, not the absent gate object", () => {
-  // `oath-batch` walked its approval and closed it, so the row carries no gate
-  // any more — inferring from that reported a step the run demonstrably ran as
-  // "not on this run's path".
   const graph = graphFor("oath-signature") as ExplorerGraph;
   const overlay = overlayForRun(graph, rowById("oath-batch"));
   const gate = overlay.nodes.find((n) => n.nodeId === "Your review");
   assert.equal(gate?.state, "done");
   assert.equal(gate?.skippedBecause, undefined);
 
-  // And a gate still parked shows waiting off its recorded step.
   const parked = overlayForRun(graphFor("ocr") as ExplorerGraph, rowById("ocr-summer"));
   assert.equal(parked.nodes.find((n) => n.nodeId === "Your review")?.state, "waiting");
 });
@@ -356,10 +324,6 @@ test("an alias joins a run whose step label the descriptor has since renamed", (
   assert.equal(node?.recorded.some((entry) => entry.field === "Award" && entry.dir === "write"), true);
 });
 
-/* =========================================================================
- * The contract ↔ ledger join — what makes the contract worth being the spine
- * ====================================================================== */
-
 test("a contract row is answered by the value the run recorded for it", () => {
   const overlay = overlayForRun(SEPARATIONS_GRAPH, rowById("sep-maria"));
   const extraction = overlay.nodes.find((n) => n.nodeId === "Kuali extraction");
@@ -371,8 +335,6 @@ test("a contract row is answered by the value the run recorded for it", () => {
   assert.ok(lastDay);
   assert.equal(recordedForContractRow(extraction.recorded, lastDay)?.value, "07/15/2026");
 
-  // A contract row the run did not record has no value — it is never filled in
-  // with a plausible one.
   const docNumber = node.contract.find((row) => row.field === "Document number");
   assert.ok(docNumber);
   assert.equal(recordedForContractRow(extraction.recorded, docNumber), undefined);
@@ -437,15 +399,10 @@ test("provenance marks the rows a retry replayed or the operator corrected", () 
   assert.ok(rosterEmail);
   assert.equal(provenanceOfRow(overlay.provenance, rosterEmail), "corrected");
 
-  // A run that replayed nothing claims nothing.
   const clean = overlayForRun(SEPARATIONS_GRAPH, rowById("d1-sep-victor"));
   assert.deepEqual(clean.provenance.replayed, []);
   assert.deepEqual(clean.provenance.corrected, []);
 });
-
-/* =========================================================================
- * The run selector
- * ====================================================================== */
 
 test("the run list is every stepped run of the workflow, most-covered first", () => {
   const options = explorerRunOptions(SEPARATIONS_GRAPH, allTopLevelRows());

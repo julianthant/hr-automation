@@ -7,17 +7,6 @@ import { z } from "zod";
 import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { runWorkflowBatch } from "@hr-automation/runtime/kernel/workflow";
 import { DEFAULT_DIR, dateLocal } from "@hr-automation/tracker/jsonl";
-/**
- * Tests covering the onboarding pool-mode contract:
- * - `runWorkflowBatch` in pool mode pairs `onPreEmitPending` with per-item runIds
- *   so the dashboard shows one row per email keyed on the email itself.
- * - `opts.poolSize` override propagates through `runWorkflowBatch` into
- *   `runWorkflowPool`.
- *
- * Matches the kronos-reports precedent in
- * `tests/unit/workflows/old-kronos-reports/workflow.test.ts`. Uses a stub
- * workflow so we don't launch real CRM/UCPath/I9 browsers.
- */
 
 function fakeSlot() {
   return {
@@ -66,13 +55,10 @@ test("onboarding dry run runs every step but withholds both form submissions", (
     assert.notEqual(index, -1, `${label} marker must remain present`);
   }
 
-  // A rehearsal must still exercise every READ: the identity check, the I-9 SSN
-  // search, and the duplicate-hire probe are the checks it exists to prove.
   assert.ok(personSearch < i9Step, "the rehearsal performs the read-only identity check first");
   assert.ok(i9Search < i9DryRunFill, "the I-9 SSN search must run before the dry-run fill");
   assert.ok(duplicateProbe < dryRunTerminal, "the duplicate-hire probe must run before the dry-run terminal");
 
-  // ...and must withhold BOTH form submissions.
   assert.ok(
     i9DryRunFill < i9Create,
     "a dry run must reach the fill-without-saving path before the live createI9Employee call",
@@ -120,14 +106,10 @@ test("rehire mode (2026-08-21): no I-9, UC_CONC_HIRE plan on the matched Empl ID
     assert.notEqual(index, -1, `${label} marker must remain present`);
   }
 
-  // Rehire resolves its Empl ID from person-search BEFORE the I-9 step, and the
-  // I-9 step returns on the rehire marker before any I-9 search/create.
   assert.ok(rehireEidResolved < i9Step, "the rehire Empl ID is resolved in person-search, before the I-9 step");
   assert.ok(i9Step < i9SkippedRehire && i9SkippedRehire < i9Search, "rehire skips the I-9 step before the SSN search");
   assert.ok(i9SkippedRehire < i9Create, "rehire never reaches createI9Employee");
-  // The duplicate-hire probe still guards BOTH templates, and the plan is chosen by mode.
   assert.ok(duplicateProbe < concPlan && concPlan < fullPlan, "probe → (rehire ? UC_CONC_HIRE plan : UC_FULL_HIRE plan)");
-  // A rehire dry run cancels the draft and terminates before the receipt readback.
   assert.ok(concPlan < dryRunCancel && dryRunCancel < receiptReadback, "rehire dry run cancels the draft before any receipt readback");
 });
 
@@ -243,8 +225,6 @@ test("runWorkflowBatch (pool): onboarding-shaped onPreEmitPending paired with ru
   assert.equal(result.succeeded, 3);
   assert.equal(result.failed, 0);
 
-  // Each email should have fired exactly one pending callback, keyed on
-  // email in input order (pre-emit is synchronous before workers start).
   assert.deepEqual(
     pendingEmissions.map((e) => e.email),
     [privateValue("ucsd:7aec6ca531790983"), privateValue("ucsd:015f4314eca6250d"), privateValue("ucsd:12a61ab58f3a1f38")],
@@ -265,7 +245,6 @@ test("runWorkflowBatch (pool): poolSize override with 4 emails → N launches", 
     systems: [{ id: "crm", login: async () => {} }],
     steps: ["crm-auth"] as const,
     schema: z.object({ email: z.string().email() }),
-    // Default poolSize is 4 — runtime override below should bring it to 2.
     batch: { mode: "pool", poolSize: 4 },
     handler: async (ctx) => {
       await ctx.step("crm-auth", async () => {
@@ -303,21 +282,15 @@ test("normalizeCrmPlaceholder maps CRM 'empty' placeholders to \"\"", async () =
     "@hr-automation/workflows/onboarding/extract"
   );
 
-  // Live 2026-08-20: a Middle Name of "N/A" was typed into the I-9 Employee
-  // Profile verbatim; Save & Continue then produced no confirmation and the
-  // hire failed, while a genuinely blank middle name saved fine.
   for (const placeholder of ["N/A", "n/a", " NA ", "None", "-", "--", "null", "N.A."]) {
     assert.equal(normalizeCrmPlaceholder(placeholder), "", `${placeholder} must normalize to ""`);
   }
 
-  // Real values are preserved EXACTLY — including ones that merely contain a
-  // placeholder as a substring.
   for (const real of ["Anwar", "Na", "Nana", "Anna", "Renee", "O'Brien", "Jean-Luc"]) {
     if (real.toLowerCase() === "na") continue;
     assert.equal(normalizeCrmPlaceholder(real), real, `${real} must be preserved`);
   }
 
-  // Null/undefined pass through untouched (absent stays absent).
   assert.equal(normalizeCrmPlaceholder(null), null);
   assert.equal(normalizeCrmPlaceholder(""), "");
 });

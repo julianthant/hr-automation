@@ -62,7 +62,6 @@ test('stepper.shouldSkipStep: true for names in the skipSteps set, false otherwi
   assert.equal(stepper.shouldSkipStep('ucpath-job-summary'), true)
   assert.equal(stepper.shouldSkipStep('kuali-extraction'), false)
   assert.equal(stepper.shouldSkipStep('ucpath-transaction'), false)
-  // Decision-only — calling shouldSkipStep does NOT emit anything to tracker.
   assert.equal(events.length, 0)
 })
 
@@ -123,12 +122,6 @@ test('stepper.parallelAll: empty object returns empty object', async () => {
   assert.deepEqual(result, {})
 })
 
-// ── Bug #3: cancel must interrupt a long parallel step PROMPTLY ──────────────
-// Before the fix, parallel/parallelAll waited for every branch to settle
-// naturally, so an operator cancel during separations' multi-minute
-// 4-way `kronos-search` only surfaced at the NEXT step boundary ("can't stop
-// midway"). With the run signal wired in, the abort wins the race immediately.
-
 function mkStepperWithSignal(signal: AbortSignal) {
   const events: RecordedEvent[] = []
   const stepper = new Stepper({
@@ -146,7 +139,6 @@ function mkStepperWithSignal(signal: AbortSignal) {
 test('stepper.parallel: signal abort mid-flight rejects with CancelledError + marks step cancelled', async () => {
   const controller = new AbortController()
   const { stepper, events } = mkStepperWithSignal(controller.signal)
-  // Branches that never settle on their own — only the abort can end the wait.
   const pending = stepper.parallel({
     a: () => new Promise<number>(() => {}),
     b: () => new Promise<number>(() => {}),
@@ -196,14 +188,11 @@ test('stepper.markStep: emits step name without wrapping a body', () => {
   assert.equal(stepper.getCurrentStep(), null)
   stepper.markStep('ucpath-auth')
   assert.equal(stepper.getCurrentStep(), 'ucpath-auth')
-  // Exactly one step event fired, no failed event — markStep has no catch path.
   assert.deepEqual(events, [{ kind: 'step', step: 'ucpath-auth' }])
 })
 
 test('stepper.markStep: does not throw even if emitStep is a no-op', () => {
   const { stepper } = mkStepper()
-  // Intentionally nothing to assert beyond "no throw" — markStep has no
-  // failure path, so this call must simply succeed.
   assert.doesNotThrow(() => stepper.markStep('any-name'))
 })
 
@@ -243,14 +232,11 @@ test('stepper does not capture on success when pageAccess is not wired', async (
       captured.push(opts)
       return { kind: opts.kind, label: opts.label, step: null, ts: Date.now(), files: [] }
     },
-    // no pageAccess → no end-of-step capture (stub/test default behavior)
   })
   const result = await stepper.step('ok', async () => 42)
   assert.equal(result, 42)
   assert.deepEqual(captured, [])
 })
-
-// --- End-of-step audit screenshots (success path) ---
 
 function mkCaptureStepper(pageAccess: () => { seq: number; system: string | null }) {
   const captured: import('@hr-automation/runtime/kernel/types').ScreenshotOpts[] = []
@@ -273,7 +259,6 @@ function mkCaptureStepper(pageAccess: () => { seq: number; system: string | null
 test('stepper captures a kind:"step" screenshot of the touched system at end of step', async () => {
   let seq = 0
   const { stepper, captured } = mkCaptureStepper(() => ({ seq, system: 'ucpath' }))
-  // The body touches a browser page (simulated by advancing the access seq).
   await stepper.step('person-search', async () => { seq += 1 })
   assert.equal(captured.length, 1)
   assert.equal(captured[0].kind, 'step')
@@ -293,9 +278,8 @@ test('stepper skips the end-of-step capture when the step already took an explic
 })
 
 test('stepper skips the end-of-step capture when the step touched no page (seq unchanged)', async () => {
-  // Constant seq: a prior step touched ucpath, but THIS step is pure compute.
   const { stepper, captured } = mkCaptureStepper(() => ({ seq: 5, system: 'ucpath' }))
-  await stepper.step('extraction', async () => { /* no ctx.page() */ })
+  await stepper.step('extraction', async () => {  })
   assert.deepEqual(captured, [])
 })
 

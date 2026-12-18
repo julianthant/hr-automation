@@ -19,9 +19,6 @@ import {
 } from "../../../../tooling/ops/setup.js";
 import { readFileSync } from "node:fs";
 
-// Use a dedicated tmp dir per test group so tests don't stomp on the real
-// repo root. Each test gets a fresh empty dir to build up a minimal fake
-// project layout (.env, node_modules/.bin/tsx, etc.) for isolated checks.
 const TEST_DIR = ".setup-cli-test";
 
 function mkTmp(): string {
@@ -73,8 +70,6 @@ describe("checkEnvFile", () => {
     );
     const r = checkEnvFile(tmp);
     assert.equal(r.status, "ok");
-    // Never leak values into the message — check that "secret-not-logged"
-    // doesn't appear anywhere in the output.
     assert.ok(!r.message.includes("secret-not-logged"));
   });
 
@@ -84,8 +79,6 @@ describe("checkEnvFile", () => {
       "  UCPATH_USER_ID=\n  UCPATH_PASSWORD=\n",
     );
     const r = checkEnvFile(tmp);
-    // Empty values are still "key exists" — we don't validate content,
-    // only presence.
     assert.equal(r.status, "ok");
   });
 });
@@ -132,9 +125,6 @@ describe("checkTsx", () => {
     assert.match(r.message, /node_modules/);
   });
 
-  // We don't test the PATH-fallback branch in isolation — would require
-  // mocking execSync. The node_modules/.bin branch is the primary path
-  // (all npm scripts invoke tsx via that bin dir).
 });
 
 describe("checkPlaywrightBrowsers", () => {
@@ -149,7 +139,6 @@ describe("checkPlaywrightBrowsers", () => {
   });
 
   it("fails when no cache dir exists", () => {
-    // Point at a fake homedir with NO Playwright cache layout.
     const r = checkPlaywrightBrowsers(tmp, undefined);
     assert.equal(r.status, "fail");
     assert.match(r.message, /no chromium/i);
@@ -224,7 +213,6 @@ describe("renderResults", () => {
     ]);
     assert.equal(exitCode, 1);
     assert.match(output, /1 check failed/);
-    // Fix suggestion must be surfaced on failures.
     assert.match(output, /do X/);
   });
 

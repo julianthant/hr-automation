@@ -14,9 +14,6 @@ describe("decideUcpathTransactionSmartHrNav", () => {
   });
 
   it("navigates after an SS Smart HR lookup even if alreadyAtSmartHR was true", () => {
-    // Live 2026-09-18: findExistingTermination* left alreadyAtSmartHR=true,
-    // then findTerminationTransactionStatus moved onto SS Smart HR. Trusting
-    // the flag skipped re-nav and selectTemplate timed out on the SS form.
     assert.equal(
       decideUcpathTransactionSmartHrNav({
         alreadyAtSmartHR: true,

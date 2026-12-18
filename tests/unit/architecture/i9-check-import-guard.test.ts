@@ -1,16 +1,3 @@
-/**
- * Architecture guard — the i9-check workflow is SEARCH-ONLY.
- *
- * `src/workflows/i9-check/` owns the I-9 retention check (split out of the
- * separations daemon 2026-07-17). Its import surface is the structural proof
- * that an i9-check task cannot mutate a live HR system: no Kuali modules, no
- * UCPath transaction/Smart-HR writers, no Kronos. The guard sweeps EVERY
- * module in the workflow directory (check step, workflow definition, schema),
- * not just the step file. If this test fails, either the workflow gained a
- * mutating dependency (remove it) or a legitimately read-only helper moved
- * into a banned module (move the helper or extend the rationale here — never
- * just widen the ban list).
- */
 import ts from "typescript";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";

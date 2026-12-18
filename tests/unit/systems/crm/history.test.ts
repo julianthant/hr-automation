@@ -6,14 +6,6 @@ import {
   WITNESS_OATH_NEW_HIRE_SIGNED,
 } from "@hr-automation/systems/crm/history";
 
-/**
- * Pure-logic tests for the ACT CRM onboarding-history reader. The live scrape
- * (`readOnboardingOathHistory`) needs a real page, but the two functions that
- * decide the outcome — timestamp parsing and the transition scan — are pure and
- * pinned here against the live-observed grid shapes (EID id:3422bc02e5ea8c7b / id:c361d9a7dcf0cafc,
- * 2026-07-02).
- */
-
 describe("parseCrmHistoryTimestamp", () => {
   it("splits a CRM `M/D/YYYY H:MM AM/PM` cell into padded date + time", () => {
     assert.deepEqual(parseCrmHistoryTimestamp("7/1/2026 1:27 PM"), {
@@ -60,11 +52,8 @@ describe("parseCrmHistoryTimestamp", () => {
 });
 
 describe("findOathSignedTransition", () => {
-  // The live grid (name:e9071fc4ba6f2983, EID id:c361d9a7dcf0cafc): the row transitioning TO
-  // "New Hire Signed" is the sign event; the SAME string appears as the OLD value
-  // of the next (Counter-Signed) row.
   const liveRows: string[][] = [
-    ["Date", "Created By", "Field", "Old Value", "New Value"], // header (5 cells too)
+    ["Date", "Created By", "Field", "Old Value", "New Value"],
     ["7/1/2026 1:20 PM", "Juan Ramirez", "ProcessStageText", "Start Date Verified", "Witness Ceremony Oath Created"],
     ["7/1/2026 1:20 PM", "Juan Ramirez", "ProcessStageText", "Witness Ceremony Oath Created", WITNESS_OATH_NEW_HIRE_SIGNED],
     ["7/1/2026 1:28 PM", "Juan Ramirez", "ProcessStageText", WITNESS_OATH_NEW_HIRE_SIGNED, "Witness Ceremony Oath HR Counter-Signed"],

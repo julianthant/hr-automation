@@ -131,7 +131,7 @@ describe("Kronos Pay Rule - Election Logic", () => {
     it("skips (never defaults) on an unrecognized election value", () => {
       const action = determinePayRuleAction({
         ...baseEmployee,
-        unionCode: "SX", // would default to OT if this were treated as BLANK
+        unionCode: "SX",
         payRuleInUKG: "SX-8Hol-8-CT-30",
         newElection: "switch to comp time",
       });
@@ -206,7 +206,7 @@ describe("Kronos Pay Rule - Election Logic", () => {
         const action = determinePayRuleAction({
           ...baseEmployee,
           unionCode: "RX",
-          payRuleInUKG: "K6-8Hol-8-CT-30", // Just for testing the logic branch
+          payRuleInUKG: "K6-8Hol-8-CT-30",
           newElection: "",
         });
         expect(action).toMatchObject({

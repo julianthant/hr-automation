@@ -1,13 +1,3 @@
-/**
- * Tests for `enterDaemonLogContext` — the `enterWith` path that stamps the
- * current async flow as a daemon log context without a wrapping callback.
- *
- * Isolation note: `AsyncLocalStorage.enterWith` mutates the current async
- * context permanently for the rest of the flow. To prevent leakage into
- * other tests, the `enterDaemonLogContext` call and the subsequent `log.*`
- * call are confined inside a self-contained `async` IIFE. The outer test
- * body never enters the daemon context.
- */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, rmSync, mkdtempSync } from "node:fs";
@@ -37,8 +27,6 @@ describe("enterDaemonLogContext", () => {
   });
 
   it("routes log lines to the session log as daemon_log events", async () => {
-    // Contain enterWith mutation inside its own async scope so it cannot
-    // leak into the surrounding test context or subsequent tests.
     const capturedDir = dir;
     await (async () => {
       enterDaemonLogContext("onboarding", "Onboarding 1", capturedDir);

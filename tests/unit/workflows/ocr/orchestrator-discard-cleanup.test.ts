@@ -43,8 +43,6 @@ test("orchestrator clears OcrPrepareAbort flag after operator discard", async ()
 
   let pendingEmitted = false;
 
-  // Request the abort after the pending row is emitted (simulates operator
-  // clicking Discard just as the orchestrator starts its first running write).
   const emitOverride = (entry: Record<string, unknown>) => {
     if (!pendingEmitted && entry["status"] === "pending") {
       pendingEmitted = true;
@@ -52,7 +50,6 @@ test("orchestrator clears OcrPrepareAbort flag after operator discard", async ()
     }
   };
 
-  // The orchestrator should catch the abort and return without throwing.
   await assert.doesNotReject(
     runOcrOrchestrator(
       { pdfPath, pdfOriginalName: "test.pdf", pdfFileId, formType: "oath", sessionId, rosterPath, rosterMode: "existing" },
@@ -60,7 +57,6 @@ test("orchestrator clears OcrPrepareAbort flag after operator discard", async ()
     ),
   );
 
-  // The finally block must have cleared the flag.
   assert.equal(
     isOcrPrepareAbortRequested(sessionId, runId),
     false,
@@ -70,7 +66,6 @@ test("orchestrator clears OcrPrepareAbort flag after operator discard", async ()
 });
 
 test("orchestrator clears flag even when failure tracker-write itself would re-throw", async () => {
-  // Verify that a second discard request while recording failure still resolves cleanly.
   _resetOcrPrepareAbortRegistryForTests();
   const { dir, rosterPath, pdfPath, pdfFileId } = setup();
   const sessionId = "discard-session-2";
@@ -79,8 +74,6 @@ test("orchestrator clears flag even when failure tracker-write itself would re-t
   let emitCount = 0;
   const emitOverride = (entry: Record<string, unknown>) => {
     emitCount++;
-    // After the pending row, set the abort so the FIRST running write throws.
-    // Then set it again so the failure-write in the catch block also throws.
     if (emitCount === 1 && entry["status"] === "pending") {
       requestOcrPrepareAbort(sessionId, runId);
     }

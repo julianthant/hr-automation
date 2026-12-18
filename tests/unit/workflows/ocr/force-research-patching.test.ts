@@ -75,7 +75,7 @@ describe("force-research patches records from eid-lookup outcomes", () => {
       { sessionId, runId, recordIndices: [0] },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async () => [mockOutcome],
       },
     );
@@ -99,9 +99,6 @@ describe("force-research patches records from eid-lookup outcomes", () => {
     const runId = "run-fr-verify";
     const date = dateLocal();
     mkdirSync(rowsDir(dir), { recursive: true });
-    // A verify-formType OCR row. force-research would clear employeeId + drop
-    // paperEmployeeId + never rebuild checks[] → corrupt the report. It must
-    // refuse before touching anything.
     writeFileSync(
       rowFilePath("ocr", date, dir),
       JSON.stringify({
@@ -133,11 +130,6 @@ describe("force-research patches records from eid-lookup outcomes", () => {
     const sessionId = "session-fr-collide";
     const runId = "run-fr-collide";
 
-    // Two DIFFERENT people who happen to share a printed name — force-research
-    // clears employeeId and re-fans by name, so both records resolve to the
-    // IDENTICAL fan-out input. Before the fix this collided inside
-    // fanOutAndWatch's own JSON.stringify(input)-keyed map (last-write-wins)
-    // and only ONE of the two records would ever get patched.
     const initialRecords = [
       { printedName: "Smith, John", employeeId: "", matchState: "unresolved", forceResearch: false },
       { printedName: "Smith, John", employeeId: "", matchState: "unresolved", forceResearch: false },
@@ -165,7 +157,7 @@ describe("force-research patches records from eid-lookup outcomes", () => {
       { sessionId, runId, recordIndices: [0, 1] },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async (opts) => {
           expectedItemIdsSeen = [...opts.expectedItemIds];
           return [mockOutcome];
@@ -173,14 +165,11 @@ describe("force-research patches records from eid-lookup outcomes", () => {
       },
     );
 
-    // Collision-proof by construction: only ONE child dispatched for the
-    // shared name, not two (deduped, not a collided pair).
     assert.deepEqual(expectedItemIdsSeen, [`ocr-force-${runId}-r0`]);
 
     const lastEntry = readLastTrackerEntry(dir);
     const records = JSON.parse((lastEntry["data"] as Record<string, string>)["records"] ?? "[]") as Array<Record<string, unknown>>;
     assert.equal(records.length, 2);
-    // BOTH records — not just the dispatched one — must receive the outcome.
     assert.equal(records[0]!["employeeId"], "10999999", "record 0 patched from the shared lookup outcome");
     assert.equal(records[1]!["employeeId"], "10999999", "record 1 (aliased, same name) also patched — not left unresolved");
     assert.equal(records[0]!["matchState"], "resolved");
@@ -208,7 +197,7 @@ describe("force-research patches records from eid-lookup outcomes", () => {
       { sessionId, runId, recordIndices: [0] },
       {
         trackerDir: dir,
-        _enqueueOverride: async () => { /* no-op */ },
+        _enqueueOverride: async () => {  },
         _watchChildRunsOverride: async () => [failedOutcome],
       },
     );

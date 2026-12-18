@@ -40,10 +40,6 @@ describe("emitSessionEvent + runId", () => {
   });
 
   it("emitItemStart / emitItemComplete tag events with the explicit runId param", () => {
-    // Daemon mode: the daemon's main loop fires these OUTSIDE the per-item
-    // withLogContext, so getLogRunId() returns undefined. The explicit runId
-    // arg is the only thing keeping each item's events from leaking into
-    // sibling items' run-events streams via the workflowInstance fallback.
     emitItemStart("Separation 1", "doc-3930", tmp, "doc-3930#5");
     emitItemComplete("Separation 1", "doc-3930", tmp, "doc-3930#5");
     const events = readEvents();

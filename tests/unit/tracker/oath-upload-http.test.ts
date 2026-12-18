@@ -53,7 +53,6 @@ test("buildOathUploadDuplicateCheckHandler: returns priorRuns array for known ha
 test("buildOathUploadCancelHandler: writes step=cancel-requested sentinel on the latest run", async () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-cancel-"));
   try {
-    // Pre-write a running entry so the handler can find a runId for sessionId.
     trackEvent({
       workflow: "oath-upload",
       timestamp: new Date().toISOString(),
@@ -155,7 +154,6 @@ test("buildOathUploadCancelHandler: returns 400 when no active row for sessionId
 test("sweepStuckOathUploadRows: marks pending/running rows failed and preserves the reached step", () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-sweep-"));
   try {
-    // Step-less pending row → swept row must stay step-less (step-0 fallback).
     trackEvent({
       workflow: "oath-upload",
       timestamp: new Date().toISOString(),
@@ -164,7 +162,6 @@ test("sweepStuckOathUploadRows: marks pending/running rows failed and preserves 
       status: "pending",
       data: {},
     }, dir);
-    // Running row parked on a real step → swept row must preserve it.
     trackEvent({
       workflow: "oath-upload",
       timestamp: new Date().toISOString(),
@@ -174,7 +171,6 @@ test("sweepStuckOathUploadRows: marks pending/running rows failed and preserves 
       step: "wait-signatures",
       data: {},
     }, dir);
-    // A done row should NOT be touched.
     trackEvent({
       workflow: "oath-upload",
       timestamp: new Date().toISOString(),
@@ -194,12 +190,9 @@ test("sweepStuckOathUploadRows: marks pending/running rows failed and preserves 
     assert.ok(sweptForPend, "expected sweep entry for pending row");
     assert.ok(sweptForRun, "expected sweep entry for running row");
     assert.match(sweptForPend.error ?? "", /Dashboard restarted/);
-    // Step preservation: the running row's reached step rides onto the failed
-    // row; the step-less pending row gains none (keeps the step-0 fallback).
     assert.equal("step" in sweptForPend, false);
     assert.equal(sweptForRun.step, "wait-signatures");
 
-    // No new failed entry for the done row.
     const sweptForDone = lines.find((l) => l.id === "s-done" && l.status === "failed");
     assert.equal(sweptForDone, undefined);
   } finally {
@@ -210,7 +203,6 @@ test("sweepStuckOathUploadRows: marks pending/running rows failed and preserves 
 test("sweepStuckOathUploadRows: no-op when JSONL doesn't exist", () => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-sweep-empty-"));
   try {
-    // Should not throw.
     sweepStuckOathUploadRows(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });

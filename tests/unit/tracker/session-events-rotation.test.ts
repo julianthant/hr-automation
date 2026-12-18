@@ -38,7 +38,6 @@ describe("sessions-* date rotation", () => {
         workflowInstance: "Legacy 1",
       }) + "\n",
     );
-    // Seed another old dated file.
     writeFileSync(
       sessionFilePath("2026-04-01", dir),
       JSON.stringify({
@@ -48,7 +47,6 @@ describe("sessions-* date rotation", () => {
         workflowInstance: "Apr 1",
       }) + "\n",
     );
-    // Fresh emit lands in today's file.
     emitSessionEvent({ type: "workflow_start", workflowInstance: "Today 1" }, dir);
 
     const events = readSessionEvents(dir);

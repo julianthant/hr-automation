@@ -111,7 +111,6 @@ test("process-eid input run takes a roster file path instead of a worksheet labe
       ],
     },
   );
-  // A bare filename is a path too — it is the extension that decides.
   assert.deepEqual(parseProcessEidSheet("roster.xlsx"), {
     ok: true,
     inputs: [{ source: "roster-sheet", rosterPath: "roster.xlsx" }],

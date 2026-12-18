@@ -24,8 +24,6 @@ test("matchAgainstRosterAsync auto-accepts high-confidence matches without calli
 
 test("matchAgainstRosterAsync sends borderline matches to disambiguator", async () => {
   let called = false;
-  // "name:90e2a9a138da09ef" → "name:952c7413af9733c9 R" hits the swap tier (~0.85) which
-  // is below the 0.99 acceptThreshold, so the LLM gate fires.
   const result = await matchAgainstRosterAsync(privateValue("name:90e2a9a138da09ef"), fakeRoster, {
     acceptThreshold: 0.99,
     disambiguator: async (input) => {
@@ -56,8 +54,6 @@ test("matchAgainstRosterAsync returns null for very-low scores without LLM call"
 
 test("matchAgainstRosterAsync respects disambiguateThreshold for the LLM gate", async () => {
   let called = false;
-  // "Smyth, Bob" → "Smith, Bob" hits the fuzzy tier (Levenshtein 1, ~0.7)
-  // which is below the 0.95 acceptThreshold but above the 0.5 LLM gate.
   await matchAgainstRosterAsync("Smyth, Bob", fakeRoster, {
     acceptThreshold: 0.95,
     disambiguateThreshold: 0.5,
@@ -70,7 +66,6 @@ test("matchAgainstRosterAsync respects disambiguateThreshold for the LLM gate", 
 });
 
 test("matchAgainstRosterAsync returns null EID + source: 'roster' when LLM declines", async () => {
-  // Force borderline via fuzzy tier ("Smyth, Bob" → ~0.7 against "Smith, Bob")
   const result = await matchAgainstRosterAsync("Smyth, Bob", fakeRoster, {
     acceptThreshold: 0.95,
     disambiguator: async () => ({ eid: null, confidence: 0 }),

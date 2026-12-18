@@ -9,23 +9,6 @@ import { armDuoBeforeSsoNavigation } from "@hr-automation/browser/auth/duo-webau
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const read = (rel: string): string => readFileSync(join(REPO_ROOT, rel), "utf8");
 
-/**
- * Regression pin for the 2026-08-05 SharePoint dead-end.
- *
- * A Duo prompt auto-fires a discoverable-passkey `get()` on load. If no virtual
- * authenticator exists at that moment, Chrome raises its NATIVE "insert your
- * security key" dialog — browser chrome that `keyboard.press("Escape")` cannot
- * dismiss (that key event goes to the renderer) and that swallows the DOM click
- * path `selectDuoFactor` needs. Arming afterwards cannot answer the pending
- * request either. So the arm MUST happen before the click that navigates to Duo.
- *
- * `clickSsoSubmit` (Shibboleth) always did this. The UCSD ADFS path used by
- * SharePoint / OneDrive did not, so every SharePoint login fell back to a manual
- * Duo that no push satisfies and timed out — while UCPath / CRM / Kuali stayed
- * hands-off, which is why it went unnoticed. These assertions are ordering
- * assertions on purpose: "calls it somewhere" is not the invariant.
- */
-
 test("ADFS submit arms the Duo authenticator BEFORE clicking submit", () => {
   const src = read("packages/workflows/src/definitions/sharepoint-download/download.ts");
   const body = src.slice(
@@ -59,9 +42,6 @@ test("Shibboleth submit arms the Duo authenticator BEFORE clicking submit", () =
 });
 
 test("both SSO front-ends arm through the one shared helper", () => {
-  // The helper exists so a new front-end cannot quietly reimplement (or omit)
-  // the arming block the way the ADFS path did. Neither call site may go back
-  // to calling armDuoWebAuthn directly.
   for (const rel of [
     "packages/browser/src/auth/sso-fields.ts",
     "packages/workflows/src/definitions/sharepoint-download/download.ts",
@@ -82,8 +62,6 @@ test("armDuoBeforeSsoNavigation is inert when hands-off Duo is disabled", async 
   const prev = process.env.HR_AUTOMATION_DUO_WEBAUTHN;
   process.env.HR_AUTOMATION_DUO_WEBAUTHN = "0";
   try {
-    // Any property access on the page would throw — proving the disabled path
-    // touches neither the page nor CDP before returning.
     const page = new Proxy(
       {},
       {

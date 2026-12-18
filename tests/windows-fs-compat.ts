@@ -1,18 +1,3 @@
-// Windows-only test-teardown compatibility (no-op on macOS/Linux).
-//
-// Windows refuses to delete a file that is still open — POSIX unlinks it and
-// lets the last handle drain. Many tests create a `mkdtemp` tracker root, let
-// production code open SQLite connections / fs watchers inside it (memoized
-// per directory by design), then `rmSync(dir, { recursive: true, force: true })`
-// it in `afterEach`. On Windows that cleanup throws EPERM/EBUSY even though the
-// test's own assertions all passed.
-//
-// This shim makes ONLY that cleanup tolerant: a recursive+force removal of a
-// path INSIDE the OS temp directory that fails with EPERM/EBUSY/ENOTEMPTY is
-// recorded and left behind (the OS temp dir is the operator's normal scratch
-// space). Any other path, any other error, and any non-forced removal still
-// throw — tests that assert on removal behavior are unaffected. Production code
-// is untouched.
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -48,8 +33,6 @@ if (process.platform === "win32") {
     }
   };
 
-  // Propagate the patched CJS exports to ESM named imports
-  // (`import { rmSync } from "node:fs"`).
   syncBuiltinESMExports();
 }
 

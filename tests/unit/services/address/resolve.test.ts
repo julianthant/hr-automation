@@ -70,11 +70,6 @@ test("geocodeWithCensus maps a Census match", async () => {
   assert.match(result!.address.street, /123 Main/i);
 });
 
-// ─── House-number / unit preservation (2026-07-13 corruption regression) ──────
-// Census `addressComponents.fromAddress`/`toAddress` are the TIGER block address
-// RANGE, not the matched house number — using them REWROTE the operator's OCR'd
-// street to a different building. These pins hold the line.
-
 function censusResponse(matchedAddress: string, components: Record<string, string>) {
   return async () =>
     new Response(

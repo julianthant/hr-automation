@@ -31,7 +31,6 @@ describe("scoreNameMatch", () => {
     assert.ok(r.score >= 0.7 && r.score < 0.85, `expected 0.7..0.85, got ${r.score}`);
   });
   it("does not apply token-set when either side has duplicate tokens (e.g. 'John John')", () => {
-    // "John John" → Set{john} (size 1) — must not match "John X" via token-set ratio 1/1
     const r = scoreNameMatch("John John", "John Smith");
     assert.ok(r.score < 0.85, `expected score < 0.85 (below auto-accept), got ${r.score}`);
   });
@@ -212,7 +211,6 @@ describe("correctNameSpelling", () => {
   });
 
   it("only replaces near-matched tokens (does not invent or drop unmatched ones)", () => {
-    // Middle name "James" has no near token in the authoritative name → kept as-is.
     assert.equal(
       correctNameSpelling("Doe, Steven James", "Stephen Doe"),
       "Doe, Stephen James",

@@ -1,22 +1,3 @@
-/**
- * Pins the Emergency Contact pre-fill identity gate's page-read helper
- * (`readEmergencyContactPersonIdRow`) and its wiring into the shared
- * `assertDisplayedIdentity` primitive — the gate that stops a stale/wrong UCPath
- * editor from having a contact written onto the wrong person's record.
- *
- * Uses a minimal fake Page (the mock-page pattern from tests/unit/systems/) —
- * no live Playwright.
- *
- * 2026-08-05: the fakes previously modeled
- * `getByText("Person ID").first().locator("..")`. That shape was the BUG: in
- * PeopleSoft the label ("Person ID") and the value (the EID) are SIBLING divs,
- * so the label's parent yields the bare string "Person ID" and the gate
- * correctly reported "the expected identity was not found on the page" against
- * a perfectly loaded editor. The helper now reads the VALUE elements directly
- * (`#PERSON_NPC_VW_EMPLID`, `#PERSON_NAME_NAME`) and composes the header row,
- * so these fakes model `page.locator(id)` instead.
- */
-
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -26,19 +7,12 @@ import { readEmergencyContactPersonIdRow } from "@hr-automation/workflows/emerge
 import { assertDisplayedIdentity } from "@hr-automation/systems/common";
 
 interface FakeOpts {
-  /** Text of the EID value element; `null` = element absent. */
   emplId: string | null;
-  /** Text of the name value element; `null` = element absent. */
   name?: string | null;
   throwCount?: boolean;
   throwInner?: boolean;
 }
 
-/**
- * Models `page.locator(sel).or(page.locator(sel2)).first()` with `count()` and
- * `innerText()`. Ids are matched loosely so the fake does not have to restate
- * the exact `.or()` arms the selector uses.
- */
 function fakePage(opts: FakeOpts): Page {
   const node = (text: string | null) => ({
     count: async () => {
@@ -82,24 +56,16 @@ describe("readEmergencyContactPersonIdRow", () => {
     );
   });
 
-  // Regression for the 2026-08-05 root cause: anchoring on the "Person ID"
-  // LABEL yielded the literal string "Person ID" with no EID in it, so the gate
-  // reported a hard identity miss on a correctly-loaded page. A label-only read
-  // must never satisfy the gate.
   it("does not accept a label-only read as an identity", async () => {
     const page = fakePage({ emplId: "", name: null });
     assert.equal(await readEmergencyContactPersonIdRow(page), null);
   });
 
-  // `null` (not "") means "not rendered YET" — a retryable state the identity
-  // gate polls on.
   it("returns null when the EID value has not rendered yet", async () => {
     assert.equal(await readEmergencyContactPersonIdRow(fakePage({ emplId: null })), null);
   });
 
   it("propagates a count() exception instead of reporting the header absent", async () => {
-    // A swallowed count() would read as "no header" and fail the gate with the
-    // WRONG reason ("not found" rather than "could not read").
     await assert.rejects(
       () => readEmergencyContactPersonIdRow(fakePage({ emplId: "10877384", throwCount: true })),
       /frame detached/,

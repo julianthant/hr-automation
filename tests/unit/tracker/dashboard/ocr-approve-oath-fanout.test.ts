@@ -68,8 +68,6 @@ function seedOathOcrRow(
       timestamp: new Date().toISOString(),
       id: sessionId,
       runId,
-      // Approve requires a DELEGATED run (standalone approve was removed
-      // 2026-06-11); these tests pin the fan-out MECHANICS on a delegated row.
       parentRunId: "op-parent-run",
       status: "running",
       step: "awaiting-approval",
@@ -118,7 +116,6 @@ test("oath approve fans out BOTH targets: oath-signature signers + one oath-uplo
     });
     assert.equal(res.kind, "completed");
 
-    // Response reflects both targets synchronously.
     const body = res.value as { ok: true; fannedOut: Array<{ workflow: string; itemId: string }> };
     const workflows = body.fannedOut.map((f) => f.workflow);
     assert.ok(workflows.includes("oath-signature"));
@@ -131,7 +128,6 @@ test("oath approve fans out BOTH targets: oath-signature signers + one oath-uplo
     assert.ok(sigCall, "oath-signature should be enqueued");
     assert.ok(uploadCall, "oath-upload should be enqueued");
 
-    // Per-record: two signer inputs with the right EIDs + itemIds.
     assert.equal(sigCall!.inputs.length, 2);
     const sigInputs = sigCall!.inputs as Array<{ emplId: string }>;
     assert.deepEqual(sigInputs.map((i) => i.emplId).sort(), [privateValue("id:dfa73f9264a72c07"), "10000002"]);
@@ -140,8 +136,6 @@ test("oath approve fans out BOTH targets: oath-signature signers + one oath-uplo
       "ocr-oath-ocr-run-oath-r1",
     ]);
 
-    // Once-per-document: exactly one oath-upload input carrying the signer
-    // itemIds it must wait on + the pdfFileId for path resolution.
     assert.equal(uploadCall!.inputs.length, 1);
     const docInput = uploadCall!.inputs[0] as {
       signerItemIds: string[];
@@ -269,7 +263,6 @@ test("oath approve: selected-but-EID-less records are NOT enqueued and NOT waite
       runId: "ocr-run-skip",
       records: [
         oathRecord({ employeeId: privateValue("id:dfa73f9264a72c07") }),
-        // selected but no valid EID → must be skipped (canFanOut === false)
         oathRecord({ employeeId: "", printedName: "NO EID PERSON" }),
       ],
     });
@@ -281,7 +274,6 @@ test("oath approve: selected-but-EID-less records are NOT enqueued and NOT waite
     assert.ok(sigCall);
     assert.equal(sigCall!.inputs.length, 1, "only the EID-bearing record fans out");
 
-    // oath-upload waits on exactly the one enqueued signer row.
     const docInput = uploadCall!.inputs[0] as { signerItemIds: string[] };
     assert.deepEqual(docInput.signerItemIds, ["ocr-oath-ocr-run-skip-r0"]);
   } finally {
@@ -290,11 +282,6 @@ test("oath approve: selected-but-EID-less records are NOT enqueued and NOT waite
 });
 
 test("oath approve applies the saved worker count as { parallel: N } to the signer fan-out, NOT the ticket", async () => {
-  // The OCR row carries the operator's Automation-workers count
-  // (data.parallelWorkers, stamped at prep). The approve route reads it back and
-  // sizes the per-record oath-signature fan-out's daemon target — but leaves the
-  // once-per-document oath-upload ticket at default (it is one row that waits for
-  // the signers, not parallel work).
   const dir = mkdtempSync(join(tmpdir(), "approve-oath-workers-"));
   try {
     seedOathOcrRow(dir, "sess-w", "ocr-run-w", undefined, { parallelWorkers: "4" });
@@ -363,16 +350,10 @@ test("oath approve passes no worker flags when the OCR row has no parallelWorker
 });
 
 test("oath approve stamps the OCR root's trace PREFIX as rootTracePrefix on BOTH fan-out targets", async () => {
-  // Root trace-id propagation (DISPLAY-only, trace/span model): the OCR root row
-  // carries the operation's `ou-…` id (branded via the oath form spec's
-  // traceCode). The approve fan-out runs OUTSIDE any kernel ctx, so it reads
-  // that id back off the OCR row (findFrozenTraceId) and stamps its PREFIX as
-  // `rootTracePrefix` on every enqueued child's `__runtimeOptions` — the daemon
-  // worker then COMPOSES `<prefix>-<ownRunId4>` on the signer rows + ticket.
   const dir = mkdtempSync(join(tmpdir(), "approve-oath-roottrace-"));
   try {
     const ROOT_ID = "ou-090553-1a57";
-    const ROOT_PREFIX = tracePrefix(ROOT_ID); // "ou-090553"
+    const ROOT_PREFIX = tracePrefix(ROOT_ID);
     seedOathOcrRow(dir, "sess-rt", "ocr-run-rt", ROOT_ID);
 
     const calls: Array<{ workflow: string; inputs: unknown[] }> = [];
@@ -401,11 +382,9 @@ test("oath approve stamps the OCR root's trace PREFIX as rootTracePrefix on BOTH
     assert.ok(sigCall, "oath-signature enqueued");
     assert.ok(uploadCall, "oath-upload enqueued");
 
-    // Every per-record signer input carries the OCR root's PREFIX.
     for (const inp of sigCall!.inputs) {
       assert.equal(readRootTracePrefix(inp), ROOT_PREFIX, "signer input stamps the OCR root prefix");
     }
-    // The once-per-document oath-upload ticket input carries it too.
     assert.equal(readRootTracePrefix(uploadCall!.inputs[0]), ROOT_PREFIX, "oath-upload input stamps the OCR root prefix");
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -413,25 +392,16 @@ test("oath approve stamps the OCR root's trace PREFIX as rootTracePrefix on BOTH
 });
 
 test("oath approve: an operation-member pre-emit row carries a composed __traceId (ISS-004)", async () => {
-  // ISS-004: the approve fan-out stamps `rootTracePrefix` on the child INPUT, so
-  // the daemon composes the member `__traceId` at CLAIM. A member that is never
-  // claimed (queued then cancelled-while-queued) therefore had NO trace id. The
-  // pre-emit must compose it itself — identically to the daemon's claim-time
-  // `buildTraceId({ rootPrefix })` (`<ocrRootPrefix>-<memberRunId4>`) — so
-  // frozen-once stays consistent and a never-claimed member is still greppable.
   const dir = mkdtempSync(join(tmpdir(), "approve-oath-iss004-"));
   try {
     const ROOT_ID = "ou-090553-1a57";
-    const ROOT_PREFIX = tracePrefix(ROOT_ID); // "ou-090553"
-    // operationWorkflow → the per-record fan-out stamps `operation-member` rows.
+    const ROOT_PREFIX = tracePrefix(ROOT_ID);
     seedOathOcrRow(dir, "sess-tr", "ocr-run-tr", ROOT_ID, { operationWorkflow: "oath-signature" });
 
-    const childRunId = "11112222-3333-4444-5555-666677778888"; // runId4 → "1111"
+    const childRunId = "11112222-3333-4444-5555-666677778888";
     const handler = buildOcrApproveHandler({
       trackerDir: dir,
       ensureDaemonsAndEnqueueOverride: async (workflow, inputs, deriveItemId, opts) => {
-        // Drive the pre-emit so the pending ROW is actually written (the prod
-        // path fires onPreEmitPending per item before the enqueue).
         inputs.forEach((inp, i) => {
           opts?.onPreEmitPending?.(inp, childRunId, opts.parentRunId, deriveItemId(inp, i));
         });
@@ -460,13 +430,6 @@ test("oath approve: an operation-member pre-emit row carries a composed __traceI
   }
 });
 
-// ─── buildFanOutItemIdResolver (E2E-015 / E2E-018) ───────────────────────────
-// The real `ensureDaemonsAndEnqueue` strips `__runtimeOptions` via
-// `splitPrefilled` and hands `deriveItemId` a structural CLONE of the logical
-// input. The resolver must key by that logical JSON — the old wrapped-input
-// keying missed every lookup and the constant `ocr-fallback-…-r0` fallback
-// collapsed N members into one queue row.
-
 test("buildFanOutItemIdResolver resolves cleaned structural clones to their own itemIds", async () => {
   const { buildFanOutItemIdResolver } = await import(
     "@hr-automation/operations/ocr/approve"
@@ -479,8 +442,6 @@ test("buildFanOutItemIdResolver resolves cleaned structural clones to their own 
   const itemIds = ["ocr-ec-run1-r0", "ocr-ec-run1-r1", "ocr-ec-run1-r2"];
   const resolve = buildFanOutItemIdResolver(logicalInputs, itemIds, "emergency-contact");
 
-  // Simulate splitPrefilled: the wrapped input loses __runtimeOptions and is
-  // a NEW object (structural clone), never the original reference.
   const cleaned = logicalInputs.map((inp) => JSON.parse(JSON.stringify(inp)) as unknown);
   assert.equal(resolve(cleaned[1]), "ocr-ec-run1-r1");
   assert.equal(resolve(cleaned[0]), "ocr-ec-run1-r0");

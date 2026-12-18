@@ -37,8 +37,6 @@ describe('wrapPageWithSignal', () => {
     assert.equal(poison.mock.calls.length, 1)
     assert.deepEqual(waitForSelector.mock.calls[0], ['#slow', { timeout: 60_000 }])
 
-    // A late underlying rejection is observed by the proxy and must not become
-    // an unhandled rejection after the abort race has already settled.
     held.reject(new Error('late browser failure'))
     await new Promise((resolve) => setImmediate(resolve))
   })

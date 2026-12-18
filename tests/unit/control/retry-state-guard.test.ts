@@ -1,16 +1,3 @@
-/**
- * Retry state guard (Bug #2 from Contract 1-5 post-review fixes).
- *
- * `cancel.ts` rejects cancel-queued requests against rows in active states
- * (`claimed | running | cancel_requested | cancelling`). Retry was missing
- * the same guard, so retrying a running task would reset the row to
- * `queued` while the daemon kept running the old attempt — producing two
- * concurrent attempts.
- *
- * These tests exercise the SQLite-backed retry branch in
- * `src/control/ops/retry.ts:reEnqueueEntry` and assert the structured
- * error fires before `retryTaskFromAttempt` mutates state.
- */
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync } from "fs";
@@ -50,7 +37,6 @@ describe("retry state guard — blocks retry against active attempts", () => {
       runIds: ["active-run-claimed"],
     });
 
-    // Claim the task — sets control_state = 'claimed'.
     taskStore.claimNextTask({ workflow: "work-study", workerId: "w1" });
 
     const result = await buildRetryHandler(tmp)({
@@ -77,7 +63,6 @@ describe("retry state guard — blocks retry against active attempts", () => {
       runIds: ["active-run-running"],
     });
 
-    // Claim + transition to 'running' (mirrors what the daemon does after claim).
     const claimed = taskStore.claimNextTask({ workflow: "work-study", workerId: "w1" });
     assert.ok(claimed);
     control.db.prepare(`UPDATE tasks SET control_state = 'running' WHERE id = @taskId`).run({ taskId: claimed.taskId });
@@ -182,20 +167,12 @@ describe("retry state guard — blocks retry against active attempts", () => {
       runId: "failed-run",
     });
 
-    // The guard does not block terminal `failed`. The retry should proceed.
     assert.equal(result.ok, true);
   });
 });
 
 describe("retry TOCTOU race — daemon claims the task between the state pre-check and the retry UPDATE", () => {
   it("refuses the retry with a legible error and leaves the daemon's claim intact", async () => {
-    // The pre-check (ACTIVE_STATES_BLOCKING_RETRY) reads control_state, then
-    // the handler does JSONL I/O (findInheritedPriorEntry) before calling
-    // retryTaskFromAttempt. A daemon claim landing inside that window used to
-    // slip past the pre-check and get reset to queued while the worker kept
-    // running the old attempt (double execution). Simulate the race by
-    // claiming the task from inside a spied findInheritedPriorEntry — i.e.
-    // exactly between the pre-check and the retry UPDATE.
     const control = openControlDb({ trackerDir: tmp });
     const taskStore = createTaskStore(control);
 
@@ -221,8 +198,6 @@ describe("retry TOCTOU race — daemon claims the task between the state pre-che
     const spy = vi
       .spyOn(emitInherited, "findInheritedPriorEntry")
       .mockImplementation((args) => {
-        // The mid-window daemon claim: queued -> claimed. The pre-check has
-        // already passed (the task was queued when it ran).
         const claimed = taskStore.claimNextTask({ workflow: "work-study", workerId: "daemon-raced" });
         assert.ok(claimed, "the simulated daemon claim must succeed");
         return realFind(args);
@@ -240,8 +215,6 @@ describe("retry TOCTOU race — daemon claims the task between the state pre-che
       assert.match(result.error, /became claimed while retrying/);
       assert.match(result.error, /raced-run/);
 
-      // The daemon's claim must survive: still claimed, still owned by the
-      // racing worker, exactly one attempt (the retry's INSERT rolled back).
       const task = taskStore.findTaskByIdentity({ workflow: "work-study", itemId: "6666" });
       assert.ok(task);
       assert.equal(task.state, "claimed");
@@ -259,7 +232,6 @@ describe("bulk retry — per-item safety on the same guarded path", () => {
     const control = openControlDb({ trackerDir: tmp });
     const taskStore = createTaskStore(control);
 
-    // Item A: claimed (active) -> must be refused.
     taskStore.enqueueTasks({
       workflow: "work-study",
       inputs: [{ emplId: "7777", effectiveDate: "2026-05-01" }],
@@ -268,7 +240,6 @@ describe("bulk retry — per-item safety on the same guarded path", () => {
     });
     taskStore.claimNextTask({ workflow: "work-study", workerId: "w1" });
 
-    // Item B: failed (terminal) -> retry proceeds.
     const [taskB] = taskStore.enqueueTasks({
       workflow: "work-study",
       inputs: [{ emplId: "8888", effectiveDate: "2026-05-01" }],
@@ -309,7 +280,6 @@ describe("bulk retry — per-item safety on the same guarded path", () => {
     assert.equal(result.errors[0].id, "7777");
     assert.match(result.errors[0].error, /currently claimed/);
 
-    // The active item's claim is untouched.
     const taskA = taskStore.findTaskByIdentity({ workflow: "work-study", itemId: "7777" });
     assert.equal(taskA?.state, "claimed");
   });

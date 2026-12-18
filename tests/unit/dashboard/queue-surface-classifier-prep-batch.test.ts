@@ -96,8 +96,6 @@ test("post-approval prep parent + single kernel child stays grouped", () => {
     workflow: "ocr",
     workflowLabel: "OCR",
   });
-  // A single-signer PDF must remain a batch card after OCR approval — it
-  // must not collapse into a flat single row.
   assert.equal(surfaces.groupRows.length, 1);
   assert.equal(surfaces.groupRows[0]!.kind, "preview");
   assert.equal(surfaces.groupRows[0]!.members.length, 1);

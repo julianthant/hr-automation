@@ -29,7 +29,6 @@ test("a historical run with its own recorded data renders that run's data, with 
   assert.ok(result);
   assert.deepEqual(result.data, { __name: "Historical Person" });
   assert.equal(result.typedData, undefined);
-  // Everything else about the entry is preserved.
   assert.equal(result.id, e.id);
   assert.equal(result.runId, e.runId);
 });

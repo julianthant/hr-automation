@@ -49,8 +49,6 @@ describe("shared OCR forms", () => {
   it("ocrChildItemIdPrefix maps each form to a distinct prefix; non-oath forms are NOT mislabeled ec (F8)", () => {
     assert.equal(ocrChildItemIdPrefix("oath"), "ocr-oath");
     assert.equal(ocrChildItemIdPrefix("emergency-contact"), "ocr-ec");
-    // The bug: the old ternary `formType === "oath" ? "oath" : "ec"` made verify
-    // (and any future form) read `ocr-ec`. The helper keeps them distinct.
     assert.equal(ocrChildItemIdPrefix("verify"), "ocr-verify");
     assert.equal(ocrChildItemIdPrefix("new-form"), "ocr-new-form");
   });
@@ -73,9 +71,6 @@ describe("shared OCR forms", () => {
   });
 
   it("standalone oath/EC brand the OCR default (no spec traceCode); verify keeps 'vf' (E2E-007)", () => {
-    // Operation codes (os/ou/ec) come only from the operation intent — a
-    // spec-level code made standalone OCR-panel preps grep-collide with real
-    // tickets/operations.
     assert.equal(getFormSpec("emergency-contact")?.traceCode, undefined);
     assert.equal(getFormSpec("oath")?.traceCode, undefined);
     assert.equal(getFormSpec("verify")?.traceCode, "vf");

@@ -38,9 +38,6 @@ describe("oath-upload retry/restart idempotency — findPriorTicketForSession", 
   });
 
   it("returns ticket number when retry assigns a NEW runId but same sessionId (Contract 2 retry safety)", () => {
-    // This is the actual Bug #1 regression: prior run filed a ticket with runId-A;
-    // retry runs with new runId-B but same sessionId. The probe must still find
-    // the prior ticket so we don't submit a duplicate.
     const dir = mkdtempSync(join(tmpdir(), "oath-idem-"));
     const date = dateLocal();
     const priorRun = JSON.stringify({
@@ -55,8 +52,6 @@ describe("oath-upload retry/restart idempotency — findPriorTicketForSession", 
     mkdirSync(rowsDir(dir), { recursive: true });
     writeFileSync(rowFilePath("oath-upload", date, dir), priorRun + "\n");
 
-    // The retry passes the same sessionId but the handler now has a new ctx.runId.
-    // findPriorTicketForSession must still find the ticket.
     const result = findPriorTicketForSession("session-shared", undefined, dir);
     assert.equal(result, "HRC0987654");
   });
@@ -100,8 +95,6 @@ describe("oath-upload retry/restart idempotency — findPriorTicketForSession", 
   });
 
   it("rejects entries with mismatched pdfHash even when sessionId matches", () => {
-    // Defensive: protects against an operator reusing a sessionId for a
-    // different pdf (theoretically possible if sessionId generation collides).
     const dir = mkdtempSync(join(tmpdir(), "oath-idem-"));
     const date = dateLocal();
     const line = JSON.stringify({
@@ -116,7 +109,6 @@ describe("oath-upload retry/restart idempotency — findPriorTicketForSession", 
     mkdirSync(rowsDir(dir), { recursive: true });
     writeFileSync(rowFilePath("oath-upload", date, dir), line + "\n");
 
-    // Same sessionId but different hash → no match.
     const result = findPriorTicketForSession("session-xyz", "hash-bbb", dir);
     assert.equal(result, null);
   });
@@ -172,8 +164,6 @@ describe("oath-upload idempotency window — hasUnverifiedPriorSubmit", () => {
   it("matches across runIds — the marker is keyed on sessionId (Contract 2 retry gets a new runId)", () => {
     const dir = mkdtempSync(join(tmpdir(), "oath-window-"));
     seed(dir, { submitAttempted: "true" });
-    // The caller passes the same sessionId with a brand-new ctx.runId; the
-    // probe never keys on runId at all.
     assert.equal(hasUnverifiedPriorSubmit("session-window", undefined, dir), true);
   });
 

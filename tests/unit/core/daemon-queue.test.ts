@@ -37,14 +37,12 @@ test('enqueueItems creates queue file and assigns 1-indexed positions', async ()
     assert.equal(result[2].id, 'c')
     assert.equal(result[2].position, 3)
     assert.match(result[2].runId, /^[0-9a-f-]{36}$/)
-    // Pre-assigned runIds must be distinct (one per enqueue event).
     assert.equal(new Set(result.map((r) => r.runId)).size, 3)
 
     const state = await readQueueState('wf', dir)
     assert.deepEqual(state.queued.map((q) => q.id), ['a', 'b', 'c'])
     assert.equal(state.queued[0].state, 'queued')
     assert.deepEqual(state.queued[0].input, { x: 1 })
-    // readQueueState folds the runId field through from the enqueue event.
     assert.equal(state.queued[0].runId, result[0].runId)
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -345,18 +343,12 @@ test('recoverOrphanedClaims leaves claims by alive workers alone', async () => {
   }
 })
 
-// `readQueueState` reads exclusively from SQLite (Task 6, 2026-05-07 retired
-// the JSONL queue backend). The two tests below exist as regression guards
-// against re-introducing a JSONL read path: if someone wires `readQueueState`
-// to consume `.queue.jsonl` again, the malformed-line and orphan-claim cases
-// would silently corrupt state. We assert SQLite stays the authority by
-// poisoning the audit JSONL and confirming queue state is unchanged.
 test('readQueueState ignores arbitrary content in the .queue.jsonl audit log', async () => {
   const dir = TMP()
   try {
     await enqueueItems('wf', [{}], () => 'a', dir)
     appendFileSync(queueFilePath('wf', dir), 'not valid json\n')
-    appendFileSync(queueFilePath('wf', dir), '{"type":"enqueue",') // truncated
+    appendFileSync(queueFilePath('wf', dir), '{"type":"enqueue",')
     appendFileSync(queueFilePath('wf', dir), '\n')
     const state = await readQueueState('wf', dir)
     assert.deepEqual(state.queued.map((q) => q.id), ['a'])

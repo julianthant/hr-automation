@@ -56,7 +56,6 @@ describe("derivePreviewApprovalGate", () => {
     assert.equal(gate.reason, "");
   });
 
-  // Case (a): selectedCount=0 → blocked even when all pages are "ok"
   it("blocks approval when no records are selected (selectedCount=0)", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [1, 2],
@@ -69,7 +68,6 @@ describe("derivePreviewApprovalGate", () => {
     assert.match(gate.reason, /Select at least one/);
   });
 
-  // Case (a): negative selectedCount is also treated as no selection
   it("blocks approval when selectedCount is negative", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [1],
@@ -82,7 +80,6 @@ describe("derivePreviewApprovalGate", () => {
     assert.match(gate.reason, /Select at least one/);
   });
 
-  // Case (b): requiredPages=[] with selectedCount>0 → blocked, "Source preview is not available"
   it("blocks approval when requiredPages is empty (source preview not available)", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [],
@@ -98,7 +95,6 @@ describe("derivePreviewApprovalGate", () => {
     assert.deepEqual(gate.failedPages, []);
   });
 
-  // Case (d): multiple pending pages → reason shows loaded/total count
   it("includes loaded/total count in reason when pages are still loading", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [1, 2, 3],
@@ -113,7 +109,6 @@ describe("derivePreviewApprovalGate", () => {
     assert.equal(gate.totalCount, 3);
   });
 
-  // Case (c): multiple failed pages → reason lists page numbers
   it("lists all failed page numbers in the reason string", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [1, 2, 3],

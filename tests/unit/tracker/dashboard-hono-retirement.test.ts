@@ -227,7 +227,6 @@ test("dashboard server Hono-only listener serves representative routes", async (
     JSON.stringify([{ id: "e1", topic: "entries", params: { workflow: "onboarding" } }]),
   );
   const hubEnvelope = JSON.parse(await collectOneSsePayload(`http://localhost:${port}/events/hub?subs=${hubSubs}`));
-  // Hub envelope shape: { sub, data: { entries, workflows, wfCounts, failureCounts } }
   assert.equal(typeof hubEnvelope.sub, "string");
   assert.equal(Array.isArray(hubEnvelope.data.entries), true);
 

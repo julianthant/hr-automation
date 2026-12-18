@@ -6,11 +6,6 @@ import os from "node:os";
 import { emitTrackerRow } from "@hr-automation/tracker/jsonl";
 import { findFrozenTraceId } from "@hr-automation/tracker/find-latest-entry";
 
-/**
- * `findFrozenTraceId` reads back the trace id stamped on a run's first row so a
- * later re-emit (daemon worker re-emitting `pending`, or a cancel/shutdown
- * rebuild) reuses the exact id rather than minting a fresh, time-drifted one.
- */
 describe("findFrozenTraceId", () => {
   it("returns the trace id frozen on an earlier row for the same runId", () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "frozen-trace-"));

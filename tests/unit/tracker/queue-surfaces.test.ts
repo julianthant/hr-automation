@@ -144,8 +144,6 @@ describe("buildTrackerQueueSurfaces", () => {
       delegationSourceEntries: [ocr, child],
     });
 
-    // A single-signer PDF stays an OCR preview card after approval; signer
-    // count does not change the preview row shape.
     assert.equal(result.groupRows.length, 1);
     assert.equal(result.groupRows[0]?.kind, "preview");
     assert.equal(result.groupRows[0]?.approvalState, "approved");
@@ -154,10 +152,6 @@ describe("buildTrackerQueueSurfaces", () => {
   });
 
   it("renders a lone delegated member as a one-member batch when its workflow opts into alwaysOperationDelegatedMembers", () => {
-    // Regression (2026-06-02): in the signer's OWN tab the OCR preview anchor is
-    // absent, so the lone fanned-out signer fell into the anchorless
-    // delegated-member path and rendered as a flat single. oath-signature opts
-    // into alwaysOperationDelegatedMembers, so it must stay a one-member batch.
     const signer = entry({
       workflow: "oath-signature",
       id: "10874100",
@@ -215,7 +209,6 @@ describe("buildTrackerQueueSurfaces", () => {
   });
 
   it("does not include preview entries as members of their own parent", () => {
-    // OCR row has parentRunId pointing to oath-upload; must not appear as a member
     const ocrPrepRow = entry({
       workflow: "ocr",
       id: "ocr-child",
@@ -238,8 +231,6 @@ describe("buildTrackerQueueSurfaces", () => {
       delegationSourceEntries: [oauthUpload, ocrPrepRow],
     });
 
-    // The important guard is that a preview is never folded into its own
-    // approval members.
     const groupParentRunIds = result.groupRows.map((g) => g.parentRunId);
     assert.deepEqual(groupParentRunIds, ["ocr-child-run"]);
     assert.deepEqual(result.groupRows[0]?.members.map((e) => e.id), []);
@@ -381,9 +372,6 @@ describe("buildTrackerQueueSurfaces", () => {
   });
 
   it("renders an operation coordinator as an operation surface with the OCR status link before approval", () => {
-    // The target-workflow operation row lives in the oath-signature panel. The
-    // OCR review row stays in the OCR panel (workflow-scoped payload), so the
-    // operation row carries its own denormalized OCR status for display.
     const operation = entry({
       workflow: "oath-signature",
       id: "op-1",
@@ -410,7 +398,6 @@ describe("buildTrackerQueueSurfaces", () => {
     assert.equal(surface?.kind, "operation");
     assert.equal(surface?.parentRunId, "op-run-1");
     assert.deepEqual(surface?.members.map((e) => e.id), [], "no members before approval");
-    // OCR status comes through as a lightweight link, never a duplicated row.
     assert.equal(surface?.kind === "operation" ? surface.ocr?.runId : null, "ocr-run-1");
     assert.equal(surface?.kind === "operation" ? surface.ocr?.status : null, "running");
     assert.equal(surface?.kind === "operation" ? surface.ocr?.step : null, "awaiting-approval");
@@ -467,8 +454,6 @@ describe("buildTrackerQueueSurfaces", () => {
       runtimePolicies: new Map([["oath-signature", OATH_SIGNATURE_WORKFLOW_RUNTIME_POLICY]]),
     });
 
-    // ONE operation surface — the signers fold in as members, NOT a second batch
-    // surface (the operation anchor claims their parentRunId).
     assert.equal(result.groupRows.length, 1);
     const surface = result.groupRows[0];
     assert.equal(surface?.kind, "operation");
@@ -482,9 +467,6 @@ describe("buildTrackerQueueSurfaces", () => {
   });
 
   it("operation surface reflects a discarded OCR prep through the denormalized status link", () => {
-    // The discard route stamps the terminal OCR status back onto the operation
-    // row (the OCR review row is in a different panel), so the operation surface
-    // reads "discarded" from its own data.
     const operation = entry({
       workflow: "emergency-contact",
       id: "op-3",

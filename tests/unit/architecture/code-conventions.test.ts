@@ -21,13 +21,10 @@ function rel(path: string): string {
   return relative(ROOT, path).replaceAll("\\", "/");
 }
 
-/** Kebab-case file stem + .ts / .tsx (no uppercase). */
 const KEBAB_TS = /^[a-z0-9][a-z0-9.-]*\.(ts|tsx)$/;
 
-/** Dashboard: PascalCase component modules. */
 const DASHBOARD_PASCAL_TSX = /^[A-Z][a-zA-Z0-9]*\.tsx$/;
 
-/** Dashboard: useThing hook modules. */
 const DASHBOARD_HOOK = /^use[A-Z][a-zA-Z0-9]*\.(ts|tsx)$/;
 
 function isAllowedDashboardBasename(basename: string): boolean {
@@ -63,28 +60,17 @@ describe("codebase conventions", () => {
       "apps/worker/src/main.ts",
       "tooling/",
       "/scripts/",
-      // Browser-side React SPA — log.* uses Node AsyncLocalStorage and is unavailable
-      // in the browser. console.warn/error are the correct idiom for client-side diagnostics.
       "apps/dashboard/src/",
-      // render-pages.ts monkey-patches console.warn to suppress noisy pdfjs "Indexing all
-      // PDF objects" warnings — this is intentional and tested in ocr/orchestrator.test.ts.
       "packages/tracker/src/files/render-pages.ts",
     ];
-    // Broadened from (log|warn|error|info|debug) to \w+ to catch all console methods:
-    // table/dir/trace/group/time/count/assert/clear/groupCollapsed/groupEnd, etc.
     const violations = roots.flatMap(root => walk(join(ROOT, root)))
       .filter((file) => {
         const path = rel(file);
         return !allowed.some((prefix) => path.startsWith(prefix) || path.includes(prefix) || path === prefix);
       })
       .filter((file) => /\bconsole\.\w+/.test(readFileSync(file, "utf8")))
-      // Exclude comment-only mentions (JSDoc / inline comments describing the allowed paths).
-      // The regex above is intentionally broad — filter out comment-only occurrences to avoid
-      // false positives from doc comments that reference console methods by name.
       .filter((file) => {
         const content = readFileSync(file, "utf8");
-        // Strip both block comments (/** */ / /* */) and single-line (//) comments,
-        // then check for live console usage in the remaining code.
         const withoutComments = content
           .replace(/\/\*[\s\S]*?\*\//g, "")
           .replace(/\/\/[^\n]*/g, "");

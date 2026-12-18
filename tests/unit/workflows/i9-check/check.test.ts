@@ -1,7 +1,3 @@
-/**
- * runI9CheckMember — person-match → optional hire-dated person-lookup →
- * roster rematch. Every IO seam stubbed.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -166,7 +162,6 @@ describe("runI9CheckMember", () => {
     assert.equal(row.hireDate, "04/25/2016");
     assert.equal(row.separationDate, "9/19/2021");
     assert.equal(row.foundInUcpath, "Yes");
-    // sep 9/19/2021 + 5y = 9/19/2026 > today (7/16/2026) → Keep + shred note.
     assert.equal(row.action, "Keep");
     assert.equal(row.notes, "Shred on 9/20/2026");
     assert.equal(row.reviewerName, "Julian");
@@ -259,7 +254,6 @@ describe("runI9CheckMember", () => {
     assert.equal(data.section1Present, "Missing");
     assert.equal(appended[0].ucpathEmplId, "10462662");
     assert.equal(appended[0].separationDate, "4/19/2021");
-    // 4/19/2021 + 5y = 4/19/2026 < 7/16/2026 → Shred.
     assert.equal(appended[0].action, "Shred");
   });
 
@@ -311,7 +305,6 @@ describe("runI9CheckMember", () => {
           name: "Sawires, Marianne",
           section2Page: 3,
           orphanSection2: true,
-          // no hireDate
         },
       }),
       deps,
@@ -337,7 +330,6 @@ describe("runI9CheckMember", () => {
     assert.equal(appended[0].action, "");
     assert.match(appended[0].notes, /not on the Action History roster/);
     assert.match(appended[0].notes, /EID 10999999/);
-    // Detail grid always carries the keys (blank when nothing matched).
     assert.equal(data.ppsEid, "");
     assert.equal(data.separationDate, "");
   });
@@ -368,7 +360,6 @@ describe("runI9CheckMember", () => {
     assert.equal(data.separationDate, "10/16/2021");
     assert.equal(appended[0].ppsEid, "000044696");
     assert.equal(appended[0].separationDate, "10/16/2021");
-    // sep 10/16/2021 + 5y = 10/16/2026 > today 7/16/2026 → Keep
     assert.equal(appended[0].action, "Keep");
   });
 

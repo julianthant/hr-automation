@@ -1,21 +1,3 @@
-/**
- * E2E-106: Operation coordinator chip must NOT show a worst-member rollup.
- *
- * After OCR approval the coordinator row is `status:"running"/step:"approved"`.
- * Members fan out and some may fail. The coordinator chip must NEVER flip to
- * `"failed"` just because one member failed — a partly-failed fan-out reads
- * "done" at the coordinator level, with the failures visible in the member
- * tally (StatusCounts).
- *
- * The coordinator's lifecycle also COMPLETES when the fan-out completes: while
- * members are still in flight the chip stays `"running"`, and once every member
- * is terminal it flips to `"done"` (the coordinator is a display-only row with
- * no daemon task, so the member rollup is the only completion signal).
- *
- * The rule must be identical across all three operation workflows:
- * oath-signature, emergency-contact, and oath-upload.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -34,12 +16,6 @@ function entry(
   } as TrackerEntry;
 }
 
-/**
- * Build a minimal operation surface for one of the three coordinator workflows.
- *
- * coordinatorStatus / coordinatorStep: the coordinator's OWN latest lifecycle state.
- * memberStatuses: each fanned-out child's status.
- */
 function buildOperationProjection(
   workflow: "oath-signature" | "emergency-contact" | "oath-upload",
   coordinatorStatus: TrackerEntry["status"],
@@ -64,9 +40,6 @@ function buildOperationProjection(
     },
   });
 
-  // Members are operation-member rows delegated from the OCR run (parentRunId =
-  // ocr run id, but they appear in the coordinator's member list via
-  // buildTrackerQueueSurfaces). For the projection test, supply them directly.
   const childWorkflow =
     workflow === "emergency-contact" ? "emergency-contact" : "oath-signature";
   const members = memberStatuses.map((status, i) =>
@@ -80,8 +53,6 @@ function buildOperationProjection(
     }),
   );
 
-  // buildQueueProjectionRows classifies surfaces automatically. We pass
-  // the coordinator as the main entry and all entries as delegation sources.
   const allEntries = [coordinator, ...members];
   return buildQueueProjectionRows({
     entries: [coordinator],
@@ -91,16 +62,9 @@ function buildOperationProjection(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Pin red: coordinator with done+failed members must show ITS OWN status
-// ---------------------------------------------------------------------------
-
 describe("E2E-106: operation coordinator chip never shows a worst-member 'failed' rollup", () => {
   const COORDINATOR_STATUS: TrackerEntry["status"] = "running";
   const COORDINATOR_STEP = "approved";
-  // All members terminal (2 done + 1 failed): the fan-out is complete, so the
-  // coordinator flips to "done" — and crucially NOT "failed" from the failed
-  // member (the failure stays in the StatusCounts tally).
   const MIXED_MEMBERS: TrackerEntry["status"][] = ["done", "done", "failed"];
 
   for (const workflow of [
@@ -116,7 +80,6 @@ describe("E2E-106: operation coordinator chip never shows a worst-member 'failed
         MIXED_MEMBERS,
       );
 
-      // There should be exactly one group row (the operation coordinator).
       assert.equal(rows.groupRows.length, 1, "expected one operation group row");
       const proj = rows.groupRows[0]?.projection;
       assert.ok(proj, "projection must exist");
@@ -147,7 +110,6 @@ describe("E2E-106: operation coordinator chip never shows a worst-member 'failed
       return proj.status;
     });
 
-    // All three must agree.
     assert.equal(statuses[0], statuses[1], "oath-signature and emergency-contact must produce the same coordinator status");
     assert.equal(statuses[1], statuses[2], "emergency-contact and oath-upload must produce the same coordinator status");
   });
@@ -179,8 +141,6 @@ describe("E2E-106: operation coordinator chip never shows a worst-member 'failed
       const rows = buildOperationProjection(workflow, "running", "approved", ["done", "done", "done"]);
       const proj = rows.groupRows[0]?.projection;
       assert.ok(proj, `${workflow}: projection must exist`);
-      // The coordinator has no daemon task to emit its own terminal row, so the
-      // member rollup is the completion signal: every member terminal → "done".
       assert.equal(proj.status, "done");
     }
   });

@@ -1,19 +1,3 @@
-/**
- * Spec-driven second opinion for the roster-less i9 form.
- *
- * Live failure mode (2026-07 batch-quality investigation): the orchestrator's
- * tier-1 re-read of suspect pages was gated on `roster.length > 0`, and the
- * generic suspect/name helpers only understand oath/EC record shapes — so an
- * i9 run (rosterMode "optional", launched from separations with NO roster) had
- * ZERO protection against weak-tier model misreads. A tier-2 model garbling
- * Section 1 (partial SSN, 2-digit-year DOB, mangled name) sailed straight into
- * the UCPath person-match search — or made the record unsearchable entirely.
- *
- * These tests pin `spec.secondOpinion` (i9): suspect = an i9-classified page
- * whose Section 1 read is unsearchable; the re-read is adopted only when
- * searchability strictly improves, guarded by the orchestrator's name-token
- * identity gate whenever the first read had a non-empty name.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import assert from "node:assert";
@@ -24,10 +8,6 @@ import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
 import { writeOnePagePdf } from "../../../_utils/one-page-pdf.js";
 
-// Since 2026-07-16, i9 enrichment fans out NO person-match children — the
-// UCPath search runs post-completion as separations i9-check member tasks. If
-// enrichment ever regresses into dispatching children again, this mock makes
-// the dispatch visible (and prevents a real daemon spawn under vitest).
 vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(async () => {
     throw new Error(
@@ -108,14 +88,13 @@ test("i9 second opinion: an unsearchable Section-1 read triggers a roster-LESS t
       pdfFileId,
       formType: "i9",
       sessionId: "session-i9-so",
-      rosterMode: "existing", // no rosterPath — i9 is rosterMode:"optional"
+      rosterMode: "existing",
     },
     {
       runId: "run-i9-so",
       trackerDir: dir,
       _emitOverride: (entry: unknown) => writtenEntries.push(entry as never),
       _ocrPipelineOverride: async () => ({
-        // A tier-2 misread: partial SSN + 2-digit-year DOB → unsearchable.
         data: [i9Record({ ssn: "123-45-67", dateOfBirth: "04/01/98" })],
         provider: "stub",
         attempts: 1,
@@ -125,7 +104,7 @@ test("i9 second opinion: an unsearchable Section-1 read triggers a roster-LESS t
       _secondOpinionOverride: async (args: { pageNum: number; excludeModels: string[] }) => {
         reReads.push(args);
         return {
-          records: [i9Record()], // the tier-1 re-read: full SSN + 4-digit DOB
+          records: [i9Record()],
           poolKeyId: "gemini-1:gemini-2.5-flash",
         };
       },
@@ -171,7 +150,6 @@ test("i9 second opinion: a re-read naming a DIFFERENT person is NOT adopted (ide
       trackerDir: dir,
       _emitOverride: (entry: unknown) => writtenEntries.push(entry as never),
       _ocrPipelineOverride: async () => ({
-        // Legible name, but no usable identifier → suspect (rank 1).
         data: [i9Record({ ssn: null, dateOfBirth: null })],
         provider: "stub",
         attempts: 1,
@@ -179,7 +157,6 @@ test("i9 second opinion: a re-read naming a DIFFERENT person is NOT adopted (ide
         pages: [{ page: 1, success: true, attemptedKeys: ["mistral-1:ministral-8b-latest"], poolKeyId: "mistral-1:ministral-8b-latest", attempts: 1 }],
       }),
       _secondOpinionOverride: async () => ({
-        // Ranks better (searchable) but shares NO name token — different person.
         records: [i9Record({ lastName: "Smith", firstName: "John", middleInitial: null })],
         poolKeyId: "gemini-1:gemini-2.5-flash",
       }),

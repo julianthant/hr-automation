@@ -28,10 +28,8 @@ describe("queue trace id — prefix helpers (trace/span model)", () => {
     const at = new Date("2026-06-02T09:05:53.000Z");
     const runId = "9d10-zzzz-yyyy";
     const id = buildTraceId({ code: "zz", runId, at, rootPrefix: "ou-090553" });
-    // The shared operation prefix + THIS row's own tail.
     assert.equal(id, `ou-090553-${runIdFragment(runId)}`);
     assert.equal(id, "ou-090553-9d10");
-    // The child's own code "zz" and the clock are NOT in the composed id.
     assert.ok(!id.startsWith("zz-"));
   });
 

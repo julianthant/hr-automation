@@ -146,9 +146,6 @@ describe("selectPersonName", () => {
   });
 
   it("rejects 'Person ID' rendered with a non-breaking space", () => {
-    // Regression: PeopleSoft renders 'Person ID' as a leaf span. Pre-fix,
-    // text.includes('Person ID') returned false (regular space mismatch) and
-    // 'Person ID' leaked through as the picked name.
     assert.equal(
       selectPersonName(["Person ID", privateValue("name:aeb6ceeb566a2e65")]),
       privateValue("name:aeb6ceeb566a2e65"),
@@ -177,7 +174,7 @@ describe("selectPersonName", () => {
   });
 
   it("rejects candidates of length ≥ 60", () => {
-    const long = "A" + " B".repeat(40); // exceeds 60 chars
+    const long = "A" + " B".repeat(40);
     assert.equal(selectPersonName([long, privateValue("name:aeb6ceeb566a2e65")]), privateValue("name:aeb6ceeb566a2e65"));
   });
 
@@ -190,10 +187,6 @@ describe("selectPersonName", () => {
   });
 
   it("rejects 'Loading Complete' UI status text leaking from UCPath", () => {
-    // Regression observed 2026-05-08 on a fresh-daemon Person Org Summary
-    // single-result page: "Loading Complete" passed the two-word + no-digit
-    // shape filter and was picked as the name when the page hadn't fully
-    // settled. Skip-list now rejects it.
     assert.equal(
       selectPersonName(["Loading Complete", privateValue("name:aeb6ceeb566a2e65")]),
       privateValue("name:aeb6ceeb566a2e65"),

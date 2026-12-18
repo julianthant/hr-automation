@@ -1,7 +1,3 @@
-/**
- * Per-person grouping for the i9 OCR review — one section per PERSON holding
- * both of their (often non-adjacent) I-9 pages.
- */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
@@ -37,10 +33,9 @@ function build(recordRows: Array<{ record: Rec; originalIndex: number }>, over: 
 
 describe("buildI9RenderList", () => {
   it("a paired person renders ONE section with Section 2 first, then Section 1", () => {
-    // The live packet shape: Sanchez's Section 2 is page 1, Section 1 page 9.
     const list = build([
       row(S1({ sourcePage: 9, section2Page: 1, name: "Sanchez" }), 0),
-      row(S2({ sourcePage: 1, name: "" }), 1), // the claimed Section 2 sheet record
+      row(S2({ sourcePage: 1, name: "" }), 1),
     ]);
     assert.equal(list.length, 1, "the claimed Section 2 record renders no card of its own");
     const person = list[0];
@@ -73,7 +68,7 @@ describe("buildI9RenderList", () => {
   it("unclaimed unknown pages keep per-page rendering — no page of the packet is hidden", () => {
     const list = build([
       row(S1({ sourcePage: 2 }), 0),
-      row(S2({ sourcePage: 5 }), 1), // a Lists-of-Acceptable-Documents page nobody claimed
+      row(S2({ sourcePage: 5 }), 1),
     ]);
     assert.equal(list.length, 2);
     const leftover = list.find((e) => e.kind === "records");
@@ -86,8 +81,6 @@ describe("buildI9RenderList", () => {
       [row(S1({ sourcePage: 3, section2Page: 1 }), 0)],
       { failedPages: [{ page: 2 }], emptyPages: [1, 4] },
     );
-    // page 1 is consumed by the person section (its Section 2 image), so the
-    // empty-page entry for page 1 must not appear.
     assert.deepEqual(
       list.map((e) => e.kind),
       ["i9-person", "failed", "empty"],
@@ -105,7 +98,7 @@ describe("buildI9RenderList", () => {
     const list = build([
       row(S1({ sourcePage: 9, section2Page: 6 }), 0),
       row(S1({ sourcePage: 2 }), 1),
-      row(S2({ sourcePage: 4 }), 2), // unclaimed list page
+      row(S2({ sourcePage: 4 }), 2),
     ]);
     assert.deepEqual(
       list.map((e) => (e.kind === "i9-person" ? `p${e.sortPage}` : `page${(e as { page: number }).page}`)),

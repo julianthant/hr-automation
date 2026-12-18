@@ -7,11 +7,6 @@ import { trackEvent } from "@hr-automation/tracker/jsonl";
 import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { findPriorRunsForHash } from "@hr-automation/workflows/oath-upload/duplicate-check";
 
-/**
- * ISO timestamp for N days before now, anchored to noon local time so both
- * runs for a given session land on the same tracker_date regardless of when
- * the test runs (avoids UTC/local boundary flips near midnight).
- */
 function localNoonDaysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
@@ -25,8 +20,6 @@ test("findPriorRunsForHash: returns prior runs with matching pdfHash, dedup late
   try {
     const hash = "a".repeat(64);
 
-    // session-1 has two runs on the SAME local day (same tracker_date → one items
-    // row, upserted to the later run-2 entry); only run-2 should appear in the result.
     trackEvent({
       workflow: "oath-upload",
       timestamp: localNoonDaysAgo(5),
@@ -42,7 +35,6 @@ test("findPriorRunsForHash: returns prior runs with matching pdfHash, dedup late
       data: { pdfHash: hash, pdfOriginalName: "x.pdf" },
     }, dir);
 
-    // session-2: different sessionId, same hash — should appear separately.
     trackEvent({
       workflow: "oath-upload",
       timestamp: localNoonDaysAgo(11),
@@ -51,7 +43,6 @@ test("findPriorRunsForHash: returns prior runs with matching pdfHash, dedup late
       data: { pdfHash: hash, ticketNumber: "HRC0123455", pdfOriginalName: "x.pdf" },
     }, dir);
 
-    // session-3: different hash — must NOT appear.
     trackEvent({
       workflow: "oath-upload",
       timestamp: localNoonDaysAgo(2),
@@ -62,7 +53,6 @@ test("findPriorRunsForHash: returns prior runs with matching pdfHash, dedup late
 
     const result = findPriorRunsForHash({ hash, trackerDir: dir });
     assert.equal(result.length, 2);
-    // Newest first: session-1's latest run (5 days ago) before session-2 (11 days ago).
     assert.equal(result[0].sessionId, "session-1");
     assert.equal(result[0].runId, "run-2");
     assert.equal(result[0].terminalStep, "fill-form");
@@ -92,7 +82,7 @@ test("findPriorRunsForHash: ignores entries with no pdfHash", () => {
       timestamp: localNoonDaysAgo(2),
       id: "s", runId: "r",
       status: "done", step: "submit",
-      data: { pdfOriginalName: "x.pdf" },  // no pdfHash
+      data: { pdfOriginalName: "x.pdf" },
     }, dir);
     const r = findPriorRunsForHash({ hash: "a".repeat(64), trackerDir: dir });
     assert.deepEqual(r, []);

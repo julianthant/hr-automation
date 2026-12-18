@@ -28,7 +28,6 @@ test('runOneItem: authTimings emitted as synthetic pre-handler tracker entries a
       { id: 'ucpath', login: async () => {} },
       { id: 'crm', login: async () => {} },
     ],
-    // auto-prepended steps are auth:ucpath, auth:crm
     steps: ['searching'] as const,
     schema: z.object({ n: z.string() }),
     authSteps: true,
@@ -94,8 +93,6 @@ test('runOneItem: __runtimeOptions.skipSteps surfaces as ctx.shouldSkipStep + st
     handler: async (ctx) => {
       calls.skipsA = ctx.shouldSkipStep('step-a')
       calls.skipsB = ctx.shouldSkipStep('step-b')
-      // step-a unconditionally skipped — kernel does NOT auto-skip;
-      // handler decides what to do with the answer.
       if (ctx.shouldSkipStep('step-a')) ctx.skipStep('step-a')
       else await ctx.step('step-a', async () => {})
       if (!ctx.shouldSkipStep('step-b')) {
@@ -128,26 +125,14 @@ test('runOneItem: __runtimeOptions.skipSteps surfaces as ctx.shouldSkipStep + st
   assert.equal(calls.ranB, true, 'step-b body ran')
 
   const entries = readTracker(dir, 'skipsteps-test')
-  // data.__preset stamped on the pending row from runtimeOptions.preset.
   const pending = entries.find((e: any) => e.status === 'pending')
   assert.ok(pending, 'pending emitted')
   calls.preset = pending?.data?.__preset
   assert.equal(calls.preset, 'my-preset', 'data.__preset stamped from preset id')
-  // A `skipped` row exists for step-a.
   const skippedA = entries.find((e: any) => e.status === 'skipped' && e.step === 'step-a')
   assert.ok(skippedA, 'step-a skipped row emitted')
 })
 
-// A pre-registration throw (skipSteps unknown-name / schema validation) is a
-// genuine data/config bug — never a browser crash or a cancellation — and
-// must FAIL LOUD as a distinguishable terminal failure rather than escape as
-// a rejected promise: left as a throw, a POOL worker's partial-failure branch
-// silently drops the item (log.warn only, no tracker row), and the DAEMON
-// claim loop has no catch around `await runOneItem`, so the throw crashes the
-// whole daemon with no terminal row for the offending item. `runOneItem` now
-// catches its own pre-registration throws and returns `{ ok: false }` (never
-// `kind: 'cancelled'`, never a `step:"cancelled"` row) so both callers handle
-// it through their normal non-ok bookkeeping.
 test('runOneItem: __runtimeOptions.skipSteps with unknown step name fails loud — returns ok:false, does not throw or classify as cancelled', async () => {
   const dir = TMP()
   const wf = defineWorkflow({
@@ -196,8 +181,6 @@ test('runOneItem: schema validation failure fails loud — returns ok:false and 
   const result = await runOneItem({
     wf,
     session,
-    // `docId` missing entirely — a genuine wrong-shape row (stale task_store
-    // entry / schema drift), not anything Playwright/browser related.
     item: { notDocId: 'x' },
     itemId: 'bad-shape',
     runId: 'run-bad-schema',
@@ -245,7 +228,6 @@ test('runOneItem: without authTimings, no synthetic auth entries are emitted', a
     trackerDir: dir,
     callerPreEmits: false,
     preAssignedInstance: 'No Auth Inject 1',
-    // no authTimings
   })
 
   const entries = readTracker(dir, 'no-auth-inject-test')
@@ -254,10 +236,6 @@ test('runOneItem: without authTimings, no synthetic auth entries are emitted', a
 })
 
 test('runOneItem: __runtimeOptions.rootTracePrefix survives splitPrefilled and composes <prefix>-<ownRunId4> on every row (daemon-worker path)', async () => {
-  // The daemon worker re-emits pending+running for a delegated child whose
-  // `__runtimeOptions.rootTracePrefix` was stamped at enqueue (root trace-id
-  // propagation, trace/span model). With no prior frozen pending row, the child
-  // COMPOSES `<prefix>-<ownRunId4>` and that composed id rides every row.
   const dir = TMP()
   const wf = defineWorkflow({
     name: 'root-trace-worker-test',
@@ -297,18 +275,12 @@ test('runOneItem: __runtimeOptions.rootTracePrefix survives splitPrefilled and c
   const traced = entries.filter((e: any) => e.data?.__traceId)
   assert.ok(traced.length >= 2, 'pending + at least one live row carry a trace id')
   for (const e of traced) {
-    // Shares the operation prefix, keeps its own greppable tail.
     assert.equal(e.data.__traceId, expected, `${e.status} row composes <prefix>-<ownRunId4>`)
     assert.equal(tracePrefix(e.data.__traceId), ROOT_PREFIX, `${e.status} row shares the root prefix`)
   }
 })
 
 test('runOneItem: a 2nd emit reuses the frozen trace id (findFrozenTraceId wins over rootTracePrefix compose)', async () => {
-  // Frozen-once invariant: once a pending row carries a trace id, a re-emit must
-  // reuse it (findFrozenTraceId is the FIRST fallback). Here the frozen id was
-  // already composed off the operation prefix, and the assertion pins that
-  // findFrozenTraceId — not a fresh compose off the runtime option — is
-  // consulted first.
   const dir = TMP()
   const wf = defineWorkflow({
     name: 'root-trace-frozen-test',
@@ -333,7 +305,6 @@ test('runOneItem: a 2nd emit reuses the frozen trace id (findFrozenTraceId wins 
   const ROOT_ID = 'ou-090553-1a57'
   const runId = 'run-frozen-trace'
 
-  // First emit (caller pre-emits the pending row carrying the frozen root id).
   const { emitTrackerRow } = await import('@hr-automation/tracker/jsonl')
   emitTrackerRow(
     {
@@ -348,9 +319,6 @@ test('runOneItem: a 2nd emit reuses the frozen trace id (findFrozenTraceId wins 
     dir,
   )
 
-  // Second pass: a DIFFERENT rootTracePrefix is supplied, but findFrozenTraceId
-  // must win — the row already carries ROOT_ID, so we reuse it (no drift, no
-  // recompose off the new prefix).
   await runOneItem({
     wf,
     session,
@@ -371,22 +339,6 @@ test('runOneItem: a 2nd emit reuses the frozen trace id (findFrozenTraceId wins 
 })
 
 test('runOneItem: cancel sticks after controller.abort() even when underlying probe clears (daemon resets cancelTarget)', async () => {
-  // Regression: the daemon flips state.cancelTarget back to null after the
-  // first cancel signal lands; subsequent probes returned false even though
-  // the controller's signal was still aborted. The Stepper's between-step
-  // probe then mis-classified the AbortError as `failed` instead of
-  // `cancelled`. The wrapper must OR in `controller.signal.aborted` so
-  // once aborted, stays aborted.
-  //
-  // Two cancel-abort entry points exist (see run-one-item.ts comments):
-  //   1. The wrapper's probe — observed isCancelRequested() === true → abort.
-  //   2. The caller calling controller.abort() directly via onCancelController
-  //      (daemon's cancel-command handler does this).
-  // We exercise path 2 here: the handler triggers the abort mid-step
-  // through the controller, then throws an AbortError. The probe returns
-  // false the whole time (daemon already cleared cancelTarget). Without the
-  // `|| controller.signal.aborted` fall-back the Stepper's post-step probe
-  // returns false and the error is classified as failed, not cancelled.
   const dir = TMP()
   let observedController: AbortController | undefined
   const wf = defineWorkflow({
@@ -397,12 +349,8 @@ test('runOneItem: cancel sticks after controller.abort() even when underlying pr
     authSteps: false,
     handler: async (_ctx) => {
       await _ctx.step('searching', async () => {
-        // Simulate daemon cancel path: abort the controller directly via
-        // the reference captured by onCancelController.
         if (!observedController) throw new Error('controller not captured')
         observedController.abort(new Error('daemon cancel'))
-        // Throw a Playwright-shaped AbortError as if a waitForSelector
-        // call had been interrupted by the signal.
         const err = new Error('Action was interrupted')
         err.name = 'AbortError'
         throw err
@@ -425,17 +373,12 @@ test('runOneItem: cancel sticks after controller.abort() even when underlying pr
     trackerDir: dir,
     callerPreEmits: false,
     preAssignedInstance: 'Cancel Sticky Test 1',
-    // Probe ALWAYS returns false — the daemon has already cleared
-    // cancelTarget by the time the handler throws.
     isCancelRequested: () => false,
     onCancelController: (c) => { observedController = c },
   })
 
   assert.ok(observedController, 'controller exposed to caller')
   assert.equal(observedController!.signal.aborted, true, 'controller aborted by handler simulating daemon cancel')
-  // The cancel must still classify as `cancelled` — not `failed` —
-  // because the controller's signal is aborted. The wrapper's
-  // `|| controller.signal.aborted` is what makes this true.
   assert.equal(result.ok, false)
   assert.equal(result.kind, 'cancelled', 'cancel sticks via controller.signal.aborted even when probe returns false')
 })
@@ -584,14 +527,6 @@ test('runOneItem: cancel requested during a Playwright failure records cancellat
   assert.equal(failed?.error, "Cancelled by user before step 'cancelled'")
 })
 
-// ISS-007 (e2e run 20260622): an oath-upload ticket killed by an UPSTREAM OCR
-// discard threw a plain Error from inside `ctx.step("wait-approval")`, so the
-// terminal row froze at `step=wait-approval` → red Failed (the controller is
-// NOT aborted on a discard, so the kernel's cancel-step path never set the
-// sentinel). A handler that throws a `CancelledError` carrying a cancel
-// SENTINEL step (`discarded`/`cancelled`) must terminalize the row ON THAT
-// SENTINEL — not on the in-flight `lastStep` — so `statusKeyForEntry`
-// classifies it on the Cancel surface (orange) instead of Failed (red).
 test('runOneItem: a handler-thrown CancelledError with a sentinel step terminalizes on that step (ISS-007)', async () => {
   const dir = TMP()
   const { CancelledError } = await import('@hr-automation/runtime/kernel/types')
@@ -603,7 +538,6 @@ test('runOneItem: a handler-thrown CancelledError with a sentinel step terminali
     authSteps: false,
     handler: async (ctx) => {
       await ctx.step('wait-approval', async () => {
-        // Upstream discard — controller is NEVER aborted here.
         throw new CancelledError('discarded')
       })
     },

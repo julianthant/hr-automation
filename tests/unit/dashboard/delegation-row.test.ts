@@ -43,11 +43,6 @@ function renderDelegationRow(
 }
 
 test("prep-only preview card shows duration and row retry/delete footer", () => {
-  // New approval contract (2026-05-25): the OCR row stays status="running"
-  // step="awaiting-approval" until operator approves. While running, the
-  // batch timer is live; while live, the rendered label uses useElapsed
-  // (computed against `now`). Test asserts only the static affordances —
-  // retry/delete footer + a numeric duration somewhere in the output.
   const html = renderDelegationRow(
     {
       workflow: "ocr",
@@ -65,8 +60,6 @@ test("prep-only preview card shows duration and row retry/delete footer", () => 
     "OCR",
   );
 
-  // Live duration tick (running state). formatSeconds rolls up past 1h/24h,
-  // so accept "Nm Ss", "Nh Mm", "Nd Hh", or a bare unit.
   assert.match(html, /\d+[dhms]( \d+[hms])?/);
   assert.match(html, /aria-label="Rerun"/);
   assert.match(html, /aria-label="Delete this (entry|run) permanently"/);
@@ -141,9 +134,6 @@ test("running single-signer child shows uniform cancel footer op", () => {
     "OCR",
   );
 
-  // Footers are uniform and status-gated by projection actions. A running
-  // single delegated child should expose the same cancel affordance as an
-  // ordinary running row, not only terminal retry/delete buttons.
   assert.match(html, /\d+[dhms]( \d+[hms])?/);
   assert.match(html, /aria-label="Stop running item"/);
   assert.doesNotMatch(html, /aria-label="Rerun"/);

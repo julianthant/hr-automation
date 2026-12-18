@@ -13,7 +13,6 @@ const OCR_STEPS = [
   "awaiting-approval",
 ];
 
-/** Map step name → derived status for terse assertions. */
 function statusByName(
   steps: string[],
   currentStep: string | null,
@@ -27,8 +26,6 @@ function statusByName(
 
 describe("computeStepViews — cancellation recovery", () => {
   it("cancelled at awaiting-approval marks that step cancelled, not step 0", () => {
-    // Run reached awaiting-approval, so every earlier step recorded a duration.
-    // The cancel sentinel loses the step name; it must be recovered from durations.
     const durations = {
       "loading-roster": 100,
       ocr: 200,
@@ -39,7 +36,6 @@ describe("computeStepViews — cancellation recovery", () => {
     };
     const s = statusByName(OCR_STEPS, "cancelled", "failed", durations);
 
-    // The reported bug: the highlight must NOT snap back to the first step.
     assert.strictEqual(s["loading-roster"], "completed");
     assert.notStrictEqual(s["loading-roster"], "failed");
     assert.notStrictEqual(s["loading-roster"], "cancelled");
@@ -49,7 +45,6 @@ describe("computeStepViews — cancellation recovery", () => {
   });
 
   it("cancelled mid-run marks the in-flight step (one past the last timed step)", () => {
-    // Stopped while on "matching": loading-roster + ocr completed (timed), matching did not.
     const durations = { "loading-roster": 100, ocr: 200 };
     const s = statusByName(OCR_STEPS, "cancelled", "failed", durations);
 

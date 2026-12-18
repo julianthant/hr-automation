@@ -16,8 +16,6 @@ import {
 import { readQueueState } from '@hr-automation/runtime/daemon/queue'
 import { openControlDb } from '@hr-automation/runtime/control-db'
 
-// ---- computeSpawnPlan routing rule ----
-
 test('computeSpawnPlan: no flags, 0 alive → 1', () => {
   assert.equal(computeSpawnPlan(0, {}), 1)
 })
@@ -66,8 +64,6 @@ test('computeSpawnPlan: --parallel 4 --new, 6 alive → 1', () => {
   assert.equal(computeSpawnPlan(6, { parallel: 4, new: true }), 1)
 })
 
-// ---- ensureDaemonsAndEnqueue validation ----
-
 test('ensureDaemonsAndEnqueue: empty inputs throws', async () => {
   clear()
   const wf = defineWorkflow({
@@ -100,12 +96,6 @@ test('ensureDaemonsAndEnqueue: schema-failing input rejects with validation erro
   )
 })
 
-// Integration-ish: when we stub out registry + spawn via an isolated dir where
-// findAliveDaemons returns 0 but spawnDaemon is dangerous to actually call, we
-// can't easily test the full flow without subprocess. Instead, verify that the
-// enqueue side-effect happens correctly by pre-seeding a "fake alive" daemon
-// via a running stub HTTP server + lockfile, so spawnCount=0.
-
 test('ensureDaemonsAndEnqueue: 1 live stub daemon → spawnCount=0, items enqueued + wake attempted', async () => {
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-client-int-'))
@@ -131,7 +121,6 @@ test('ensureDaemonsAndEnqueue: 1 live stub daemon → spawnCount=0, items enqueu
     const addr = server.address()
     const port = typeof addr === 'object' && addr ? addr.port : 0
 
-    // Write a matching lockfile so findAliveDaemons picks the stub up.
     const { writeLockfile, lockfilePath, ensureDaemonsDir } = await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
     const lp = lockfilePath('stub-wf', 'stub-01', dir)
@@ -303,9 +292,6 @@ test('ensureDaemonsAndEnqueue: concurrent same-workflow enqueues spawn only ONE 
     )
     ensureDaemonsDir(dir)
 
-    // Fake spawn: stand up a stub /whoami+/wake server and write a matching
-    // lockfile so the "spawned" daemon is discoverable by findAliveDaemons —
-    // mimics a real spawn without the subprocess. Counts invocations.
     __setSpawnDaemonImplForTests(async (workflow, trackerDir) => {
       spawnCalls++
       const instanceId = `race-0${spawnCalls}`
@@ -345,8 +331,6 @@ test('ensureDaemonsAndEnqueue: concurrent same-workflow enqueues spawn only ONE 
       handler: async () => {},
     })
 
-    // Two enqueues fired concurrently with no daemon alive. Pre-fix, both
-    // observe 0 alive in the discover→spawn race and each spawn → spawnCalls===2.
     const [r1, r2] = await Promise.all([
       ensureDaemonsAndEnqueue(wf, [{ id: 'x' }], {}, { trackerDir: dir, quiet: true }),
       ensureDaemonsAndEnqueue(wf, [{ id: 'y' }], {}, { trackerDir: dir, quiet: true }),
@@ -372,12 +356,6 @@ test('ensureDaemonsAndEnqueue: concurrent same-workflow enqueues spawn only ONE 
 })
 
 test('ensureDaemonsAvailable: spawns a fresh daemon when the only alive lockfile reports shuttingDown:true (2026-06-22 zombie)', async () => {
-  // Repro of the wedged-queue bug: a daemon whose browser disconnected set
-  // `state.shuttingDown` and exited its claim loop, but the process hung
-  // without unlinking its lockfile. Its PID is alive and /whoami answers, so
-  // findAliveDaemons counts it — pre-fix, computeSpawnPlan(1) → 0 and retried
-  // tasks sat `queued` forever. The not-shutting-down filter must drop it so a
-  // fresh daemon spawns.
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-client-zombie-'))
   const servers: Array<() => Promise<void>> = []
@@ -388,7 +366,6 @@ test('ensureDaemonsAvailable: spawns a fresh daemon when the only alive lockfile
       await import('@hr-automation/runtime/daemon/registry')
     ensureDaemonsDir(dir)
 
-    // The zombie: /whoami matches its lockfile identity but reports shuttingDown.
     const zombie = createServer((req, res) => {
       if (req.url === '/whoami' && req.method === 'GET') {
         res.writeHead(200, { 'content-type': 'application/json' })
@@ -411,7 +388,6 @@ test('ensureDaemonsAvailable: spawns a fresh daemon when the only alive lockfile
       lockfilePath('zombie-wf', 'zomb-01', dir),
     )
 
-    // Fake spawn: a healthy fresh daemon (shuttingDown:false) + matching lockfile.
     __setSpawnDaemonImplForTests(async (workflow, trackerDir) => {
       spawnCalls++
       const instanceId = `fresh-0${spawnCalls}`

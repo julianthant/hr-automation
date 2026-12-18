@@ -18,7 +18,6 @@ describe("withTimeout", () => {
 
   it("rejects with TimeoutError naming the label + ms when the inner promise never settles", async () => {
     const never = new Promise<void>(() => {
-      /* deliberately never resolves/rejects */
     });
     await assert.rejects(
       withTimeout(never, 10, "hung-op"),
@@ -34,8 +33,6 @@ describe("withTimeout", () => {
   it("does not fire the timeout after the inner promise already resolved (no dangling rejection)", async () => {
     const result = await withTimeout(Promise.resolve(42), 20, "fast-op");
     assert.equal(result, 42);
-    // Give the (cleared) timer a chance to fire if clearTimeout didn't work —
-    // if it did, no unhandled rejection / process crash occurs.
     await new Promise((r) => setTimeout(r, 40));
   });
 });

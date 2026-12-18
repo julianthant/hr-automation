@@ -78,7 +78,7 @@ test("runOcrRetryPage replaces records for the retried page and clears it from f
         };
       },
       _loadRosterOverride: async () => [{ eid: "10000002", name: "Bob" }],
-      _enqueueEidLookupOverride: async () => { /* none — Bob matches roster directly */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [],
     },
   );
@@ -313,7 +313,6 @@ test("runOcrRetryPage clamps succeeded to 0 when summary.total is 0 (old rows)",
         { page: 1, error: "x", attemptedKeys: [], pageImagePath: join(dir, "page-images", "session-clamp", "page-01.png"), attempts: 1 },
         { page: 2, error: "y", attemptedKeys: [], pageImagePath: join(dir, "page-images", "session-clamp", "page-02.png"), attempts: 1 },
       ]),
-      // No pageStatusSummary in the row — simulates an old row pre-dating the feature.
     },
   }) + "\n", "utf-8");
 
@@ -358,8 +357,6 @@ test("runOcrRetryPage preserves __traceId + queueRowKind on the re-emitted row (
       pdfOriginalName: "fake.pdf",
       pdfFileId: PDF_FILE_ID,
       sessionId: "session-tr",
-      // The frozen trace id + queue-row kind ride EVERY OCR row; retry-page rebuilds
-      // `base` explicitly, so it must re-stamp them or the re-run is untraceable.
       __traceId: "os-120000-abcd",
       queueRowKind: "file",
       records: JSON.stringify([]),
@@ -439,9 +436,6 @@ test("runOcrRetryPage: two re-OCR'd records sharing the SAME name do not collide
       date: "2026-05-01",
       _emitOverride: (e) => writtenEntries.push(e as never),
       _ocrPageOverride: async () => ({
-        // Two DIFFERENT people who share a printed name on the retried page —
-        // both fall through to name-based lookup (empty roster below), so
-        // both dispatch the IDENTICAL fanOutAndWatch input.
         records: [
           { sourcePage: 1, rowIndex: 0, printedName: "Smith, John", employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026", notes: [], documentType: "expected", originallyMissing: [] },
           { sourcePage: 1, rowIndex: 1, printedName: "Smith, John", employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026", notes: [], documentType: "expected", originallyMissing: [] },
@@ -449,11 +443,7 @@ test("runOcrRetryPage: two re-OCR'd records sharing the SAME name do not collide
         stillFailed: false,
       }),
       _loadRosterOverride: async () => [],
-      // Without this override, a fan-out with no `dispatch` override falls
-      // through to the REAL delegateToAllImpl → daemon spawn — this test only
-      // wants to pin the collision-safe grouping, not exercise real daemon
-      // dispatch (which every other test in this file also stubs out).
-      _enqueueEidLookupOverride: async () => { /* no-op — watch override below supplies the outcome */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async (opts) => {
         expectedItemIdsSeen = [...opts.expectedItemIds];
         return [{
@@ -467,8 +457,6 @@ test("runOcrRetryPage: two re-OCR'd records sharing the SAME name do not collide
     },
   );
 
-  // Collision-proof by construction: only ONE child dispatched for the
-  // shared name, not two (deduped, not a collided pair).
   assert.equal(expectedItemIdsSeen.length, 1, "only one fan-out child dispatched for the shared name");
 
   const approval = writtenEntries.find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");

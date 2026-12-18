@@ -1,24 +1,3 @@
-/**
- * Pins the navigation-skip decision for Workforce Job Summary.
- *
- * Regression guard for ISS-B02 (2026-06-22, surfaced by the live separations
- * e2e dry-run batch): only the FIRST doc of a sequential separations batch
- * succeeded; every later doc failed at `kronos-search` because
- * `navigateToWorkforceJobSummary` skipped re-navigation on a URL-only check
- * (`page.url().includes("WF_JOB_SUMMARY")`). After the first doc drills into the
- * Work Location / Job Information detail tabs the URL keeps `WF_JOB_SUMMARY`
- * (same PeopleSoft component) but the Empl ID search box is gone, so the next
- * `searchJobSummary` fill timed out (`locator.fill: Timeout 10000ms ... waiting
- * for ... textbox "Empl ID"`). There is no ucpath `resetUrl` restoring the
- * search page between docs.
- *
- * The skip decision is now gated on BOTH the URL AND the search box being
- * present. The pre-fix behaviour was equivalent to returning `urlOnComponent`
- * alone — so the `{ urlOnComponent: true, searchBoxPresent: false } -> false`
- * case below is the red→green pin: it fails against URL-only logic and passes
- * with the fix.
- */
-
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -43,7 +22,6 @@ import {
   type JobInfoRow,
 } from "@hr-automation/systems/ucpath/job-summary";
 
-/** Build a Work Location row with sensible defaults for the picker tests. */
 function wlRow(partial: Partial<WorkLocationRow>): WorkLocationRow {
   return {
     effectiveDate: "",
@@ -54,7 +32,6 @@ function wlRow(partial: Partial<WorkLocationRow>): WorkLocationRow {
   };
 }
 
-/** Build a Job Information row with sensible defaults for the picker tests. */
 function jiRow(partial: Partial<JobInfoRow>): JobInfoRow {
   return {
     effectiveDate: "",
@@ -67,13 +44,6 @@ function jiRow(partial: Partial<JobInfoRow>): JobInfoRow {
 const JOB_SUMMARY_URL =
   "https://ucphrprdpub.universityofcalifornia.edu/psc/ucphrprd/EMPLOYEE/HRMS/c/ADMINISTER_WORKFORCE_(GBL).WF_JOB_SUMMARY.GBL";
 
-/**
- * Minimal Playwright `Page` fake for `navigateToWorkforceJobSummary`. It needs:
- * - `url()` — drives the URL-on-component check
- * - `locator("#main_target_win0").count()` — iframe probe (0 → direct-URL root)
- * - `locator("body").getByRole(...).count()` — Empl ID search-box presence
- * - `goto`/`waitForLoadState` — re-navigation (goto recorded as the assertion)
- */
 function makeFakePage(opts: { url: string; searchBoxCount: number }) {
   const gotoCalls: unknown[][] = [];
   const bodyLocator = {
@@ -124,20 +94,6 @@ describe("canSkipJobSummaryNavigation", () => {
   });
 });
 
-/**
- * Regression guard for the blank Payroll Title Code/Title bug (2026-06-22,
- * separations doc 4290): `extractJobInfo` clicked the Job Information tab, then
- * `waitForPeopleSoftProcessing` returned on its 2s "spinner never appeared"
- * timeout — NOT on the grid actually rendering. The single DOM scan that
- * followed raced the lazily-loaded Job Information grid, found no 6-digit job
- * code, and returned empty jobCode/jobDescription. Kuali then filled only the
- * department and the run logged success. The fix replaces the single scan with
- * a condition-based poll that re-scans until the job code appears (the prior
- * fixed `waitForTimeout(3_000)`, removed by 84beeef7, used to mask the race).
- *
- * `pollForJobInfoScan` is the pure core of that fix: it takes an injected scan
- * callback + injected sleep so the wall-clock dependency is testable.
- */
 describe("pollForJobInfoScan", () => {
   it("returns the first scan when a job-coded row is already present (no extra attempts, no sleep)", async () => {
     let scans = 0;
@@ -159,7 +115,6 @@ describe("pollForJobInfoScan", () => {
     const result = await pollForJobInfoScan(
       async () => {
         scans++;
-        // Grid not yet rendered on the first two scans, then it populates.
         return scans < 3
           ? []
           : [jiRow({ jobCode: "004722", jobDescription: "BLANK AST 3" })];
@@ -186,13 +141,6 @@ describe("pollForJobInfoScan", () => {
   });
 });
 
-/**
- * Department-by-effective-date pick (Work Location grid). The separations
- * department must come from the Work Location row in effect AS OF the separation
- * date — the latest Effective Date that is at-or-before it — so a department
- * change (transfer) resolves to the dept of the job actually being separated,
- * and the HDH/non-HDH kronos-skip gate is decided on the right department.
- */
 describe("workLocationDateKey", () => {
   it("maps MM/DD/YYYY to a monotonic YYYYMMDD key", () => {
     assert.strictEqual(workLocationDateKey("06/10/2026"), 20260610);
@@ -213,8 +161,6 @@ describe("pickWorkLocationRow", () => {
   });
 
   it("picks the latest effective date AT-OR-BEFORE the separation date", () => {
-    // The Image #9 scenario: 11 rows up to 06/11/2026, separation 06/10/2026.
-    // 06/11/2026 is AFTER the separation, so the in-effect row is 12/21/2025.
     const rows = [
       wlRow({ effectiveDate: "09/04/2024", departmentDescription: "Bookstore" }),
       wlRow({ effectiveDate: "12/21/2025", departmentDescription: "Bookstore" }),
@@ -229,7 +175,6 @@ describe("pickWorkLocationRow", () => {
       wlRow({ effectiveDate: "01/01/2025", departmentDescription: "Housing Services" }),
       wlRow({ effectiveDate: "07/01/2026", departmentDescription: "Bookstore" }),
     ];
-    // Separation 06/15/2026: the Bookstore transfer (07/01) hasn't taken effect.
     const picked = pickWorkLocationRow(rows, "06/15/2026");
     assert.strictEqual(picked?.departmentDescription, "Housing Services");
   });
@@ -284,13 +229,6 @@ describe("pickWorkLocationRow", () => {
   });
 });
 
-/**
- * The same effective-date rule must govern EVERYTHING read from Workforce Job
- * Summary — not just the Work Location department. `pickEffectiveDatedRow` is
- * the shared picker; here it's exercised on Job Information rows (Job Code /
- * Payroll Title), the value that fills Kuali's Payroll Title Code/Title. A
- * promotion/reclassification effective AFTER the separation must NOT win.
- */
 describe("pickEffectiveDatedRow (Job Information / Payroll Title)", () => {
   it("`effectiveDateKey` and the `workLocationDateKey` alias agree", () => {
     assert.strictEqual(effectiveDateKey("06/10/2026"), 20260610);
@@ -300,7 +238,6 @@ describe("pickEffectiveDatedRow (Job Information / Payroll Title)", () => {
   it("picks the job code in effect as of separation, not a later promotion", () => {
     const rows = [
       jiRow({ effectiveDate: "01/01/2025", jobCode: "004722", jobDescription: "BLANK AST 3" }),
-      // Reclassified to a new title AFTER the separation — must be excluded.
       jiRow({ effectiveDate: "07/01/2026", jobCode: "004920", jobDescription: "SUPERVISOR" }),
     ];
     const picked = pickEffectiveDatedRow(rows, "06/15/2026");
@@ -342,13 +279,6 @@ describe("pickEffectiveDatedRow (Job Information / Payroll Title)", () => {
   });
 });
 
-/**
- * Stateful fake `Page` for the campus-discovery re-navigation path (ISS-B04).
- * Models the live redirect chain: the first `goto(JOB_SUMMARY_URL)` lands on the
- * `ucpathdiscovery` campus picker; clicking the UCSD link redirects to the
- * campus portal HOME (still NOT the deep-linked component); a second
- * `goto(JOB_SUMMARY_URL)` finally resolves the Workforce Job Summary component.
- */
 function makeCampusFakePage() {
   const gotoCalls: unknown[][] = [];
   let campusLinkClicks = 0;
@@ -356,7 +286,6 @@ function makeCampusFakePage() {
   const linkLocator = {
     click: async () => {
       campusLinkClicks++;
-      // Campus selection redirects to the campus portal home — NOT the deep link.
       url = "https://ucpath.universityofcalifornia.edu/peoplesoft-native";
     },
   };
@@ -368,7 +297,6 @@ function makeCampusFakePage() {
       sel === "#main_target_win0" ? { count: async () => 0 } : bodyLocator,
     goto: async (...args: unknown[]) => {
       gotoCalls.push(args);
-      // 1st goto → campus discovery; 2nd goto (post-campus) → the component.
       url = gotoCalls.length === 1
         ? "https://ucpathdiscovery.universityofcalifornia.edu/"
         : JOB_SUMMARY_URL;
@@ -410,8 +338,6 @@ describe("navigateToWorkforceJobSummary (re-navigation wiring)", () => {
   });
 
   it("RE-NAVIGATES when on the component but the search box is absent (ISS-B02)", async () => {
-    // The detail-view trap: URL keeps WF_JOB_SUMMARY after a prior doc, but the
-    // Empl ID search box is gone. URL-only logic would wrongly return here.
     const page = makeFakePage({ url: JOB_SUMMARY_URL, searchBoxCount: 0 });
     await navigateToWorkforceJobSummary(page as unknown as Page);
     assert.strictEqual(page._gotoCalls.length, 1, "search box absent — must re-navigate to reset search state");
@@ -425,34 +351,19 @@ describe("navigateToWorkforceJobSummary (re-navigation wiring)", () => {
   });
 });
 
-// ─── Frozen-column grid pairing (live dumps, 2026-08-20) ─────────────────────
-//
-// Fixtures transcribed from the LIVE Workforce Job Summary grids of the two
-// separations docs that exposed the bug (4540 name:69ae505a693a4ae9 id:8e2c7e378e4ae96f — 17 rows;
-// 4541 name:1251f6de5cdba04c id:bf087d7081cc705c — 16 rows). PeopleSoft renders the grid as two
-// row-aligned tables: `tdgblWF_JOB_SUMM$0` (Org Rel · Empl Rec · Effective Date
-// · Seq) and `tdgbrWF_JOB_SUMM$0` (the tab's columns). On Job Information the
-// right row's ONLY date is "Expected Job End Date" — the old "first date cell in
-// the row" scan read THAT as the effective date and shipped STDT 2 to Kuali for
-// employees promoted to STDT 3 months before their separation.
-
 const LEFT_ID = "tdgblWF_JOB_SUMM$0";
 const RIGHT_ID = "tdgbrWF_JOB_SUMM$0";
 
 function leftRows(dates: string[]): string[][] {
   return dates.map((d, i) => ["EMP", "0", d, i % 7 === 2 ? "1" : "0"]);
 }
-/** Job Information right row (Job Code · Description · … · Expected Job End Date · "" · row-header ""). */
 function jiRight(code: string, desc: string, endDate: string): string[] {
   return [code, desc, "PSS", "Active", "Variable", "17.60", "0.440000", "Nonexempt", endDate, "", ""];
 }
-/** Work Location right row (Position · Description · Company · Dept ID · Dept Description · Location · BU · Supervisor). */
 function wlRight(pos: string, desc: string, deptId: string, dept: string): string[] {
   return [pos, desc, "UCS", deptId, dept, "6840-1", "SDCMP", "Panicha Aguilar", ""];
 }
 
-// 4540 — name:e7f9068711b741bb. Effective dates (left) and Job Information rows (right), in
-// grid order. Promotion to STDT 3 took effect 03/29/2026; separation 06/16/2026.
 const KIM_DATES = [
   "01/31/2025", "02/15/2025", "02/15/2025", "03/01/2025", "03/01/2025", "06/20/2025",
   "08/03/2025", "09/14/2025", "09/16/2025", "12/05/2025", "12/05/2025", "12/21/2025",
@@ -472,7 +383,6 @@ const KIM_JOB_INFO: FrozenGridDump = {
   }],
 };
 
-// 4541 — name:87735146d11476e8. STDT 3 from 09/15/2025; separation 06/16/2026.
 const ZERMENO_DATES = [
   "10/11/2024", "10/11/2024", "12/22/2024", "02/15/2025", "02/15/2025", "06/20/2025",
   "08/03/2025", "09/14/2025", "09/15/2025", "09/15/2025", "10/12/2025", "11/25/2025",
@@ -514,8 +424,6 @@ describe("pairFrozenGridRows (Workforce Job Summary frozen-column grid)", () => 
 
   it("NEVER reads the right row's own date (Expected Job End Date) as the Effective Date", () => {
     const rows = pairFrozenGridRows(KIM_JOB_INFO);
-    // Every right row carries an in-row date (its end date); none of them leaks
-    // into effectiveDate — the 06/30/2026-ending STDT 3 rows are 03/29–04/09/2026.
     const stdt3 = rows.filter((r) => r.cells[1] === "STDT 3").map((r) => r.effectiveDate);
     assert.deepEqual(stdt3, ["03/29/2026", "03/29/2026", "04/09/2026", "06/12/2026", "06/21/2026"]);
     assert.ok(!rows.some((r) => r.effectiveDate === "06/30/2026" || r.effectiveDate === "09/20/2026"));

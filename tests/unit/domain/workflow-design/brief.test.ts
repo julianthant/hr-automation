@@ -1,10 +1,3 @@
-/**
- * Unit tests for `renderDesignBrief` — the generated `.md` a future session reads
- * first. It must be deterministic (re-generating after an edit = clean diff),
- * include every design-intent node, summarize the live config separately, and
- * flag under-specified custom nodes as open questions.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -43,24 +36,19 @@ describe("renderDesignBrief", () => {
     assert.match(md, /2026-01-01T00:00:00\.000Z/);
     assert.match(md, /Reshape the member rows into status chips\./);
 
-    // live config section names the overridden row
     assert.match(md, /## Live config applied/);
     assert.match(md, /Queue row.*pdf-filename/s);
 
-    // every intent node appears
     assert.match(md, /Member chip/);
     assert.match(md, /compact chip per signer/);
     assert.match(md, /Mystery widget/);
     assert.match(md, /keep the trace id visible/);
 
-    // a connection is described in prose
     assert.match(md, /Connections:/);
 
-    // constraints block carried forward
     assert.match(md, /## Constraints/);
     assert.match(md, /lucide-react only/);
 
-    // the description-less custom node is flagged
     assert.match(md, /## Open questions/);
     assert.match(md, /Mystery widget.*needs a spec/s);
   });
@@ -116,29 +104,20 @@ describe("renderDesignBrief", () => {
       edges: [],
     });
 
-    // Dedicated automation section exists
     assert.match(md, /## Automation \(real operations\)/);
-    // Kind + label rendered as heading
     assert.match(md, /### Fill EID _\(fill\)_/);
     assert.match(md, /### Scrape Name _\(scrape\)_/);
-    // Selector for act-1
     assert.match(md, /kuali\.separationForm\.eid/);
-    // Data flow
     assert.match(md, /Fills from.*eid/s);
     assert.match(md, /Scrapes into.*employeeName/s);
-    // Note
     assert.match(md, /must be 8 digits/);
-    // role + accessibleName for act-2
     assert.match(md, /role.*cell/s);
     assert.match(md, /Employee Name/);
-    // System + op id
     assert.match(md, /kuali.*kuali\.separationForm\.eid#fill/s);
 
-    // Action nodes must NOT appear in "Live config applied"
     const configSection = md.split("## Design intent")[0] ?? "";
     assert.doesNotMatch(configSection, /Fill EID/);
 
-    // Action nodes must NOT appear in "Design intent to build"
     assert.match(md, /No design-intent nodes drawn yet/);
   });
 });

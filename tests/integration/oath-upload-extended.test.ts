@@ -1,24 +1,3 @@
-/**
- * Integration tests: oath-upload workflow — upload-only + idempotency branches.
- *
- * Extends the existing oath-upload-smoke.test.ts with two additional branches:
- *
- *   (a) upload-only mode: `mode:"upload-only"` → handler calls
- *       `ctx.skipStep("wait-signatures")` before auth. Assert the `skipped`
- *       status row is emitted for wait-signatures AND later steps still
- *       complete normally (servicenow-auth, open-hr-form, fill-form, submit).
- *
- *   (b) idempotency — prior ticket already exists: seed a prior done row that
- *       carries a filed ticket number for the same sessionId. The handler should
- *       detect it via `findPriorTicketForSession`, skip the servicenow-auth /
- *       open-hr-form / fill-form / submit steps (all via `ctx.skipStep`), and
- *       reuse the existing ticket number. Assert no new submit call is made and
- *       the ticket number on the done row matches the prior one.
- *
- * Both branches run through the REAL kernel (runOneItem, Stepper,
- * withTrackedWorkflow, JSONL emit, archetype stamping). Playwright and live
- * ServiceNow are bypassed via escape-hatch overrides.
- */
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -33,8 +12,6 @@ import { emitTrackerRow } from "@hr-automation/tracker/jsonl-io";
 import { closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { oathUploadHandler, oathUploadSteps } from "@hr-automation/workflows/oath-upload/handler";
 import { OathUploadInputSchema } from "@hr-automation/workflows/oath-upload/schema";
-
-// ─── Shared session + workflow builder ────────────────────────────────────────
 
 function makeSession() {
   const fakePage = {} as never;
@@ -85,8 +62,6 @@ function makeTestWorkflow(trackerDir: string) {
   });
 }
 
-// ─── Branch (a): upload-only mode ─────────────────────────────────────────────
-
 describe("oath-upload: upload-only mode (ctx.skipStep('wait-signatures'))", () => {
   test("skips wait-signatures step and emits skipped row, then completes full upload", async (t) => {
     const dir = mkdtempSync(join(tmpdir(), "oath-upload-only-"));
@@ -116,10 +91,8 @@ describe("oath-upload: upload-only mode (ctx.skipStep('wait-signatures'))", () =
 
     assert.ok(result.ok, `upload-only run should succeed; got: ${JSON.stringify(result)}`);
 
-    // ── JSONL assertions ──────────────────────────────────────────────────────
     const rows = readEntries("oath-upload-ext-test", dir);
 
-    // Terminal done row must exist.
     const doneRow = rows.findLast((r) => r.status === "done");
     assert.ok(doneRow, "must have a done row");
     assert.equal(
@@ -133,7 +106,6 @@ describe("oath-upload: upload-only mode (ctx.skipStep('wait-signatures'))", () =
       "archetype must be single",
     );
 
-    // The wait-signatures step must appear as skipped (not running or done).
     const skippedWaitRow = rows.find(
       (r) => r.status === "skipped" && r.step === "wait-signatures",
     );
@@ -144,7 +116,6 @@ describe("oath-upload: upload-only mode (ctx.skipStep('wait-signatures'))", () =
       )}`,
     );
 
-    // Later steps (submit) must still have run — upload-only skips only the wait.
     const submitRunningRow = rows.find(
       (r) => r.status === "running" && r.step === "submit",
     );
@@ -153,7 +124,6 @@ describe("oath-upload: upload-only mode (ctx.skipStep('wait-signatures'))", () =
       "submit step must have run (upload-only only skips wait-signatures, not the upload itself)",
     );
 
-    // No running row for wait-signatures (it was skipped, never ran).
     const waitRunningRow = rows.find(
       (r) => r.status === "running" && r.step === "wait-signatures",
     );
@@ -164,8 +134,6 @@ describe("oath-upload: upload-only mode (ctx.skipStep('wait-signatures'))", () =
     );
   });
 });
-
-// ─── Branch (b): idempotency — prior ticket already exists ────────────────────
 
 describe("oath-upload: idempotency — prior ticket reused, submit not re-done", () => {
   test("detects prior ticket via JSONL scan and skips submit, reusing existing ticket", async (t) => {
@@ -179,13 +147,9 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
     const priorTicket = "HRC0011111";
     const pdfHash = "c".repeat(64);
 
-    // ── Arrange: seed a prior "done" row with a valid filed ticket ────────────
-    // `findPriorTicketForSession` scans JSONL for:
-    //   e.id === sessionId && typeof e.data.ticketNumber === "string" && isFiledTicketNumber(...)
-    // A ticket is considered "filed" if it matches /^HRC\d+/i (from isFiledTicketNumber).
     emitTrackerRow(
       {
-        workflow: "oath-upload",   // must match the REAL workflow name read by handler
+        workflow: "oath-upload",
         timestamp: new Date().toISOString(),
         id: sessionId,
         runId: "prior-run-1",
@@ -201,10 +165,9 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
       dir,
     );
 
-    // ── Act: run the workflow with the same sessionId + pdfHash ───────────────
     let submitCallCount = 0;
     const wfWithIdempotency = defineWorkflow({
-      name: "oath-upload-ext-test",   // same name so JSONL rows are in the same file
+      name: "oath-upload-ext-test",
       label: "Oath Upload Extended Test",
       archetype: "single",
       systems: [{ id: "servicenow", login: async () => {} }],
@@ -226,7 +189,7 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
           _fillFormOverride: async () => {},
           _submitOverride: async () => {
             submitCallCount++;
-            return "HRC0022222"; // new ticket — must NOT be returned when idempotent
+            return "HRC0022222";
           },
         });
       },
@@ -241,7 +204,7 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
         pdfOriginalName: "idem.pdf",
         sessionId,
         pdfHash,
-        mode: "upload-only" as const, // upload-only so wait-signatures is skipped first
+        mode: "upload-only" as const,
       },
       itemId: sessionId,
       runId: "retry-run-2",
@@ -251,16 +214,12 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
 
     assert.ok(result.ok, `idempotent run should succeed; got: ${JSON.stringify(result)}`);
 
-    // ── Assertions ────────────────────────────────────────────────────────────
-
-    // Submit must NOT have been called — prior ticket detected before auth.
     assert.equal(
       submitCallCount,
       0,
       "submit override must NOT be called when a prior ticket exists",
     );
 
-    // Done row must carry the PRIOR ticket number, not a new one.
     const rows = readEntries("oath-upload-ext-test", dir);
     const doneRow = rows.findLast((r) => r.status === "done");
     assert.ok(doneRow, "must have a done row for the retry run");
@@ -270,7 +229,6 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
       `done row must carry prior ticket ${priorTicket}, not a new submission`,
     );
 
-    // servicenow-auth, open-hr-form, fill-form, submit must all appear as skipped.
     const skippedSteps = rows
       .filter((r) => r.status === "skipped")
       .map((r) => r.step);
@@ -350,8 +308,6 @@ describe("oath-upload: idempotency — prior ticket reused, submit not re-done",
     );
   });
 });
-
-// ─── JSONL file path sanity check ─────────────────────────────────────────────
 
 test("oath-upload-ext-test: JSONL file is created under the temp dir", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "oath-upload-ext-path-"));

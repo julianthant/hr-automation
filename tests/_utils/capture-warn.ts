@@ -1,9 +1,5 @@
 import { log } from '@hr-automation/tracker/log'
 
-/**
- * Stub `log.warn` for the duration of `fn`, collecting message strings.
- * Restores the original implementation on success or failure.
- */
 export async function captureLogWarn<T>(
   fn: () => Promise<T>,
 ): Promise<{ warnings: string[]; result: T }> {

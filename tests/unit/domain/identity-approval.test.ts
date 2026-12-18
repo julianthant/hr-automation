@@ -8,20 +8,8 @@ import {
   IDENTITY_APPROVAL_PENDING_STATUS,
 } from "@hr-automation/domain/identity-approval";
 
-/**
- * The workflow-agnostic identity-approval gate — the pause/approve/reject state
- * machine's pure core, extracted from separations so onboarding (and later
- * emergency-contact / onbase) share it. Pins the PAUSE data stamp (what the
- * banner reads) + the derived status badge (pending → awaitingApproval,
- * dismissed → dismissed). The re-enqueue/dismiss control side is pinned in
- * `tests/unit/control/eid-approval.test.ts`; the separations wiring stays pinned
- * by `separations-status.test.ts` + `dry-run.test.ts` (unchanged).
- */
-
 describe("buildIdentityApprovalPauseData", () => {
   it("stamps pending + both candidates when the original EID resolved a UCPath record", () => {
-    // Separations' wrong-person case: Kuali EID found a different-named person;
-    // a name search resolved a different valid EID.
     const data = buildIdentityApprovalPauseData({
       original: {
         eid: "10833507",
@@ -41,13 +29,11 @@ describe("buildIdentityApprovalPauseData", () => {
     assert.equal(data.eidApproval, "pending");
     assert.equal(data.status, IDENTITY_APPROVAL_PENDING_STATUS);
     assert.equal(data.status, "Awaiting EID Approval");
-    // Original candidate (the input record's EID).
     assert.equal(data.originalEid, "10833507");
     assert.equal(data.originalEidName, "Santos Hernandez");
     assert.equal(data.originalEidDepartment, "HOUSING/DINING/HOSPITALITY");
     assert.equal(data.originalEidPayrollTitle, "STDT 3");
     assert.equal(data.originalEidFound, "true");
-    // Proposed candidate (resolved by name).
     assert.equal(data.proposedEid, "10401814");
     assert.equal(data.proposedEidName, "Jose Hernandez");
     assert.equal(data.proposedEidDepartment, "FACILITIES MANAGEMENT");
@@ -55,7 +41,6 @@ describe("buildIdentityApprovalPauseData", () => {
   });
 
   it("blanks the original name when the original EID did NOT resolve a record", () => {
-    // Onboarding's case: a new-hire CRM record has no UCPath EID / never resolves.
     const data = buildIdentityApprovalPauseData({
       original: { eid: "", name: privateValue("name:01332c876518a793"), found: false },
       proposed: { eid: "10401814", name: "Jane Roe" },
@@ -64,7 +49,6 @@ describe("buildIdentityApprovalPauseData", () => {
     assert.equal(data.originalEidFound, "false");
     assert.equal(data.originalEidName, "", "no name shown for an unresolved original");
     assert.equal(data.originalEid, "");
-    // Missing department/title default to empty strings (banner renders no detail line).
     assert.equal(data.originalEidDepartment, "");
     assert.equal(data.originalEidPayrollTitle, "");
     assert.equal(data.proposedEidDepartment, "");

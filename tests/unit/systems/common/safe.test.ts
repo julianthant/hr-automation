@@ -8,11 +8,6 @@ import { clickIfPresent, safeClick, safeFill } from "@hr-automation/systems/comm
 import { withLogContext } from "@hr-automation/tracker/log";
 import { logsDir } from "@hr-automation/tracker/jsonl";
 
-/**
- * These tests use lightweight duck-typed fakes for Playwright's Locator
- * (just the `.click()` / `.fill()` methods we call). The real Locator API
- * surface is too broad and browser-dependent to mock in a unit test.
- */
 function fakeLocator(behavior: {
   click?: () => Promise<void>;
   fill?: (v: string) => Promise<void>;
@@ -30,19 +25,10 @@ function fakeLocator(behavior: {
 interface LogCaptureResult<T> {
   value?: T;
   error?: unknown;
-  /** Stdout + stderr lines emitted synchronously by `log.*`. */
   stdio: string[];
-  /** Parsed JSONL entries emitted into the run's tmp log dir. */
   entries: { level: string; message: string }[];
 }
 
-/**
- * Run an async fn wrapped in `withLogContext` so `log.*` calls emit JSONL
- * into a tmp dir, and also capture stdout/stderr so we can observe the
- * human-facing log prefixes. The JSONL path is authoritative because
- * `log.debug` only writes to stdout when `DEBUG=true` (gated at module
- * load), but it ALWAYS writes to JSONL when a log context exists.
- */
 async function runWithLogCapture<T>(
   label: string,
   fn: () => Promise<T>,
@@ -277,9 +263,6 @@ describe("clickIfPresent", () => {
     assert.equal(result, false);
   });
 
-  // Bug #3: a deliberate operator cancel (AbortError from the Page-proxy
-  // signal, or the kernel's CancelledError) must PROPAGATE, never be swallowed
-  // as "element absent" — otherwise a cancelled run keeps walking its steps.
   it("re-throws an AbortError from .click() instead of returning false", async () => {
     const abort = Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
     const loc = fakeLocator({

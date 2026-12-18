@@ -4,19 +4,6 @@ import assert from "node:assert/strict";
 import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
 import { log } from "@hr-automation/tracker/log";
 
-/**
- * Regression: Duo's Universal Prompt now defaults to a device factor ("Use
- * Touch ID" / "Use your security key") and does NOT auto-send a push, so the
- * poll loop — which only waits for the success URL — would sit out the whole
- * timeout with nothing to approve on the phone (the "stuck on Use Touch ID"
- * hang the operator reported). The loop now auto-clicks "Other options → Duo
- * Push" once, sending a real push the operator can approve.
- *
- * Driven by a stateful fake page (no live Duo): it starts parked on the device
- * prompt with an "Other options" link, reveals a "Duo Push" option when that's
- * clicked, and transitions to the success URL once "Duo Push" is clicked.
- */
-
 const SUCCESS_URL = "https://success.example/landed";
 const PROMPT_URL = "https://api-prod.duosecurity.com/frame/v4/prompt";
 
@@ -48,8 +35,8 @@ function makeFakePage(state: FakeState): import("playwright").Page {
   };
 
   const available = (target: "other" | "push"): boolean => {
-    if (state.screen === "pushPending") return true; // both clickable; the gate must still skip them
-    if (target === "other") return !state.otherClicked; // consumed once clicked
+    if (state.screen === "pushPending") return true;
+    if (target === "other") return !state.otherClicked;
     return (state.screen === "methods" || state.otherClicked) && !state.pushClicked;
   };
 
@@ -110,7 +97,7 @@ describe("pollDuoApproval — auto Duo Push when Duo defaults to a device factor
 
   beforeEach(() => {
     prevFlag = process.env.HR_AUTOMATION_DUO_WEBAUTHN;
-    delete process.env.HR_AUTOMATION_DUO_WEBAUTHN; // exercise the pure manual loop
+    delete process.env.HR_AUTOMATION_DUO_WEBAUTHN;
     spies = [
       vi.spyOn(log, "warn").mockImplementation(() => {}),
       vi.spyOn(log, "step").mockImplementation(() => {}),

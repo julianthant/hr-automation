@@ -7,9 +7,6 @@ import {
 } from "@hr-automation/domain/prep-rows";
 
 test("isDelegatedOcrAwaitingApprovalEntry is true only for delegated OCR rows", () => {
-  // New approval contract (2026-05-25): OCR awaiting-approval rows carry
-  // status="running" (not terminal "done"). They flip to "done" only when
-  // the operator approves.
   const standalone: Parameters<typeof isDelegatedOcrAwaitingApprovalEntry>[0] = {
     workflow: "ocr",
     status: "running",

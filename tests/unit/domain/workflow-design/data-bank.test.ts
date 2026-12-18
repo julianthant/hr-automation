@@ -1,11 +1,3 @@
-/**
- * Unit tests for the Data Bank assembly — the pure seam that turns mined
- * fragments into the editor's palette + per-workflow graphs. Covers id dedupe +
- * field-level merge, deterministic ordering, system-metadata-wins, workflow op
- * genericization (no per-run data flow leaks into the shared palette), and the
- * orphan-coverage diagnostic.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -31,15 +23,12 @@ describe("mergeSystemOperations", () => {
     assert.equal(cats.length, 1);
     assert.equal(cats[0].operations.length, 1);
     const merged = cats[0].operations[0];
-    assert.equal(merged.role, "textbox"); // kept from first
-    assert.equal(merged.accessibleName, "EID*"); // filled from second
-    assert.deepEqual([...merged.tags!].sort(), ["eid", "id"]); // unioned
+    assert.equal(merged.role, "textbox");
+    assert.equal(merged.accessibleName, "EID*");
+    assert.deepEqual([...merged.tags!].sort(), ["eid", "id"]);
   });
 
   test("system op label wins over workflow op label when both carry different non-empty values", () => {
-    // Regression for mergeOp priority inversion: system ops come FIRST in the input
-    // array, so they become `prev`. A workflow op with a different (possibly shorter)
-    // label must NOT replace the richer system-catalog label.
     const cats = mergeSystemOperations([
       op({ id: "kuali.eid#fill", kind: "fill", system: "kuali", label: "System Label", role: "textbox" }),
       op({ id: "kuali.eid#fill", kind: "fill", system: "kuali", label: "Workflow Label" }),
@@ -47,8 +36,8 @@ describe("mergeSystemOperations", () => {
     assert.equal(cats.length, 1);
     assert.equal(cats[0].operations.length, 1);
     const merged = cats[0].operations[0];
-    assert.equal(merged.label, "System Label"); // prev (system) wins
-    assert.equal(merged.role, "textbox"); // prev-only field is preserved
+    assert.equal(merged.label, "System Label");
+    assert.equal(merged.role, "textbox");
   });
 
   test("does not let an empty/undefined later field erase an earlier value", () => {
@@ -106,9 +95,7 @@ describe("assembleDataBank", () => {
         step: "extract",
         label: "Extract",
         operations: [
-          // references a system op (richer metadata should win)
           op({ id: "kuali.eid#fill", kind: "fill", system: "kuali", label: "Fill EID", inputVar: "{eid}" }),
-          // an op no system catalog defines (orphan → added genericized)
           op({ id: "kuali.newField#fill", kind: "fill", system: "kuali", label: "Fill New", inputVar: "{n}" }),
         ],
       },
@@ -123,9 +110,9 @@ describe("assembleDataBank", () => {
     });
     const kuali = bank.systems.find((s) => s.system === "kuali")!;
     const eid = kuali.operations.find((o) => o.id === "kuali.eid#fill")!;
-    assert.equal(eid.role, "textbox"); // system metadata preserved
+    assert.equal(eid.role, "textbox");
     assert.equal(eid.accessibleName, "EID*");
-    assert.equal(eid.inputVar, undefined); // workflow {eid} did NOT leak into palette
+    assert.equal(eid.inputVar, undefined);
   });
 
   test("a workflow op with no system entry is added to the palette (genericized)", () => {
@@ -138,7 +125,6 @@ describe("assembleDataBank", () => {
     const orphan = kuali.operations.find((o) => o.id === "kuali.newField#fill")!;
     assert.ok(orphan, "orphan op present in palette");
     assert.equal(orphan.inputVar, undefined);
-    // and it is NOT an orphan once added to the palette
     assert.deepEqual(findOrphanOperationIds(bank), []);
   });
 

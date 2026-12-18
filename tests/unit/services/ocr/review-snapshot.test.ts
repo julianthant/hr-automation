@@ -7,14 +7,10 @@ import {
 } from "@hr-automation/services/ocr/review-snapshot";
 import type { TrackerRowEmission } from "@hr-automation/tracker/jsonl";
 
-// BM-5: the OCR preview-row re-emit envelope (mode:"prepare"/archetype:"preview"/
-// __id/__name/parentSubject + records) was hand-rolled in 4 re-fan paths. These
-// pin the canonical re-stamp set the shared helper produces.
-
 describe("buildOcrReviewSnapshotData", () => {
   it("applies the canonical re-stamp set over the base data", () => {
     const data = buildOcrReviewSnapshotData({
-      base: { formType: "verify", pdfOriginalName: "mixed.pdf", archetype: "single" /* must lose */ },
+      base: { formType: "verify", pdfOriginalName: "mixed.pdf", archetype: "single"  },
       sessionId: "sess-1",
       records: [{ name: privateValue("name:17a6fb0c3906628f") }],
       parent: { parentSubject: "mixed.pdf", parentRunId: "op-1" },

@@ -17,7 +17,6 @@ const RecordSchema = z.object({ name: z.string() });
 test("runOcrPerPage preserves page order under out-of-order completion", async () => {
   const completionOrder: number[] = [];
   __setPerPageCallForTests(async ({ pageNum }) => {
-    // Page 3 finishes before page 1; page 2 last.
     const delays: Record<number, number> = { 1: 30, 2: 50, 3: 5 };
     await new Promise((r) => setTimeout(r, delays[pageNum] ?? 10));
     completionOrder.push(pageNum);
@@ -43,7 +42,6 @@ test("runOcrPerPage preserves page order under out-of-order completion", async (
       [1, 2, 3],
       "all pages should run",
     );
-    // Page 3 must have completed BEFORE page 1 to prove parallelism.
     const idx1 = completionOrder.indexOf(1);
     const idx3 = completionOrder.indexOf(3);
     assert.ok(idx3 < idx1, "page 3 should finish before page 1");
@@ -81,7 +79,7 @@ test("runOcrPerPage filters records that fail schema validation", async () => {
     return {
       json: [
         { name: `valid-${pageNum}` },
-        { not_name: "invalid" }, // wrong shape
+        { not_name: "invalid" },
       ],
       poolKeyId: "test-1",
     };
@@ -103,9 +101,9 @@ test("runOcrPerPage filters records that fail schema validation", async () => {
 test("runOcrPerPage synthesizes rowIndex from array position when LLM omits it", async () => {
   __setPerPageCallForTests(async () => ({
     json: [
-      { name: "first" },                    // rowIndex omitted
-      { name: "second", rowIndex: 99 },     // LLM-supplied wins
-      { name: "third" },                    // rowIndex omitted
+      { name: "first" },
+      { name: "second", rowIndex: 99 },
+      { name: "third" },
     ],
     poolKeyId: "test-1",
   }));
@@ -140,8 +138,6 @@ test("runOcrPerPage preserves LLM-supplied employeeSigned and does NOT default a
     poolKeyId: "test-1",
   }));
   try {
-    // The real oath schema is `.nullable().optional()`, so an omitted value is
-    // KEPT (not dropped) — and must stay undefined, never forced to `true`.
     const Schema = z.object({
       sourcePage: z.number(),
       name: z.string(),
@@ -198,8 +194,8 @@ test("runOcrPerPage still drops records that fail schema even with defaults", as
   __setPerPageCallForTests(async () => ({
     json: [
       { name: "ok" },
-      "not an object",          // truly garbage
-      { wrongShape: true },     // missing required `name`
+      "not an object",
+      { wrongShape: true },
     ],
     poolKeyId: "test-1",
   }));
@@ -221,23 +217,11 @@ test("runOcrPerPage still drops records that fail schema even with defaults", as
   }
 });
 
-// ─── Loud schema-drop tests ─────────────────────────────────────────────────
-//
-// Regression guard for the "zero records, silent empty page" pattern:
-// when ALL records on a page are dropped by schema validation, the page should
-// surface as a FAILED page (success:false + diagnostic error) rather than an
-// opaque empty page.  This ensures clearly-filled forms are never silently
-// hidden from the operator; the orchestrator's emptyPages vs failedPages
-// classification will show the page as a failure with a reason.
-
 test("runOcrPerPage: all records schema-invalid → page marked failed, not silently empty", async () => {
-  // Every record on page 1 fails schema (missing required `name`).
-  // The page API call succeeded (the test fn returns OK), but all records are
-  // dropped.  The page must become success:false with a schema-drop diagnostic.
   __setPerPageCallForTests(async () => ({
     json: [
-      { not_name: "invalid-a" },   // missing required `name`
-      { not_name: "invalid-b" },   // missing required `name`
+      { not_name: "invalid-a" },
+      { not_name: "invalid-b" },
     ],
     poolKeyId: "test-1",
   }));
@@ -252,11 +236,8 @@ test("runOcrPerPage: all records schema-invalid → page marked failed, not sile
       prompt: "test",
       schema: Schema,
     });
-    // No records extracted — all were schema-invalid.
     assert.equal(out.records.length, 0, "no valid records should survive");
-    // The page must be FAILED (not success:true with 0 records = silent empty).
     assert.equal(out.pages[0].success, false, "page with all-schema-dropped records must be marked failed");
-    // The error message must be diagnostic, not a generic network/timeout error.
     assert.ok(
       out.pages[0].error?.includes("schema validation"),
       `error should mention "schema validation", got: "${out.pages[0].error}"`,
@@ -267,13 +248,10 @@ test("runOcrPerPage: all records schema-invalid → page marked failed, not sile
 });
 
 test("runOcrPerPage: mixed valid+invalid records → page stays successful (partial extraction OK)", async () => {
-  // Page has 2 records: one valid, one schema-invalid.
-  // The valid one survives; the page must NOT be marked failed because at least
-  // one record was extracted successfully.
   __setPerPageCallForTests(async () => ({
     json: [
-      { name: "valid-record" },    // passes schema
-      { not_name: "invalid" },     // fails schema
+      { name: "valid-record" },
+      { not_name: "invalid" },
     ],
     poolKeyId: "test-1",
   }));
@@ -290,7 +268,6 @@ test("runOcrPerPage: mixed valid+invalid records → page stays successful (part
     });
     assert.equal(out.records.length, 1, "valid record survives");
     assert.equal(out.records[0].name, "valid-record");
-    // Page is still a success: partial extraction is OK; only all-drop is a failure.
     assert.equal(out.pages[0].success, true, "page with at least one valid record must stay successful");
   } finally {
     __setPerPageCallForTests(undefined);
@@ -298,10 +275,6 @@ test("runOcrPerPage: mixed valid+invalid records → page stays successful (part
 });
 
 test("runOcrPerPage: truly empty LLM response (zero records returned) → page stays successful/empty (not schema-drop)", async () => {
-  // The LLM returned no records at all (e.g. a blank page).
-  // This is NOT the same as schema-drop: the LLM saw nothing, so the page
-  // shows as a normal empty page (for the operator to see the page image
-  // and optionally add a row manually).
   __setPerPageCallForTests(async () => ({
     json: [],
     poolKeyId: "test-1",
@@ -318,8 +291,6 @@ test("runOcrPerPage: truly empty LLM response (zero records returned) → page s
       schema: Schema,
     });
     assert.equal(out.records.length, 0);
-    // No schema drops → page stays success:true (the orchestrator shows it as
-    // an empty page with the page image, not as a failure).
     assert.equal(out.pages[0].success, true, "a genuinely empty LLM response is not a failure");
   } finally {
     __setPerPageCallForTests(undefined);
@@ -339,8 +310,6 @@ test("concurrent per-page Gemini runs share in-memory key throttle state", async
       keyIndex: id === "gemini-1" ? 1 : 2,
       rotationKey,
       priority: 1,
-      // Single-model chain so a 429 throttles the whole key and the next page
-      // rotates to the other key (the behavior this test pins).
       models: [{ id: "gemini-2.5-flash", limit: { rpm: 1000, tpm: 1_000_000, rpd: 1000, imgTokens: 1 }, tier: 2, trust: "unbenchmarked" }],
       callOcr: async (_imagePath: string, prompt: string) => {
         const seen = seenByPrompt.get(prompt) ?? [];
@@ -465,11 +434,6 @@ test("runOcrPerPage bounds a hung provider attempt with its per-attempt timeout"
   }
 });
 
-// A subset re-read (the second-opinion path passes exactly ONE page) must
-// report the page's REAL document number. `pageNum` used to be derived from the
-// index within the request AND used as the results-array index, so every
-// single-page re-read reported itself as "page 1" — live 2026-07-16 logged
-// `runOcrPerPage page 1 failed` for pages 24, 26, 44 and 51.
 test("runOcrPerPage reports the REAL page number for a single-page subset re-read", async () => {
   const seen: number[] = [];
   __setPerPageCallForTests(async ({ pageNum }) => {

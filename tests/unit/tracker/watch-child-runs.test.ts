@@ -29,7 +29,6 @@ test("resolves when all expected itemIds reach terminal status", async () => {
   const file = rowFilePath("eid-lookup", date, dir);
   writeFileSync(file, "");
 
-  // Pre-write one terminal entry
   writeEntry(file, {
     workflow: "eid-lookup", id: "test-r0", runId: "r0",
     status: "done", data: { emplId: privateValue("id:dfa73f9264a72c07") }, timestamp: new Date().toISOString(),
@@ -43,7 +42,6 @@ test("resolves when all expected itemIds reach terminal status", async () => {
     timeoutMs: 5000,
   });
 
-  // After 100ms, write the second terminal entry
   setTimeout(() => {
     writeEntry(file, {
       workflow: "eid-lookup", id: "test-r1", runId: "r1",
@@ -100,8 +98,6 @@ test("logs a warning when a terminal item's stored data JSON is corrupted", asyn
     runIds: ["sig-run-c"],
   });
 
-  // Seed a corrupted `items.latest_data_json` value directly, simulating
-  // on-disk data corruption ahead of the projection read.
   taskStore.db.prepare(`
     INSERT INTO items (
       workflow, tracker_date, item_id, latest_run_id, latest_status,
@@ -163,9 +159,6 @@ test("fresh dir after closeStateDbForTests yields empty store", async () => {
     });
     assert.equal(outcomes.length, 1);
 
-    // controlDb.close() inside watchChildRuns is a no-op for shared connections.
-    // Explicitly clear the cache so the next openControlDb call below opens a
-    // fresh connection against the recreated (empty) directory.
     closeStateDbForTests(dir);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
@@ -268,7 +261,6 @@ test("custom isTerminal predicate (waiting for step=approved)", async () => {
   const file = rowFilePath("ocr", date, dir);
   writeFileSync(file, "");
 
-  // status=done step=awaiting-approval should NOT be terminal under custom predicate
   writeEntry(file, {
     workflow: "ocr", id: "session-1", runId: "r1",
     status: "done", step: "awaiting-approval", timestamp: new Date().toISOString(),
@@ -333,7 +325,6 @@ test("survives when target file doesn't exist initially", async () => {
   const dir = setupTrackerDir();
   const date = "2026-05-01";
   const file = rowFilePath("eid-lookup", date, dir);
-  // file does NOT exist yet
 
   const promise = watchChildRuns({
     workflow: "eid-lookup",
@@ -425,7 +416,6 @@ test("abortIfRowState: rejects when parent row reaches the sentinel step", async
   const date = "2026-05-01";
   const parentFile = rowFilePath("oath-upload", date, dir);
 
-  // Pre-write a non-sentinel running entry so the file exists.
   writeEntry(parentFile, {
     workflow: "oath-upload", id: "parent-1", runId: "p1",
     status: "running", step: "loading-roster", timestamp: new Date().toISOString(),
@@ -440,7 +430,6 @@ test("abortIfRowState: rejects when parent row reaches the sentinel step", async
     abortIfRowState: { workflow: "oath-upload", id: "parent-1", step: "cancel-requested" },
   });
 
-  // After ~250ms append the cancel sentinel — watcher should catch it on the next poll.
   setTimeout(() => {
     writeEntry(parentFile, {
       workflow: "oath-upload", id: "parent-1", runId: "p1",
@@ -466,7 +455,6 @@ test("abortIfRowState: rejects immediately when sentinel is pre-written before w
   const date = "2026-05-01";
   const parentFile = rowFilePath("oath-upload", date, dir);
 
-  // Pre-write the cancel sentinel BEFORE calling watchChildRuns.
   writeEntry(parentFile, {
     workflow: "oath-upload", id: "parent-2", runId: "p2",
     status: "running", step: "cancel-requested", timestamp: new Date().toISOString(),
@@ -488,7 +476,6 @@ test("abortIfRowState: rejects immediately when sentinel is pre-written before w
     },
   );
   const elapsed = Date.now() - start;
-  // Should abort during the initial synchronous check — well under 100ms.
   assert.ok(elapsed < 100, `expected immediate abort but took ${elapsed}ms`);
   rmSync(dir, { recursive: true, force: true });
 });

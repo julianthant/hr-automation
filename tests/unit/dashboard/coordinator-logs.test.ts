@@ -28,7 +28,6 @@ function log(
   };
 }
 
-/** A wire log entry carrying a structured `event` (rides the spread, not in the base type). */
 function eventLog(ts: string, message: string, event: string): CollapsedLogEntry {
   return { ...log({ ts, message }), event } as CollapsedLogEntry;
 }
@@ -92,9 +91,6 @@ describe("operationCoordinatorEffectiveStatus", () => {
   });
 
   it("rolls up an INPUT-RUN operation (no OCR) by archetype, not workflow", () => {
-    // A separations multi-person operation shell is NOT in the OCR coordinator
-    // workflow set, but it carries the `operation` archetype — so its effective
-    // status must still roll up from its members.
     const parent: TrackerEntry = {
       workflow: "separations",
       id: "op-shell",
@@ -170,7 +166,6 @@ describe("isOperationCoordinatorWorkflow", () => {
   });
 
   it("client mirror matches the canonical OPERATION_COORDINATOR_WORKFLOWS set", () => {
-    // Every canonical coordinator workflow must return true via the client mirror.
     for (const workflow of CANONICAL_OPERATION_COORDINATOR_WORKFLOWS) {
       assert.equal(
         isOperationCoordinatorWorkflow(workflow),
@@ -178,7 +173,6 @@ describe("isOperationCoordinatorWorkflow", () => {
         `client mirror missing canonical workflow: ${workflow}`,
       );
     }
-    // A known non-member must stay false so the test detects over-inclusion too.
     assert.equal(isOperationCoordinatorWorkflow("oath-upload"), false);
   });
 });
@@ -259,8 +253,6 @@ describe("computeOperationPipelineView", () => {
     assert.deepEqual(view, { steps: ["prepare", "review", "fan-out"], currentStep: "review", status: "failed" });
   });
 
-  // Input-run operation shells (e.g. separations multi-person) have no OCR
-  // phase — they use the 2-stage dispatch → fan-out timeline.
   const inputRunOp = (over: Partial<TrackerEntry>): TrackerEntry => ({
     workflow: "separations",
     id: "op-shell",

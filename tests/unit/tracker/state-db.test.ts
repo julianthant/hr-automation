@@ -49,14 +49,11 @@ test("openStateDb is idempotent for an already migrated DB", () => {
   }
 });
 
-// C1: isStateDbReady must not trust a stale positive forever — if the DB file
-// is deleted after the first successful probe, readiness must flip to false.
 test("isStateDbReady invalidates the ready cache when the DB file is deleted", () => {
   const dir = tmpTracker();
   try {
     openStateDb(dir);
     assert.equal(isStateDbReady(dir), true, "freshly opened DB should be ready");
-    // Drop the cached open handle, then delete the file out from under us.
     closeStateDbForTests(dir);
     unlinkSync(stateDbPath(dir));
     assert.equal(isStateDbReady(dir), false, "deleted DB file must report not-ready");
@@ -66,15 +63,12 @@ test("isStateDbReady invalidates the ready cache when the DB file is deleted", (
   }
 });
 
-// C1: isStateDbReady must re-probe (and reject) when the DB file is replaced
-// with a different/corrupt file after the cache was warmed.
 test("isStateDbReady invalidates the ready cache when the DB file is corrupted", () => {
   const dir = tmpTracker();
   try {
     openStateDb(dir);
     assert.equal(isStateDbReady(dir), true);
     closeStateDbForTests(dir);
-    // Overwrite with garbage so the schema-version probe fails.
     writeFileSync(stateDbPath(dir), "not a sqlite database");
     assert.equal(isStateDbReady(dir), false, "corrupted DB file must report not-ready");
   } finally {
@@ -108,8 +102,6 @@ test("openStateDb reopens when the DB file is replaced under a live process", ()
     `).run();
 
     if (process.platform === "win32") {
-      // Windows locks an open SQLite file. Release only the OS handle.
-      // Keep the old identity in the cache and on disk to prevent inode reuse.
       first.close();
       renameSync(stateDbPath(dir), stateDbPath(dir) + ".previous");
     } else {

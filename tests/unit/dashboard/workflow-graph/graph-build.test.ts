@@ -1,16 +1,3 @@
-/**
- * Unit tests for the two pure graph↔config projections behind the Workflow Graph
- * Editor — the testable seam (there is no dashboard component harness).
- *
- *   overrideToGraph(base, draft) → nodes/edges      (config → graph)
- *   graphToOverride(model, baseSteps) → override    (graph → config, sparse)
- *
- * The load-bearing properties: overrideToGraph lays the row → steps pipeline +
- * the delegation fan-out deterministically; graphToOverride is its inverse on the
- * config slice and stays sparse (defaults collapse to undefined, mirroring the
- * blueprint setters' `prune`).
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -52,7 +39,6 @@ describe("overrideToGraph", () => {
   test("default non-delegating workflow → row + step pipeline, no delegation", () => {
     const { nodes, edges } = overrideToGraph(base(), {}, "demo");
 
-    // row + 4 steps
     assert.equal(nodes.length, 5);
     assert.equal(nodes[0].id, ROW_NODE_ID);
     assert.equal(nodes[0].type, NODE_ROW);
@@ -62,7 +48,6 @@ describe("overrideToGraph", () => {
     );
     assert.ok(nodes.slice(1).every((n) => n.type === NODE_STEP));
 
-    // row → step0 → … → step3 = 4 sequence edges, no delegation edges
     assert.equal(edges.length, 4);
     assert.ok(edges.every((e) => e.type === EDGE_SEQUENCE));
     assert.equal(edges[0].source, ROW_NODE_ID);
@@ -81,7 +66,7 @@ describe("overrideToGraph", () => {
     assert.ok(typesOf(nodes).includes(NODE_MEMBER));
 
     const delEdges = edges.filter((e) => e.type === EDGE_DELEGATION);
-    assert.equal(delEdges.length, 3); // row→coordinator, coordinator→prep, coordinator→member
+    assert.equal(delEdges.length, 3);
   });
 
   test("non-delegating workflow with a delegation override still gets the fan-out", () => {
@@ -151,7 +136,7 @@ describe("graphToOverride", () => {
 
   test("step order matching the base order is NOT emitted (sparse)", () => {
     const draft: WorkflowOverride = {
-      presentation: { steps: { order: [...STEPS] } }, // same as base → no real override
+      presentation: { steps: { order: [...STEPS] } },
     };
     const model = overrideToGraph(base(), draft, "demo");
     assert.deepEqual(graphToOverride(model, "demo", STEPS), {});

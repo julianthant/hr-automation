@@ -20,7 +20,6 @@ test('returns grouped entries only for screenshot session events (ignores orphan
   const ts = 1776712000000
   await fs.writeFile(path.join(shotsDir, `separations-3907-form-kuali-saved-kuali-${ts}.png`), 'x')
   await fs.writeFile(path.join(shotsDir, `separations-3907-form-kuali-saved-ucpath-${ts}.png`), 'x')
-  // No session event for this file — must not appear in grouped API output.
   await fs.writeFile(path.join(shotsDir, 'separations-3907-kuali-extraction-old-kronos-1776709123932.png'), 'x')
 
   const sessionDay = dateLocal(new Date(ts))

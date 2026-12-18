@@ -94,7 +94,6 @@ test("runOcrPipeline returns all-failed result instead of falling back to whole-
     assert.equal(result.data.length, 0);
     assert.equal(result.pages.length, 2);
     assert.equal(result.pages.every((p) => !p.success), true);
-    // Failed pages still carry the last-tried key (poolKeyId), not stripped:
     assert.equal(result.pages[0].poolKeyId, "test-1");
   } finally {
     __setPerPageCallForTests(undefined);

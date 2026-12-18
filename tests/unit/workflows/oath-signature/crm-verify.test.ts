@@ -5,12 +5,6 @@ import {
   type CrmOathVerification,
 } from "@hr-automation/workflows/oath-signature/crm-verify";
 
-/**
- * `decideCrmGate` is the pure decision that turns a CRM verification result into
- * the oath-signature gate outcome. The verification itself drives CRM (live);
- * this pins the branch logic + the operator-facing labels.
- */
-
 const base: CrmOathVerification = {
   matched: false,
   oathSigned: false,
@@ -66,8 +60,6 @@ describe("decideCrmGate", () => {
   });
 
   it("THROWS when the oath is signed but the history timestamp was unparseable — never proceeds with a null date", () => {
-    // Proceeding with signedDate:null would fall through to UCPath's today
-    // prefill and silently record a wrong signature date.
     assert.throws(
       () =>
         decideCrmGate({

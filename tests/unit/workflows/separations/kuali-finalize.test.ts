@@ -1,27 +1,8 @@
 import { describe, it, beforeAll, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 
-/**
- * Regression pin for the `kuali-finalization-saved` audit screenshot ORDER
- * (added 2026-06-25).
- *
- * The capture MUST fire BEFORE `clickSave`. A successful Kuali Build save
- * navigates the form away to the Home apps directory (the Group Hub — a giant
- * infinite-scroll grid of every form type), so a post-save capture shoots that
- * catalog instead of the finalization form — and the catalog is tall enough to
- * hit `CAPTURE.maxSlices` (30) every single run, flooding the Screenshots tab
- * with ~30 useless tiles of the wrong page. The fix captures the FILLED
- * finalization form while it is still on screen, immediately before the save.
- *
- * This was invisible to every prior check because the dry-run terminal halts
- * BEFORE `kuali-finalization` ever runs, so the only live "verification" never
- * exercised the real post-save page state — a synthetic fixed-modal fixture
- * stood in for it.
- */
-
 const mocks = vi.hoisted(() => {
   process.env.TIMEKEEPER_NAME = "Test Timekeeper";
-  // Records the ORDER in which the load-bearing operations run.
   const order: string[] = [];
   return {
     order,
@@ -64,7 +45,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-/** Hand-rolled ctx: only `screenshot` + `data` are touched by the step. */
 function makeCtx(screenshotSink: (label: string) => void) {
   return {
     data: {} as Record<string, unknown>,

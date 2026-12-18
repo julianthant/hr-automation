@@ -6,14 +6,6 @@ import {
   createPolledResource,
 } from "../../../apps/dashboard/src/components/hooks/resource-factory.js";
 
-/**
- * The React-hook surface (`useResource`) needs a DOM harness, which the
- * dashboard doesn't have yet. These tests exercise the non-hook machinery the
- * factories expose — `refresh`, `prefetch`, `peek`, the equals dedup, and the
- * fetch-once/refresh lifecycle — which is where the shared-singleton logic
- * lives.
- */
-
 describe("createPolledResource", () => {
   it("seeds peek() with the initial value", () => {
     const resource = createPolledResource<number>({
@@ -54,7 +46,6 @@ describe("createPolledResource", () => {
     calls += 1;
     resource.refresh();
     await flush();
-    // A new object with the same `n` is equal → cache identity is preserved.
     assert.strictEqual(resource.peek(), first);
     assert.equal(calls, 1);
   });
@@ -75,7 +66,7 @@ describe("createPolledResource", () => {
     shouldThrow = true;
     resource.refresh();
     await flush();
-    assert.equal(resource.peek(), 42); // unchanged
+    assert.equal(resource.peek(), 42);
   });
 });
 
@@ -93,7 +84,6 @@ describe("createCachedResource", () => {
     resource.prefetch();
     await flush();
     assert.deepEqual(resource.peek(), ["a", "b"]);
-    // prefetch is idempotent — a second prefetch with a primed cache no-ops.
     resource.prefetch();
     await flush();
     assert.equal(calls, 1);
@@ -124,9 +114,6 @@ describe("createCachedResource", () => {
     assert.equal(resource.peekError(), false);
     resource.prefetch();
     await flush();
-    // A failed fetch with nothing ever cached must NOT read the same as a
-    // confirmed-empty result ([]) — that's the exact bug (a transient
-    // failure looking identical to "genuinely empty"). It stays `null`.
     assert.equal(resource.peek(), null);
     assert.equal(resource.peekError(), true);
   });
@@ -148,7 +135,6 @@ describe("createCachedResource", () => {
     shouldThrow = true;
     resource.refresh();
     await flush();
-    // The prior confirmed value survives a subsequent failed fetch.
     assert.deepEqual(resource.peek(), ["kept"]);
     assert.equal(resource.peekError(), true);
   });
@@ -175,7 +161,6 @@ describe("createCachedResource", () => {
   });
 });
 
-/** Let queued microtasks (the fetch promise chains) settle. */
 async function flush(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();

@@ -1,14 +1,3 @@
-/**
- * Unit tests for the `bucketDaemonCounts` pure helper extracted from
- * `TerminalDrawer`. The three-way running / authenticating / idle split must
- * be correct so the operator's collapsed-bar summary tells the truth about
- * daemon utilization.
- *
- * Key contract: a daemon that is alive but hasn't set `daemonPhase` yet is
- * AUTHENTICATING (mid-Duo / browser-launch), not idle. Only once `daemonPhase`
- * is stamped ('idle' or 'keepalive') is it truly parked at the claim loop.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -36,13 +25,9 @@ function worker(
 describe("bucketDaemonCounts", () => {
   test("1 running, 1 authenticating, 1 idle, 1 failed → 1/1/1/1", () => {
     const workers: WorkflowInstanceState[] = [
-      // running: has an in-flight item
       worker({ instance: "Test 1", itemInFlight: true }),
-      // authenticating: alive but daemonPhase not yet set (still mid-auth)
       worker({ instance: "Test 2", itemInFlight: false, daemonPhase: undefined }),
-      // idle: reached claim loop, daemonPhase is 'idle'
       worker({ instance: "Test 3", itemInFlight: false, daemonPhase: "idle" }),
-      // failed: crashed on launch
       worker({ instance: "Test 4", crashedOnLaunch: true }),
     ];
 
@@ -79,7 +64,6 @@ describe("bucketDaemonCounts", () => {
   });
 
   test("itemInFlight wins over daemonPhase for running classification", () => {
-    // A running item takes priority — the daemon is processing, not idle.
     const workers: WorkflowInstanceState[] = [
       worker({ instance: "Test 1", itemInFlight: true, daemonPhase: "idle" }),
     ];
@@ -97,7 +81,6 @@ describe("bucketDaemonCounts", () => {
   });
 
   test("multiple authenticating daemons (Duo queue scenario)", () => {
-    // Realistic: 4 daemons started simultaneously, all mid-auth, none yet idle.
     const workers: WorkflowInstanceState[] = Array.from({ length: 4 }, (_, i) =>
       worker({ instance: `Test ${i + 1}`, itemInFlight: false, daemonPhase: undefined }),
     );

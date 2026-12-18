@@ -4,8 +4,6 @@ import { mkdtempSync, rmSync, mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-// ── Fix 1: ttlMemoize keyed LRU ───────────────────────────────────────────────
-
 import { ttlMemoize } from "@hr-automation/tracker/dashboard/memo";
 
 describe("ttlMemoize — keyed LRU cache", () => {
@@ -34,8 +32,8 @@ describe("ttlMemoize — keyed LRU cache", () => {
 
     const r1 = memo("a");
     const r2 = memo("b");
-    const r3 = memo("a"); // should hit cache, not recompute
-    const r4 = memo("b"); // should hit cache, not recompute
+    const r3 = memo("a");
+    const r4 = memo("b");
 
     assert.equal(r1, "A");
     assert.equal(r2, "B");
@@ -46,7 +44,6 @@ describe("ttlMemoize — keyed LRU cache", () => {
 
   it("recomputes after TTL expires", () => {
     let calls = 0;
-    // TTL of 0 ms — every call should recompute.
     const memo = ttlMemoize(
       0,
       (k: string) => k,
@@ -66,24 +63,18 @@ describe("ttlMemoize — keyed LRU cache", () => {
       (k: string) => { calls++; return k; },
     );
 
-    // Fill 16 distinct keys (the internal cap).
     for (let i = 0; i < 16; i++) memo(`key-${i}`);
     assert.equal(calls, 16);
 
-    // Access key-0 to prove it is still in cache.
     memo("key-0");
     assert.equal(calls, 16, "key-0 still cached after filling 16 slots");
 
-    // Add a 17th key — should evict the LRU entry (key-1, since key-0 was
-    // just accessed and bumped to most-recent).
     memo("key-new");
     assert.equal(calls, 17, "17th key triggers a real computation");
 
-    // key-1 should have been evicted (it was the oldest unreaccessed entry).
     memo("key-1");
     assert.equal(calls, 18, "evicted key-1 triggers recompute");
 
-    // key-0 should still be in cache (it was bumped by LRU hit).
     memo("key-0");
     assert.equal(calls, 18, "key-0 still in cache after LRU bump");
   });
@@ -103,8 +94,6 @@ describe("ttlMemoize — keyed LRU cache", () => {
     assert.equal(calls, 2, "post-reset call should recompute");
   });
 });
-
-// ── Fix 2: read-statement WeakMap cache in queries.ts ────────────────────────
 
 import { openStateDb, closeStateDbForTests } from "@hr-automation/tracker/state/db";
 import { trackEvent } from "@hr-automation/tracker/jsonl";
@@ -155,7 +144,6 @@ describe("queries.ts — prepared-statement cache", () => {
     const db = openStateDb(dir);
     const p1 = queryEntriesPayload(db, { workflow: "work-study", date: "2026-05-22" });
     const p2 = queryEntriesPayload(db, { workflow: "work-study", date: "2026-05-22" });
-    // Compare entry ids since full deepEqual of plain objects is sufficient here.
     type EntryId = { id: string };
     assert.deepEqual(
       p1.entries.map((e) => (e as EntryId).id),
@@ -192,8 +180,6 @@ describe("queries.ts — prepared-statement cache", () => {
   });
 });
 
-// ── Fix 3: bounded sessionEventsCache ────────────────────────────────────────
-
 import {
   emitSessionEvent,
   readSessionEvents,
@@ -211,13 +197,6 @@ describe("sessionEventsCache — bounded LRU", () => {
     __resetSessionEventsCacheForTests();
   });
 
-  // Helper to get the internal cache size by inspecting via an exported API.
-  // Since the cache is not exported, we verify behaviour indirectly via
-  // eviction: if an old entry was evicted, readSessionEvents re-reads the file.
-  // We use a simpler approach: write SESSION_EVENTS_CACHE_MAX + 1 distinct
-  // dated files and ensure reading them all doesn't grow unboundedly (we verify
-  // the oldest is evicted by re-reading it and confirming it re-parses).
-
   it("reads and caches a session event file correctly", () => {
     emitSessionEvent({ type: "workflow_start", workflowInstance: "A 1" }, dir);
     const events = readSessionEvents(dir);
@@ -233,10 +212,7 @@ describe("sessionEventsCache — bounded LRU", () => {
   });
 
   it("evicts oldest entry when cap is exceeded", () => {
-    // Write SESSION_EVENTS_CACHE_MAX (64) + 1 distinct dated files.
-    // Each file is written with appendFileSync to a unique date path (bypassing
-    // emitSessionEvent's routing) so we control exactly which files are created.
-    const totalFiles = 66; // 2 over cap of 64
+    const totalFiles = 66;
     for (let i = 0; i < totalFiles; i++) {
       const date = `2026-01-${String(i + 1).padStart(2, "0")}`;
       const filePath = getSessionsFilePathForDate(date, dir);
@@ -244,26 +220,18 @@ describe("sessionEventsCache — bounded LRU", () => {
       appendFileSync(filePath, event, "utf-8");
     }
 
-    // First full read — loads all 66 files into cache attempts; eviction kicks in.
     const all = readSessionEvents(dir);
     assert.ok(all.length >= 66, `should have read all ${totalFiles} events`);
 
-    // The cache size should be capped (not 66). We can verify this by checking
-    // that modifying the *oldest* file (date 2026-01-01) causes a re-read.
     const oldestFile = getSessionsFilePathForDate("2026-01-01", dir);
-    // Append a new event to the oldest file (changes mtime+size).
     const extra = JSON.stringify({ type: "workflow_end", workflowInstance: "T extra", timestamp: new Date().toISOString(), pid: process.pid }) + "\n";
     appendFileSync(oldestFile, extra, "utf-8");
 
-    // If the oldest file was evicted from cache it will be re-read; either way
-    // the combined result should include the newly appended event.
     const allAfter = readSessionEvents(dir);
     const extraEvents = allAfter.filter((e) => e.type === "workflow_end");
     assert.ok(extraEvents.length >= 1, "newly appended event should be visible after re-read");
   });
 });
-
-// ── Fix 5: scanFailurePatterns SQLite vs JSONL path selection ────────────────
 
 import { scanFailurePatterns, __resetFailureAlertCooldown } from "@hr-automation/operations/sweeps";
 
@@ -277,7 +245,6 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
   });
 
   it("runs without error when no projection is ready (JSONL fallback)", async () => {
-    // No workflows in dir — should run cleanly and find no patterns.
     await assert.doesNotReject(
       () => scanFailurePatterns(null, false, dir),
       "JSONL fallback path should not throw",
@@ -301,11 +268,9 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
     openStateDb(dir);
     const db = openStateDb(dir);
     try {
-      // We need today's date to match the query. We write entries on today.
       const today = new Date().toISOString().slice(0, 10);
       const ts = (offsetMs: number) => new Date(Date.now() - offsetMs).toISOString();
 
-      // Write 3 failed entries within 10 minutes for the same error.
       for (let i = 1; i <= 3; i++) {
         trackEvent(
           {
@@ -323,13 +288,11 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
 
       let patternFound = false;
       const origWarn = console.warn;
-      // scanFailurePatterns calls log.warn for patterns — capture it.
-      // We verify it ran without throwing (pattern detection works if no throw).
       await assert.doesNotReject(
         () => scanFailurePatterns(db, true, dir),
         "SQLite path should not throw with failed entries",
       );
-      void patternFound; // used to avoid lint complaint
+      void patternFound;
     } finally {
       closeStateDbForTests(dir);
       rmSync(dir, { recursive: true, force: true });
@@ -337,7 +300,6 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
   });
 
   it("JSONL fallback is used when stateDb is null even if projectionReady is accidentally true", async () => {
-    // stateDb=null should always go to JSONL fallback regardless of projectionReady flag.
     await assert.doesNotReject(
       () => scanFailurePatterns(null, true, dir),
       "null stateDb should fall back to JSONL without throwing",

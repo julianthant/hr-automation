@@ -184,12 +184,9 @@ test("applyCarryForward inherits resolved EID + verification + selection", async
 });
 
 test("oath OCR form spec fans out to BOTH oath-signature (per-record) and oath-upload (per-document)", () => {
-  // OCR-hub fan-out: approveTo enqueues one signer row per approved record;
-  // approveDocumentTo enqueues exactly one oath-upload ticket row per PDF.
   assert.equal(oathOcrFormSpec.approveTo?.workflow, "oath-signature");
   assert.equal(typeof oathOcrFormSpec.approveTo?.canFanOut, "function");
   assert.equal(oathOcrFormSpec.approveDocumentTo?.workflow, "oath-upload");
-  // canFanOut gates selected-but-EID-less records out of the per-record fan-out.
   assert.equal(
     oathOcrFormSpec.approveTo!.canFanOut!({ selected: true, employeeId: privateValue("id:dfa73f9264a72c07") } as never),
     true,
@@ -233,17 +230,12 @@ test("buildOathSignerInputFromApprovedRecord normalizes OCR uppercase names for 
 });
 
 test("normalizeOathDate: handwritten formats coerce to MM/DD/YYYY", () => {
-  // 2-digit year + dash separators (the case that triggered the user's
-  // validation error: OCR extracted "4-23-26" off the form).
   assert.equal(normalizeOathDate("4-23-26"), "04/23/2026");
   assert.equal(normalizeOathDate("12-9-25"), "12/09/2025");
-  // Slash separators, mixed-width components.
   assert.equal(normalizeOathDate("4/23/2026"), "04/23/2026");
   assert.equal(normalizeOathDate("04/23/2026"), "04/23/2026");
   assert.equal(normalizeOathDate("4/23/26"), "04/23/2026");
-  // Already-canonical input is a no-op.
   assert.equal(normalizeOathDate("01/01/2027"), "01/01/2027");
-  // Whitespace is tolerated.
   assert.equal(normalizeOathDate("  4/23/2026  "), "04/23/2026");
 });
 
@@ -252,12 +244,9 @@ test("normalizeOathDate: invalid or absent input returns null", () => {
   assert.equal(normalizeOathDate(""), null);
   assert.equal(normalizeOathDate("   "), null);
   assert.equal(normalizeOathDate("next tuesday"), null);
-  // Out-of-range month/day get rejected so we never send PeopleSoft garbage.
   assert.equal(normalizeOathDate("13/05/2026"), null);
   assert.equal(normalizeOathDate("4/32/2026"), null);
-  // Mixed separators inside a single date are rejected.
-  assert.equal(normalizeOathDate("4-23/2026"), "04/23/2026"); // [-] then [/] both allowed at each position
-  // Extra components are rejected.
+  assert.equal(normalizeOathDate("4-23/2026"), "04/23/2026");
   assert.equal(normalizeOathDate("4-23-2026-extra"), null);
 });
 

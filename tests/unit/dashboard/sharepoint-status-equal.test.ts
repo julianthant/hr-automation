@@ -64,7 +64,6 @@ describe("statusesEqual — shallow status compare for re-render skip", () => {
     const b = status({
       current: { queueId: "spq-1", id: "onboarding", label: "New", state: "running", createdAt: "t2" },
     });
-    // queueId + state match → equal (label/createdAt aren't compared).
     assert.equal(statusesEqual(a, b), true);
   });
 });

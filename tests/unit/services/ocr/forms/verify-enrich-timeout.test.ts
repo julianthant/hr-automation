@@ -4,29 +4,6 @@ import assert from "node:assert/strict";
 
 const watchControl = vi.hoisted(() => ({ failureKind: "timeout" }));
 
-/**
- * ISS-003 pin: watchChildRuns timeout in enrichRecords must NOT hard-fail the
- * whole OCR verify run. Instead:
- *   - Records whose lookups DID finish should be stamped with their outcomes.
- *   - Records whose lookups never settled (missingItemIds) should be marked
- *     `personLookupStatus: "failed"` (or `i9LookupStatus: "failed"`) with a
- *     "timed out" note — the same treatment the existing per-record timeout
- *     handling already uses.
- *   - `enrichRecords` resolves (does NOT throw) so the OCR run reaches
- *     `done`/`awaiting-review` with a partial completeness report rather than
- *     hard-failing and losing all enriched data.
- *
- * The summary log must mention partial completion ("timed out").
- *
- * Before the fix, a timeout from `fanOutAndWatch` propagated through
- * `Promise.allSettled` → `firstRejection` throw → the whole `enrichRecords`
- * call rejected with a bare "watchChildRuns timeout (1800000ms) — still
- * waiting for: <itemIds>" string and the operator saw a hard-failed OCR run
- * with no completeness data.
- */
-
-// ─── Mock: delegate (required but not under test here) ──────────────────────
-
 vi.mock("@hr-automation/runtime/delegate", () => ({
   delegateToAllImpl: vi.fn(
     async (opts: { inputs: unknown[]; deriveItemId: (i: unknown) => string }) =>
@@ -36,8 +13,6 @@ vi.mock("@hr-automation/runtime/delegate", () => ({
       })),
   ),
 }));
-
-// ─── Mock: no abort flag (not an operator cancel — purely a timeout) ─────────
 
 vi.mock("@hr-automation/services/ocr/prepare-abort", () => ({
   isOcrPrepareAbortRequested: vi.fn(() => false),
@@ -49,15 +24,6 @@ vi.mock("@hr-automation/tracker/tasks/store", () => ({
   openTaskStore: vi.fn(() => ({ db: {} })),
   cancelQueuedChildTasksForParentRun: vi.fn(() => 0),
 }));
-
-// ─── Mock: watchChildRuns throws a timeout (one child per call) ──────────────
-//
-// Simulates a scenario with 2 oath records:
-//   - person-lookup: record 0 settles (done), record 1 times out
-//   - i9-lookup: record 0 (no officerSigned) settles (done)
-//
-// The person-lookup call throws after calling onProgress for itemId[0] only.
-// The i9-lookup call resolves normally (record 0 has no officerSigned).
 
 vi.mock("@hr-automation/runtime/watch-child-runs", () => {
   class ChildWatchError extends Error {
@@ -86,7 +52,6 @@ vi.mock("@hr-automation/runtime/watch-child-runs", () => {
       ) => void;
     }) => {
       if (opts.workflow === "person-lookup") {
-        // First record completes OK via onProgress.
         const firstItemId = opts.expectedItemIds[0] ?? "";
         opts.onProgress?.(
           {
@@ -105,15 +70,13 @@ vi.mock("@hr-automation/runtime/watch-child-runs", () => {
           },
           opts.expectedItemIds.length - 1,
         );
-        // Then the second record never settles → timeout.
-        const timeoutMs = 500; // tiny timeout for the test
+        const timeoutMs = 500;
         throw new ChildWatchError(
           watchControl.failureKind,
           `watchChildRuns timeout (${timeoutMs}ms) — still waiting for: ${opts.expectedItemIds[1] ?? ""}`,
           opts.expectedItemIds.slice(1),
         );
       }
-      // i9-lookup: single record, resolves normally.
       const itemId = opts.expectedItemIds[0] ?? "";
       const outcome = {
         workflow: "i9-lookup",
@@ -137,8 +100,6 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
       "@hr-automation/workflows/forms/verify"
     );
 
-    // Two oath records: record 0 will get its person-lookup settled; record 1
-    // will time out mid-watch.
     const records: any[] = [
       {
         formKind: "oath",
@@ -148,7 +109,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
         paperEmploymentDate: null,
         paperDateSigned: null,
         employeeSigned: true,
-        officerSigned: false, // triggers i9-lookup for record 0
+        officerSigned: false,
         paperOfficialName: null,
         documentType: "expected",
         originallyMissing: [],
@@ -167,7 +128,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
         paperEmploymentDate: null,
         paperDateSigned: null,
         employeeSigned: true,
-        officerSigned: true, // already signed — no i9-lookup
+        officerSigned: true,
         paperOfficialName: null,
         documentType: "expected",
         originallyMissing: [],
@@ -180,7 +141,6 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
       },
     ];
 
-    // Must NOT throw — partial result is acceptable, hard-fail is not.
     let threw: unknown;
     let result: any[] | undefined;
     try {
@@ -205,7 +165,6 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
       `enrichRecords must NOT throw on a watchChildRuns timeout — instead it should surface a partial report. Got: ${String(threw)}`,
     );
 
-    // Record 0: person-lookup settled → should be "completed" (or at minimum not "failed").
     assert.equal(
       records[0]?.personLookupStatus,
       "completed",
@@ -217,14 +176,12 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
       "record 0 must carry its enriched activeStatus",
     );
 
-    // Record 1: person-lookup timed out → must be marked "failed" (timed-out), not left undefined.
     assert.equal(
       records[1]?.personLookupStatus,
       "failed",
       "record 1 person-lookup timed out — must be marked failed (timed-out), not left pending/undefined",
     );
 
-    // i9-lookup for record 0: settled normally.
     assert.equal(
       records[0]?.i9LookupStatus,
       "completed",

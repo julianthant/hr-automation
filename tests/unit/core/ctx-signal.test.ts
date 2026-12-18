@@ -1,10 +1,3 @@
-/**
- * Contract 5: ctx.signal is a per-run AbortSignal handlers can pass to any
- * AbortSignal-aware await. Sourced from runOneItem's per-item
- * AbortController; flips to `aborted: true` when an operator cancel
- * triggers either the daemon's worker_command path or the in-process
- * cancel handler.
- */
 import { test, describe, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { getEventListeners } from 'node:events'
@@ -67,9 +60,6 @@ describe('ctx.signal', () => {
     const controller = new AbortController()
     const ctx = buildCtx(controller)
 
-    // Simulate an AbortSignal-aware await — the kind of code a workflow
-    // handler might write (or that Playwright's options.signal handles
-    // internally).
     const wait = new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => resolve('completed'), 5000)
       ctx.signal.addEventListener('abort', () => {
@@ -88,8 +78,6 @@ describe('ctx.signal', () => {
     controller.abort()
 
     let fired = false
-    // Standard AbortSignal semantics: subscribing AFTER abort still fires
-    // synchronously via the `aborted` check (callers typically guard).
     if (ctx.signal.aborted) fired = true
     assert.equal(fired, true)
   })
@@ -125,9 +113,6 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
     const trackerDir = mkdtempSync(join(tmpdir(), 'parent-signal-delegate-'))
     t.onTestFinished(() => rmSync(trackerDir, { recursive: true, force: true }))
 
-    // Capture the child's ctx so we can inspect its signal from the test.
-    // Wrap in a ref object so TS doesn't narrow the closure-captured value
-    // back to its initializer type (`null`) at later access points.
     const childCtxRef: { signal: AbortSignal | null } = { signal: null }
     let childObservedAbortReason: unknown = null
     let childResolveStarted!: () => void
@@ -147,8 +132,6 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
         ctx.updateData({ payload: input.payload })
         childCtxRef.signal = ctx.signal
         await ctx.step('wait', async () => {
-          // Signal the test we're inside the handler, then await an
-          // AbortSignal-aware promise that resolves only on abort.
           childResolveStarted()
           await new Promise<void>((resolve, reject) => {
             const t = setTimeout(resolve, 5000)
@@ -174,7 +157,6 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
       parentSignal: parentController.signal,
     })
 
-    // Wait until the child is inside its handler, then abort the parent.
     await childStarted
     assert.equal(childCtxRef.signal?.aborted, false, 'child signal starts unaborted')
     parentController.abort(new Error('parent cancelled'))
@@ -182,7 +164,6 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
     const result = await childPromise
     assert.equal(childCtxRef.signal!.aborted, true, 'child ctx.signal flips to aborted after parent abort')
     assert.ok(childObservedAbortReason, 'child observed the abort via its signal listener')
-    // The child threw inside ctx.step due to the abort — should be failed/cancelled.
     assert.ok(result.status === 'failed' || result.status === 'cancelled', `expected failed/cancelled, got ${result.status}`)
   })
 
@@ -203,7 +184,6 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
       getId: (d) => d.payload ?? '',
       handler: async (ctx, input) => {
         ctx.updateData({ payload: input.payload })
-        // Capture state synchronously at handler entry.
         childCtxSignalAborted = ctx.signal.aborted
         await ctx.step('noop', async () => {})
       },
@@ -225,25 +205,8 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// ctx.page(id) returns a proxy that races async Playwright operations against
-// ctx.signal while preserving the caller's exact argument list.
-//
-// Motivation: Bug #3 was that evaluate/evaluateHandle/$eval/$$eval were in
-// SIGNAL_METHODS, causing phantom signal injection into the function's arg
-// parameter. These tests pin the correct behavior so a refactor can't silently
-// re-add them.
-// ---------------------------------------------------------------------------
 describe('ctx.page(id) proxy — abort race', () => {
-  /**
-   * Build a minimal fake Page with vi.fn() stubs for the methods we probe,
-   * wire it into a Session.forTesting browser slot, then get a ctx via
-   * makeCtx so we exercise the full ctx.page() → wrapPageWithSignal() path.
-   */
   function buildCtxWithFakePage(controller: AbortController) {
-    // Hold typed vi.fn() mocks separately so tests can read `.mock.calls`
-    // — the `as unknown as Page` cast below erases vitest's mock metadata
-    // from the Page surface, but the standalone refs keep it.
     const clickMock = vi.fn().mockResolvedValue(undefined)
     const evaluateMock = vi.fn().mockResolvedValue(42)
     const gotoMock = vi.fn().mockResolvedValue(undefined)
@@ -253,8 +216,6 @@ describe('ctx.page(id) proxy — abort race', () => {
       goto: gotoMock,
     } as unknown as Page
 
-    // Session.forTesting requires: systems[], browsers Map, readyPromises Map.
-    // SystemSlot shape: { page, context, browser }. We only need page here.
     const session = Session.forTesting({
       systems: [{ id: 'ucpath', login: async () => {} }],
       browsers: new Map([
@@ -309,9 +270,6 @@ describe('ctx.page(id) proxy — abort race', () => {
   })
 
   test('evaluate(fn) with no second arg — underlying evaluate called with exactly one arg (Bug #3 regression)', async () => {
-    // Bug #3: evaluate was in SIGNAL_METHODS, causing the proxy to append
-    // `{ signal }` as a phantom second arg. The page function would receive
-    // { signal } as its `arg` parameter — misbehavior in every evaluate call.
     const controller = new AbortController()
     const { ctx, evaluateMock } = buildCtxWithFakePage(controller)
 

@@ -1,18 +1,3 @@
-/**
- * Unit tests for src/control/actions/resolve-targets.ts.
- *
- * `resolveActionTargets` decides the BLAST RADIUS of a cancel/retry/delete
- * action before any low-level handler runs. Per the file's header comment,
- * the safety invariant is: `row` / `group` / `visible-view` never expand
- * beyond the caller-provided targets (pure passthrough — `visible-view` in
- * particular must never reach hidden rows), and `tree` walks the SQLite
- * `runs.parent_run_id` chain to add descendants but DEGRADES TO VERBATIM
- * (never throws, never expands) when the projection DB is unavailable.
- *
- * Strategy: real `openStateDb` + `applyTrackerEntry` to build actual
- * `runs` rows (same pattern as tests/unit/tracker/state-projector.test.ts),
- * so the BFS walk exercises real SQLite rather than a mock.
- */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -85,8 +70,6 @@ describe("resolveActionTargets — request-level guard", () => {
 describe("resolveActionTargets — verbatim scopes never expand (row/group/visible-view)", () => {
   for (const scope of ["row", "group", "visible-view"] as const) {
     it(`scope=${scope} returns exactly the caller-provided targets, even with live descendants in SQLite`, () => {
-      // Seed a real parent→child chain in the projection DB. If any of these
-      // scopes accidentally walked it, the result would include "child-1".
       insertRun({ workflow: "oath-signature", id: "coord-1", runId: "run-root", status: "running" });
       insertRun({
         workflow: "oath-signature",
@@ -110,7 +93,7 @@ describe("resolveActionTargets — verbatim scopes never expand (row/group/visib
       date: "2026-07-01",
       targets: [
         { workflowId: "oath-signature", id: "row-a", runId: "run-a", status: "running" },
-        { workflowId: "onbase", id: "row-b" }, // no runId/status/date — inherits req.date only
+        { workflowId: "onbase", id: "row-b" },
       ],
     });
     const result = resolveActionTargets(req, tmp);
@@ -270,7 +253,7 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
       id: "child-1",
       runId: "run-child-1",
       parentRunId: "run-root",
-      status: "done", // terminal parent — still walked for its own children
+      status: "done",
     });
     insertRun({
       workflow: "oath-signature",
@@ -284,8 +267,6 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
     assert.equal(result.ok, true);
     if (!result.ok) return;
     const ids = result.targets.map((t) => t.id).sort();
-    // child-1 is terminal (done) so it is skipped as a target, but the walk
-    // still enqueues its children — grandchild-1 must surface.
     assert.deepEqual(ids, ["coord-1", "grandchild-1"]);
   });
 
@@ -313,8 +294,6 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
   });
 
   it("never expands beyond descendants of the caller's OWN roots (blast-radius containment)", () => {
-    // A sibling coordinator's subtree must never leak into this cancel, even
-    // though it shares the same workflow and is present in the same DB.
     insertRun({ workflow: "oath-signature", id: "coord-1", runId: "run-root", status: "running" });
     insertRun({
       workflow: "oath-signature",
@@ -332,7 +311,7 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
       status: "pending",
     });
 
-    const result = resolveActionTargets(baseRequest({ scope: "tree" }), tmp); // only run-root as caller target
+    const result = resolveActionTargets(baseRequest({ scope: "tree" }), tmp);
     assert.equal(result.ok, true);
     if (!result.ok) return;
     const ids = result.targets.map((t) => t.id).sort();
@@ -342,8 +321,6 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
   });
 
   it("degrades to the verbatim target set when the projection DB does not exist (never throws, never expands)", () => {
-    // No openStateDb / applyTrackerEntry call in this test — the state DB file
-    // was never created for this tmp dir, so isStateDbReady(dir) is false.
     const result = resolveActionTargets(baseRequest({ scope: "tree" }), tmp);
     assert.equal(result.ok, true);
     if (!result.ok) return;
@@ -351,9 +328,6 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
   });
 
   it("dedupes a descendant reachable by more than one BFS path (diamond) without duplicating it", () => {
-    // run-root has two children that BOTH claim run-grandchild as their child
-    // (e.g. re-parented mid-flight) — collectDescendants keys by
-    // workflow/id/runId, so it must appear once.
     insertRun({ workflow: "oath-signature", id: "coord-1", runId: "run-root", status: "running" });
     insertRun({
       workflow: "oath-signature",
@@ -419,7 +393,7 @@ describe("resolveActionTargets — scope: tree (descendant walk)", () => {
       scope: "tree",
       source: "queue-panel",
       workflowId: "oath-signature",
-      targets: [{ workflowId: "oath-signature", id: "coord-1" }], // no runId — can't seed the BFS
+      targets: [{ workflowId: "oath-signature", id: "coord-1" }],
     };
     insertRun({ workflow: "oath-signature", id: "coord-1", runId: "run-root", status: "running" });
     insertRun({

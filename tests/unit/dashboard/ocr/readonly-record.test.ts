@@ -8,8 +8,6 @@ import {
 } from "../../../../apps/dashboard/src/components/ocr/readonly-record.js";
 import type { OathPreviewRecord, PreviewRecord } from "../../../../apps/dashboard/src/components/ocr/types.js";
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 function makeOathRecord(overrides: Partial<OathPreviewRecord> = {}): OathPreviewRecord {
   return {
     formKind: "oath",
@@ -47,8 +45,6 @@ function makeEcRecord(overrides: Partial<PreviewRecord> = {}): PreviewRecord {
   };
 }
 
-// ─── buildReadonlyChecks — oath record ────────────────────────────────────────
-
 describe("buildReadonlyChecks — oath-formKind record (normal case)", () => {
   it("returns 6 checks including signature booleans and active status", () => {
     const record = makeOathRecord();
@@ -60,8 +56,6 @@ describe("buildReadonlyChecks — oath-formKind record (normal case)", () => {
     assert.equal(checks.length, 6);
   });
 });
-
-// ─── buildReadonlyChecks — EC-classified oath-shaped record ──────────────────
 
 describe("buildReadonlyChecks — oath-shaped record re-classified as 'emergency-contact'", () => {
   it("returns name + eid + activeStatus checks (no signature checks)", () => {
@@ -106,8 +100,6 @@ describe("buildReadonlyChecks — oath-shaped record re-classified as 'unknown'"
   });
 });
 
-// ─── toReadonlyVerifyRecord — honest hint + correct formKind ─────────────────
-
 describe("toReadonlyVerifyRecord — oath-shaped record re-classified as 'emergency-contact'", () => {
   it("projects formKind as 'emergency-contact' (not 'oath')", () => {
     const record = makeOathRecord({ formKind: "emergency-contact" });
@@ -126,9 +118,7 @@ describe("toReadonlyVerifyRecord — oath-shaped record re-classified as 'emerge
 
   it("does not duplicate the hint when called twice", () => {
     const record = makeOathRecord({ formKind: "emergency-contact" });
-    // Simulate two projections of the same record (idempotent)
     const vr1 = toReadonlyVerifyRecord(record);
-    // Project again using vr1's warnings as the record's warnings
     const record2 = { ...record, warnings: vr1.warnings };
     const vr2 = toReadonlyVerifyRecord(record2);
     const hintCount = vr2.warnings.filter((w) =>
@@ -182,8 +172,6 @@ describe("toReadonlyVerifyRecord — oath-shaped record re-classified as 'unknow
   });
 });
 
-// ─── toReadonlyVerifyRecord — genuine oath record unchanged ─────────────────
-
 describe("toReadonlyVerifyRecord — genuine oath record (no regression)", () => {
   it("still produces 6 checks including signatures", () => {
     const record = makeOathRecord();
@@ -203,8 +191,6 @@ describe("toReadonlyVerifyRecord — genuine oath record (no regression)", () =>
   });
 });
 
-// ─── isOathShapedRecord — shape (not classification) test ────────────────────
-
 describe("isOathShapedRecord", () => {
   it("is true for an oath-shaped record regardless of formKind", () => {
     assert.ok(isOathShapedRecord(makeOathRecord()));
@@ -218,12 +204,6 @@ describe("isOathShapedRecord", () => {
     assert.ok(!isOathShapedRecord(makeEcRecord({ formKind: "unknown" })));
   });
 });
-
-// ─── F6: EC-RUN mis-classification (the previously-unhandled direction) ──────
-// An EC-shaped record (real EC run) re-classified by the model as "oath" or
-// "unknown" must now ALSO render an honest wrong-form hint — previously it fell
-// through to a plain EC card with no warning (or, for "oath", was never reached
-// here because the old code branched on shape-key presence).
 
 describe("buildReadonlyChecks — EC-shaped record re-classified as 'oath'", () => {
   it("returns EC-shape checks (name/eid/ecName/ecRelationship/activeStatus), no oath signatures", () => {

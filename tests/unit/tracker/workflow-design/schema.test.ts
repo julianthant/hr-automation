@@ -1,9 +1,3 @@
-/**
- * Backend validation guard for the design scaffold. Writes are validated HARD
- * (fail loud — house rule: no silent fallback), so the zod schema must reject
- * malformed specs and accept a well-formed one.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -70,7 +64,6 @@ describe("WorkflowDesignSchema", () => {
     };
     const result = WorkflowDesignSchema.safeParse(withAction);
     assert.equal(result.success, true);
-    // The action op is not stripped — it survives the parse
     if (result.success) {
       const parsed = result.data;
       const act = parsed.nodes.find((n) => n.id === "act-1");

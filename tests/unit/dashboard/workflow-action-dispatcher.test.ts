@@ -72,10 +72,6 @@ describe("buildWorkflowActionRequest", () => {
   });
 
   it("carries descriptor cancel scope on cancel-queued row requests", () => {
-    // Contract 5: cancel-queued is the single cancel transport now; the
-    // legacy force-stop transport collapsed into it because the kernel's
-    // per-run AbortController + Page proxy makes cancel propagate into
-    // in-flight Playwright work within ms.
     assert.deepEqual(
       buildWorkflowActionRequest({
         transport: "cancel-queued",

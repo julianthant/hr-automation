@@ -3,15 +3,6 @@ import assert from "node:assert/strict";
 import { parseAppointmentNumber } from "@hr-automation/workflows/onboarding/extract";
 import { ExtractionError } from "@hr-automation/systems/crm/types";
 
-/**
- * `parseAppointmentNumber` is the pure logic behind the appointment field of
- * `extractRawFields` (which itself drives a real Playwright Page and is out of
- * scope for unit tests -- see tests/CLAUDE.md). Its result becomes
- * `data.appointment`, which `enter.ts` fills verbatim into UCPath's live
- * "Employee Classification" field on the Smart HR transaction, so an unmapped
- * raw label must fail loud instead of shipping through as a classification
- * code.
- */
 describe("parseAppointmentNumber", () => {
   it("parses just the number out of a label like 'Casual/Restricted 5'", () => {
     assert.equal(parseAppointmentNumber("Casual/Restricted 5"), "5");

@@ -54,7 +54,6 @@ describe("isValidEid", () => {
   });
 
   it("returns false for a string with leading/trailing spaces", () => {
-    // candidate EID check does not trim — spaces break the pattern
     assert.equal(isValidEid(" 12345678"), false);
     assert.equal(isValidEid("12345678 "), false);
   });

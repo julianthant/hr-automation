@@ -83,10 +83,6 @@ test("applyOcrEidLookupContinuation emits patched awaiting-approval OCR tracker 
 });
 
 test("applyOcrEidLookupContinuation patches EC-shaped records under employee.* and never stamps top-level oath keys (E2E-004)", async () => {
-  // EC records nest identity under employee.* — the continuation re-stamp must
-  // write the looked-up EID there (never as a top-level oath-shaped
-  // printedName/employeeId), and an EID-keyed ("verify") lookup must never
-  // clobber a present employee.employeeId with the lookup's echo (E2E-014).
   const dir = mkdtempSync(join(tmpdir(), "ocr-continuation-ec-"));
   try {
     const store = openTaskStoreForTests(join(dir, "tracker.sqlite"));
@@ -147,7 +143,6 @@ test("applyOcrEidLookupContinuation patches EC-shaped records under employee.* a
     const dependencies = listPendingDependencies(store);
     const emitted: Array<{ data?: Record<string, string> }> = [];
 
-    // Record 0: blank employee.employeeId — the lookup fills it (nested).
     await applyOcrEidLookupContinuation({
       store,
       dependency: dependencies.find((d) => d.child.itemId.endsWith("-r0"))!,
@@ -167,8 +162,6 @@ test("applyOcrEidLookupContinuation patches EC-shaped records under employee.* a
       emitTracker: (entry) => emitted.push(entry),
     });
 
-    // Record 1: PRESENT employee.employeeId — a divergent lookup echo must not
-    // clobber it.
     await applyOcrEidLookupContinuation({
       store,
       dependency: dependencies.find((d) => d.child.itemId.endsWith("-r1"))!,
@@ -484,8 +477,6 @@ test("applyOcrActiveCheckContinuation marks inactive records without deselecting
     assert.deepEqual(result, { ok: true });
     const records = JSON.parse(emitted[0].data?.records ?? "[]") as Array<{ verification?: { state?: string }; selected?: boolean }>;
     assert.equal(records[0].verification?.state, "inactive");
-    // Inactive employees stay SELECTED (operator decision 2026-07-27) — the
-    // inactive badge is a review-pane signal, not an approval gate.
     assert.equal(records[0].selected, true);
   } finally {
     rmSync(dir, { recursive: true, force: true });

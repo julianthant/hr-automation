@@ -50,8 +50,6 @@ test("Hono projection routes reopen state.db when the file was replaced after se
     }));
 
     if (process.platform === "win32") {
-      // Windows locks an open SQLite file. Release only the OS handle.
-      // Keep the old identity in the cache and on disk to prevent inode reuse.
       staleDb.close();
       renameSync(stateDbPath(dir), stateDbPath(dir) + ".previous");
     } else {
@@ -241,10 +239,6 @@ test("Hono /api/runs falls back to JSONL when projection is not ready", async ()
 
 test("Hono /api/search returns JSONL search results", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hono-search-"));
-  // Date-relative to today: /api/search filters to the last `days` calendar
-  // days (cutoff = today − (days−1)), so a hardcoded past date ages out of the
-  // window and the row vanishes. Use today's local date + timestamp so the row
-  // is always inside any positive `days` window.
   const date = dateLocal();
   try {
     const db = openStateDb(dir);

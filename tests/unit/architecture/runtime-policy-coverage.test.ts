@@ -1,10 +1,3 @@
-/**
- * Workflow runtime migration guards (Phase 6).
- *
- * - Every kernel workflow declares runtimePolicy on defineWorkflow.
- * - Every action descriptor in those policies uses valid kind/scope/source.
- * - Batch-view projections cannot target run ids outside opened batch members.
- */
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -19,7 +12,6 @@ import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 import type { TrackerQueueGroupSurface } from "@hr-automation/domain/queue-surfaces";
 import { getAll } from "@hr-automation/runtime/kernel/registry";
 
-// Side-effect imports register every kernel workflow in the metadata registry.
 import "@hr-automation/workflows/person-lookup/workflow";
 import "@hr-automation/workflows/process-eid/workflow";
 import "@hr-automation/workflows/crm-doc-download/workflow";

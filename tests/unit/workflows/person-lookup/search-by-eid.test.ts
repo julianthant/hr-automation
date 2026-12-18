@@ -13,10 +13,10 @@ import { buildCrmNameSearchQueries } from "@hr-automation/workflows/person-looku
 test("EidLookupEidInputSchema: rejects non-numeric Empl ID", () => {
   assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "abc" }));
   assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "" }));
-  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "1234" })); // too short
-  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "12345" })); // not a UCPath EID
-  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "20706431" })); // wrong prefix
-  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "10x06431" })); // mixed
+  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "1234" }));
+  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "12345" }));
+  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "20706431" }));
+  assert.throws(() => EidLookupEidInputSchema.parse({ emplId: "10x06431" }));
   assert.throws(() => EidLookupEidInputSchema.parse({}));
 });
 

@@ -5,12 +5,6 @@ import {
   buildDismissSeparationEidHandler,
 } from "@hr-automation/operations/control/ops/separations-eid-approval";
 
-/**
- * Validation-guard coverage for the EID-approval control handlers. Both guards
- * return BEFORE any tracker/enqueue IO, so they're exercised with a throwaway
- * dir. The full re-enqueue path (fresh run carrying prefilledData.eidApproved)
- * is covered handler-side by `dry-run.test.ts` ("EID-approval re-run …").
- */
 const DIR = "/tmp/does-not-matter-validation-only";
 
 describe("buildApproveSeparationEidHandler — validation", () => {
@@ -23,7 +17,7 @@ describe("buildApproveSeparationEidHandler — validation", () => {
   });
 
   it("rejects a too-short EID", async () => {
-    const r = await approve({ id: "4313", eid: "1061029" }); // 7 digits
+    const r = await approve({ id: "4313", eid: "1061029" });
     assert.equal(r.ok, false);
     assert.match(r.error ?? "", /not a valid 8-digit UCPath EID/);
   });

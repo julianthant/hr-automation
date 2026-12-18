@@ -2,13 +2,6 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-demo/demo-data.js";
 
-/**
- * Run-row facts are a deliberately authored queue summary, not an automatic
- * dump of every Data-ledger field. The useful contract is broader than the
- * original three specimens, but still refuses to print output a run has not
- * read yet.
- */
-
 const FACT_RICH_RUNS = [
   "sep-maria",
   "sep-rosa",
@@ -48,12 +41,8 @@ test("a queued run shows known input, never a fabricated result", () => {
     { label: "effective", value: "07/01/2026" },
   ]);
 
-  // This delegated lookup has not received a UCPath answer yet. Its parent
-  // link and live sentence are real; a result chip would be a lie.
   assert.equal(DEMO_ROWS["pl-nathan"].facts, undefined);
 
-  // This run stopped before touching the form, so the EID in its subtitle is
-  // all the row can honestly say about data.
   assert.equal(DEMO_ROWS["ec-tomas"].facts, undefined);
 });
 

@@ -1,11 +1,3 @@
-/**
- * Dashboard ops handlers — retry input lookup, queue cancel, queue bump,
- * queue depth. Each handler is exercised against a tmp tracker directory
- * to keep the test hermetic. Daemon-list / daemon-spawn / daemon-stop are
- * not exercised here because they require live HTTP probing of running
- * daemons; the underlying file readers (queueFilePath, daemonsDir) are
- * already covered by tests in tests/unit/core/daemon-*.test.ts.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
@@ -113,9 +105,6 @@ describe("findEntryInput", () => {
   });
 
   it("falls back to data when no row has stored input (CLI-enqueued path)", () => {
-    // CLI adapters (runSeparationCli etc.) emit pending rows without `input`.
-    // findEntryInput must derive the retry payload from `data` so retry works
-    // for entries that didn't go through the HTTP enqueue path.
     trackEvent(
       {
         workflow: "separations",
@@ -124,7 +113,6 @@ describe("findEntryInput", () => {
         runId: "u-1",
         status: "pending",
         data: { docId: "3930" },
-        // no input field
       },
       tmp,
     );
@@ -134,9 +122,6 @@ describe("findEntryInput", () => {
   });
 
   it("strips kernel-internal keys from data when falling back", () => {
-    // `instance` / `__name` / `__id` are stamped onto rows by the kernel +
-    // legacy adapters; they aren't part of any workflow's Zod input schema
-    // and must not leak into the reconstructed retry payload.
     trackEvent(
       {
         workflow: "eid-lookup",
@@ -287,7 +272,6 @@ describe("findEntryInput", () => {
 
 describe("findLatestEntryData", () => {
   it("merges fields across rows so a later reduced-data row can't drop earlier ones", () => {
-    // First row: full extraction data including rawTerminationType.
     trackEvent(
       {
         workflow: "separations",
@@ -299,9 +283,6 @@ describe("findLatestEntryData", () => {
       },
       tmp,
     );
-    // Second row: synthetic cancel-queued / save-data row that only carries
-    // the editable subset. Without merge-across-rows, this would clobber
-    // rawTerminationType for the next edit-and-resume.
     trackEvent(
       {
         workflow: "separations",
@@ -349,9 +330,6 @@ describe("findLatestEntryData", () => {
   });
 
   it("ignores empty-string values when merging", () => {
-    // Done rows often emit empty strings for missing fields (see the doc 3936
-    // run #1 "done" row, which had transactionNumber:"" because the txn # was
-    // never extracted). The merge must not let "" replace a real value.
     trackEvent(
       {
         workflow: "separations",
@@ -1313,12 +1291,6 @@ describe("buildCancelRunningHandler", () => {
       runId: "stale-oath-upload-run",
     });
 
-    // No SQLite worker owns the task and no in-process registry handle
-    // exists — but the tracker's last row still says "running". That is
-    // NOT proof the run stopped (a live daemon/browser could still own it
-    // outside this lookup), so the handler must not fabricate a cancelled
-    // row + ok:true. It surfaces a distinguishable "unverified" failure
-    // instead and leaves the tracker row untouched.
     assert.equal(result.ok, false);
     if (!result.ok) {
       assert.equal(result.code, "unverified");
@@ -1330,7 +1302,6 @@ describe("buildCancelRunningHandler", () => {
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as { id?: string; runId?: string; status?: string; step?: string; parentRunId?: string; data?: Record<string, string> });
-    // Only the original "running" row exists — no fabricated cancelled row.
     assert.equal(rows.length, 1);
     const latest = rows[rows.length - 1];
     assert.equal(latest.id, "ou-183816-0001");
@@ -1389,7 +1360,6 @@ describe("dashboard worker command helpers", () => {
       browserId: "ucpath",
       pid: 987655,
     });
-    // The session-drawer instance → daemon pid mapping comes from workflow_start.
     writeFileSync(
       sessionFilePath(dateLocal(), tmp),
       JSON.stringify({
@@ -1564,17 +1534,8 @@ describe("dashboard worker command helpers", () => {
   });
 
   it("per-instance stop direct-kill fallback fails the daemon's in-flight claim (F8b)", async () => {
-    // No live lockfile for the instance's pid → the handler can't reach the
-    // daemon gracefully and falls back to a direct process.kill. That bypasses
-    // the daemon's reassign/fail cleanup, so the handler must explicitly fail
-    // the daemon's in-flight claim (read from the worker store) instead of
-    // leaving it orphaned for a peer's recovery sweep.
     const workflow = "separations";
     const instance = "Separation 1";
-    // A pid that is real (process.kill won't throw ESRCH on the cleanup probe)
-    // but is NOT us and is not in the alive-daemon set (no lockfile written).
-    // Use a clearly-dead high pid so process.kill throws (caught) — the
-    // claim-fail path runs regardless.
     const deadPid = 2147483646;
 
     const control = openControlDb({ trackerDir: tmp });
@@ -1596,8 +1557,6 @@ describe("dashboard worker command helpers", () => {
       hostname: "test-host",
       phase: "processing",
     });
-    // Move the task into a claimed/running in-flight state owned by the dead
-    // daemon (the worker store row carries currentTaskId, matched by pid).
     const claimed = taskStore.claimNextTask({ workflow, workerId: "sep-dead" });
     assert.ok(claimed, "expected to claim the enqueued task");
     taskStore.markTaskRunning({
@@ -1612,7 +1571,6 @@ describe("dashboard worker command helpers", () => {
       currentAttemptId: claimed.attemptId,
     });
 
-    // A prior running tracker row so emitInheritedRow has something to inherit.
     emitTrackerRow(
       {
         workflow,
@@ -1625,7 +1583,6 @@ describe("dashboard worker command helpers", () => {
       tmp,
     );
 
-    // workflow_start carrying the dead daemon's pid (no lockfile → direct-kill).
     writeFileSync(
       sessionFilePath(dateLocal(), tmp),
       JSON.stringify({
@@ -1646,14 +1603,12 @@ describe("dashboard worker command helpers", () => {
 
     assert.equal(result.ok, true);
 
-    // The in-flight task is now terminal (failed), not left claimed/orphaned.
     const control2 = openControlDb({ trackerDir: tmp });
     const taskStore2 = createTaskStore(control2);
     const failedTask = taskStore2.getTask(claimed.taskId);
     assert.equal(failedTask?.state, "failed");
     taskStore2.close();
 
-    // And a failed tracker row was emitted so the operator sees it immediately.
     const rows = readFileSync(rowFilePath(workflow, dateLocal(), tmp), "utf8")
       .trim()
       .split("\n")
@@ -1664,15 +1619,6 @@ describe("dashboard worker command helpers", () => {
     assert.ok(failedRow, "expected a failed tracker row for the direct-killed in-flight item");
   });
 
-  // ISS-004 — a per-instance stop (reassign) must NOT synthesize a
-  // workflow_end(failed) when the gracefully-stopped daemon emits its OWN
-  // workflow_end(done) ~64ms later. Before this guard the handler always
-  // synthesized (computing `alreadyEnded` BEFORE the stop, never re-checking),
-  // so the card got two conflicting `workflow_end` events. The graceful path
-  // needs a live daemon + real /stop HTTP, which a unit test can't fake — and
-  // the teardown soak harness both bypasses this handler (it POSTs /stop
-  // directly) and uses a `td-child` workflow that doesn't round-trip
-  // `INSTANCE_LABELS`, so the decision logic is pinned here at its seam.
   describe("shouldSynthesizeStopInstanceEnd (ISS-004 double workflow_end)", () => {
     const noSleep = async (): Promise<void> => {};
 
@@ -1708,7 +1654,7 @@ describe("dashboard worker command helpers", () => {
         daemonWillEmitOwnEnd: true,
         hasInstanceEnded: () => {
           checks += 1;
-          return checks >= 3; // daemon's own workflow_end(done) lands on the 3rd check
+          return checks >= 3;
         },
         graceMs: 1_000,
         pollMs: 10,
@@ -1738,7 +1684,7 @@ describe("dashboard worker command helpers", () => {
         daemonWillEmitOwnEnd: true,
         hasInstanceEnded: () => {
           checks += 1;
-          return false; // never ends
+          return false;
         },
         graceMs: 100,
         pollMs: 20,

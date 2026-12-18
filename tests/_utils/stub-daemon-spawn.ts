@@ -1,8 +1,3 @@
-/**
- * Shared daemon spawn stub for unit tests that exercise enqueue/retry paths
- * calling ensureDaemonsAvailable / ensureDaemonsAndEnqueue without launching
- * real cli-daemon subprocesses (which open Chrome login windows).
- */
 import { createServer, type Server } from "node:http";
 import {
   __resetDaemonSpawnLocksForTests,
@@ -17,9 +12,7 @@ import {
 const activeServers: Server[] = [];
 
 export type StubDaemonSpawnOptions = {
-  /** Fixed lockfile instance id (default: incrementing `stub-1`, `stub-2`, …). */
   instanceId?: string;
-  /** Prefix for auto-generated instance ids (default: `stub`). */
   instanceIdPrefix?: string;
 };
 

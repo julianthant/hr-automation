@@ -1,15 +1,3 @@
-/**
- * Unit tests for src/control/ops/delete.ts
- *
- * Covers:
- *   - buildDeleteEntryHandler: JSONL rewrite excludes matched ids, SQLite projection purge
- *   - buildDeleteBulkHandler: bulk delete, empty list, missing fields
- *   - deleteDelegatedChildrenForRun: cascades to children by parentRunId
- *
- * Uses temp dirs + temp SQLite (via openStateDb) following the pattern in
- * existing control tests. Screenshots dir is also a temp dir (never touches
- * PATHS.screenshotDir).
- */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import {
@@ -173,7 +161,6 @@ describe("buildDeleteEntryHandler — append-only tombstones", () => {
   });
 
   it("hides the matching row while preserving source JSONL and projected audit history", () => {
-    // Seed two rows in the same file
     seedRow(tmp, { workflow: "work-study", id: "item-1", runId: "run-a" });
     seedRow(tmp, { workflow: "work-study", id: "item-2", runId: "run-b" });
 
@@ -207,7 +194,6 @@ describe("buildDeleteEntryHandler — append-only tombstones", () => {
   });
 
   it("deletes a run-scoped row (by runId) while preserving other runs for the same item", () => {
-    // Two runs for the same item
     seedRow(tmp, { workflow: "work-study", id: "item-1", runId: "run-a" });
     seedRow(tmp, { workflow: "work-study", id: "item-1", runId: "run-b" });
 
@@ -312,7 +298,6 @@ describe("buildDeleteBulkHandler — deletes multiple rows", () => {
 
 describe("deleteDelegatedChildrenForRun — no-op when parentRunId is empty", () => {
   it("returns without error when parentRunId is empty string", () => {
-    // Should not throw
     deleteDelegatedChildrenForRun(tmp, "", { screenshotsDir });
   });
 });
@@ -320,9 +305,7 @@ describe("deleteDelegatedChildrenForRun — no-op when parentRunId is empty", ()
 describe("deleteDelegatedChildrenForRun — cascades to JSONL children", () => {
   it("removes child rows that have the given parentRunId", () => {
     const parentRunId = "parent-run-xyz";
-    // Seed a child row that references the parent
     seedRow(tmp, { workflow: "person-lookup", id: "child-item", runId: "child-run", parentRunId });
-    // Seed an unrelated row that should survive
     seedRow(tmp, { workflow: "person-lookup", id: "other-item", runId: "other-run" });
 
     const rowsBefore = readRows(tmp, "person-lookup");

@@ -23,7 +23,7 @@ describe("computeFailureCounts", () => {
       entry({ id: "B", status: "done", timestamp: "2026-04-28T10:10:00Z" }),
       entry({ id: "C", status: "failed", timestamp: "2026-04-28T10:12:00Z" }),
     ];
-    assert.equal(computeFailureCounts(entries), 2); // A, C
+    assert.equal(computeFailureCounts(entries), 2);
   });
 
   it("collapses retries: B#1 failed then B#2 done → not counted", () => {
@@ -31,8 +31,6 @@ describe("computeFailureCounts", () => {
       entry({ id: "B", runId: "B#1", status: "failed", timestamp: "2026-04-28T10:00:00Z" }),
       entry({ id: "B", runId: "B#2", status: "done", timestamp: "2026-04-28T10:10:00Z" }),
     ];
-    // The latest run for id B is done, so B should NOT be counted as a failure.
-    // (computeFailureCounts dedupes by id, keeping latest run.)
     assert.equal(computeFailureCounts(entries), 0);
   });
 

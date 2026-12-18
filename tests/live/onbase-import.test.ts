@@ -10,30 +10,6 @@ import {
   classifyOnbasePage,
 } from "@hr-automation/systems/onbase";
 
-/**
- * LIVE onbase — proves the hardened auth + Import-Document navigation reaches
- * the real import form end-to-end against the production OnBase tenant.
- *
- * These are exactly the two steps that were failing intermittently (per the
- * daemon's own error captures + `.tracker/logs/onbase-2026-07-01.jsonl`):
- *   - `authenticate`   → `loginToOnBase` landing on a bad page ("SSO form did
- *                        not render") when NavPanel served a ViewState-MAC /
- *                        403 / logout page instead of the app.
- *   - `prepare-import` → `openImportDocument` blind-timing-out on the Main Menu
- *                        because the page had reset / errored.
- *
- * The fix classifies the landing (`classifyOnbasePage`) and recovers with a
- * fresh re-nav (transient error) or a clear throw (session death → kernel
- * re-auth). This test asserts the HAPPY path still lands the import form (no
- * regression); the intermittent recovery branches are pinned deterministically
- * by `tests/unit/systems/onbase/{page-state,navigate}.test.ts` +
- * `tests/unit/infra/auth/onbase-login.test.ts` (a live ViewState-MAC error
- * can't be summoned on demand — it's a server-side farm-affinity event).
- *
- * READ-ONLY: opens the import form and screenshots it — never types a UCPath ID,
- * never clicks Import. Nothing is filed. Skips cleanly without creds / the
- * enrolled WebAuthn credential.
- */
 const credsPresent = Boolean(process.env.UCPATH_USER_ID && process.env.UCPATH_PASSWORD);
 const credentialFilePresent = existsSync(".auth/duo-webauthn.json");
 const ready = credsPresent && credentialFilePresent;
@@ -45,9 +21,6 @@ if (!ready) {
   );
 }
 
-// Auth-safety abort: unwind a stalled Duo cleanly (preserves signCount) instead
-// of a hard timeout kill. Cleared the moment login resolves so it can't fire
-// during navigation.
 const INTERNAL_ABORT_MS = 150_000;
 
 describe.skipIf(!ready)(`live onbase import-form (${headless ? "headless" : "headed"})`, () => {
@@ -69,11 +42,8 @@ describe.skipIf(!ready)(`live onbase import-form (${headless ? "headless" : "hea
           `expected an authenticated NavPanel after login, got "${state}" (URL: ${page.url()})`,
         );
 
-        // The hardened prepare-import path: classify-and-recover into the form.
         await openImportDocument(page);
 
-        // Proof the form actually rendered — the UCPath ID keyword field is
-        // inside the import iframe.
         const frame = onbaseSelectors.importForm.frame(page);
         const ucpathIdVisible = await onbaseSelectors.importForm
           .ucpathIdInput(frame)

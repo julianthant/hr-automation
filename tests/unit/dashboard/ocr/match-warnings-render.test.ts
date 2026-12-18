@@ -1,13 +1,3 @@
-/**
- * Render-level regression for the audit-verified defect: `applyDisambiguationStd`
- * (`src/services/ocr/forms/shared.ts`) stamps `warnings` + `matchConfidence` on a
- * low-confidence LLM-disambiguated record, but `OathRecordView`/`EcRecordView`
- * (the cards an operator actually approves from) never rendered either field —
- * so a low-confidence auto-match was invisible exactly where approval happens.
- *
- * These tests render the real components to static markup and assert the
- * warning text + confidence badge are present in the output.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -71,7 +61,6 @@ describe("OathRecordView warnings + confidence", () => {
     );
     assert.match(html, /low confidence \(0\.40\) — review/);
     assert.match(html, /Match confidence 40%/);
-    // 0.4 lands in the "medium" tier (warning tone) per matchConfidenceTier.
     assert.match(html, /border-warning\/40/);
   });
 

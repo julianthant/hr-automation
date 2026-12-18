@@ -1,11 +1,3 @@
-/**
- * SAFETY GUARD — a separations i9-check row must never be retried via JSONL
- * reconstruction. The reconstructed input for a separations row is
- * docId-shaped, so re-enqueuing it would start a REAL termination run for a
- * person who was only being retention-checked. When the SQLite task row is
- * gone (pruned) or never existed (legacy display-only rows), the retry must
- * REFUSE, loudly. See src/workflows/separations/CLAUDE.md → "I-9 mode".
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";

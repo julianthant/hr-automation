@@ -61,7 +61,6 @@ describe("VerifyOcrRecordSchema", () => {
     assert.equal(parsed.formKind, "oath");
     assert.equal(parsed.printedName, privateValue("name:17a6fb0c3906628f") + " A");
     assert.equal(parsed.officerSigned, true);
-    // defaults applied
     assert.deepEqual(parsed.originallyMissing, []);
     assert.deepEqual(parsed.notes, []);
     assert.equal(parsed.documentType, "expected");
@@ -85,11 +84,6 @@ describe("VerifyOcrRecordSchema", () => {
     assert.equal(parsed.formKind, "unknown");
   });
 
-  // Regression: `z.enum([...]).default("unknown")` only covers `undefined` — a
-  // PRESENT-but-unrecognized formKind string (model hallucination/typo) still
-  // failed safeParse, so per-page finalize() dropped the WHOLE record. Mirrors
-  // the documentType tolerant-coercion precedent; formKind now coerces an
-  // unrecognized value to the safe default instead of vanishing the record.
   it("coerces an unrecognized formKind string to 'unknown' instead of dropping the record", () => {
     const parsed = VerifyOcrRecordSchema.safeParse({
       formKind: "bogus-page-type",
@@ -116,7 +110,6 @@ describe("VerifyPreviewRecordSchema", () => {
     });
     assert.equal(parsed.name, privateValue("name:01332c876518a793"));
     assert.equal(parsed.matchState, "resolved");
-    // checks defaults to []
     assert.deepEqual(parsed.checks, []);
   });
 });
@@ -140,7 +133,6 @@ describe("buildVerifyChecks", () => {
     assert.equal(findCheck(checks, "employmentDate").status, "present");
     assert.equal(findCheck(checks, "oathDate").status, "present");
     assert.equal(findCheck(checks, "officialSigner").status, "present");
-    // activeStatus is never on paper, nothing looked up yet → missing
     assert.equal(findCheck(checks, "activeStatus").status, "missing");
     assert.equal(findCheck(checks, "activeStatus").onPaper, false);
   });
@@ -162,7 +154,6 @@ describe("buildVerifyChecks", () => {
       activeStatus: "active",
     });
     const checks = buildVerifyChecks(rec);
-    // name is blank on paper but resolved via lookup → found
     assert.equal(findCheck(checks, "name").status, "found");
     assert.equal(findCheck(checks, "name").source, "ucpath");
     assert.equal(findCheck(checks, "eid").status, "found");
@@ -311,8 +302,6 @@ describe("applyPersonLookupToVerifyRecord", () => {
       searchName: "Smyth, Jane",
       resolvedName: "Smith, Jane A",
     });
-    // Paper side untouched; found side gets the resolved name — the check
-    // must surface the paper/lookup discrepancy, not compare lookup to itself.
     assert.equal(rec.printedName, "Smyth, Jane");
     assert.equal(rec.name, "Smith, Jane A");
     const nameCheck = findCheck(buildVerifyChecks(rec), "name");
@@ -324,7 +313,6 @@ describe("applyPersonLookupToVerifyRecord", () => {
   it("tolerates undefined data", () => {
     const rec = makePreview({ formKind: "oath", name: privateValue("name:01332c876518a793"), employeeId: "10000005" });
     applyPersonLookupToVerifyRecord(rec, undefined);
-    // unchanged
     assert.equal(rec.employeeId, "10000005");
     assert.equal(rec.name, privateValue("name:01332c876518a793"));
   });
@@ -361,7 +349,6 @@ describe("buildVerifyPersonLookupInput", () => {
     assert.equal(chosen.kind, "eid");
     const input = chosen.input as VerifyPlEidInput;
     assert.equal(input.emplId, privateValue("id:39b15d04d9aabc41"));
-    // The OCR-printed name rides along as a CRM-search fallback.
     assert.equal(input.name, privateValue("name:cf02bccea67f196d"));
     assert.equal(input.includeCrmDates, true);
     assert.equal(input.keepNonHdh, true);
@@ -409,7 +396,6 @@ describe("buildVerifyPersonLookupInput", () => {
     assert.equal(chosen.kind, "eid");
     const input = chosen.input as VerifyPlEidInput;
     assert.equal(input.emplId, privateValue("id:39b15d04d9aabc41"));
-    // No name available — the optional CRM-fallback name is omitted.
     assert.ok(!("name" in input));
   });
 
@@ -494,10 +480,6 @@ describe("verifyOcrFormSpec spec fields", () => {
 
 describe("verifyOcrFormSpec.applyCarryForward", () => {
   it("carries v1 paperEmployeeId alongside the resolved employeeId (A5)", () => {
-    // v1 (prior run) resolved the person to EID id:dfa73f9264a72c07 and saw paper EID
-    // 10000777. v2 (fresh re-OCR of the same page) re-read a BLANK paper EID.
-    // Carrying v1's resolved employeeId but keeping v2's blank paperEmployeeId
-    // would show "found id:dfa73f9264a72c07 / on paper (none)" — a paper-vs-found mismatch.
     const v1 = makePreview({
       matchState: "resolved",
       employeeId: privateValue("id:dfa73f9264a72c07"),

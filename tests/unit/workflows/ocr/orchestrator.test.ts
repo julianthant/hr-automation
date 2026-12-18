@@ -24,7 +24,7 @@ async function setup(): Promise<{
   const uploadsDir = join(dir, "uploads");
   mkdirSync(uploadsDir, { recursive: true });
   const rosterPath = join(dir, "roster.xlsx");
-  writeFileSync(rosterPath, ""); // stubbed
+  writeFileSync(rosterPath, "");
   const pdfPath = join(uploadsDir, "test.pdf");
   await writeOnePagePdf(pdfPath);
   const db = openStateDb(dir);
@@ -45,11 +45,6 @@ async function setup(): Promise<{
 }
 
 test("OCR trace-id branding: standalone oath/EC brand the OCR default 'oc'; verify keeps 'vf' (E2E-007)", async () => {
-  // A STANDALONE upload to the OCR panel is OCR-owned, so it brands `oc-…`
-  // (or a NON-colliding spec code like verify's `vf`). The old spec-level
-  // `"ou"`/`"ec"` made standalone preps grep-collide with real oath-upload
-  // tickets / EC operations — operation branding belongs to the operation
-  // intent only (`operationTraceCode`, tested below).
   const { getFormSpec } = await import("@hr-automation/workflows/forms/registry");
   const { buildTraceId } = await import("@hr-automation/domain/queue-trace-id");
   const at = new Date("2026-06-02T09:05:53.000Z");
@@ -71,17 +66,10 @@ test("OCR trace-id branding: standalone oath/EC brand the OCR default 'oc'; veri
 });
 
 test("OCR trace-id branding: operation intent disambiguates oath-signature (os) from oath-upload (ou)", async () => {
-  // The shared oath form spec brands `ou`, which made an oath-SIGNATURE operation
-  // AND an oath-UPLOAD operation both read `ou-…` — the operator-confusing
-  // collision. The orchestrator now derives the trace code from the operation
-  // intent FIRST, so the prefix tells them apart. Each value matches that
-  // operation workflow's own `defineWorkflow` code (kept collision-free by the
-  // `workflow codes are unique` guard in queue-row-kind-coverage.test.ts).
   const { operationTraceCode } = await import("@hr-automation/workflows/ocr/orchestrator");
   assert.strictEqual(operationTraceCode("oath-signature"), "os");
   assert.strictEqual(operationTraceCode("oath-upload"), "ou");
   assert.strictEqual(operationTraceCode("emergency-contact"), "ec");
-  // Standalone OCR-hub run (no operation) → caller falls back to spec.traceCode/oc.
   assert.strictEqual(operationTraceCode(undefined), undefined);
   assert.strictEqual(operationTraceCode("ocr"), undefined);
 });
@@ -118,7 +106,7 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
       _loadRosterOverride: async () => [
         { eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" },
       ],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [
         {
           workflow: "person-lookup",
@@ -135,13 +123,8 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
   assert.ok(steps.includes("pending/"), `steps: ${steps.join(", ")}`);
   assert.ok(steps.some((s) => s.includes("loading-roster")), `steps: ${steps.join(", ")}`);
   assert.ok(steps.some((s) => s.includes("ocr")), `steps: ${steps.join(", ")}`);
-  // `matching` + `disambiguating` are merged into the single `ocr` step; the
-  // next distinct step is `person-lookup`.
   assert.ok(steps.some((s) => s.includes("person-lookup")), `steps: ${steps.join(", ")}`);
   assert.ok(!steps.some((s) => s.includes("matching")), `matching folds into ocr; steps: ${steps.join(", ")}`);
-  // ALL standalone runs (oath / EC / verify) now complete `done` at person-lookup
-  // — none park at awaiting-approval. Only DELEGATED runs (parentRunId set) park.
-  // The synthetic `verification` step is retired for all forms.
   assert.ok(steps.some((s) => s === "done/person-lookup"), `standalone oath must complete done/person-lookup; steps: ${steps.join(", ")}`);
   assert.ok(!steps.some((s) => s.includes("awaiting-approval")), `standalone oath must NOT emit awaiting-approval; steps: ${steps.join(", ")}`);
   assert.ok(!steps.some((s) => s.includes("verification")), `verification step is retired; steps: ${steps.join(", ")}`);
@@ -150,12 +133,6 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
     (e) => e.status === "done" && e.step === "person-lookup",
   );
   assert.ok(terminalRow, "terminal done/person-lookup row must be emitted");
-  // Regression (2026-06-02): OCR prep rows must carry the trace id + queue-row
-  // kind the kernel would otherwise stamp, so the footer subtitle resolves to
-  // the trace id (kind "file") instead of falling back to the literal "OCR".
-  // Trace-id branding (E2E-007): a STANDALONE oath upload brands the OCR
-  // default `oc-…` — operation codes (os/ou/ec) come only from the operation
-  // intent, so a standalone prep never grep-collides with a real ticket.
   for (const entry of writtenEntries as Array<{ data?: Record<string, string> }>) {
     assert.equal(entry.data?.queueRowKind, "file", "every OCR row stamps queueRowKind=file");
     assert.match(
@@ -171,9 +148,6 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
   const failedPages = JSON.parse(terminalRow!.data!.failedPages ?? "[]");
   assert.deepEqual(failedPages, []);
 
-  // The oath spec declares no placeholderFields, so the loading-phase
-  // placeholder keeps the oath-shaped default (printedName/employeeId
-  // top-level) — the run's own record shape.
   const oathPlaceholderRow = (writtenEntries as Array<{ data?: Record<string, string> }>).find((e) => {
     const recs = JSON.parse(e.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
     return recs.some((r) => (r.warnings ?? []).includes("Loading… OCR running"));
@@ -186,10 +160,6 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
 });
 
 test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, records resolve via person-lookup", async () => {
-  // The run modal's explicit "No roster" opt-out. The oath spec declares
-  // rosterMode:"required", but the operator's `none` bypasses the "no roster
-  // path resolved" throw AND must never touch the loader — matching sees
-  // roster=[] so every record goes lookup-pending → person-lookup.
   const { dir, pdfPath, pdfFileId } = await setup();
   const writtenEntries: object[] = [];
 
@@ -220,7 +190,7 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
       _loadRosterOverride: async () => {
         throw new Error("rosterMode 'none' must never load a roster");
       },
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [
         {
           workflow: "person-lookup",
@@ -242,7 +212,6 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
   );
   assert.ok(!steps.some((s) => s.startsWith("failed")), `no failed rows; steps: ${steps.join(", ")}`);
 
-  // The record resolved through the lookup, not a roster.
   const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>)
     .find((e) => e.status === "done" && e.step === "person-lookup");
   const records = JSON.parse(terminalRow!.data!.records) as Array<Record<string, unknown>>;
@@ -253,15 +222,6 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
 });
 
 test("EC run seeds EC-shaped placeholders; no emission carries top-level oath identity keys (E2E-004)", async () => {
-  // E2E-004 root cause: the shared placeholder skeleton was oath-shaped for
-  // EVERY form type, so an EC run's record shape flipped mid-run (placeholder
-  // printedName:""/employeeId:"" → extracted employee.*). Reading the EC-shaped
-  // records through oath keys then rendered null — the "identity loss" was a
-  // projection artifact, but the shape flip was real (and the oath-shaped
-  // placeholder crashes EcRecordView's unguarded record.emergencyContact.X
-  // reads). The EC spec now provides EC-shaped placeholderFields; this pins
-  // that NO emission in an EC run ever carries top-level printedName/employeeId
-  // on a record, and that identity survives under employee.* end to end.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
 
@@ -294,7 +254,7 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
       _loadRosterOverride: async () => [
         { eid: privateValue("id:699c7799ff18032d"), name: privateValue("name:952c7413af9733c9") },
       ],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [
         {
           workflow: "person-lookup",
@@ -307,8 +267,6 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
     },
   );
 
-  // The loading placeholder is EC-shaped: identity nested under employee.*,
-  // contact fields present for EcRecordView, no oath-shaped top-level keys.
   const placeholderRow = writtenEntries.find((e) => {
     const recs = JSON.parse(e.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
     return recs.some((r) => (r.warnings ?? []).includes("Loading… OCR running"));
@@ -319,8 +277,6 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
   assert.ok(placeholder.emergencyContact, "placeholder carries the emergencyContact block");
   assert.equal(placeholder.formKind, "emergency-contact");
 
-  // The E2E-004 pin: across EVERY emission of the run, no EC record carries
-  // top-level printedName/employeeId (oath-shaped) keys.
   for (const entry of writtenEntries) {
     const recs = JSON.parse(entry.data?.records ?? "[]") as Array<Record<string, unknown>>;
     for (const rec of recs) {
@@ -329,7 +285,6 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
     }
   }
 
-  // Identity survives under employee.* through the terminal row.
   const terminalRow = writtenEntries.find((e) => e.status === "done" && e.step === "person-lookup");
   assert.ok(terminalRow, "standalone EC run completes done/person-lookup");
   const terminalRecord = (JSON.parse(terminalRow!.data!.records) as Array<{ employee?: { name?: string; employeeId?: string } }>)[0];
@@ -340,15 +295,6 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
 });
 
 test("delegated orchestrator re-stamps parentRunId on EVERY self-emitted row", async () => {
-  // Regression (verified 2026-06-02): the OCR orchestrator emits its own rich
-  // running/awaiting-approval snapshot rows, and the dashboard collapses a run
-  // to its LATEST row. If those snapshots drop `parentRunId`, the dashboard
-  // treats a delegated OCR run as standalone and `OcrReviewPane` hides the
-  // Approve button (`isDelegation = prepActive && entry.parentRunId`). The
-  // kernel only stamps parentRunId on the rows IT emits; delegation never puts
-  // it in the child input, so `ocrKernelHandler` forwards `ctx.parentRunId`
-  // into `input.parentRunId`. This pins that the orchestrator carries it onto
-  // every emission — pending through awaiting-approval.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ status: string; step?: string; parentRunId?: string }> = [];
 
@@ -377,7 +323,7 @@ test("delegated orchestrator re-stamps parentRunId on EVERY self-emitted row", a
         provider: "stub", attempts: 1, cached: false,
       }),
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [{
         workflow: "person-lookup",
         itemId: "ocr-oath-run-parent-r0",
@@ -406,11 +352,6 @@ test("delegated orchestrator re-stamps parentRunId on EVERY self-emitted row", a
 });
 
 test("orchestrator stamps data.parallelWorkers on EVERY OCR row when run options carry a worker count", async () => {
-  // The OCR row is the durable bridge across the upload → approve boundary: the
-  // approve route reads the operator's worker count back off it (shared.ts) to
-  // size its signer/contact fan-out. So parallelWorkers must ride EVERY
-  // self-emitted row (the re-stamp set) — the dashboard collapses a run to its
-  // latest row, so a stamp on only the pending row would vanish.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
 
@@ -439,7 +380,7 @@ test("orchestrator stamps data.parallelWorkers on EVERY OCR row when run options
         provider: "stub", attempts: 1, cached: false,
       }),
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [{
         workflow: "person-lookup",
         itemId: "ocr-oath-run-workers-r0",
@@ -490,7 +431,7 @@ test("orchestrator omits data.parallelWorkers when run options are absent (Auto)
         provider: "stub", attempts: 1, cached: false,
       }),
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [{
         workflow: "person-lookup",
         itemId: "ocr-oath-run-auto-r0",
@@ -510,11 +451,6 @@ test("orchestrator omits data.parallelWorkers when run options are absent (Auto)
 });
 
 test("orchestrator's terminal failed row keeps the rich preview payload (mode/preview + records)", async () => {
-  // Regression: a failed OCR prep run must stay a recognizable *preview* row so
-  // the dashboard keeps showing its Preview tab. The orchestrator surfaces its
-  // last rich snapshot via `onReviewData` (so the kernel handler can re-stamp
-  // it onto the kernel's terminal failed row) AND carries that payload onto its
-  // own `failed` row. Force a failure after the first preview snapshot emits.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: any[] = [];
   const reviewPayloads: Array<Record<string, unknown>> = [];
@@ -535,18 +471,15 @@ test("orchestrator's terminal failed row keeps the rich preview payload (mode/pr
         trackerDir: dir,
         _emitOverride: (entry: any) => writtenEntries.push(entry),
         onReviewData: (data) => reviewPayloads.push(data),
-        // Throw after the placeholder "ocr" snapshot has already emitted, so a
-        // rich review payload is captured before the orchestrator unwinds.
         _ocrPipelineOverride: async () => { throw new Error("boom ocr"); },
         _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-        _enqueueEidLookupOverride: async () => { /* no-op */ },
+        _enqueueEidLookupOverride: async () => {  },
         _watchChildRunsOverride: async () => [],
       },
     ),
     /boom ocr/,
   );
 
-  // onReviewData fired at least once with the preview records.
   assert.ok(reviewPayloads.length >= 1, "onReviewData should surface the preview payload");
   assert.ok(Array.isArray(reviewPayloads[0]!.records), "review payload carries records");
 
@@ -578,11 +511,8 @@ test("orchestrator drives the session timeline via onPhase for each running phas
     {
       runId: "run-phase",
       trackerDir: dir,
-      // onPhase is the kernel bridge (ctx.reportPhase) that mirrors OCR's
-      // progress into the session-drawer timeline. It must fire for every
-      // non-terminal phase even though OCR owns its own queue-row emission.
       onPhase: (step) => phases.push(step),
-      _emitOverride: () => { /* swallow queue rows; we only assert phases */ },
+      _emitOverride: () => {  },
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -598,7 +528,7 @@ test("orchestrator drives the session timeline via onPhase for each running phas
       _loadRosterOverride: async () => [
         { eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" },
       ],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [
         {
           workflow: "person-lookup",
@@ -613,17 +543,11 @@ test("orchestrator drives the session timeline via onPhase for each running phas
 
   assert.ok(phases.includes("loading-roster"), `phases: ${phases.join(", ")}`);
   assert.ok(phases.includes("ocr"), `phases: ${phases.join(", ")}`);
-  // `matching` + `disambiguating` are merged into `ocr` — they no longer emit
-  // their own phase; `person-lookup` is the next distinct phase.
   assert.ok(phases.includes("person-lookup"), `phases: ${phases.join(", ")}`);
   assert.ok(!phases.includes("matching"), `matching folds into ocr; phases: ${phases.join(", ")}`);
   assert.ok(!phases.includes("disambiguating"), `disambiguating folds into ocr; phases: ${phases.join(", ")}`);
-  // ALL standalone runs (oath / EC / verify) complete `done` at person-lookup —
-  // none park at awaiting-approval. Only DELEGATED runs (parentRunId set) fire
-  // the awaiting-approval phase. The synthetic `verification` step is retired.
   assert.ok(!phases.includes("awaiting-approval"), `standalone oath must NOT fire awaiting-approval phase; phases: ${phases.join(", ")}`);
   assert.ok(!phases.includes("verification"), `phases: ${phases.join(", ")}`);
-  // Bridge only fires on non-terminal (running) rows, never a bare terminal.
   assert.ok(phases.every((p) => p.length > 0), `phases: ${phases.join(", ")}`);
 
   rmSync(dir, { recursive: true, force: true });
@@ -631,7 +555,6 @@ test("orchestrator drives the session timeline via onPhase for each running phas
 
 test("orchestrator with previousRunId carries forward v1 EIDs", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  // Pre-populate v1 history in JSONL
   mkdirSync(rowsDir(dir), { recursive: true });
   const ocrFile = rowFilePath("ocr", "2026-05-01", dir);
   writeFileSync(ocrFile, JSON.stringify({
@@ -691,10 +614,6 @@ test("orchestrator with previousRunId carries forward v1 EIDs", async () => {
 
 test("orchestrator with previousRunId FAILS LOUD when the prior run's data.records is unparseable (does not silently drop prior human corrections)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  // Pre-populate v1 history in JSONL with a corrupted (non-JSON) records payload —
-  // this must NOT be treated the same as "no prior run" (which legitimately
-  // returns []). Previously this collapsed to [] via a swallowed catch, silently
-  // discarding every prior human OCR correction.
   mkdirSync(rowsDir(dir), { recursive: true });
   const ocrFile = rowFilePath("ocr", "2026-05-01", dir);
   writeFileSync(ocrFile, JSON.stringify({
@@ -857,8 +776,6 @@ test("orchestrator waits for eid-lookup results before completing (standalone oa
   );
 
   assert.equal(watcherCalled, true);
-  // ALL standalone runs (oath / EC / verify) complete `done` at person-lookup —
-  // none park at awaiting-approval. The terminal row carries the enriched records.
   const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
     (entry) => entry.status === "done" && entry.step === "person-lookup",
   );
@@ -921,8 +838,6 @@ test("orchestrator patches child outcomes once when progress and final outcomes 
     },
   );
 
-  // ALL standalone runs (oath / EC / verify) complete `done` at person-lookup.
-  // The terminal row carries the enriched (patched) records.
   const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
     (entry) => entry.status === "done" && entry.step === "person-lookup",
   );
@@ -987,8 +902,6 @@ test("orchestrator pre-emits delegated eid-lookup pending rows before daemon aut
   const pending = entries.find((entry: any) => entry.status === "pending" && entry.id === "ocr-oath-run-preemit-eid-r0");
   assert.ok(pending, "expected pre-emitted pending person-lookup row");
   assert.equal(pending.data.searchName, "Barahona Martell, Carlos D");
-  // ALL standalone runs (oath / EC / verify) complete `done` at person-lookup —
-  // none park at awaiting-approval.
   assert.equal(writtenEntries.some((entry: any) => entry.status === "done" && entry.step === "person-lookup"), true);
   rmSync(dir, { recursive: true, force: true });
 });
@@ -1058,10 +971,6 @@ test("orchestrator dispatches eid-lookup by EID when form EID is not on roster",
   assert.equal(eidLookupItems.length, 1);
   assert.equal(eidLookupItems[0].emplId, "10009999");
   assert.match(eidLookupItems[0].itemId, /^ocr-oath-run-active-r0$/);
-  // Regression guard for the 2026-05-28 eid-lookup→person-lookup rename that
-  // stranded watchChildRuns on a dead `eid-lookup` key (1h timeout). The
-  // orchestrator must watch the ACTUAL child workflow (`person-lookup`), not
-  // the phase label, or the lookup wait never resolves.
   assert.equal(watchedWorkflow, "person-lookup");
   const steps = writtenEntries.map((e: any) => `${e.status}/${e.step ?? ""}`);
   assert.ok(steps.some((s) => s.includes("person-lookup")), `steps: ${steps.join(", ")}`);
@@ -1417,13 +1326,7 @@ test("rosterMode=download queues a fresh SharePoint child with OCR trace lineage
       sessionId: "session-sp",
       rosterMode: "download",
       operationWorkflow: "oath-signature",
-      // Delegated (parentRunId set): the pipeline stub extracts ZERO records,
-      // and a STANDALONE run now fails loud on zero records instead of
-      // completing `done` with nothing to review. A delegated run parks at
-      // awaiting-approval where the operator can retry/manual-fill/discard —
-      // this test only cares about the SharePoint request parameters.
       parentRunId: "op-run-sp",
-      // no rosterPath — should be resolved from SharePoint
     },
     {
       runId: "run-sp",
@@ -1464,8 +1367,6 @@ test("rosterMode=wait waits for the current SharePoint queue result without requ
       formType: "oath",
       sessionId: "session-sp-wait",
       rosterMode: "wait",
-      // Delegated for the same reason as the fresh-download test above: the
-      // zero-record stub would trip the standalone fail-loud guard.
       parentRunId: "op-run-sp-wait",
     },
     {
@@ -1526,7 +1427,7 @@ test("orchestrator surfaces failedPages and pageStatusSummary on terminal done/p
       _loadRosterOverride: async () => [
         { eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" },
       ],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [
         {
           workflow: "person-lookup",
@@ -1539,8 +1440,6 @@ test("orchestrator surfaces failedPages and pageStatusSummary on terminal done/p
     },
   );
 
-  // ALL standalone runs (oath / EC / verify) complete `done` at person-lookup.
-  // failedPages and pageStatusSummary are carried on this terminal row.
   const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
     (e) => e.status === "done" && e.step === "person-lookup",
   );
@@ -1558,14 +1457,6 @@ test("orchestrator surfaces failedPages and pageStatusSummary on terminal done/p
 });
 
 test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row emitted after cancel (Task A1)", async () => {
-  // Live-proven bug: `/api/ocr/prepare` ran the orchestrator with NO abort signal
-  // and NO runRegistry registration, so a queue-row Cancel × fell into cancel.ts's
-  // stale-tracker branch (write a cosmetic cancelled row, abort NOTHING) and the
-  // live orchestrator's next emit overwrote Cancelled with running/person-lookup.
-  // The fix threads `signal` into the orchestrator; its entry bridge trips the
-  // prepare-abort flag, which `raceOcrPrepWithDiscard` (around every phase) polls.
-  // This pins that a signal aborted DURING the OCR pipeline step unwinds the run
-  // before person-lookup — proving no later running/done row is emitted.
   const { _resetOcrPrepareAbortRegistryForTests, isOperatorDiscardAbortError } = await import(
     "@hr-automation/workflows/ocr/prepare-abort"
   );
@@ -1591,16 +1482,13 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
         trackerDir: dir,
         signal: controller.signal,
         _emitOverride: (entry) => writtenEntries.push(entry as { status: string; step?: string }),
-        // Abort while the OCR pipeline step is in flight — mirrors an operator
-        // hitting Cancel × mid-OCR. `raceOcrPrepWithDiscard` wraps this promise
-        // and rejects with the discard-abort error within one poll (≤500ms).
         _ocrPipelineOverride: async () => {
           controller.abort(new Error("cancel requested (dashboard_in_process)"));
           await new Promise((r) => setTimeout(r, 700));
           return { data: [], provider: "stub", attempts: 1, cached: false };
         },
         _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-        _enqueueEidLookupOverride: async () => { /* must never be reached */ },
+        _enqueueEidLookupOverride: async () => {  },
         _watchChildRunsOverride: async () => {
           throw new Error("person-lookup fan-out must not run after a mid-phase cancel");
         },
@@ -1610,8 +1498,6 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
     threw = err;
   }
 
-  // The orchestrator rethrows the discard-abort error on a signal-cancel so the
-  // caller (kernel handler / prepare.ts) maps it to a terminal cancelled row.
   assert.ok(threw, "a signal-cancel mid-phase must throw, not return");
   assert.ok(
     isOperatorDiscardAbortError(threw),
@@ -1619,8 +1505,6 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
   );
 
   const steps = writtenEntries.map((e) => `${e.status}/${e.step ?? ""}`);
-  // No person-lookup running row, no terminal done row — the run unwound before
-  // the fan-out. (cancel.ts / prepare.ts own the terminal cancelled row.)
   assert.ok(
     !steps.some((s) => s === "running/person-lookup"),
     `no person-lookup row after cancel; steps: ${steps.join(", ")}`,
@@ -1640,11 +1524,6 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
 
 
 test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTED when it roster-matches", async () => {
-  // Live repro 2026-06-11: ministral-8b read "Barahona Martell, Carlos D" as
-  // "Merrell, Carlos D" — 0 roster candidates + invalid EID, yet the pipeline
-  // proceeded with the misread name. The second-opinion phase re-reads the
-  // page on a tier-1 model (excluding the model that produced the first
-  // read) and adopts the reading that anchors to the roster.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ data?: Record<string, unknown> }> = [];
   const calls: Array<{ pageNum: number; excludeModels: string[] }> = [];
@@ -1688,7 +1567,7 @@ test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTE
       },
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Barahona Martell, Carlos D" }],
       _lookupSuggestionOverride: async () => [],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [{
         workflow: "person-lookup",
@@ -1708,9 +1587,6 @@ test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTE
   const parsed = JSON.parse((last!.data as { records: string }).records) as Array<{ printedName?: string; warnings?: string[] }>;
   const name = String(parsed[0]?.printedName ?? "");
   assert.ok(name.includes("Barahona"), `adopted name should be the tier-1 reading, got "${name}"`);
-  // Finding b (2026-07-09): an adoption is never silent — the record carries a
-  // review warning naming both readings so the operator confirms the swap
-  // against the page image.
   assert.ok(
     parsed[0]?.warnings?.some((w) => w.includes("Second-opinion re-read adopted") && w.includes("Merrell")),
     `adopted record carries the adoption warning (warnings: ${JSON.stringify(parsed[0]?.warnings)})`,
@@ -1749,7 +1625,6 @@ test("second opinion: a re-read that ranks no better KEEPS the original reading 
       }),
       _secondOpinionOverride: async (args: { pageNum: number; excludeModels: string[] }) => {
         calls.push(args);
-        // Another non-roster name, still no EID — ranks no better.
         return {
           records: [{
             sourcePage: 1, rowIndex: 0,
@@ -1762,7 +1637,7 @@ test("second opinion: a re-read that ranks no better KEEPS the original reading 
       },
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Unrelated Person" }],
       _lookupSuggestionOverride: async () => [],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
     } as never,
@@ -1837,7 +1712,7 @@ test("second opinion: EC form EID not on roster is re-read and adopted when corr
       },
       _loadRosterOverride: async () => [{ eid: privateValue("id:bcd23a9c2a43b1d6"), name: privateValue("name:20efd7860416263e") }],
       _lookupSuggestionOverride: async () => [],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
     } as never,
@@ -1860,10 +1735,6 @@ test("second opinion: EC form EID not on roster is re-read and adopted when corr
 });
 
 test("orchestrator stamps data.dryRun on EVERY OCR row when the input is a dry run (E2E-016)", async () => {
-  // The approve route's readDryRun walks the OCR session's rows — NOT the
-  // operation coordinator's — so the dry-run choice must ride the OCR re-stamp
-  // set. Without it a dry-run operation fanned out members performing REAL
-  // UCPath saves.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
 
@@ -1892,7 +1763,7 @@ test("orchestrator stamps data.dryRun on EVERY OCR row when the input is a dry r
         provider: "stub", attempts: 1, cached: false,
       }),
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [{
         workflow: "person-lookup",
         itemId: "ocr-oath-run-dry-r0",
@@ -1934,10 +1805,6 @@ test("delegated orchestrator composes the coordinator's trace prefix and stamps 
     {
       runId: "run-prefix-1a57",
       trackerDir: dir,
-      // The born oath-upload ticket's prefix — the delegated OCR run must
-      // COMPOSE it (`<prefix>-<ownRunId4>`) instead of minting its own
-      // HHMMSS, which drifted +2s off the ticket and broke grep-by-prefix
-      // lineage (VQ-1).
       rootTracePrefix: "ou-215457",
       _emitOverride: (entry: any) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
@@ -1950,7 +1817,7 @@ test("delegated orchestrator composes the coordinator's trace prefix and stamps 
         provider: "stub", attempts: 1, cached: false,
       }),
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
-      _enqueueEidLookupOverride: async () => { /* no-op */ },
+      _enqueueEidLookupOverride: async () => {  },
       _watchChildRunsOverride: async () => [{
         workflow: "person-lookup",
         itemId: "ocr-oath-run-prefix-1a57-r0",
@@ -1968,10 +1835,6 @@ test("delegated orchestrator composes the coordinator's trace prefix and stamps 
       "ou-215457-runp",
       "every delegated OCR row composes <coordinator prefix>-<ownRunId4>",
     );
-    // E2E-012: the review row mirrors its own identity into the ocr* fields so
-    // the dashboard's row-cancel proxy routes the × through the DISCARD
-    // handler (which mirrors the parent operation row) instead of a generic
-    // running-cancel that left the coordinator stale.
     assert.equal(entry.data?.ocrSessionId, "session-prefix");
     assert.equal(entry.data?.ocrRunId, "run-prefix-1a57");
   }
@@ -1982,15 +1845,10 @@ test("delegated orchestrator composes the coordinator's trace prefix and stamps 
 test("buildEidLookupItemIdResolver: two records sharing a logical input (same extracted name/EID) keep DISTINCT itemIds instead of collapsing onto the first match", async () => {
   const { buildEidLookupItemIdResolver } = await import("@hr-automation/workflows/ocr/orchestrator");
 
-  // Two OCR records both resolved to the same name — a real-world collision
-  // (duplicate/near-duplicate signatures on one roster page). Each must keep
-  // its OWN itemId so an outcome for one never patches the other's record.
   const logicalInputs = [{ name: "Smith, John" }, { name: "Smith, John" }, { emplId: "10000002" }];
   const itemIds = ["ocr-oath-run-1-r0", "ocr-oath-run-1-r1", "ocr-oath-run-1-r2"];
   const resolve = buildEidLookupItemIdResolver(logicalInputs, itemIds);
 
-  // delegateToAllImpl invokes deriveItemId once per input, in enqueue order —
-  // the first two calls receive the identical logical input.
   assert.equal(resolve({ name: "Smith, John" }), "ocr-oath-run-1-r0");
   assert.equal(resolve({ name: "Smith, John" }), "ocr-oath-run-1-r1");
   assert.equal(resolve({ emplId: "10000002" }), "ocr-oath-run-1-r2");
@@ -2001,13 +1859,11 @@ test("buildEidLookupItemIdResolver: a genuine miss THROWS a legible error instea
 
   const resolve = buildEidLookupItemIdResolver([{ name: "Smith, John" }], ["ocr-oath-run-1-r0"]);
 
-  // A third call (past the single queued entry) or an input that was never
-  // keyed must fail loud — never silently hand back a collapsing fallback id.
   assert.throws(
     () => resolve({ name: "Unrelated, Person" }),
     /deriveItemId lookup missed for a person-lookup input/,
   );
-  resolve({ name: "Smith, John" }); // drains the one queued entry
+  resolve({ name: "Smith, John" });
   assert.throws(
     () => resolve({ name: "Smith, John" }),
     /deriveItemId lookup missed for a person-lookup input/,
@@ -2015,25 +1871,10 @@ test("buildEidLookupItemIdResolver: a genuine miss THROWS a legible error instea
 });
 
 test("buildEidLookupItemIdResolver: pinned through the REAL withRootRuntimeOptions -> splitPrefilled round-trip (the actual fan-out wrap/strip) — distinct itemIds, key-order preserved, no spurious throw", async () => {
-  // Neither the isolated resolver unit tests above nor any orchestrator test
-  // drives the round-trip the fix's correctness actually depends on:
-  // `delegateToAllImpl` (via `dispatchToDaemonAndWait`) wraps every fan-out
-  // input with `withRootRuntimeOptions` (appending `__runtimeOptions` LAST)
-  // before handing it to the daemon enqueue, whose `idFn` strips it back via
-  // `splitPrefilled` and calls `deriveItemId(cleaned)`. The resolver's
-  // JSON-keyed map only works if `JSON.stringify(cleaned) === JSON.stringify(
-  // originalInput)` — i.e. the wrap→strip round-trip preserves key order.
-  // Composing the REAL `withRootRuntimeOptions` (production helper, widened
-  // to exported for this test) -> REAL `splitPrefilled` -> the resolver pins
-  // that exact contract without mocking the daemon dispatch boundary.
   const { buildEidLookupItemIdResolver } = await import("@hr-automation/workflows/ocr/orchestrator");
   const { withRootRuntimeOptions } = await import("@hr-automation/runtime/delegate");
   const { splitPrefilled } = await import("@hr-automation/runtime/kernel/workflow");
 
-  // Two logical inputs sharing an identical extracted name (the real-world
-  // collision this fix targets — duplicate signatures on one roster page),
-  // plus one distinct EID-only input. Mirrors the two `eidLookupEnqueueItems`
-  // shapes orchestrator.ts actually builds (name-kind vs emplId-kind).
   const logicalInputs = [
     { name: "Smith, John", taskGroupId: "session-1" },
     { name: "Smith, John", taskGroupId: "session-1" },
@@ -2042,10 +1883,6 @@ test("buildEidLookupItemIdResolver: pinned through the REAL withRootRuntimeOptio
   const itemIds = ["ocr-oath-run-1-r0", "ocr-oath-run-1-r1", "ocr-oath-run-1-r2"];
   const resolve = buildEidLookupItemIdResolver(logicalInputs, itemIds);
 
-  // withRootRuntimeOptions is exactly what dispatchToDaemonAndWait applies to
-  // every child input before it reaches ensureDaemonsAndEnqueue — using a
-  // realistic runtimeOptions arg (rootTracePrefix), mirroring the real
-  // orchestrator fan-out call (`rootTracePrefix: tracePrefix(traceId)`).
   const wrapped = logicalInputs.map((input) =>
     withRootRuntimeOptions(input, { rootTracePrefix: "os-143012" }),
   );
@@ -2057,14 +1894,8 @@ test("buildEidLookupItemIdResolver: pinned through the REAL withRootRuntimeOptio
     );
   }
 
-  // ensureDaemonsAndEnqueue's idFn strips prefilledData + __runtimeOptions via
-  // splitPrefilled BEFORE calling deriveItemId — this IS the `cleaned` value
-  // the resolver sees in production.
   const cleaned = wrapped.map((w) => splitPrefilled(w).cleaned);
 
-  // (b) Key-order preserved through the wrap→strip round-trip: the cleaned
-  // input must stringify IDENTICALLY to the original logical input, or the
-  // resolver's JSON-keyed map misses and throws.
   cleaned.forEach((c, i) => {
     assert.equal(
       JSON.stringify(c),
@@ -2073,14 +1904,10 @@ test("buildEidLookupItemIdResolver: pinned through the REAL withRootRuntimeOptio
     );
   });
 
-  // (a) Two records sharing the same logical input resolve to DISTINCT
-  // itemIds (FIFO, no collision) — and no spurious throw along the way.
   assert.equal(resolve(cleaned[0]), "ocr-oath-run-1-r0");
   assert.equal(resolve(cleaned[1]), "ocr-oath-run-1-r1");
   assert.equal(resolve(cleaned[2]), "ocr-oath-run-1-r2");
 });
-
-// ─── 2026-07-09 fail-loud re-audit fixes (campaign findings a–e) ────────────
 
 const OATH_STUB_RECORD = {
   sourcePage: 1,
@@ -2259,10 +2086,6 @@ test("DELEGATED run with ZERO extracted records still parks at awaiting-approval
 });
 
 test("second opinion: a rank-2 original is NOT swapped for a re-read that shares no name tokens (possible different person) — kept + flagged (finding b)", async () => {
-  // The EC form-EID-off-roster suspect still HAS a usable identity anchor
-  // (rank 2). A tier-1 re-read that roster-matches but names a COMPLETELY
-  // different person must not be adopted on rank alone — that could swap a
-  // different employee into a UCPath-bound record.
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ data?: Record<string, unknown> }> = [];
 
@@ -2292,8 +2115,6 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
         pages: [{ page: 1, success: true, attemptedKeys: ["gemini-0:gemini-2.5-flash-lite"], poolKeyId: "gemini-0:gemini-2.5-flash-lite", attempts: 1 }],
       }),
       _secondOpinionOverride: async () => ({
-        // A DIFFERENT person entirely — roster-matches (rank 3) but shares
-        // zero name tokens with the original reading.
         records: [{
           formKind: "emergency-contact",
           sourcePage: 1,
@@ -2328,13 +2149,9 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
 
 test("namesShareIdentityToken: shares a substantive token → true; disjoint or initial-only overlap → false (finding b)", async () => {
   const { namesShareIdentityToken } = await import("@hr-automation/workflows/ocr/orchestrator");
-  // The live-repro pair: misread "Merrell, Carlos D" vs "Barahona Martell, Carlos D" share "carlos".
   assert.equal(namesShareIdentityToken("Merrell, Carlos D", "Barahona Martell, Carlos D"), true);
-  // The EC digit-misread pair: "Shaaf Hababi" vs "name:431306ac26465833" share "hababi".
   assert.equal(namesShareIdentityToken("Alec Walker", privateValue("name:431306ac26465833")), true);
-  // Different people share nothing.
   assert.equal(namesShareIdentityToken("Alec Walker", "Quentin Zorro"), false);
-  // A single-letter initial is too weak to anchor identity.
   assert.equal(namesShareIdentityToken("D Xu", "D Yang"), false);
   assert.equal(namesShareIdentityToken("", "Anyone"), false);
 });
@@ -2358,7 +2175,6 @@ test("suggestion-LLM failure is surfaced ON THE RECORD as a warning — a failed
       trackerDir: dir,
       _emitOverride: (entry: any) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
-        // A name with NO fuzzy roster candidates → suggestion target.
         data: [{ ...OATH_STUB_RECORD, printedName: "Zzyzx Qwerty" }],
         provider: "stub", attempts: 1, cached: false,
       }),
@@ -2390,12 +2206,6 @@ test("suggestion-LLM failure is surfaced ON THE RECORD as a warning — a failed
 });
 
 test("debounced progress snapshot does NOT throw off-stack when a discard lands inside the debounce window (finding d)", async () => {
-  // The 250ms-debounced emitSnapshot runs in a timer callback — OFF the
-  // awaited stack. writeTracker THROWS the operator-discard error when the
-  // prepare-abort flag is set, so before the fix a discard landing inside the
-  // debounce window crashed as an uncaught exception (vitest would fail this
-  // test on it). The timer must SKIP its best-effort emit and let the awaited
-  // path own the discard unwind.
   const { requestOcrPrepareAbort } = await import("@hr-automation/workflows/ocr/prepare-abort");
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
   const writtenEntries: Array<{ status: string }> = [];
@@ -2432,8 +2242,6 @@ test("debounced progress snapshot does NOT throw off-stack when a discard lands 
           status: "done" as const,
           data: { emplId: "10000002", hrStatus: "Active" },
         };
-        // Arm the 250ms debounce timer, then discard, then wait past the
-        // timer's deadline so it fires while the abort flag is set.
         opts.onProgress?.(outcome, 0);
         requestOcrPrepareAbort("session-debounce-discard", "run-debounce-discard");
         entriesWhenAborted = writtenEntries.length;

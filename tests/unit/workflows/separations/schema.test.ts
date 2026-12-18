@@ -50,8 +50,6 @@ describe("computeTerminationEffDate", () => {
 });
 
 describe("computeSeparationDate", () => {
-  // Separation Date = the last day the employee was PAID for (worked OR on paid
-  // leave) = max(lastDayWorked, last sick date, last holiday date).
   it("equals the last day worked when there is no sick/holiday leave", () => {
     assert.equal(computeSeparationDate("06/12/2026", [], []), "06/12/2026");
   });
@@ -61,7 +59,6 @@ describe("computeSeparationDate", () => {
   });
 
   it("moves forward to the latest sick date when sick leave extends past the last punch", () => {
-    // name:8218b64c3f8811d1 (#3949): lastPunch 04/23, sick 04/27→04/30 → Sep 04/30.
     assert.equal(
       computeSeparationDate("04/23/2026", ["04/27/2026", "04/28/2026", "04/30/2026"], []),
       "04/30/2026",
@@ -69,7 +66,6 @@ describe("computeSeparationDate", () => {
   });
 
   it("moves forward to the holiday date when holiday pay extends past the last punch", () => {
-    // Kou Nathan (#4016): lastPunch 06/12, holiday 06/19 → Sep 06/19.
     assert.equal(computeSeparationDate("06/12/2026", [], ["06/19/2026"]), "06/19/2026");
   });
 
@@ -81,7 +77,6 @@ describe("computeSeparationDate", () => {
   });
 
   it("keeps the last day worked when it is later than every leave date", () => {
-    // Defensive: a stray earlier leave date never pulls the separation backwards.
     assert.equal(
       computeSeparationDate("06/20/2026", ["06/10/2026"], ["06/05/2026"]),
       "06/20/2026",
@@ -111,10 +106,7 @@ describe("buildSeparationDateChangeComment", () => {
 });
 
 describe("buildTerminationComments", () => {
-  // ─── Worked reference cases (live separations, pinned as exact strings) ───
   it(privateValue("name:8218b64c3f8811d1") + " (#3949): multi-sick → only the LATEST sick date (no range)", () => {
-    // New Kronos: lastPunch 04/23, sick ["04/27","04/28","04/30"], Kuali Sep 04/30.
-    // → LDW 04/23 (unchanged), Sep 04/30, TermEff 05/01.
     const result = buildTerminationComments(
       "05/01/2026",
       "04/23/2026",
@@ -128,8 +120,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("Kou Nathan (#4016): single-holiday clause — 'Holiday Pay on …'", () => {
-    // New Kronos: lastPunch 06/12, holiday ["06/19"], Kuali Sep 06/19.
-    // → LDW 06/12, Sep 06/19, TermEff 06/20.
     const result = buildTerminationComments(
       "06/20/2026",
       "06/12/2026",
@@ -177,8 +167,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("both sick + holiday present, holiday LATER → only the holiday clause (not both)", () => {
-    // Latest sick 04/28, latest holiday 04/30 → holiday is the separation-
-    // determining leave day, so ONLY the holiday clause is reported.
     const result = buildTerminationComments(
       "05/01/2026",
       "04/23/2026",
@@ -195,7 +183,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("both sick + holiday present, sick LATER → only the sick clause (not both)", () => {
-    // Latest sick 05/02 > latest holiday 04/30 → sick wins; holiday is dropped.
     const result = buildTerminationComments(
       "05/03/2026",
       "04/23/2026",
@@ -212,8 +199,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("both present, holiday range LATER → only 'Holiday Pay from … to …' (sick dropped)", () => {
-    // Holiday spans 06/19→06/26 (latest 06/26) and beats the latest sick 06/12 →
-    // the holiday RANGE clause wins and the sick clause is dropped.
     const result = buildTerminationComments(
       "06/27/2026",
       "06/10/2026",
@@ -243,7 +228,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("matches the operator-reported #4299 case — latest sick date, not the range", () => {
-    // Sick 05/19/2026 → 06/11/2026; LDW 06/10, Sep 06/11, TermEff 06/12.
     const result = buildTerminationComments(
       "06/12/2026",
       "06/10/2026",
@@ -265,8 +249,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("omits holiday clause when holiday pay is strictly before the separation date (#4709 case)", () => {
-    // name:bc7722e737081a28 (#4709): LDW 09/12/2026, Sep 09/12/2026, TermEff 09/13/2026, holiday 09/07/2026.
-    // Holiday pay was 5 days before separation date — does NOT determine/extend separation, so omitted.
     const result = buildTerminationComments(
       "09/13/2026",
       "09/12/2026",
@@ -280,7 +262,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("omits holiday clause when holiday pay is strictly before separation date without explicit separationDate", () => {
-    // Same case, deriving separationDate from terminationEffDate (09/13/2026 - 1 = 09/12/2026)
     const result = buildTerminationComments(
       "09/13/2026",
       "09/12/2026",
@@ -294,7 +275,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("omits sick clause when sick leave is strictly before the separation date", () => {
-    // LDW 09/12/2026, Sep 09/12/2026, TermEff 09/13/2026, sick 09/05/2026.
     const result = buildTerminationComments(
       "09/13/2026",
       "09/12/2026",
@@ -321,7 +301,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("emits only the holiday clause when sick leave is before separation date but holiday is on separation date", () => {
-    // LDW 09/01/2026, sick 09/05/2026, holiday 09/07/2026, Sep 09/07/2026, TermEff 09/08/2026.
     const result = buildTerminationComments(
       "09/08/2026",
       "09/01/2026",
@@ -335,7 +314,6 @@ describe("buildTerminationComments", () => {
   });
 
   it("emits only the sick clause when holiday pay is before separation date but sick leave is on separation date", () => {
-    // LDW 09/01/2026, holiday 09/07/2026, sick 09/10/2026, Sep 09/10/2026, TermEff 09/11/2026.
     const result = buildTerminationComments(
       "09/11/2026",
       "09/01/2026",
@@ -395,12 +373,10 @@ describe("mapReasonCode", () => {
   });
 
   it("fuzzy-matches when input is a substring of a Kuali key", () => {
-    // "School" is a substring of "Attend School" — caught by kualiType.includes(lowerType)
     assert.equal(mapReasonCode("School"), "Resign - Attend School");
   });
 
   it("fuzzy-matches when input is a superset of a Kuali key", () => {
-    // "Military Service" is a substring of "Extended Military Service Duty"
     assert.equal(mapReasonCode("Extended Military Service Duty"), "Resign - Military Service");
   });
 
@@ -409,10 +385,6 @@ describe("mapReasonCode", () => {
   });
 
   it("falls back to 'Resign - No Reason Given' for empty-string input (not the first map entry)", () => {
-    // Every key contains "" as a substring, so an unguarded fuzzy loop would return
-    // whichever REASON_CODE_MAP entry happens to be first — an arbitrary wrong
-    // VOL_TERM reason on a live termination. Empty/whitespace-only input must be
-    // caught before the fuzzy loop and resolve to the documented default instead.
     assert.equal(mapReasonCode(""), "Resign - No Reason Given");
   });
 
@@ -444,7 +416,6 @@ describe("getInitials", () => {
   });
 
   it("treats hyphenated words as a single token (first char only)", () => {
-    // "Mary-Jane" is one token → first char "M", Smith → "S"
     assert.equal(getInitials("Mary-Jane Smith"), "MS");
   });
 });
@@ -487,8 +458,6 @@ describe("buildDateChangeComments", () => {
   });
 
   it("never mentions the Separation Date (that audit line has its own builder)", () => {
-    // buildDateChangeComments is LDW-only; the Separation Date change line is
-    // produced by buildSeparationDateChangeComment and joined in kuali-finalize.
     const result = buildDateChangeComments("03/14/2026", "03/20/2026", "JZ");
     assert.equal(result.includes("Separation Date"), false);
   });

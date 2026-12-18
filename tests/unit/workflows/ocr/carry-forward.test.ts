@@ -5,9 +5,6 @@ import { applyCarryForward } from "@hr-automation/workflows/ocr/carry-forward";
 import { oathOcrFormSpec } from "@hr-automation/workflows/forms/oath";
 import type { AnyOcrFormSpec } from "@hr-automation/contracts/ocr/form";
 
-// Cast helpers: tests mix v1 ("resolved") and v2 ("lookup-pending") record
-// shapes that have incompatible literal matchState types; the runtime behavior
-// is correct — these casts keep TS happy without changing semantics.
 const spec = oathOcrFormSpec as unknown as AnyOcrFormSpec;
 
 const v1Records = [
@@ -89,7 +86,7 @@ test("v1 record with forceResearch=true is NOT carried forward", () => {
 test("Levenshtein ≤ 2 still matches (single-character difference)", () => {
   const v2Records = [{
     sourcePage: 1, rowIndex: 0,
-    printedName: "Liam Kustenbouder", // typo: a→o
+    printedName: "Liam Kustenbouder",
     employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026",
     notes: [], documentType: "expected" as const, originallyMissing: [],
     employeeId: "",

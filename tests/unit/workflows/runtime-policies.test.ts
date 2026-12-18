@@ -43,8 +43,6 @@ describe("workflow runtime policies", () => {
 
   it("registers Oath Signature person member rules (EID-only — no PDF prep row)", () => {
     const policy = oathSignatureWorkflow.metadata.runtimePolicy;
-    // PDF variant removed 2026-06-02 — no prepRow. Signer rows fanned out from
-    // OCR keep the person member title.
     assert.equal(policy?.prepRow, undefined);
     assert.equal(policy?.memberRow?.titleSource, "person");
     assert.equal(policy?.rowActions.find((action) => action.kind === "cancel")?.scope, "row");
@@ -52,14 +50,9 @@ describe("workflow runtime policies", () => {
 
   it("registers Oath Upload row cancel and inherits default policy", () => {
     const policy = oathUploadWorkflow.metadata.runtimePolicy;
-    // No children nest under oath-upload — the OCR + signature batch lives in
-    // the oath-signature tab. oath-upload just polls.
     assert.equal(policy?.delegation?.rootRowPersistsThroughChildren, undefined);
     assert.equal(policy?.delegation?.failedChildBlocksParent, undefined);
-    // subtitleTemplate was removed — oath-upload uses the standard trace-id subtitle.
     assert.equal(policy?.subtitleTemplate, undefined);
-    // Cancel is TREE-scoped: the born-at-upload ticket owns a delegated OCR
-    // prep that must unwind with it (E2E-010).
     assert.equal(policy?.rowActions.find((action) => action.kind === "cancel")?.scope, "tree");
   });
 

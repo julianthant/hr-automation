@@ -243,7 +243,6 @@ describe("buildI9Checks", () => {
         ["rosterNameMatch", "found"],
         ["dob", "present"],
         ["ssn", "present"],
-        // Document provenance: which of the person's two pages backed this row.
         ["section1Present", "present"],
         ["section2Present", "missing"],
         ["corroboration", "missing"],
@@ -262,8 +261,6 @@ describe("buildI9Checks", () => {
     const roster = checks.find((c) => c.key === "rosterNameMatch")!;
     assert.equal(roster.status, "missing");
     assert.equal(roster.missingLabel, "No name match — UCPath check runs next");
-    // The UCPath verdict itself belongs to the separations member row now —
-    // no check in the OCR preview may claim a found/not-found answer.
     assert.equal(checks.find((c) => c.key === "ucpathPerson"), undefined);
   });
 
@@ -315,8 +312,6 @@ describe("i9OcrFormSpec", () => {
     assert.equal(rec.name, privateValue("name:17a6fb0c3906628f") + " A");
     assert.equal(rec.selected, true);
     assert.equal(rec.matchState, "extracted");
-    // name/ppsEid/ucpathEmplId/hireDate/i9SeparationDate/rosterNameMatch/dob/ssn
-    // + section1Present/section2Present/corroboration.
     assert.equal(rec.checks.length, 11);
   });
 
@@ -385,15 +380,7 @@ describe("i9SecondOpinionRank / isI9SecondOpinionSuspect", () => {
   });
 });
 
-// ─── Section 2 corroboration ─────────────────────────────────
-//
-// These cases are REPLAYS of the real misreads from the 2026-07-13 separations
-// I-9 check, where 17 of 29 Section 1 reads were wrong and every wrong one was
-// reported to the operator as a confident UCPath "not found".
-
 describe("corroborateI9Records", () => {
-  // A Section 2 sheet record in the CURRENT contract: its own uniform
-  // name/ssn/hireDate fields (the old section2* side-fields are retired).
   const sheet = (over: { sourcePage: number; name: string; ssn?: string | null; hireDate?: string | null; formKind?: I9PreviewRecord["formKind"] }): I9PreviewRecord =>
     makeRecord({
       formKind: over.formKind ?? "i9 section 2",
@@ -419,8 +406,6 @@ describe("corroborateI9Records", () => {
   });
 
   it("REAL CASE (Werker, p55): a one-digit SSN misread is caught by Section 2 and never searched", () => {
-    // OCR read ssn:2d95961e64b290fc; the employer's List C says ssn:c7cb982fea5d0e63. UCPath
-    // answers "no results" for the wrong digit — a false "not in UCPath".
     const s1 = makeRecord({ sourcePage: 55, lastName: "Werker", firstName: "Robin", name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:2d95961e64b290fc") });
     const s2 = sheet({ sourcePage: 54, name: privateValue("name:bbafb5180f3dd10a"), ssn: privateValue("ssn:c7cb982fea5d0e63") });
     corroborateI9Records([s2, s1]);
@@ -430,15 +415,12 @@ describe("corroborateI9Records", () => {
     assert.match(s1.warnings[0], /SSN disagrees with the employer's Section 2/);
     assert.ok(!s1.warnings[0].includes("6024495 54".replace(" ", "")), "the warning must not print a whole SSN");
 
-    // The disputed SSN is DROPPED from the search — we search on what still holds.
     const input = buildI9PersonMatchInput(s1, {});
     assert.equal(input?.ssn, undefined, "a contradicted SSN is never sent to UCPath");
     assert.equal(input?.dob, "04/01/1998", "the DOB still searches");
   });
 
   it("Section 1 (p53): a truncated first name still PAIRS (shared token) and the surname dispute surfaces", () => {
-    // OCR read "Kim"; the paper says "Kimi". The names still share "walters",
-    // so the sheet is paired and the SSN cross-check still runs.
     const s1 = makeRecord({ sourcePage: 53, lastName: "Harbor", firstName: "Kim", name: "Harbor, Kim J", ssn: privateValue("ssn:71e391652593f29a") });
     const s2 = sheet({ sourcePage: 52, name: privateValue("name:69d1f1d06195aed0") + ".", ssn: privateValue("ssn:5facd8b31bec1d7c") });
     corroborateI9Records([s2, s1]);
@@ -480,8 +462,6 @@ describe("corroborateI9Records", () => {
   });
 
   it("an \"i9 ssn\" supplemental sheet pairs by name, stamps ssnPage, and supplies the hire date", () => {
-    // The UCRS 419 case: Suh has NO Section 2 anywhere — the SSN statement is
-    // his only corroborating document.
     const s1 = makeRecord({ sourcePage: 37, lastName: "Suh", firstName: "Casey", name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:c3d3f367f50641cf"), hireDate: null });
     const ssnSheet = sheet({ formKind: "i9 ssn", sourcePage: 36, name: privateValue("name:3341efc4806536db"), ssn: privateValue("ssn:c3d3f367f50641cf"), hireDate: "02/25/2016" });
     corroborateI9Records([ssnSheet, s1]);
@@ -525,8 +505,6 @@ describe("i9NamesShareToken", () => {
 
 describe("second opinion: an illegible field is suspect", () => {
   it("a field the model could not read triggers a tier-1 re-read, even when searchable", () => {
-    // The old rule only re-read UNSEARCHABLE records, which is why none of the
-    // 17 real misreads ever got a second opinion — they were all searchable.
     const rec = makeRecord({ ssn: null, illegible: ["ssn"] });
     assert.equal(i9SecondOpinionRank(rec), 2, "still searchable by DOB");
     assert.equal(isI9SecondOpinionSuspect(rec), true, "but the unread field makes it suspect");
@@ -553,17 +531,7 @@ describe("buildI9PersonMatchInput: a disputed field is never searched with", () 
   });
 });
 
-/**
- * Every employee has BOTH a Section 1 and a Section 2 page, filed apart in a
- * scanned packet. Pairing used to be first-fit on ANY shared name token, in
- * page order, so a coincidental token collision stole the sheet an exact match
- * needed. Live 2026-07-16: `name:ac86ab60949bf81a` and `name:74e3ab11f18adfaf` both contain
- * "nien" — Weng's Section 1 was paired to Tsai's sheet (phantom last-name
- * dispute) while Weng's real sheet on page 50 was reported an orphan.
- */
 describe("pairI9Section2Sheets — global best-first pairing", () => {
-  // Keep the name PARTS consistent with the display name — the last-name
-  // dispute check reads `lastName`, not the assembled `name`.
   const s1 = (name: string, page: number): I9PreviewRecord => {
     const [last, rest] = name.split(",");
     const [first, middle] = rest.trim().split(" ");
@@ -600,7 +568,6 @@ describe("pairI9Section2Sheets — global best-first pairing", () => {
   });
 
   it("still pairs through a real OCR misread on BOTH pages", () => {
-    // "Shung, Marin Chianq" (sheet) vs "Shang, Martin C" (Section 1) — same person.
     const shung = s1("Shang, Martin C", 11);
     const sheet = s2("Shung, Marin Chianq", 10);
     const paired = pairI9Section2Sheets([shung], [sheet]);

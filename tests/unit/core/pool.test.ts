@@ -92,11 +92,6 @@ test('runWorkflowPool rejects a non-positive or non-integer poolSize before laun
 })
 
 test('runWorkflowPool: one worker Session.launch failure does NOT abandon the surviving worker\'s items', async () => {
-  // Worker-failure isolation — the reason the pools use Promise.allSettled, not
-  // Promise.all. If worker B's Session.launch throws (e.g. Duo denied), worker
-  // A's in-flight items must still complete: a PARTIAL worker death is logged,
-  // not propagated. Before allSettled this rejected the whole batch and fanned
-  // out the surviving worker's (succeeding) items as failed.
   let launchCalls = 0
   const wf = defineWorkflow({
     name: 'pool-worker-isolation',
@@ -123,8 +118,6 @@ test('runWorkflowPool: one worker Session.launch failure does NOT abandon the su
       trackerStub: true,
     },
   )
-  // The surviving worker drained the whole queue (work-stealing) — the batch did
-  // NOT reject, and no item was abandoned mid-handler.
   assert.equal(result.total, 4)
   assert.equal(result.succeeded, 4, 'surviving worker completed all items despite the peer launch failure')
   assert.equal(result.failed, 0)
@@ -155,7 +148,6 @@ test('runWorkflowPool emits per-item tracker entries', async (t) => {
   assert.equal(result.failed, 0)
 
   const entries = readTrackerEntries(tmp, wfName)
-  // 2 items × (pending + running + done) = 6 minimum.
   assert.ok(entries.length >= 6, `expected ≥6 tracker entries, got ${entries.length}`)
   assert.ok(entries.some((e) => e.status === 'pending'), 'missing pending status')
   assert.ok(entries.some((e) => e.status === 'running'), 'missing running status')
@@ -206,7 +198,6 @@ test('runWorkflowPool: opts.poolSize overrides wf.config.batch.poolSize', async 
     systems: [{ id: 'ukg', login: async () => {} }],
     steps: ['s1'] as const,
     schema: z.object({ n: z.number() }),
-    // Config default is 2 — runtime override below should bring this to 5.
     batch: { mode: 'pool', poolSize: 2 },
     handler: async (ctx) => {
       await ctx.step('s1', async () => {
@@ -271,7 +262,6 @@ test('runWorkflowPool: falls back to wf.config.batch.poolSize when opts.poolSize
   const result = await runWorkflowPool(wf, items, {
     launchFn: () => { launchCalls++; return Promise.resolve(fakeSlot()) },
     trackerStub: true,
-    // poolSize intentionally omitted — should fall back to config (3)
   })
   assert.equal(result.succeeded, 8)
   assert.equal(launchCalls, 3, 'should fall back to wf.config.batch.poolSize (3)')
@@ -300,7 +290,6 @@ test('runWorkflowPool: emits exactly one workflow_start + one workflow_end(done)
     },
   )
 
-  // After rotation, events go to sessions-YYYY-MM-DD.jsonl — use readSessionEvents.
   const events = readSessionEvents(tmp)
   assert.ok(events.length > 0, 'session events written')
   const starts = events.filter((e: any) => e.type === 'workflow_start')
@@ -309,7 +298,6 @@ test('runWorkflowPool: emits exactly one workflow_start + one workflow_end(done)
   assert.equal(ends.length, 1, 'one workflow_end per batch')
   assert.equal(ends[0].finalStatus, 'done')
 
-  // All items should share the same instance name.
   const entries = readTrackerEntries(tmp, wfName)
   const dones = entries.filter((e: any) => e.status === 'done')
   assert.equal(dones.length, 4, 'four done entries')
@@ -320,10 +308,7 @@ test('runWorkflowPool: emits exactly one workflow_start + one workflow_end(done)
     'all items share pool instance',
   )
 
-  // auth_start fires once per worker × system (each worker has its own Session
-  // and authenticates independently) — but all attributed to the same instance.
   const authStarts = events.filter((e: any) => e.type === 'auth_start')
-  // Pool size 2, 1 system → 2 auth_starts
   assert.equal(authStarts.length, 2, 'auth_start fires per worker (×1 system)')
   assert.ok(authStarts.every((e: any) => e.workflowInstance === instance), 'all auth_starts attribute to batch instance')
 })

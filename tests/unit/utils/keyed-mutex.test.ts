@@ -1,7 +1,3 @@
-/**
- * Unit tests for src/utils/keyed-mutex.ts — the in-process per-key async lock
- * behind the enqueue-with-supersede serialization (enqueue-dispatch.ts).
- */
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
@@ -32,7 +28,6 @@ test("runExclusive serializes callers sharing a key (no interleaving)", async ()
     events.push("second:end");
   });
 
-  // Give the second caller every chance to start early (it must not).
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(events, ["first:start"]);
 
@@ -55,7 +50,7 @@ test("different keys never contend", async () => {
     events.push("b:start");
   });
 
-  await b; // must complete while "a" still holds its own key's lock
+  await b;
   assert.deepEqual(events, ["a:start", "b:start"]);
   gate.resolve();
   await a;
@@ -69,7 +64,6 @@ test("a throwing holder releases the lock and the rejection reaches its own call
     }),
     /boom/,
   );
-  // The next caller on the same key runs normally.
   const result = await mutex.runExclusive("k", () => "ok");
   assert.equal(result, "ok");
 });

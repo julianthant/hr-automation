@@ -25,8 +25,6 @@ test('runKeepaliveTick: a rejecting recoverOrphanedClaims does NOT throw (best-e
       },
     }),
   )
-  // Orphan-recovery failure is swallowed AND the health checks still ran — the
-  // idle daemon must not be torn down by a transient recovery error.
   assert.equal(healthChecked, true, 'health checks run even after orphan recovery throws')
 })
 

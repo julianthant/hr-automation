@@ -10,33 +10,9 @@ import {
   type CountAllowlist,
 } from "./helpers/guard-files.js";
 
-/**
- * Guard: every `waitForTimeout(` in src/workflows/ and src/systems/ must be
- * accounted for in the allowlist below (per-file count + a one-line reason).
- *
- * A fixed `waitForTimeout` is exactly the kind of "unverified" wait the root
- * CLAUDE.md fail-loud rule warns about when it stands in for a real
- * readiness check: it either fires too early (racing a slow render — see
- * `src/systems/new-kronos/CLAUDE.md` 2026-06-24, `src/systems/ucpath/
- * CLAUDE.md` 2026-06-22) or wastes time firing long after the page is ready.
- * Two recent sleep-elimination passes replaced most fixed sleeps with
- * condition-based polling; what's left here is either a documented
- * genuinely-fixed delay (e.g. old-kronos's 80ms JQX typing debounce) or a
- * TODO(live-verify)-marked keep where no reliable DOM signal has been found
- * yet (e.g. emergency-contact/enter.ts).
- *
- * This is a RATCHET: it fails on ANY new `waitForTimeout(` in these two
- * trees that isn't already counted here (new file, or a file's count going
- * up), so a sleep can't quietly slip back in after a hardening pass. It also
- * fails if an allowlisted count drops (the entry is now stale) so the
- * allowlist can't silently over-count forever — update the count and, if the
- * remaining sleeps changed shape, the reason.
- */
-
 const ROOT = REPO_ROOT;
 const SCAN_ROOTS = [join(ROOT, "packages/workflows/src"), join(ROOT, "packages", "systems", "src")];
 
-/** file (relative to repo root) -> { count, reason } */
 const ALLOWLIST: CountAllowlist = {
   "packages/workflows/src/definitions/emergency-contact/enter.ts": {
     count: 1,

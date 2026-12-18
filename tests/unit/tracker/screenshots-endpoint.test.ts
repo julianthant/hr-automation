@@ -31,20 +31,15 @@ describe("buildScreenshotsHandler", () => {
   });
 
   it("returns only files matching the <workflow>-<itemId>- prefix", () => {
-    // Matching files
     writeFakePng(privateValue("ucsd:8bc2cae83dec4dbb") + "-transaction-ucpath-1713370000000.png", 100);
     writeFakePng(privateValue("ucsd:8bc2cae83dec4dbb") + "-transaction-crm-1713370001000.png", 110);
-    // Non-matching: different workflow
     writeFakePng("separations-12345-kuali-ucpath-1713370000000.png", 50);
-    // Non-matching: different itemId
     writeFakePng(privateValue("ucsd:6d734fb41e05e4b3") + "-transaction-ucpath-1713370000000.png", 60);
-    // Non-matching: wrong extension
     writeFakePng(privateValue("ucsd:8bc2cae83dec4dbb") + "-notes.txt", 10);
 
     const handler = buildScreenshotsHandler(TEST_DIR);
     const list = handler("onboarding", privateValue("ucsd:d584e8c08670091b"));
     assert.equal(list.length, 2);
-    // Newest first — 1713370001000 > 1713370000000
     assert.equal(
       list[0].filename,
       privateValue("ucsd:8bc2cae83dec4dbb") + "-transaction-crm-1713370001000.png",
@@ -62,7 +57,6 @@ describe("buildScreenshotsHandler", () => {
     const handler = buildScreenshotsHandler(TEST_DIR);
     const list = handler("onboarding", "jane");
     assert.equal(list.length, 1);
-    // Last two segments (ucpath + ts) are stripped; remainder is the step
     assert.equal(list[0].step, "crm-auth");
   });
 
@@ -71,8 +65,7 @@ describe("buildScreenshotsHandler", () => {
     const handler = buildScreenshotsHandler(TEST_DIR);
     const list = handler("onboarding", "jane");
     assert.equal(list.length, 1);
-    // 1713370000000 ms → ISO string starting with the same year/month
-    assert.match(list[0].ts, /^2024-/); // epoch ms in 2024
+    assert.match(list[0].ts, /^2024-/);
   });
 
   it("tolerates unparseable timestamps (leaves ts empty)", () => {

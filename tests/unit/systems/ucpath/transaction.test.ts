@@ -83,16 +83,6 @@ describe("requirePeopleSoftControlRefresh", () => {
   });
 });
 
-/**
- * The two termination controls need OPPOSITE waits, live-verified 2026-07-28 on
- * the editable UC_VOL_TERM form:
- *   - the override checkbox's onclick runs `submitAction_win0` → the fragment
- *     re-renders and the old node detaches, so the check must wait for it;
- *   - the Last Date Worked input's only handler is `addchg_win0` (dirty flag,
- *     no round-trip) → after fill + Tab the SAME node is still connected, so
- *     requiring a detach there could only ever time out.
- * Gating the date write on a refresh is exactly the bug this pins.
- */
 describe("fillTerminationLastDateWorked", () => {
   function terminationPageFake(opts: { initiallyChecked: boolean; readbackValue?: string }) {
     const events: string[] = [];
@@ -131,13 +121,11 @@ describe("fillTerminationLastDateWorked", () => {
       },
       inputValue: async () => opts.readbackValue ?? value,
       elementHandle: async () => {
-        // Reaching here means the date write was gated on a fragment refresh.
         events.push("date:elementHandle");
         return null;
       },
     } as unknown as Locator;
 
-    // No spinner in the fake — waitForPeopleSoftProcessing swallows the miss.
     const spinner = {
       first: () => ({ waitFor: async () => { throw new Error("no spinner (fake)"); } }),
     } as unknown as Locator;
@@ -167,7 +155,6 @@ describe("fillTerminationLastDateWorked", () => {
       !fake.events.includes("date:elementHandle"),
       "the date input must NOT be required to detach — it has no PeopleSoft round-trip",
     );
-    // Already checked → no redundant click/round-trip on the override.
     assert.ok(!fake.events.includes("checkbox:check"));
   });
 
@@ -176,13 +163,10 @@ describe("fillTerminationLastDateWorked", () => {
 
     await fillTerminationLastDateWorked(fake.page, fake.frame, "06/09/2026");
 
-    // The detach-wait is ARMED before the click — a fragment that re-renders
-    // faster than the await is set up would otherwise be missed.
     assert.deepEqual(
       fake.events.filter((e) => e.startsWith("checkbox:")),
       ["checkbox:elementHandle", "checkbox:awaitState:hidden", "checkbox:check"],
     );
-    // …and the date is only written once that refresh has settled.
     assert.ok(
       fake.events.indexOf("checkbox:awaitState:hidden") < fake.events.indexOf("date:fill"),
     );
@@ -234,10 +218,6 @@ describe("assertTerminationLastDateWorkedReadback", () => {
   });
 });
 
-/**
- * Minimal fake Locator for waitForNamedCondition: records the waitFor options
- * it received and resolves/rejects per the injected behavior.
- */
 function fakeLocator(behavior: {
   resolve: boolean;
   onWaitFor?: (opts: { state?: string; timeout?: number }) => void;
@@ -261,21 +241,16 @@ describe("parsePayRate", () => {
     assert.equal(parsePayRate("$18.50"), "18.50");
   });
   test("throws (fail loud) on a digit-free wage instead of submitting it verbatim", () => {
-    // "TBD"/"Negotiable"/"N/A" would previously be typed straight into the
-    // UCPath Compensation Rate field; now they fail loud.
     assert.throws(() => parsePayRate("TBD"), /unparseable pay rate/);
     assert.throws(() => parsePayRate("Negotiable"), /unparseable pay rate/);
     assert.throws(() => parsePayRate("N/A"), /unparseable pay rate/);
   });
   test("handles comma-formatted wages instead of truncating at the comma", () => {
-    // The old /[\d.]+/ stopped at the first comma: "$1,250.00" → "1" — a wrong
-    // rate typed into a real UCPath transaction.
     assert.equal(parsePayRate("$1,250.00"), "1250.00");
     assert.equal(parsePayRate("$1,250.00 biweekly"), "1250.00");
     assert.equal(parsePayRate("$12,345.67"), "12345.67");
   });
   test("throws on malformed digit-separator grouping instead of guessing", () => {
-    // Stripping the comma from "1,25.00" would silently submit 125.
     assert.throws(() => parsePayRate("$1,25.00"), /ambiguous digit separators/);
     assert.throws(() => parsePayRate("$12,3456"), /ambiguous digit separators/);
   });
@@ -326,7 +301,6 @@ describe("rowMatchesTerminationEid", () => {
   });
 
   test("EID only as substring of a larger cell value → false", () => {
-    // cell "10694136X" contains "1069413" but must not match eid "1069413"
     assert.equal(
       rowMatchesTerminationEid(
         ["10694136X", "TER Termination"],
@@ -349,13 +323,6 @@ describe("rowMatchesTerminationEid", () => {
   });
 });
 
-/**
- * The per-tick decision behind `waitForTransactionOutcome`. The bug it guards:
- * a late-rendering error banner read `count() === 0` at a single sampled instant
- * and returned `{ success: true }` for a transaction that actually errored. The
- * decision now requires a positive success marker OR treats a visible error
- * banner as authoritative — with the error banner winning even a tie.
- */
 describe("classifyOutcomeSignals", () => {
   test("error banner visible → 'error' (even when the success marker is also visible)", () => {
     assert.equal(classifyOutcomeSignals(true, true), "error");
@@ -374,14 +341,6 @@ describe("classifyOutcomeSignals", () => {
   });
 });
 
-/**
- * The bounded named-condition wait that replaced the fixed waitForTimeout
- * sleeps (2026-07-06). Contract: waits for a SPECIFIC element state, defaults
- * to "visible", honors an explicit "hidden" (wizard-left-the-page conditions),
- * and NEVER throws on timeout — it returns false so the caller proceeds to its
- * own actionability-checked action (worst case strictly no worse than the old
- * sleep).
- */
 describe("waitForNamedCondition", () => {
   test("returns true when the element reaches the state within the cap", async () => {
     const seen: Array<{ state?: string; timeout?: number }> = [];
@@ -390,7 +349,6 @@ describe("waitForNamedCondition", () => {
       { timeoutMs: 5_000, label: "test condition" },
     );
     assert.equal(ok, true);
-    // Defaults to "visible" and passes the cap through as the waitFor timeout.
     assert.deepEqual(seen, [{ state: "visible", timeout: 5_000 }]);
   });
 
@@ -413,12 +371,6 @@ describe("waitForNamedCondition", () => {
   });
 });
 
-/**
- * Approval-status classification for a post-submit receipt. Only the statuses
- * the live Approval Status combobox actually exposes (plus the two extra values
- * the grid parser recognizes) are classified; everything else stays `unknown`
- * so an unreadable status can never drift into "approved".
- */
 describe("classifyTxnApprovalStatus", () => {
   test("the accepted statuses are the only ones that classify as accepted", () => {
     for (const s of ["Approved", "approved", "  APPROVED ", "Manually Processed", "manually  processed"]) {
@@ -445,21 +397,6 @@ describe("classifyTxnApprovalStatus", () => {
   });
 });
 
-/**
- * Post-submit RECEIPT decision (onboarding readback).
- *
- * The rule it pins: success is proved by the PAIR
- * `(transactionNumber, approvalStatus)`, NEVER by the number alone. UCPath
- * issues a `T…` number regardless of outcome — live `T002204014` is a
- * well-formed number on a **Denied** transaction — so the old number-only shape
- * stamped a refused UCPath transaction as a successful receipt (defect found +
- * fixed 2026-08-04).
- *
- * The number is still validated first (`T` + ≥6 digits): anything else — empty
- * readback, the literal "NEW" the Person ID column renders for unprocessed
- * hires, a stray grid value — maps to the explicit `submittedWithoutTxnNumber`
- * marker instead of a plausible-but-wrong number (fail-loud rule).
- */
 describe("interpretPostSubmitTxnReadback", () => {
   test("an Approved receipt is a success — number uppercased and trimmed", () => {
     assert.deepEqual(interpretPostSubmitTxnReadback("T002114817", "Approved"), {
@@ -479,13 +416,9 @@ describe("interpretPostSubmitTxnReadback", () => {
   });
 
   test("a DENIED receipt with a valid T-number is NOT a success (live T002204014)", () => {
-    // The defect this pins: T002204014 is Denied on live UCPath and carries a
-    // perfectly well-formed transaction number. The number-only interpreter
-    // reported it as a successful receipt.
     const denied = interpretPostSubmitTxnReadback("T002204014", "Denied");
     assert.equal(denied.accepted, false);
     assert.equal(denied.outcome, "refused");
-    // The number is still carried, for the audit trail — but not as success.
     assert.equal(denied.transactionNumber, "T002204014");
     assert.equal(denied.approvalStatus, "Denied");
     assert.equal(denied.submittedWithoutTxnNumber, false);
@@ -510,7 +443,6 @@ describe("interpretPostSubmitTxnReadback", () => {
       const r = interpretPostSubmitTxnReadback("T002114817", miss);
       assert.equal(r.outcome, "unknown", `status ${JSON.stringify(miss)} must be unknown`);
       assert.equal(r.accepted, false);
-      // Distinguishable from "no number at all": the number IS known here.
       assert.equal(r.submittedWithoutTxnNumber, false);
       assert.equal(r.transactionNumber, "T002114817");
     }
@@ -529,8 +461,6 @@ describe("interpretPostSubmitTxnReadback", () => {
   });
 
   test("non-txn-shaped values are NOT stamped as numbers, even with an Approved status", () => {
-    // "NEW" is what the Smart HR Person ID column renders for an unprocessed
-    // hire; "T12345" is too short to be a real transaction id.
     for (const bogus of ["NEW", "T12345", "002114817", "TXN"]) {
       const r = interpretPostSubmitTxnReadback(bogus, "Approved");
       assert.equal(r.transactionNumber, "");
@@ -541,17 +471,12 @@ describe("interpretPostSubmitTxnReadback", () => {
   });
 });
 
-// ─── Submit-time "Person Match Found" page (2026-08-20) ──────────────────────
-//
-// Candidate tables below are the LIVE ones from the two blind timeouts that
-// motivated this guard (runs ebd5d59e name:861193e55b0576b2 / 99d5012c name:11e6f33fffe74fc2).
-
 const ROBLES_HIRE = { ssnLast4: "4267", dob: "08/26/2007" };
 const ROBLES_CANDIDATES: PersonMatchCandidate[] = [
   { personId: privateValue("id:221ff7e7678bffbc"), firstName: "Pat", lastName: "Doe", nationalIdLast4: "9035", dobMonthDay: "10/8" },
 ];
 
-const SUN_HIRE = { ssnLast4: "", dob: "08/24/2003" }; // no SSN (CRM ssn:1438887c12c566c8 placeholder)
+const SUN_HIRE = { ssnLast4: "", dob: "08/24/2003" };
 const SUN_CANDIDATES: PersonMatchCandidate[] = [
   { personId: "10197468", firstName: "Haoyuan", lastName: "Sun", nationalIdLast4: "2188", dobMonthDay: "9/30" },
   { personId: "10291151", firstName: "Haojun", lastName: "Sun", nationalIdLast4: "9960", dobMonthDay: "1/2" },
@@ -601,9 +526,7 @@ describe("candidateExcludedByHardIdentifier", () => {
   });
 
   test("identifier unknown on either side → NOT excluded (cannot tell them apart)", () => {
-    // Haowen Sun: no DOB, no SSN shown; hire has no SSN → nothing comparable.
     assert.equal(candidateExcludedByHardIdentifier(SUN_CANDIDATES[7], SUN_HIRE), false);
-    // Haotian id:d60c9d756022b15d: has SSN but the hire has none; DOB blank on the candidate.
     assert.equal(candidateExcludedByHardIdentifier(SUN_CANDIDATES[2], SUN_HIRE), false);
   });
 
@@ -630,7 +553,6 @@ describe("decidePersonMatchContinue", () => {
     const d = decidePersonMatchContinue(SUN_CANDIDATES, SUN_HIRE, []);
     assert.equal(d.proceed, false);
     assert.deepEqual(d.unresolved.map((c) => c.personId), [privateValue("id:d60c9d756022b15d"), privateValue("id:56b7368fdb060fa5")]);
-    // The exact-name one (name:11c37e60e9124b0c id:5c8118b534b5ce0e) is excluded by DOB 11/24 ≠ 8/24, not by name.
     assert.deepEqual(d.reasons.find((r) => r.personId === "10839930"), { personId: "10839930", reason: "hard-identifier-mismatch" });
   });
 

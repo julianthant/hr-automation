@@ -37,7 +37,6 @@ function emergencyContactPreviewRecord(employeeId: string, employeeName: string)
 test("approve-batch threads OCR parentSubject into kernel inputs", async () => {
   const dir = mkdtempSync(join(tmpdir(), "approve-name-"));
   try {
-    // Seed: OCR session row with parentRunId and explicit parentSubject.
     mkdirSync(rowsDir(dir), { recursive: true });
     appendFileSync(
       rowFilePath("ocr", todayLocal(), dir),
@@ -73,10 +72,8 @@ test("approve-batch threads OCR parentSubject into kernel inputs", async () => {
     });
     assert.equal(res.kind, "completed");
 
-    // Sleep briefly to let the fire-and-forget dispatch complete.
     await new Promise((r) => setTimeout(r, 250));
 
-    // OCR approved row keeps the explicit parentSubject for later re-reads.
     const ocrRows = readJsonl(rowFilePath("ocr", todayLocal(), dir));
     const approved = ocrRows.find(
       (r) => (r as { step?: string }).step === "approved",
@@ -84,7 +81,6 @@ test("approve-batch threads OCR parentSubject into kernel inputs", async () => {
     assert.ok(approved, "approved row should exist");
     assert.equal(approved!.data.parentSubject, "Emergency Contact · #1234");
 
-    // Captured kernel input carries parentSubject.
     assert.ok(captured.length >= 1, "at least one input captured");
     const first = captured[0] as { parentSubject?: string; employee?: { employeeId?: string } };
     assert.equal(first.parentSubject, "Emergency Contact · #1234");
@@ -97,8 +93,6 @@ test("approve-batch threads OCR parentSubject into kernel inputs", async () => {
 test("approve-batch omits parentSubject when the review data carries none", async () => {
   const dir = mkdtempSync(join(tmpdir(), "approve-no-parent-"));
   try {
-    // Delegated row (approve requires parentRunId since 2026-06-11) whose
-    // review data carries NO parentSubject — the omission must propagate.
     mkdirSync(rowsDir(dir), { recursive: true });
     appendFileSync(
       rowFilePath("ocr", todayLocal(), dir),
@@ -135,8 +129,6 @@ test("approve-batch omits parentSubject when the review data carries none", asyn
   }
 });
 
-// A dispatch failure can follow a committed child task, so it must stay
-// recoverable rather than overlaying the review row with a terminal failure.
 test("approve-batch dispatch failure preserves row identity and releases durable recovery", async () => {
   const dir = mkdtempSync(join(tmpdir(), "approve-fail-identity-"));
   try {
@@ -161,7 +153,6 @@ test("approve-batch dispatch failure preserves row identity and releases durable
         },
       }) + "\n",
     );
-    // Force the fan-out dispatch to throw after approval was claimed.
     const handler = buildOcrApproveHandler({
       trackerDir: dir,
       ensureDaemonsAndEnqueueOverride: async () => {

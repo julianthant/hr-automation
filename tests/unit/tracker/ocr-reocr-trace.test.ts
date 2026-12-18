@@ -4,11 +4,6 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-// Task F-B/F-C/N7: whole-PDF re-OCR re-fans person-lookup. The prior raw
-// `ensureDaemonsAndEnqueue` passed NO rootTracePrefix, so re-fanned lookups
-// minted fresh standalone `pl-…` prefixes. The migration to `delegateToAllImpl`
-// must forward the OCR root's trace PREFIX so the re-fan shares the operation id.
-
 const mocks = vi.hoisted(() => ({
   delegateCalls: [] as Array<{ rootTracePrefix?: string; parentRunId?: string; inputs: unknown[] }>,
 }));
@@ -57,7 +52,6 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
             pdfPath: "/tmp/fake.pdf",
             pdfOriginalName: "fake.pdf",
             sessionId: "s-trace",
-            // The OCR root's frozen trace id — its prefix is `ou-090553`.
             __traceId: "ou-090553-abcd",
             records: JSON.stringify([]),
             failedPages: JSON.stringify([]),
@@ -85,7 +79,6 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
         }),
         _loadRosterOverride: async () => [],
         _watchChildRunsOverride: async () => [],
-        // No _enqueueEidLookupOverride → exercises the REAL delegateToAllImpl path.
       });
 
       await handler({ sessionId: "s-trace", runId: "r-trace" });
@@ -110,9 +103,6 @@ describe("reocr-whole-pdf re-fan trace propagation", () => {
     mkdirSync(rowsDir(dir), { recursive: true });
     try {
       const ocrFile = rowFilePath("ocr", dateLocalForTest(), dir);
-      // The PENDING row carries pdfPath; the LATER snapshot re-stamps pdfFileId but
-      // DROPS pdfPath (a transient FS path is not in the re-stamp set). Reading
-      // pdfPath off the LATEST matching row 400'd every re-OCR past pending.
       const pending = JSON.stringify({
         workflow: "ocr", id: "s-pp", runId: "r-pp", status: "pending", step: "loading-roster",
         timestamp: "2026-06-11T00:00:00Z",

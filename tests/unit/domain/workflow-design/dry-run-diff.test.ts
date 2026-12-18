@@ -1,11 +1,3 @@
-/**
- * Unit tests for the dry-run diff classifier — the pure seam behind the Workflow
- * Editor's "Dry run" overlay. Covers gate detection (control op), op-level skip
- * (live-only notes), step-level skip, partial steps, the verbatim boundary note,
- * the "No dry-run boundary" negative, and a loose smoke check against the real
- * assembled bank so future mining phrasing drift surfaces here.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -53,9 +45,7 @@ describe("deriveWorkflowDryRunDiff — gate detection", () => {
     assert.equal(diff.gateStep, "save");
     assert.equal(diff.steps.save?.effect, "gate");
     assert.equal(diff.steps.save?.opEffects["control.dryRun#control"], "gate");
-    // The reason prefers the gate op summary.
     assert.match(diff.steps.save!.reason!, /beforeCommit/);
-    // Non-gate steps are not in the diff.
     assert.equal(diff.steps.navigation, undefined);
   });
 
@@ -78,8 +68,6 @@ describe("deriveWorkflowDryRunDiff — gate detection", () => {
   });
 
   test("a control op that only MENTIONS dryRun in its prose (not its id) is NOT the gate", () => {
-    // The EC duplicate-guard / modal-mask ops run on the `!dryRun` branch and
-    // mention it in their summary/note — they are skip-candidates, not the gate.
     const diff = deriveWorkflowDryRunDiff(
       bank({
         workflow: "ec",
@@ -93,7 +81,6 @@ describe("deriveWorkflowDryRunDiff — gate detection", () => {
         })],
       }),
     );
-    // No gate: the guard's id isn't a dryRun slug; the mask op is a live-only skip.
     assert.equal(diff.gateStep, undefined);
     assert.equal(diff.steps.navigation?.effect, "partial");
     assert.equal(diff.steps.navigation?.opEffects["control.duplicateGuard#control"], undefined);
@@ -185,7 +172,7 @@ describe("deriveWorkflowDryRunDiff — boundary note", () => {
   test("boundary note present but no per-step signal still flags hasDryRun (prose-only, e.g. separations)", () => {
     const diff = deriveWorkflowDryRunDiff(bank({ workflow: "sep", notes: ["Dry-run boundary: after date reconciliation, before Kuali write-backs. UCPath submit and Kuali save are skipped."] }));
     assert.equal(diff.hasDryRun, true);
-    assert.equal(diff.gateStep, undefined); // no structural control op
+    assert.equal(diff.gateStep, undefined);
     assert.ok(diff.boundary);
   });
 });
@@ -200,9 +187,6 @@ describe("deriveWorkflowDryRunDiff — empties", () => {
   });
 });
 
-// ── Smoke check against the REAL assembled bank. Loose by design: it asserts the
-//    classification verdict (has/has-not dry run), NOT exact phrasing, so a mining
-//    re-run that rewords a note only breaks this if it breaks classification. ─────
 describe("deriveWorkflowDryRunDiff — real assembled bank", () => {
   const bankFile = new URL("../../../../config/workflow-design/data-bank/index.json", import.meta.url);
   const realBank = JSON.parse(readFileSync(bankFile, "utf8")) as { workflows: WorkflowDataBank[] };
@@ -229,6 +213,5 @@ describe("deriveWorkflowDryRunDiff — real assembled bank", () => {
   });
 });
 
-// Type-only: keep the exported diff shape stable for the canvas overlay.
 const _shape: DryRunStepDiff = { step: "x", effect: "gate", opEffects: {} };
 void _shape;

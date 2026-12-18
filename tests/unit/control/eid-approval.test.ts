@@ -10,14 +10,6 @@ import {
   NOT_THIS_PERSON_WORKFLOWS,
 } from "@hr-automation/operations/control/ops/eid-approval";
 
-/**
- * Validation-guard coverage for the workflow-agnostic EID-approval control
- * handlers. Every guard returns BEFORE any tracker/enqueue IO, so they're
- * exercised with a throwaway dir. The full re-enqueue path (fresh run carrying
- * prefilledData.eidApproved) is covered handler-side by separations'
- * `dry-run.test.ts`; the separations-named facade stays pinned by
- * `separations-eid-approval.test.ts` (both unchanged).
- */
 const DIR = "/tmp/does-not-matter-validation-only";
 
 describe("EID_APPROVAL_WORKFLOWS", () => {
@@ -43,7 +35,7 @@ describe("buildApproveEidHandler — validation", () => {
   });
 
   it("rejects a too-short EID", async () => {
-    const r = await approve({ workflow: "separations", id: "4313", eid: "1061029" }); // 7 digits
+    const r = await approve({ workflow: "separations", id: "4313", eid: "1061029" });
     assert.equal(r.ok, false);
     assert.match(r.error ?? "", /not a valid 8-digit UCPath EID/);
   });

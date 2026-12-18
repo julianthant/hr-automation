@@ -56,7 +56,6 @@ describe("onbaseEmergencyContactOcrFormSpec", () => {
     assert.equal(input.documentType, "X_HR_Emergency Contact");
     assert.equal(input.documentName, "EMERGENCY CONTACT INFORMATION");
     assert.equal(input.employeeName, "Khosrowjerdi, Ali");
-    // "Last, First" splits into the fallback name fields.
     assert.equal(input.lastName, "Khosrowjerdi");
     assert.equal(input.firstName, "Ali");
   });

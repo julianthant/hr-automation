@@ -14,7 +14,6 @@ test('runOneItem: handler throwing outside ctx.step emits a screenshot event', a
   const dir = TMP()
   const captures: Array<{ kind: string; label: string }> = []
 
-  // Monkey-patch Session.captureAll to record calls without hitting Playwright.
   const session = Session.forTesting({
     systems: [{ id: 'ucpath', login: async () => {} }],
     browsers: new Map(),
@@ -33,7 +32,6 @@ test('runOneItem: handler throwing outside ctx.step emits a screenshot event', a
     authSteps: false,
     handler: async (ctx) => {
       ctx.markStep('marker')
-      // Throw OUTSIDE ctx.step — this is the case the new hoist covers.
       throw new Error('synthetic post-step throw')
     },
   })

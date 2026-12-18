@@ -2,11 +2,6 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { createCueDuo } from "@hr-automation/browser/auth/voice-cue";
 
-// We never invoke the real `say` binary from tests. Instead we pass an
-// injected `execFn` that records invocations in an array. The factory's
-// cooldown + env + platform checks are fully covered without touching
-// child_process or the OS.
-
 function makeRecorder(): {
   calls: string[];
   execFn: (cmd: string) => void;
@@ -75,11 +70,11 @@ describe("createCueDuo", () => {
         now: () => now,
       });
       await cue("UCPath");
-      await cue("UCPath"); // t = 0 (same)
+      await cue("UCPath");
       now += 5_000;
-      await cue("UCPath"); // t = 5s
+      await cue("UCPath");
       now += 20_000;
-      await cue("UCPath"); // t = 25s (still inside cooldown)
+      await cue("UCPath");
       assert.equal(calls.length, 1, "only the first cue should have fired");
     });
 
@@ -93,7 +88,7 @@ describe("createCueDuo", () => {
         now: () => now,
       });
       await cue("UCPath");
-      now += 30_001; // crosses the 30s boundary
+      now += 30_001;
       await cue("UCPath");
       assert.equal(calls.length, 2);
     });
@@ -137,12 +132,7 @@ describe("createCueDuo", () => {
       });
       await cue('UCPath"; rm -rf / #');
       assert.equal(calls.length, 1);
-      // The quote + semicolon + slash + hash are all stripped; only alnum,
-      // space, hyphen, underscore survive. The slash becomes a stripped
-      // empty slot, leaving two spaces where "/ " used to be — harmless.
       assert.equal(calls[0], 'say "Duo for UCPath rm -rf  "');
-      // Most importantly: no injected shell metacharacters survived inside
-      // the quoted systemId portion.
       const m = calls[0].match(/^say "Duo for ([^"]*)"$/);
       assert.ok(m, "command didn't match expected shape");
       assert.doesNotMatch(m[1], /[";/#]/);

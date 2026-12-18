@@ -7,11 +7,6 @@ import type {
 } from "@hr-automation/runtime/watch-child-runs";
 import type { FanOutChild } from "@hr-automation/services/ocr/fan-out";
 
-// fanOutAndWatch is the shared OCR dispatch→watch→cascade-cancel pipeline (BM-1).
-// These tests pin its contract independent of the call sites that reuse it: the
-// dispatch override is honored, outcomes are keyed by itemId, missing itemIds
-// are reported, and an operator discard-abort cascade-cancels queued children.
-
 const mocks = vi.hoisted(() => ({
   cascadeCalls: [] as Array<{ parentRunId: string }>,
 }));
@@ -32,7 +27,6 @@ vi.mock("@hr-automation/services/ocr/prepare-abort", () => ({
     err instanceof Error && err.name === "OcrPrepareOperatorDiscardAbort",
 }));
 
-// A fake "child workflow" — only `.config.name` is read by fanOutAndWatch.
 const fakeChild = { config: { name: "person-lookup" } } as never;
 
 function child(itemId: string, name: string): FanOutChild<{ name: string }> {
@@ -61,7 +55,6 @@ describe("fanOutAndWatch", () => {
       },
       watch: async (opts: WatchChildRunsOpts): Promise<ChildOutcome[]> => {
         watchedWorkflow = opts.workflow;
-        // Only item-a returns; item-b times out (no outcome).
         return [
           { workflow: "person-lookup", itemId: "item-a", runId: "cr-a", status: "done" },
         ];
@@ -163,13 +156,6 @@ describe("fanOutAndWatch", () => {
   });
 
   it("derives child itemIds by JSON (survives delegateToAllImpl's input clone), not object identity", async () => {
-    // delegateToAllImpl wraps each input with __runtimeOptions then strips them
-    // via splitPrefilled before calling deriveItemId — so deriveItemId sees a
-    // NEW cleaned object, never the original `c.input` reference. A
-    // reference-keyed map would miss → empty itemId → invisible row → the watch
-    // hangs (the bug the Tier-1 ocr-verify-lookup test caught). Mock the real
-    // delegate path to invoke deriveItemId with a structural CLONE and assert the
-    // correct itemIds still come back.
     vi.resetModules();
     vi.doMock("@hr-automation/runtime/delegate", () => ({
       delegateToAllImpl: async (opts: {
@@ -177,7 +163,6 @@ describe("fanOutAndWatch", () => {
         deriveItemId: (input: { name: string }) => string;
       }) =>
         opts.inputs.map((input, index) => {
-          // Clone (drop reference identity) like splitPrefilled does.
           const cleaned = JSON.parse(JSON.stringify(input)) as { name: string };
           return { itemId: opts.deriveItemId(cleaned), runId: `cr-${index}`, workflow: "person-lookup", status: "pending" as const };
         }),
@@ -197,7 +182,6 @@ describe("fanOutAndWatch", () => {
       onDispatched: (results) => dispatchedItemIds.push(...results.map((r) => r.itemId)),
       watch: async (): Promise<ChildOutcome[]> => [],
     });
-    // If deriveItemId had keyed by object identity, these would be "" (empty).
     assert.deepEqual(dispatchedItemIds.sort(), ["item-a", "item-b"]);
     vi.doUnmock("@hr-automation/runtime/delegate");
   });

@@ -5,38 +5,10 @@ import { resolveSeparationEid } from "@hr-automation/workflows/separations/workf
 import type { KualiSeparationData } from "@hr-automation/systems/kuali";
 import { personLookupWorkflow } from "@hr-automation/workflows/person-lookup";
 
-/**
- * Unit coverage for the "very different name" / "EID not found" arm of the
- * `identity-check` step (`resolveSeparationEid`). The three-tier name gate
- * itself (`same` / `similar` / `different`) is covered by
- * `classifyNameSimilarity` in `tests/unit/services/matching/match.test.ts`; the
- * handler's branch wiring (skip on "same", correct-name on "similar", PAUSE on a
- * resolved-different EID, eidPreApproved re-run skip) is covered by
- * `dry-run.test.ts`.
- *
- * The handler calls `resolveSeparationEid` ONLY when the Workforce Job Summary
- * result needs a NAME SEARCH, passing the Job Summary `{ found, name }`. Since
- * the 2026-06-29 EID-approval change, this NO LONGER silently overrides the EID
- * — a resolved DIFFERENT EID returns `needs-approval` (the handler pauses for
- * operator approval) and it performs NO `ctx.updateData`:
- *
- *   (1) FOUND + name mismatch, resolved EID DIFFERS → `needs-approval` carrying
- *       the proposed person's context (no auto-override).
- *   (2) FOUND + name mismatch, resolved EID MATCHES the Kuali one → `verified`
- *       (the names just rendered differently; the EID was right).
- *   (3) NOT found + short/incomplete EID, resolved EID DIFFERS → `needs-approval`.
- *   (4) NOT found + a COMPLETE 8-digit EID → FAIL LOUD with NO delegation.
- *   (5) delegation resolves NO valid EID (failed / done-but-invalid / no data) →
- *       FAIL LOUD.
- *
- * A scripted/stub `ctx.delegateTo` stands in for the real person-lookup child
- * run — no live browser or daemon.
- */
-
 function makeKualiData(overrides: Partial<KualiSeparationData> = {}): KualiSeparationData {
   return {
     employeeName: privateValue("name:e675750f859d1b38"),
-    eid: "1061029", // 7 digits — incomplete UCPath EID
+    eid: "1061029",
     lastDayWorked: "03/20/2026",
     separationDate: "03/21/2026",
     terminationType: "Resign - Personal Reasons",
@@ -67,9 +39,6 @@ function makeStubCtx(delegateResult: {
 
 describe("resolveSeparationEid (conditional)", () => {
   it("(1) FOUND + name mismatch + different resolved EID → needs-approval (no silent override)", async () => {
-    // The Perez case: id:5f40ed01d583a15c is a valid-FORMAT EID Job Summary FOUND, but its
-    // detail-page name didn't match — so the handler calls us with found:true.
-    // person-lookup returns the proposed person's name/department/payrollTitle.
     const { ctx, calls } = makeStubCtx({
       status: "done",
       data: {

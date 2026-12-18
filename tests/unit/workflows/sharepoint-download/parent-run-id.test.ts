@@ -21,7 +21,6 @@ test("SharePoint download handler accepts parentRunId and forwards to runWorkflo
 
   const resp = await handler({ id: "onboarding", parentRunId: "parent-run-xyz" });
   assert.equal(resp.kind, "accepted");
-  // Allow the fire-and-forget closure to run.
   await new Promise((r) => setTimeout(r, 10));
   assert.ok(capturedInput);
   assert.equal(capturedInput.parentRunId, "parent-run-xyz");

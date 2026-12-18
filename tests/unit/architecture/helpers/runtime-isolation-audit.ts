@@ -460,8 +460,6 @@ function registerDirectDeclarations(
     }
   }
 
-  // Fixed point lets a function declared before a same-scope const still see
-  // that lexical binding, while nested blocks keep their own shadowing map.
   for (let pass = 0; pass <= statements.length; pass++) {
     const before = environment.strings.size + environment.capabilities.size + environment.moduleNamespaces.size;
     for (const statement of statements) {

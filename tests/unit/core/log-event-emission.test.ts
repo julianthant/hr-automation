@@ -1,14 +1,3 @@
-/**
- * Proof for the stable structured log-event names (Phase 1 Task 6).
- *
- * Drives small REAL workflows through `runWorkflow` against a temp tracker
- * root and asserts the run-scope log file `logs/<workflow>-<date>.jsonl`
- * carries entries stamped with the closed-set `event` names + the identity
- * fields (`runId`, `step`, `childWorkflow`, `count`) the Tier-1 harness's
- * `waitForEvent` will match on. The assertions deliberately MIRROR what
- * `waitForEvent(name, { runId, step, childWorkflow })` will filter by — this
- * test is also the harness de-risk.
- */
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
@@ -61,27 +50,23 @@ test("a real run emits step:start, step:done, and run:terminal with event + runI
   const logs = readLogs(trackerDir, "log-event-basic");
   assert.ok(logs.length > 0, "run-scope log file should have entries");
 
-  // step:start — fires at the step boundary, carries the step name.
   const startEvents = eventsNamed(logs, "step:start");
   assert.ok(
     startEvents.some((e) => e.step === "work" && e.runId === runId),
     `step:start{step:"work",runId} must be present; got ${JSON.stringify(startEvents.map((e) => ({ step: e.step, runId: e.runId })))}`,
   );
 
-  // step:done — fires after the step body resolves, carries the step name.
   const doneEvents = eventsNamed(logs, "step:done");
   assert.ok(
     doneEvents.some((e) => e.step === "work" && e.runId === runId),
     "step:done{step:\"work\",runId} must be present",
   );
 
-  // run:terminal — fires once at the run's terminal emit, outcome=completed.
   const terminalEvents = eventsNamed(logs, "run:terminal");
   assert.equal(terminalEvents.length, 1, "exactly one run:terminal per run");
   assert.equal(terminalEvents[0].runId, runId, "run:terminal carries the runId");
   assert.equal(terminalEvents[0].occasion, "completed", "successful run:terminal outcome=completed");
 
-  // Every event entry carries a runId — the harness scopes by runId.
   for (const e of logs.filter((l) => l.event)) {
     assert.ok(e.runId, `event ${e.event} must carry a runId`);
   }
@@ -130,8 +115,6 @@ test("a delegating parent emits delegation:children-spawned with childWorkflow +
   const parentRunId = "aaaa1111-2222-3333-4444-555566667777";
   await runWorkflow(parent, { name: "Roster" }, { trackerDir, preAssignedRunId: parentRunId });
 
-  // The fan-out event lands on the PARENT's run-scope log (it's emitted from
-  // inside the parent handler's log context).
   const parentLogs = readLogs(trackerDir, "log-event-parent");
   const spawned = eventsNamed(parentLogs, "delegation:children-spawned");
   assert.ok(spawned.length >= 1, "delegation:children-spawned must be emitted on the parent log");
@@ -140,7 +123,6 @@ test("a delegating parent emits delegation:children-spawned with childWorkflow +
   assert.equal(fanOut!.count, 2, "count must equal the number of children spawned");
   assert.equal(fanOut!.runId, parentRunId, "fan-out event carries the parent runId");
 
-  // Children also reach terminal — proving the chain is observable end-to-end.
   const childLogs = readLogs(trackerDir, "log-event-child");
   const childTerminals = eventsNamed(childLogs, "run:terminal");
   assert.equal(childTerminals.length, 2, "each child emits its own run:terminal");
@@ -179,9 +161,5 @@ test("a failing run emits run:terminal with occasion=failed", async (t) => {
   assert.equal(terminalEvents.length, 1, "exactly one run:terminal on the failure path");
   assert.equal(terminalEvents[0].occasion, "failed", "failed run:terminal outcome=failed");
   assert.equal(terminalEvents[0].runId, runId, "run:terminal carries the runId");
-  // `lastStep` at the terminal emit is the encoded failed-step string written
-  // by `emitFailedFn` (`<step>:failed:<error>`) — the run:terminal event
-  // carries it verbatim. The harness scopes on runId + event + occasion, not
-  // the exact step string, so this is informational.
   assert.match(terminalEvents[0].step ?? "", /^boom:failed:/, "failed run:terminal preserves the in-flight (encoded) step");
 });

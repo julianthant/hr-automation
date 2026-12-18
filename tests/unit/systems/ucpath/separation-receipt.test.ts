@@ -46,10 +46,6 @@ vi.mock("@hr-automation/systems/ucpath/selectors", async (original) => {
     comments: { ...real.comments, commentsTextarea: () => ({ inputValue: async () => state.comments }), initiatorCommentsTextarea: () => ({ inputValue: async () => state.initiator }) },
     ssSmartHRTransactions: {
       ...real.ssSmartHRTransactions,
-      // `navigateToSsSmartHrTransactions` probes these two before deciding to
-      // skip / return-to-search / navigate (2026-09-16 sequential reuse). Both
-      // absent = this stub is on neither the search form nor a detail page, so
-      // the separations path still does the full sidebar drill it asserts.
       nameInput: () => ({ isVisible: async () => false, waitFor: async () => {} }),
       returnToSearchButton: () => ({ isVisible: async () => false }),
       emplIdInput: () => ({ fill: async () => {} }),
@@ -101,7 +97,6 @@ describe("job-scoped SS receipt reuse", () => {
     state.approvalStatus = "Approved";
     state.comments = "Student Separation effective 6/13/2026 Reason: Look for another job";
     state.initiator = "Student Separation effective 6/13/2026 Reason: Look for another job";
-    // Only one grid row so restore-path is not exercised
     const result = await findTerminationTransactionStatus(page, privateValue("id:d8411d15d4399415"), {
       ...options,
       expectedComments: "Termination eff 09/02/2026. Last Day Worked 09/01/2026. Kuali form #4671.",

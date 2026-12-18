@@ -1,13 +1,3 @@
-/**
- * Central workflow action engine — scope-boundary behavior.
- *
- * `performWorkflowAction` is the single dispatcher for operator cancel /
- * retry / delete / bump. These tests pin the blast radius: a queue-panel
- * row action touches exactly one run, a operation-view visible action touches
- * only the rows the caller passed, a group retry touches only the listed
- * members, an OCR prep cancel routes to file-scope discard, and daemon stop
- * is refused outright.
- */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -112,7 +102,6 @@ describe("performWorkflowAction — cancel scope", () => {
       assert.equal(result.count, 2);
       assert.equal(store.getTask(enqueued[0].taskId)?.state, "cancelled");
       assert.equal(store.getTask(enqueued[1].taskId)?.state, "cancelled");
-      // The third row was never passed as a target — it must stay queued.
       assert.equal(store.getTask(enqueued[2].taskId)?.state, "queued");
     } finally {
       store.close();
@@ -150,11 +139,6 @@ describe("performWorkflowAction — cancel scope", () => {
   });
 
   it("terminalizing a stranded operation coordinator reports a FLAT detail (no detail.detail nesting)", async () => {
-    // A display-only operation coordinator: prior tracker row, but no SQLite
-    // task and no descendants. Cancel terminalizes it — and the target result's
-    // `detail` must be the flat object passed to okTarget (okTarget already
-    // wraps its second argument in `{ detail }`; double-wrapping produced a
-    // malformed `detail.detail.terminalizedCoordinator`).
     trackEvent(
       {
         workflow: "oath-signature",
@@ -186,9 +170,6 @@ describe("performWorkflowAction — cancel scope", () => {
   });
 
   it("cancel falling through to descendants reports a FLAT cancelledDescendants detail", async () => {
-    // Coordinator with no SQLite task of its own, but one live queued member:
-    // the direct cancel misses ("task not found"), the tree walk cancels the
-    // member, and the coordinator's result carries the flat descendant count.
     const store = createTaskStore(openControlDb({ trackerDir: dir }));
     try {
       const today = new Date().toISOString().slice(0, 10);
@@ -200,8 +181,6 @@ describe("performWorkflowAction — cancel scope", () => {
         parentRunId: "coord-run-9",
       });
       seedPriorRow("emergency-contact", "10000009", "member-run-9");
-      // Project the member into the runs table so the tree BFS finds it under
-      // the coordinator runId.
       seedRunRow({
         workflow: "emergency-contact",
         date: today,
@@ -289,7 +268,6 @@ describe("performWorkflowAction — retry scope", () => {
       assert.equal(result.count, 2);
       assert.equal(store.listAttemptsForTask(enqueued[0].taskId).length, 2);
       assert.equal(store.listAttemptsForTask(enqueued[1].taskId).length, 2);
-      // The third member was not in the group — no extra attempt created.
       assert.equal(store.listAttemptsForTask(enqueued[2].taskId).length, 1);
     } finally {
       store.close();
@@ -341,7 +319,6 @@ describe("performWorkflowAction — rejected combinations", () => {
       assert.equal(result.count, 0);
       assert.equal(result.results.length, 0);
       assert.match(result.error ?? "", /daemon/i);
-      // The daemon-sourced request must not have touched the task.
       assert.equal(store.getTask(enqueued[0].taskId)?.state, "queued");
     } finally {
       store.close();
@@ -411,8 +388,6 @@ describe("resolveActionTargets", () => {
   });
 });
 
-// ── Helper: seed runs rows directly into the SQLite projection ────────────────
-
 function seedRunRow(opts: {
   workflow: string;
   date: string;
@@ -447,11 +422,8 @@ describe("resolveActionTargets — tree scope descendant resolution", () => {
   const DATE = "2026-05-20";
 
   it("includes pending and running descendants with correct status field", () => {
-    // Root: oath-upload row
     seedRunRow({ workflow: "oath-upload", date: DATE, itemId: "sess-1", runId: "root-run", latestStatus: "running" });
-    // Pending child (OCR)
     seedRunRow({ workflow: "ocr", date: DATE, itemId: "ocr-1", runId: "child-run-1", parentRunId: "root-run", latestStatus: "pending" });
-    // Running child (oath-signature)
     seedRunRow({ workflow: "oath-signature", date: DATE, itemId: "sig-1", runId: "child-run-2", parentRunId: "root-run", latestStatus: "running" });
 
     const req: WorkflowActionRequest = {
@@ -465,7 +437,6 @@ describe("resolveActionTargets — tree scope descendant resolution", () => {
     assert.ok(resolved.ok);
 
     const targets = resolved.targets;
-    // Root + 2 non-terminal children
     assert.equal(targets.length, 3);
 
     const pending = targets.find((t) => t.runId === "child-run-1");
@@ -479,11 +450,8 @@ describe("resolveActionTargets — tree scope descendant resolution", () => {
 
   it("excludes terminal (done/failed/skipped) descendants from the cancel set", () => {
     seedRunRow({ workflow: "oath-upload", date: DATE, itemId: "sess-2", runId: "root-run-2", latestStatus: "running" });
-    // Done child — must be excluded
     seedRunRow({ workflow: "ocr", date: DATE, itemId: "ocr-2", runId: "done-child", parentRunId: "root-run-2", latestStatus: "done" });
-    // Failed child — must be excluded
     seedRunRow({ workflow: "oath-signature", date: DATE, itemId: "sig-2", runId: "failed-child", parentRunId: "root-run-2", latestStatus: "failed" });
-    // Pending child — must be included
     seedRunRow({ workflow: "eid-lookup", date: DATE, itemId: "eid-1", runId: "pending-child", parentRunId: "root-run-2", latestStatus: "pending" });
 
     const req: WorkflowActionRequest = {
@@ -497,7 +465,6 @@ describe("resolveActionTargets — tree scope descendant resolution", () => {
     assert.ok(resolved.ok);
 
     const runIds = resolved.targets.map((t) => t.runId);
-    // Root and pending child only — terminal rows excluded
     assert.ok(runIds.includes("root-run-2"), "root must be included");
     assert.ok(runIds.includes("pending-child"), "pending child must be included");
     assert.ok(!runIds.includes("done-child"), "done child must be excluded");
@@ -507,9 +474,7 @@ describe("resolveActionTargets — tree scope descendant resolution", () => {
 
   it("still descends through terminal nodes to find non-terminal grandchildren", () => {
     seedRunRow({ workflow: "oath-upload", date: DATE, itemId: "sess-3", runId: "root-run-3", latestStatus: "running" });
-    // Done intermediate — excluded from cancel set but BFS must continue through it
     seedRunRow({ workflow: "ocr", date: DATE, itemId: "ocr-3", runId: "done-mid", parentRunId: "root-run-3", latestStatus: "done" });
-    // Running grandchild under the done intermediate — must be included
     seedRunRow({ workflow: "oath-signature", date: DATE, itemId: "sig-3", runId: "running-grand", parentRunId: "done-mid", latestStatus: "running" });
 
     const req: WorkflowActionRequest = {

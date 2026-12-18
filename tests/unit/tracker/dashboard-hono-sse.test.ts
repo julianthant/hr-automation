@@ -106,13 +106,11 @@ async function readSseMessages(
   };
 }
 
-/** Build a hub URL for a single subscription. */
 function hubUrl(topic: string, params: unknown): string {
   const subs = encodeURIComponent(JSON.stringify([{ id: "s1", topic, params }]));
   return `/events/hub?subs=${subs}`;
 }
 
-/** Extract the inner `data` field from a hub envelope message. */
 function unpack(msg: { data: string }): unknown {
   const envelope = JSON.parse(msg.data) as { sub: string; data: unknown; event?: string };
   return envelope.data;

@@ -1,20 +1,3 @@
-/**
- * Task 6.2 — override-changes-projection
- *
- * Verify that a delegation-naming
- * OVERRIDE changes the projected member/prep title+subtitle end-to-end, and
- * reverts when the override is deleted.
- *
- * Flow: writeOverride → effectiveMetadata → buildWorkflowRunProjection
- *       → deleteOverride → effectiveMetadata → reverts to baseline.
- *
- * Three cases:
- *   - Member (oath-signature): overrides both memberTitle + memberSubtitle
- *   - Prep (ocr): overrides prepTitle only (subtitle unchanged)
- *   - Top-level (work-study): overrides naming.title + naming.subtitle on a
- *     NON-member, NON-prep stamped row — the surface that was SHADOWED until
- *     Task 6.3 wired effective top-level naming into the projection.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -31,7 +14,6 @@ import {
 import { getAll } from "@hr-automation/runtime/kernel/registry";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
-// Side-effect imports register every kernel workflow in the metadata registry.
 import "@hr-automation/workflows/person-lookup/workflow";
 import "@hr-automation/workflows/crm-doc-download/workflow";
 import "@hr-automation/workflows/emergency-contact/workflow";
@@ -61,12 +43,10 @@ describe("override-changes-projection (Task 6.2)", () => {
       const dir = mkdtempSync(join(tmpdir(), "wfpres-member-"));
       t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
 
-      // Get base metadata from registry (populated by side-effect imports above)
       const all = getAll();
       const oathMeta = all.find((m) => m.name === "oath-signature");
       assert.ok(oathMeta, "oath-signature must be registered");
 
-      // Build a delegated member entry (parentRunId set → member scope)
       const member = entry({
         workflow: "oath-signature",
         id: "signer-001",
@@ -82,15 +62,10 @@ describe("override-changes-projection (Task 6.2)", () => {
         },
       });
 
-      // ─── BASELINE (no override) ───────────────────────────────────────────
       const baseline = buildWorkflowRunProjection(member, {});
       assert.equal(baseline.title, privateValue("name:17a6fb0c3906628f"), "baseline title = person name");
       assert.equal(baseline.subtitle, privateValue("id:dfa73f9264a72c07"), "baseline subtitle = EID (eid-else-trace default)");
 
-      // ─── WRITE OVERRIDE ───────────────────────────────────────────────────
-      // memberTitle: custom-template exercises the template engine end-to-end
-      // memberSubtitle: trace-only swaps the subtitle off EID
-      // BOTH must be set or resolveMemberPresentation is a no-op (projection.ts:194)
       writeOverride(dir, "oath-signature", {
         presentation: {
           delegation: {
@@ -100,7 +75,6 @@ describe("override-changes-projection (Task 6.2)", () => {
         },
       });
 
-      // ─── effectiveMetadata reflects the override ──────────────────────────
       const eff = effectiveMetadata(oathMeta, dir);
       assert.deepEqual(
         eff.presentation?.delegation?.memberTitle,
@@ -113,29 +87,24 @@ describe("override-changes-projection (Task 6.2)", () => {
         "effectiveMetadata.presentation.delegation.memberSubtitle == override",
       );
 
-      // ─── PROJECTION CHANGES ───────────────────────────────────────────────
       const overridden = buildWorkflowRunProjection(member, {
         resolvePresentation: () => eff.presentation,
       });
 
-      // Custom-template rendered: "{name} — Signer" with name="name:17a6fb0c3906628f"
       assert.equal(
         overridden.title,
         privateValue("name:17a6fb0c3906628f") + " — Signer",
         "overridden title = template rendered",
       );
-      // trace-only subtitle = the __traceId value
       assert.equal(
         overridden.subtitle,
         "os-120000-abcd",
         "overridden subtitle = trace id",
       );
 
-      // Load-bearing change assertions: both must differ from baseline
       assert.notEqual(overridden.title, baseline.title, "title CHANGED from baseline");
       assert.notEqual(overridden.subtitle, baseline.subtitle, "subtitle CHANGED from baseline");
 
-      // ─── DELETE OVERRIDE → REVERT ─────────────────────────────────────────
       const deleted = deleteOverride(dir, "oath-signature");
       assert.ok(deleted, "deleteOverride returned true (file existed)");
 
@@ -161,9 +130,6 @@ describe("override-changes-projection (Task 6.2)", () => {
       const ocrMeta = all.find((m) => m.name === "ocr");
       assert.ok(ocrMeta, "ocr must be registered");
 
-      // Build an OCR prep entry (archetype:"preview", mode:"prepare").
-      // queueRowKind:"file" is required so resolveQueueRowPresentation takes the
-      // naming path (kind must be non-undefined for the custom-template to render).
       const prep = entry({
         workflow: "ocr",
         id: "ocr-prep-001",
@@ -180,12 +146,9 @@ describe("override-changes-projection (Task 6.2)", () => {
         },
       });
 
-      // ─── BASELINE (no override) ───────────────────────────────────────────
       const baseline = buildWorkflowRunProjection(prep, {});
       assert.equal(baseline.title, "oath-batch.pdf", "baseline title = pdf filename");
 
-      // ─── WRITE OVERRIDE ───────────────────────────────────────────────────
-      // prepTitle: custom-template using {pdfOriginalName} (verified token in template.ts)
       writeOverride(dir, "ocr", {
         presentation: {
           delegation: {
@@ -197,7 +160,6 @@ describe("override-changes-projection (Task 6.2)", () => {
         },
       });
 
-      // ─── effectiveMetadata reflects the override ──────────────────────────
       const eff = effectiveMetadata(ocrMeta, dir);
       assert.deepEqual(
         eff.presentation?.delegation?.prepTitle,
@@ -205,29 +167,24 @@ describe("override-changes-projection (Task 6.2)", () => {
         "effectiveMetadata.presentation.delegation.prepTitle == override",
       );
 
-      // ─── PROJECTION CHANGES (title only) ─────────────────────────────────
       const overridden = buildWorkflowRunProjection(prep, {
         resolvePresentation: () => eff.presentation,
       });
 
-      // Template rendered: "{pdfOriginalName} — Review" → "oath-batch.pdf — Review"
       assert.equal(
         overridden.title,
         "oath-batch.pdf — Review",
         "overridden title = template rendered",
       );
 
-      // subtitle is UNCHANGED — prepTitle is title-only (projection.ts:346-347)
       assert.equal(
         overridden.subtitle,
         baseline.subtitle,
         "overridden subtitle == baseline subtitle (prepTitle does not affect subtitle)",
       );
 
-      // Load-bearing change assertion: title must differ
       assert.notEqual(overridden.title, baseline.title, "title CHANGED from baseline");
 
-      // ─── DELETE OVERRIDE → REVERT ─────────────────────────────────────────
       const deleted = deleteOverride(dir, "ocr");
       assert.ok(deleted, "deleteOverride returned true (file existed)");
 
@@ -249,9 +206,6 @@ describe("override-changes-projection (Task 6.2)", () => {
       const wsMeta = all.find((m) => m.name === "work-study");
       assert.ok(wsMeta, "work-study must be registered");
 
-      // A flat, top-level person row: NO parentRunId (not a member), NOT a prep
-      // row, and STAMPED (queueRowKind:"person"). This is exactly the surface
-      // whose operator naming override was shadowed before Task 6.3.
       const row = entry({
         workflow: "work-study",
         id: "ws-person-001",
@@ -266,18 +220,10 @@ describe("override-changes-projection (Task 6.2)", () => {
         },
       });
 
-      // ─── BASELINE (no override) ───────────────────────────────────────────
-      // Default person kind: title = name, subtitle = EID (eid-else-trace).
       const baseline = buildWorkflowRunProjection(row, {});
       assert.equal(baseline.title, privateValue("name:17a6fb0c3906628f"), "baseline title = person name");
       assert.equal(baseline.subtitle, "20001234", "baseline subtitle = EID (eid-else-trace default)");
 
-      // ─── WRITE OVERRIDE ───────────────────────────────────────────────────
-      // naming.title: custom-template → a value ONLY reachable via the naming
-      //   path (default person-name yields the bare "name:17a6fb0c3906628f").
-      // naming.subtitle: trace-only → swaps the subtitle off the EID to the
-      //   trace id — also ONLY reachable via the naming path (default is
-      //   eid-else-trace, which returns the EID here).
       writeOverride(dir, "work-study", {
         presentation: {
           naming: {
@@ -287,7 +233,6 @@ describe("override-changes-projection (Task 6.2)", () => {
         },
       });
 
-      // ─── effectiveMetadata reflects the override ──────────────────────────
       const eff = effectiveMetadata(wsMeta, dir);
       assert.deepEqual(
         eff.presentation?.naming?.title,
@@ -300,34 +245,24 @@ describe("override-changes-projection (Task 6.2)", () => {
         "effectiveMetadata.presentation.naming.subtitle == override",
       );
 
-      // ─── PROJECTION CHANGES — the previously-shadowed surface ─────────────
       const overridden = buildWorkflowRunProjection(row, {
         resolvePresentation: () => eff.presentation,
       });
 
-      // Custom-template rendered: "{name} · Work-Study" with name="name:17a6fb0c3906628f".
-      // This value is reachable ONLY through the top-level naming path — no
-      // other precedence term (delegationTitle/resolveEntryTitle/presentation/
-      // fallback) can produce it for this row.
       assert.equal(
         overridden.title,
         privateValue("name:17a6fb0c3906628f") + " · Work-Study",
         "overridden title = top-level custom template rendered",
       );
-      // trace-only subtitle = the __traceId value, NOT the EID — only the naming
-      // path yields this (the default eid-else-trace returns "20001234").
       assert.equal(
         overridden.subtitle,
         "ws-140000-9f3a",
         "overridden subtitle = trace id (only reachable via naming)",
       );
 
-      // Load-bearing change assertions: both must differ from baseline — i.e.
-      // the override is no longer SHADOWED, it reaches the live top-level row.
       assert.notEqual(overridden.title, baseline.title, "title CHANGED from baseline (was shadowed)");
       assert.notEqual(overridden.subtitle, baseline.subtitle, "subtitle CHANGED from baseline (was shadowed)");
 
-      // ─── DELETE OVERRIDE → REVERT ─────────────────────────────────────────
       const deleted = deleteOverride(dir, "work-study");
       assert.ok(deleted, "deleteOverride returned true (file existed)");
 

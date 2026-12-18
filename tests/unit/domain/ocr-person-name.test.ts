@@ -39,8 +39,6 @@ describe("applyPersonLookupNameToOcrRecord", () => {
     });
     assert.equal(rec.firstName, "Gema");
     assert.equal(rec.lastName, "Garcia Solis");
-    // printedName is the PAPER side of the verify name check — enrichment
-    // must never clobber it, or the check compares the lookup to itself.
     assert.equal(rec.printedName, privateValue("name:eaa5934db04019d9"));
   });
 
@@ -115,9 +113,6 @@ describe("mergeOcrPersonNameParts", () => {
     });
   });
 
-  // OCR sometimes puts the EID in firstName/name. Clearing First Name must
-  // NOT resurrect that stale fullName — otherwise the field looks uneditable
-  // (select-all + Delete snaps the EID right back into the input).
   it("clearing firstName when fullName is the EID does not snap the EID back", () => {
     const merged = mergeOcrPersonNameParts(
       { firstName: privateValue("id:c575d6853c4675f4"), lastName: "", fullName: privateValue("id:c575d6853c4675f4") },

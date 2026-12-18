@@ -1,11 +1,3 @@
-/**
- * The "Run I-9 Check" member fan-out — REAL i9-check daemon tasks enqueued
- * when the (approve-less) delegated i9 OCR run completes, plus display-only
- * failed rows for never-searchable pages.
- *
- * Covers the pure planner (`buildI9CheckMemberPlan`), the enqueue path
- * (`enqueueI9CheckMemberTasks`, override seam), and the prepare-route wiring.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from "vitest";
 import assert from "node:assert/strict";
@@ -80,8 +72,6 @@ function rec(over: Partial<I9PreviewRecord> = {}): I9PreviewRecord {
 }
 
 const CTX = { sessionId: "sess-i9", ocrRunId: "ocr-run-1" };
-
-// ─── buildI9CheckMemberPlan (pure) ───────────────────────────
 
 test("plan: a searchable Section 1 becomes a REAL member task with normalized SSN + DOB", () => {
   const plan = buildI9CheckMemberPlan([rec({ hireDate: "04/25/2016", section2Page: 9 })], CTX);
@@ -233,16 +223,12 @@ test("plan: the SSN NEVER appears in seedData or log lines", () => {
   assert.ok(logBlob.includes("04/01/1998"), "and states the DOB");
 });
 
-// ─── the found / not-found queue tag ─────────────────────────
-
 test("i9CheckResultTag: found → success chip, not-found → warning chip, unanswered → NO chip", () => {
   assert.equal(i9CheckResultTag({ data: { ucpathFound: "true" } })?.text, "In UCPath");
   assert.equal(i9CheckResultTag({ data: { ucpathFound: "false" } })?.text, "Not in UCPath");
   assert.equal(i9CheckResultTag({ data: {} }), null);
   assert.equal(i9CheckResultTag({ data: { ucpathFound: "" } }), null);
 });
-
-// ─── enqueueI9CheckMemberTasks ───────────────────────────────
 
 function seedCompletedI9OcrRow(dir: string, sessionId: string, runId: string, records: I9PreviewRecord[]): void {
   mkdirSync(rowsDir(dir), { recursive: true });
@@ -282,8 +268,6 @@ function buildEnqueueArgs(
     trackerDir: dir,
     ensureDaemonsAndEnqueueOverride: async (_wf, inputs, flags, opts) => {
       captured.push({ inputs, flags: flags as never, opts });
-      // Mirror the real enqueue: fire onPreEmitPending once per input with the
-      // pre-assigned runId + resolved itemId.
       const runIds = opts.runIds as string[];
       const deriveItemId = opts.deriveItemId as (input: unknown) => string;
       const onPreEmitPending = opts.onPreEmitPending as (
@@ -293,7 +277,6 @@ function buildEnqueueArgs(
         itemId: string,
       ) => void;
       inputs.forEach((input, i) => {
-        // The real idFn strips __runtimeOptions before deriveItemId.
         const { __runtimeOptions: _r, ...cleaned } = input as Record<string, unknown>;
         const itemId = deriveItemId(cleaned);
         onPreEmitPending(input, runIds[i], opts.parentRunId as string, itemId);
@@ -322,7 +305,6 @@ test("enqueue: one REAL member task per person — retryable rows, no displayOnl
   const summary = await enqueueI9CheckMemberTasks(buildEnqueueArgs(dir, captured));
   assert.deepEqual(summary, { enqueued: 2, displayFailed: 0 });
 
-  // The enqueue call: wrapped inputs carry the runtime options channel.
   assert.equal(captured.length, 1);
   const wrapped = captured[0].inputs as Array<Record<string, unknown>>;
   assert.equal(wrapped.length, 2);
@@ -335,7 +317,6 @@ test("enqueue: one REAL member task per person — retryable rows, no displayOnl
   assert.equal(captured[0].opts.existingTaskPolicy, "idempotent");
   assert.equal(captured[0].opts.parentRunId, "op-run-1");
 
-  // The pre-emitted pending rows.
   const rows = readRows(dir, "i9-check");
   assert.equal(rows.length, 2);
   for (const row of rows) {
@@ -351,7 +332,6 @@ test("enqueue: one REAL member task per person — retryable rows, no displayOnl
     assert.ok(!blob.includes(privateValue("ssn:01a54629efb95228")) && !blob.includes("123456789"), "no SSN on the JSONL row");
   }
 
-  // Each pending member row carries its OCR-provenance logs under its own runId.
   const logPath = join(dir, "logs", `i9-check-${todayLocal()}.jsonl`);
   assert.ok(existsSync(logPath));
   const logs = readFileSync(logPath, "utf8")
@@ -426,8 +406,6 @@ test("enqueue: a missing TIMEKEEPER_NAME fails the fan-out loudly BEFORE any enq
   assert.equal(captured.length, 0, "nothing may be enqueued without the reviewer identity");
 });
 
-// ─── display-only rows are not retryable ─────────────────────
-
 test("a display-only failure row offers delete but NOT retry/cancel/bump", () => {
   const entry = {
     workflow: "i9-check",
@@ -448,8 +426,6 @@ test("a display-only failure row offers delete but NOT retry/cancel/bump", () =>
   const kinds = projection.actions.filter((a) => a.enabled).map((a) => a.kind);
   assert.deepEqual(kinds, ["delete"], "retry on a task-less row would enqueue a run that never existed");
 });
-
-// ─── prepare-route wiring ────────────────────────────────────
 
 test("prepare: a completed delegated i9 run enqueues member tasks; the coordinator stays RUNNING for the rollup", async () => {
   const dir = mkdtempSync(join(tmpdir(), "i9-prepare-"));
@@ -526,8 +502,6 @@ test("prepare: a FAILED fan-out drives the coordinator failed — never a silent
   }
 });
 
-// ─── input round-trip sanity ─────────────────────────────────
-
 test("plan inputs parse through the i9-check workflow schema — and NEVER through separations", async () => {
   const { i9CheckWorkflow } = await import("@hr-automation/workflows/i9-check/workflow");
   const { separationsWorkflow } = await import("@hr-automation/workflows/separations/workflow");
@@ -535,7 +509,5 @@ test("plan inputs parse through the i9-check workflow schema — and NEVER throu
   const parsed = i9CheckWorkflow.config.schema.parse(plan.tasks[0].input) as I9CheckMemberInput;
   assert.equal(parsed.mode, "i9-check");
   assert.equal(parsed.person.name, privateValue("name:17a6fb0c3906628f"));
-  // Post-split safety: the separations (termination) schema must REJECT an
-  // i9-check payload outright — a replay can never become a termination.
   assert.throws(() => separationsWorkflow.config.schema.parse(plan.tasks[0].input));
 });

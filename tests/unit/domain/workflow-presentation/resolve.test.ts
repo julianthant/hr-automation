@@ -1,4 +1,3 @@
-// tests/unit/domain/workflow-presentation/resolve.test.ts
 import { describe, it, expect } from "vitest";
 import {
   defaultPresentationFromMetadata,
@@ -36,7 +35,7 @@ describe("mergePresentation", () => {
       naming: { title: { scheme: "custom-template", template: "{name}" } } as any,
     });
     expect(merged.naming?.title?.scheme).toBe("custom-template");
-    expect(merged.naming?.subtitle?.scheme).toBe("eid-else-trace"); // untouched
+    expect(merged.naming?.subtitle?.scheme).toBe("eid-else-trace");
   });
 
   it("undefined override returns base unchanged (deep-equal)", () => {

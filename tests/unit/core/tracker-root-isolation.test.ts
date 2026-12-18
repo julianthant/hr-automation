@@ -17,8 +17,6 @@ import { closeStateDbForTests } from '@hr-automation/tracker/state/db'
 import { rowsDir, screenshotsDir } from '@hr-automation/tracker/paths'
 import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 
-// Fake Session with no browsers — the test workflow uses `systems: []`, so
-// nothing calls `page()` / `healthCheck()`. Mirrors `stubLaunch` in daemon.test.ts.
 function stubLaunch(): typeof Session.launch {
   return (async () =>
     Session.forTesting({
@@ -65,22 +63,14 @@ async function waitFor(
 
 const REAL_TRACKER_DIR = '.tracker'
 
-/** Snapshot the real `.tracker/` top-level listing (or null if it doesn't exist). */
 function snapshotRealTracker(): string[] | null {
   if (!existsSync(REAL_TRACKER_DIR)) return null
   return readdirSync(REAL_TRACKER_DIR).sort()
 }
 
-// ─── (a) Whole-run isolation through the REAL daemon, in-process ────────────
-// Proves both halves of the contract at once:
-//   1. A real daemon driven at a temp `trackerDir` writes its entire run
-//      footprint (rows/, state.db, daemons/) UNDER that temp dir.
-//   2. The real `.tracker/` receives NO new files from the test — captured
-//      before/after and asserted unchanged (covers "no real-tracker writes").
 test('daemon run at a temp trackerDir lands entirely there + leaves .tracker untouched', async () => {
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'tracker-root-iso-'))
-  // Capture the real `.tracker/` listing (or its non-existence) BEFORE the run.
   const before = snapshotRealTracker()
 
   let ran = false
@@ -99,7 +89,6 @@ test('daemon run at a temp trackerDir lands entirely there + leaves .tracker unt
       },
     })
 
-    // Enqueue BEFORE starting the daemon so the first claim sees work.
     await enqueueItems<{ id: string }>(
       'troot-iso',
       [{ id: 'only' }],
@@ -131,15 +120,11 @@ test('daemon run at a temp trackerDir lands entirely there + leaves .tracker unt
     })
     await runPromise
 
-    // ── The whole run footprint is UNDER the temp dir ──
-    // rows/ has a done row for our workflow.
     const rowsForWf = readdirSync(rowsDir(dir)).filter((f) =>
       f.startsWith('troot-iso-'),
     )
     assert.equal(rowsForWf.length >= 1, true, 'rows/ has a troot-iso row file')
-    // SQLite state.db lives at the temp root.
     assert.equal(existsSync(join(dir, 'state.db')), true, 'state.db at temp root')
-    // daemon lockfile/log artifacts under daemons/.
     assert.equal(existsSync(join(dir, 'daemons')), true, 'daemons/ at temp root')
     assert.equal(
       readdirSync(join(dir, 'daemons')).length > 0,
@@ -147,7 +132,6 @@ test('daemon run at a temp trackerDir lands entirely there + leaves .tracker unt
       'daemons/ has artifacts',
     )
 
-    // ── The real `.tracker/` is UNCHANGED by this test ──
     const after = snapshotRealTracker()
     assert.deepEqual(
       after,
@@ -160,9 +144,6 @@ test('daemon run at a temp trackerDir lands entirely there + leaves .tracker unt
   }
 })
 
-// ─── (b1) Screenshot seam: Session.launch({ screenshotDir }) wins ───────────
-// Proves the NEW `LaunchOpts.screenshotDir` flows into `state.screenshotDir`,
-// which `screenshotAll`/`captureAll` honor over `PATHS.screenshotDir`.
 test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not PATHS.screenshotDir', async () => {
   const shotDir = mkdtempSync(join(tmpdir(), 'launch-shots-'))
   try {
@@ -179,7 +160,6 @@ test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not
 
     const session = await Session.launch(systems, {
       screenshotDir: shotDir,
-      // Stub launch so no real browser opens; return a slot with a mock page.
       launchFn: async ({ system }) => ({
         page: mkPage(),
         browser: null as never,
@@ -194,7 +174,6 @@ test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not
       true,
       `screenshot path ${paths[0]} must sit under the launch-supplied dir`,
     )
-    // And NOT under the real PATHS.screenshotDir.
     const { PATHS } = await import('@hr-automation/services/config')
     assert.equal(
       paths[0].startsWith(`${PATHS.screenshotDir}/`),
@@ -206,15 +185,10 @@ test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not
   }
 })
 
-// ─── (b2) Env seam: HRAUTO_TRACKER_DIR steers PATHS at module load ──────────
-// Proves config.ts now reads the env the daemon spawner sets. Uses
-// vi.resetModules() + a fresh dynamic import so the singleton PATHS for other
-// tests is never corrupted (cache-bust pattern from tests/CLAUDE.md).
 test('HRAUTO_TRACKER_DIR steers PATHS.trackerDir/screenshotDir; unset → .tracker', async () => {
   const root = '/tmp/hrauto-iso-root'
   const prev = process.env.HRAUTO_TRACKER_DIR
   try {
-    // ── Env SET → PATHS follow it ──
     vi.resetModules()
     process.env.HRAUTO_TRACKER_DIR = root
     const setMod = await import('@hr-automation/services/config')
@@ -225,7 +199,6 @@ test('HRAUTO_TRACKER_DIR steers PATHS.trackerDir/screenshotDir; unset → .track
       'PATHS.screenshotDir derives from the env root',
     )
 
-    // ── Env UNSET → back to `.tracker` (backward compat) ──
     vi.resetModules()
     delete process.env.HRAUTO_TRACKER_DIR
     const unsetMod = await import('@hr-automation/services/config')
@@ -236,8 +209,6 @@ test('HRAUTO_TRACKER_DIR steers PATHS.trackerDir/screenshotDir; unset → .track
       'unset → .tracker/screenshots',
     )
   } finally {
-    // Restore env + module registry so the singleton PATHS other tests see is
-    // the real `.tracker`-backed one.
     if (prev === undefined) delete process.env.HRAUTO_TRACKER_DIR
     else process.env.HRAUTO_TRACKER_DIR = prev
     vi.resetModules()

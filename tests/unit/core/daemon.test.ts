@@ -41,8 +41,6 @@ import { log } from '@hr-automation/tracker/log'
 
 import * as queueModule from '@hr-automation/runtime/daemon/queue'
 
-// Fake Session that has no browsers — works fine because our test workflow
-// uses `systems: []` so nothing calls `page()` / `healthCheck()`.
 function stubLaunch(): typeof Session.launch {
   return (async () => {
     return Session.forTesting({
@@ -109,13 +107,6 @@ async function waitFor(pred: () => boolean | Promise<boolean>, timeoutMs = 3000)
   throw new Error(`waitFor timed out after ${timeoutMs}ms`)
 }
 
-/**
- * Stand up a minimal `/whoami` HTTP server that positively identifies as the
- * given (workflow, instanceId) — i.e. a RESPONSIVE peer daemon. The shutdown
- * reassign path now health-checks peers before requeuing to one, so a fake
- * lockfile alone (PID alive, port dead) no longer counts as a usable peer; the
- * peer must actually answer `/whoami`.
- */
 async function startWhoamiServer(
   workflow: string,
   instanceId: string,
@@ -167,7 +158,6 @@ test('runWorkflowDaemon: /whoami handshake + graceful /stop removes lockfile', a
 
     await runPromise
 
-    // Lockfile should be gone after graceful shutdown.
     const entries = readdirSync(join(dir, 'daemons')).filter((f) =>
       f.startsWith('dint-a-') && f.endsWith('.lock.json'),
     )
@@ -232,8 +222,6 @@ test('runWorkflowDaemon: /stop during launch/auth aborts session launch and leav
       new Promise((_, reject) => setTimeout(() => reject(new Error('daemon did not stop during auth')), 1_500)),
     ])
     assert.equal(abortObserved, true)
-    // Auth never completed → leave the queue intact so a newly spawned worker
-    // can finish Duo and claim (mass-failing here is the "Add a worker" cascade).
     const state = await readQueueStateIncludingTerminals('dint-stop-auth', dir)
     assert.equal(state.failed.length, 0)
     assert.equal(state.queued.length, 1)
@@ -349,8 +337,6 @@ test('runWorkflowDaemon: /stop during auth leaves queued child display fields fo
     })
     await runPromise
 
-    // Mid-auth stop must NOT emit a failed tracker row — the task stays queued
-    // with its original pending display fields for the next worker.
     const state = await readQueueStateIncludingTerminals('dint-stop-queued-display', dir)
     assert.equal(state.failed.length, 0)
     assert.equal(state.queued.length, 1)
@@ -394,7 +380,6 @@ test('runWorkflowDaemon: processes queued items via claim loop', async () => {
       },
     })
 
-    // Enqueue BEFORE starting the daemon so the first readQueueState sees work.
     await enqueueItems<{ id: string }>(
       'dint-b',
       [{ id: 'one' }, { id: 'two' }],
@@ -522,14 +507,6 @@ test('runWorkflowDaemon: records worker ownership, heartbeats, browser pids, and
 })
 
 test('runWorkflowDaemon: resets every system between items on the NORMAL (non-cancel) path', async () => {
-  // Regression (2026-07-31, live): the between-items `session.reset` was gated
-  // on `isCancelOutcome`, so the daemon — the path every dashboard operator run
-  // takes — was the ONLY run mode that did not reset pages between items (the
-  // in-process batch `kernel/workflow.ts` and pool `kernel/pool-core.ts` paths
-  // both do). Page state therefore leaked across every doc in a batch: in a
-  // 23-doc separations run, New Kronos stayed parked on doc #1's employee
-  // Timecard, so for docs #2..#23 the "Go To → Timecard" option never rendered
-  // and 20 of 21 found employees failed to open a timecard.
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-reset-'))
   const control = openControlDb({ trackerDir: dir })
@@ -553,7 +530,6 @@ test('runWorkflowDaemon: resets every system between items on the NORMAL (non-ca
       },
     })
 
-    // Two items that both complete NORMALLY (done) — no cancel anywhere.
     await enqueueItems<{ id: string }>(
       'dint-reset',
       [{ id: 'one' }, { id: 'two' }],
@@ -575,7 +551,6 @@ test('runWorkflowDaemon: resets every system between items on the NORMAL (non-ca
       5_000,
     )
 
-    // One reset per completed item, for every declared system.
     await waitFor(() => resetCalls.filter((id) => id === 'ucpath').length >= 2, 5_000)
     assert.equal(
       resetCalls.filter((id) => id === 'ucpath').length >= 2,
@@ -656,15 +631,6 @@ test('runWorkflowDaemon: browser disconnect cancels in-flight step errors', asyn
 })
 
 test('runWorkflowDaemon: /stop force-cancels an in-flight handler parked in a signal-only wait (no live browser)', async () => {
-  // Regression: oath-upload's `wait-approval` step parks the handler in
-  // `subscribeToApproval` — a NON-Playwright, signal-only await — with NO
-  // live browser (ServiceNow auth is deferred until after the wait). A
-  // force-stop tears the daemon down by aborting the LAUNCH controller and
-  // killing chromium, but neither unblocks a signal-only await. Pre-fix the
-  // force-stop never aborted the in-flight run's per-run AbortController, so
-  // the claim loop stayed blocked on `await runOneItem`, never re-observed
-  // `shuttingDown`, and never reached the outer-finally shutdown sweep — a
-  // deadlock: the daemon stayed alive forever and the row stayed "running".
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-stop-signal-wait-'))
   const control = openControlDb({ trackerDir: dir })
@@ -684,8 +650,6 @@ test('runWorkflowDaemon: /stop force-cancels an in-flight handler parked in a si
       handler: async (ctx) => {
         await ctx.step('wait-approval', async () => {
           started.resolve()
-          // Signal-only await: resolves only when ctx.signal aborts. No
-          // Playwright call, no browser — killing chromium does nothing.
           await new Promise<void>((_resolve, reject) => {
             if (ctx.signal.aborted) {
               reject(new Error('aborted before wait'))
@@ -724,7 +688,6 @@ test('runWorkflowDaemon: /stop force-cancels an in-flight handler parked in a si
       body: JSON.stringify({ force: true }),
     })
 
-    // The daemon MUST exit. Pre-fix this races to the timeout (deadlock).
     await Promise.race([
       runPromise,
       new Promise((_, reject) =>
@@ -736,14 +699,8 @@ test('runWorkflowDaemon: /stop force-cancels an in-flight handler parked in a si
     ])
 
     const [task] = taskStore.listTasksForWorkflow('dint-stop-signal-wait')
-    // Single daemon, force `/stop` with no `reassign` and no surviving peer →
-    // the in-flight item FAILS (red), per the 2026-06-07 reassign-or-fail
-    // model. (A per-instance stop with a live peer would re-queue it instead.)
     assert.equal(task.state, 'failed')
   } finally {
-    // Best-effort: if the daemon is still parked (fix absent → /stop
-    // deadlocked), /cancel-current DOES abort ctx.signal and unblocks the
-    // handler, so the leaked daemon exits instead of hanging the runner.
     if (port !== undefined && inFlight) {
       await fetch(`http://127.0.0.1:${port}/cancel-current`, {
         method: 'POST',
@@ -763,17 +720,6 @@ test('runWorkflowDaemon: /stop force-cancels an in-flight handler parked in a si
 })
 
 test('runWorkflowDaemon: force-/stop of an in-flight signal-only wait writes EXACTLY ONE terminal row (failed, NO step:cancelled) — VQ-003', async () => {
-  // VQ-003 regression. Pre-fix, a force-shutdown of a daemon parked in a
-  // signal-only wait DOUBLE-terminalized the one in-flight run:
-  //   1. `withTrackedWorkflow`'s catch emitted a `failed/step:cancelled` row
-  //      when the abort unwound the handler (the kernel's cancelled terminal).
-  //   2. `failInFlightItem` then emitted the canonical
-  //      `failed` (no step:cancelled) row from the daemon teardown.
-  // Latest-wins landed the right red FAILED, but the transient orange
-  // Cancelled chip + "Cancelled by user" cause polluted the row history. The
-  // fix threads `origin:'shutdown'` through `runRegistry.cancel` so the kernel
-  // suppresses its terminal cancelled row for daemon-originated cancels,
-  // leaving the daemon's `failInFlightItem` the SOLE terminal emitter.
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-vq003-'))
   const control = openControlDb({ trackerDir: dir })
@@ -827,7 +773,6 @@ test('runWorkflowDaemon: force-/stop of an in-flight signal-only wait writes EXA
     assert.ok(inFlight, 'precondition: daemon reports an in-flight run')
     const runId = inFlight.runId
 
-    // Workflow-scoped Stop-All: force, no reassign, no peer → in-flight FAILS.
     await fetch(`http://127.0.0.1:${port}/stop`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -844,9 +789,6 @@ test('runWorkflowDaemon: force-/stop of an in-flight signal-only wait writes EXA
     const [task] = taskStore.listTasksForWorkflow('dint-vq003')
     assert.equal(task.state, 'failed', 'in-flight item fails for a lone-daemon force-stop')
 
-    // Inspect the JSONL row history for THIS run. The contract: exactly ONE
-    // terminal row for the run — status `failed`, NO `step:"cancelled"` — and
-    // NO transient `failed/step:cancelled` row written before it.
     const date = dateLocal()
     const jsonlPath = rowFilePath('dint-vq003', date, dir)
     const rows = readFileSync(jsonlPath, 'utf-8')
@@ -890,22 +832,6 @@ test('runWorkflowDaemon: force-/stop of an in-flight signal-only wait writes EXA
 })
 
 test('runWorkflowDaemon: deliberate /cancel-current of an in-flight signal-only wait writes EXACTLY ONE terminal row (failed/step:cancelled) — E2E-101', async () => {
-  // E2E-101 regression. A deliberate `/cancel-current` of an oath-upload-style
-  // ticket parked in a SIGNAL-ONLY wait (wait-approval) DOUBLE-terminalized the
-  // one in-flight run:
-  //   1. `withTrackedWorkflow`'s catch emitted a `failed/step:cancelled` row
-  //      (the kernel's terminal cancelled row) when the abort unwound the
-  //      handler — NOT suppressed for a deliberate cancel (origin:'user').
-  //   2. the daemon's deliberate-cancel branch ALSO emitted its own
-  //      `failed/step:cancelled` row.
-  // Both rows are CONSISTENT (one orange surface after latest-wins), so the
-  // display is correct — but the "exactly one terminal write per run" invariant
-  // was violated (two rows ~32ms apart). The fix: a terminal-write guard keyed
-  // by runId makes the daemon's deliberate-cancel branch a no-op once the kernel
-  // already wrote the run's terminal row (and vice-versa), so the run keeps its
-  // single orange `failed/step:cancelled` terminal. Unlike VQ-003 (shutdown
-  // origin → kernel SUPPRESSES, daemon owns), a deliberate cancel keeps the
-  // kernel row and the daemon defers — net exactly one in both cases.
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-e2e101-'))
   const control = openControlDb({ trackerDir: dir })
@@ -959,8 +885,6 @@ test('runWorkflowDaemon: deliberate /cancel-current of an in-flight signal-only 
     assert.ok(inFlight, 'precondition: daemon reports an in-flight run')
     const runId = inFlight.runId
 
-    // Deliberate per-item cancel — the daemon STAYS alive (no force, no
-    // reassign). Renders Cancelled (orange) via `step:"cancelled"`.
     const cancelRes = await fetch(`http://127.0.0.1:${port}/cancel-current`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -968,17 +892,12 @@ test('runWorkflowDaemon: deliberate /cancel-current of an in-flight signal-only 
     })
     assert.equal(cancelRes.status, 200, 'cancel-current accepted')
 
-    // The task settles cancelled (deliberate cancel keeps the daemon alive, so
-    // it claims nothing else — but the item is terminalized).
     await waitFor(
       () => taskStore.getTaskByRunId(runId)?.state === 'cancelled',
       6_000,
     )
-    inFlight = null // cancelled — no best-effort cleanup needed in finally
+    inFlight = null
 
-    // EXACTLY ONE terminal row for the run: status `failed`, step `cancelled`
-    // (the orange Cancelled badge). Pre-fix there were TWO (kernel + daemon),
-    // ~32ms apart.
     const date = dateLocal()
     const jsonlPath = rowFilePath('dint-e2e101', date, dir)
     const rows = readFileSync(jsonlPath, 'utf-8')
@@ -993,7 +912,6 @@ test('runWorkflowDaemon: deliberate /cancel-current of an in-flight signal-only 
       1,
       `expected EXACTLY ONE failed/step:cancelled terminal row; got ${cancelledTerminals.length}: ${JSON.stringify(cancelledTerminals)}`,
     )
-    // And no OTHER terminal (no stray plain failed/done) for the run.
     const otherTerminals = rows.filter(
       (r) => (r.status === 'failed' && r.step !== 'cancelled') || r.status === 'done',
     )
@@ -1010,7 +928,6 @@ test('runWorkflowDaemon: deliberate /cancel-current of an in-flight signal-only 
         body: JSON.stringify(inFlight),
       }).catch(() => {})
     }
-    // Deliberate cancel leaves the daemon alive — stop it so the runner exits.
     if (port !== undefined) {
       await fetch(`http://127.0.0.1:${port}/stop`, {
         method: 'POST',
@@ -1027,12 +944,6 @@ test('runWorkflowDaemon: deliberate /cancel-current of an in-flight signal-only 
 })
 
 test('runWorkflowDaemon: per-instance /stop with a RESPONSIVE surviving peer RE-QUEUES the in-flight item (no fail)', async () => {
-  // Per-instance stop (dashboard session card) sends `/stop { reassign: true }`.
-  // When another daemon for the workflow is still alive AND responds to
-  // `/whoami`, the daemon hands its in-flight item back to the queue
-  // (returnTaskToQueued) instead of failing it, so a surviving peer finishes
-  // the work. Asserts the task lands back in 'queued' (not terminal).
-  // (2026-06-07 reassign-or-fail; 2026-06-07 F5 peer health-check.)
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-stop-reassign-'))
   const control = openControlDb({ trackerDir: dir })
@@ -1075,14 +986,6 @@ test('runWorkflowDaemon: per-instance /stop with a RESPONSIVE surviving peer RE-
     ;({ port } = await waitForDaemon('dint-stop-reassign', dir))
     await started.promise
 
-    // A surviving, RESPONSIVE peer: a lockfile with a live pid (this process)
-    // AND a real `/whoami` server that identity-matches. The shutdown reassign
-    // path health-checks peers (F5) before requeuing, so the peer must answer
-    // `/whoami` — a dead port would now fail-loud instead. Written AFTER
-    // waitForDaemon so the test's own /status + /stop fetches target the real
-    // daemon's port (not the peer's); the cache is invalidated so the daemon's
-    // reassign-time findAliveDaemons re-probes and includes the peer (the
-    // daemon runs in-process, sharing this module's alive-daemons cache).
     ensureDaemonsDir(dir)
     const peerInstanceId = randomInstanceId('dint-stop-reassign')
     ;({ server: peerServer } = await startWhoamiServer('dint-stop-reassign', peerInstanceId))
@@ -1123,7 +1026,6 @@ test('runWorkflowDaemon: per-instance /stop with a RESPONSIVE surviving peer RE-
     ])
 
     const [task] = taskStore.listTasksForWorkflow('dint-stop-reassign')
-    // Re-queued for the surviving peer — un-claimed, NOT terminal.
     assert.equal(task.state, 'queued')
   } finally {
     if (port !== undefined && inFlight) {
@@ -1143,12 +1045,6 @@ test('runWorkflowDaemon: per-instance /stop with a RESPONSIVE surviving peer RE-
 })
 
 test('runWorkflowDaemon: per-instance /stop with an UNRESPONSIVE peer FAILS the in-flight item (fail-loud, F5)', async () => {
-  // Reassign was requested AND a peer lockfile looks alive (live PID), but the
-  // peer's port answers nothing — a wedged/zombie daemon. `findAliveDaemons`
-  // trusts it ("unreachable + PID alive"), so the old code would requeue the
-  // item to it and it would sit `queued` forever. F5: the shutdown path
-  // health-checks the peer with `/whoami`; when none respond it FAILS the
-  // in-flight item loudly (terminal `failed`) instead of parking it.
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-stop-reassign-zombie-'))
   const control = openControlDb({ trackerDir: dir })
@@ -1189,9 +1085,6 @@ test('runWorkflowDaemon: per-instance /stop with an UNRESPONSIVE peer FAILS the 
     ;({ port } = await waitForDaemon('dint-stop-zombie-peer', dir))
     await started.promise
 
-    // A WEDGED peer: live PID, but port 59999 answers nothing — `/whoami`
-    // times out → 'unreachable'. `findAliveDaemons` keeps it; F5's strict
-    // health-check rejects it.
     ensureDaemonsDir(dir)
     const peerInstanceId = randomInstanceId('dint-stop-zombie-peer')
     writeLockfile(
@@ -1222,7 +1115,6 @@ test('runWorkflowDaemon: per-instance /stop with an UNRESPONSIVE peer FAILS the 
     ])
 
     const [task] = taskStore.listTasksForWorkflow('dint-stop-zombie-peer')
-    // Failed loud (terminal), NOT re-queued to a peer that will never claim it.
     assert.equal(task.state, 'failed')
   } finally {
     if (runPromise) {
@@ -1342,12 +1234,11 @@ test('runWorkflowDaemon: /wake after idle resumes and processes new enqueue', as
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: stubLaunch(),
-      idleTimeoutMs: 10_000, // long enough that only /wake unblocks
+      idleTimeoutMs: 10_000,
     })
 
     const { port } = await waitForDaemon('dint-c', dir)
 
-    // Let the daemon enter the idle wait.
     await new Promise((r) => setTimeout(r, 200))
 
     await enqueueItems<{ id: string }>('dint-c', [{ id: 'late' }], (d) => d.id, dir)
@@ -1562,17 +1453,12 @@ test('runWorkflowDaemon: self-heals lockfile when externally deleted', async () 
     const lockPath = join(daemonsSubdir, lockfileName)
     assert.ok(existsSync(lockPath), 'lockfile should exist after start')
 
-    // Simulate the bug: something external removes the lockfile while
-    // the daemon is healthy. findAliveDaemons would return 0 and trigger
-    // a duplicate spawn. The self-heal should rewrite the lockfile within
-    // one heal-interval tick.
     rmSync(lockPath)
     assert.equal(existsSync(lockPath), false)
 
     await waitFor(() => existsSync(lockPath), 2000)
     assert.ok(existsSync(lockPath), 'lockfile should be restored by self-heal')
 
-    // findAliveDaemons must now see the daemon again.
     const alive = await findAliveDaemons('dint-heal', dir)
     assert.equal(alive.length, 1)
     assert.equal(alive[0].port, port)
@@ -1603,7 +1489,6 @@ test('runWorkflowDaemon: forwards QueueItem.parentRunId into runOneItem so track
       getId: (d) => (d as { id: string }).id,
       handler: async (ctx, _data) => {
         await ctx.step('run', async () => {
-          // empty
         })
       },
     })
@@ -1630,7 +1515,6 @@ test('runWorkflowDaemon: forwards QueueItem.parentRunId into runOneItem so track
       return st.done.length === 1
     }, 10_000)
 
-    // Verify tracker JSONL rows for this item carry parentRunId.
     const date = dateLocal()
     const jsonlPath = rowFilePath('dint-parent', date, dir)
     const raw = readFileSync(jsonlPath, 'utf-8')
@@ -1677,21 +1561,15 @@ test('ensureDaemonsAndEnqueue wakes an idle daemon after enqueue (no manual /wak
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: stubLaunch(),
-      idleTimeoutMs: 10_000, // long enough that only /wake unblocks
+      idleTimeoutMs: 10_000,
     })
 
     await waitForDaemon('dint-iss001', dir)
 
-    // Let the daemon enter the idle wait — no work is queued yet.
     await new Promise((r) => setTimeout(r, 200))
 
-    // Call ensureDaemonsAndEnqueue with NO manual /wake afterward.
-    // The fix (ISS-001) ensures the daemon is woken AFTER task rows are
-    // written, so the claim loop finds claimable work on its first re-poll.
     await ensureDaemonsAndEnqueue(wf, [{ id: 'late' }], {}, { trackerDir: dir, quiet: true })
 
-    // The daemon must claim and complete the item driven solely by the
-    // internal wake fired by ensureDaemonsAndEnqueue — no /wake from us.
     await waitFor(async () => {
       const st = await readQueueStateIncludingTerminals('dint-iss001', dir)
       return st.done.length === 1
@@ -1724,9 +1602,6 @@ test('runWorkflowDaemon: two daemons spawned serially get DISTINCT instance name
       handler: async () => {},
     })
 
-    // Daemon A: start and wait until its lockfile (carrying instanceName) is
-    // on disk — mirroring the serial spawn the parent does (it only spawns the
-    // next daemon AFTER the prior one's lockfile + /whoami are up).
     const runA = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: stubLaunch(),
@@ -1734,20 +1609,16 @@ test('runWorkflowDaemon: two daemons spawned serially get DISTINCT instance name
     })
     const a = await waitForDaemon('dint-distinct', dir)
 
-    // Daemon B: start in the SAME trackerDir. Because A's lockfile already
-    // exists, B's lockfile-time scan sees A's claimed name and skips it.
     const runB = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: stubLaunch(),
       idleTimeoutMs: 10_000,
     })
-    // Wait for two distinct daemons (two alive lockfiles).
     await waitFor(async () => {
       const alive = await findAliveDaemons('dint-distinct', dir)
       return alive.length === 2
     }, 5_000)
 
-    // The two lockfiles must carry DISTINCT instance names "<wf> 1" / "<wf> 2".
     const reserved = scanAliveDaemonInstanceNames('dint-distinct', dir)
     assert.deepEqual(
       [...reserved].sort(),
@@ -1755,9 +1626,6 @@ test('runWorkflowDaemon: two daemons spawned serially get DISTINCT instance name
       'two concurrently-alive daemons claim distinct lockfile instanceNames',
     )
 
-    // The session events must show two distinct session_create instances —
-    // proving the distinct name flowed through preAssignedInstance into
-    // withBatchLifecycle (not just the lockfile).
     await waitFor(() => {
       const created = new Set(
         readSessionEvents(dir)
@@ -1777,7 +1645,6 @@ test('runWorkflowDaemon: two daemons spawned serially get DISTINCT instance name
       'each daemon emitted session_create under its OWN distinct instance name',
     )
 
-    // Stop both daemons.
     const alive = await findAliveDaemons('dint-distinct', dir)
     for (const d of alive) {
       await fetch(`http://127.0.0.1:${d.port}/stop`, {
@@ -1786,7 +1653,6 @@ test('runWorkflowDaemon: two daemons spawned serially get DISTINCT instance name
         body: JSON.stringify({ force: false }),
       }).catch(() => {})
     }
-    // Touch the start handles so they don't dangle if a /stop above missed.
     void a
     await Promise.all([runA, runB])
   } finally {
@@ -1807,20 +1673,13 @@ test('runWorkflowDaemon: allocates from the lockfile scan in the pre-workflow_st
       handler: async () => {},
     })
 
-    // Simulate the EXACT race: a peer daemon (A) whose lockfile is on disk
-    // (carrying its allocated `instanceName`) but which has NOT yet emitted its
-    // `workflow_start` session event. This is the window between the peer
-    // writing its lockfile (daemon.ts ~242) and `withBatchLifecycle` emitting
-    // `workflow_start` (after /whoami comes up). A session-event-only allocator
-    // would see ZERO starts here and pick "dint-race 1" — colliding with the
-    // peer. The lockfile scan is the only artifact that closes this gap.
     ensureDaemonsDir(dir)
     writeLockfile(
       {
         workflow: 'dint-race',
         instanceId: 'din-peer',
-        pid: process.pid, // alive, so the scan counts it
-        port: 59999, // never probed by the sync scan
+        pid: process.pid,
+        port: 59999,
         instanceName: 'dint-race 1',
         startedAt: new Date().toISOString(),
         hostname: 'test',
@@ -1830,21 +1689,17 @@ test('runWorkflowDaemon: allocates from the lockfile scan in the pre-workflow_st
     )
     invalidateAliveDaemonsCache('dint-race', dir)
 
-    // Sanity: no session events exist yet — a pure event-count allocator is blind.
     assert.equal(
       readSessionEvents(dir).filter((e) => e.type === 'workflow_start').length,
       0,
       'no workflow_start on disk — the peer is in its pre-start window',
     )
 
-    // Start the real daemon (B). With the fix it scans the peer lockfile, sees
-    // "dint-race 1" reserved, and picks "dint-race 2".
     const runB = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: stubLaunch(),
       idleTimeoutMs: 10_000,
     })
-    // Wait until B's own lockfile is written with an instanceName.
     await waitFor(() => {
       const names = scanAliveDaemonInstanceNames('dint-race', dir)
       return names.size === 2
@@ -1857,7 +1712,6 @@ test('runWorkflowDaemon: allocates from the lockfile scan in the pre-workflow_st
       'daemon B picked "dint-race 2" from the peer lockfile scan, NOT a colliding "dint-race 1"',
     )
 
-    // B must also emit its session_create under the distinct name (preAssignedInstance).
     await waitFor(() => {
       return readSessionEvents(dir).some(
         (e) => e.type === 'session_create' && e.workflowInstance === 'dint-race 2',
@@ -1878,45 +1732,12 @@ test('runWorkflowDaemon: allocates from the lockfile scan in the pre-workflow_st
   }
 })
 
-/**
- * ISS-006 — an idle daemon whose `shuttingDown` flips true in the
- * keepalive/poll window (waiters momentarily null) must observe it and exit
- * PROMPTLY, not re-park its idle-wait for the full idle timeout.
- *
- * The race the daemon's claim loop hits: `/stop` calls `setShuttingDown(true)`
- * then `resolveShutdown()`/`resolveWake()`. Those resolves are NO-OPS whenever
- * `state.wakeResolve`/`state.shutdownResolve` are null — and they ARE null while
- * the loop is suspended at the TOP-of-iteration awaits (`pollWorkerCommands` /
- * `claimNextItem`), AFTER the `while (!state.shuttingDown)` check has already
- * passed for this iteration but BEFORE the idle-wait re-arms its waiters. When
- * `/stop` lands in that window, the loop finishes the await, finds no item, and
- * falls straight into the idle-wait `new Promise(...)` — which (before the fix)
- * arms fresh waiters and parks for the WHOLE `idleTimeoutMs` without ever
- * re-checking `state.shuttingDown` synchronously. `/stop` already fired and
- * won't fire again, so the daemon lingers the full idle window before the next
- * `if (state.shuttingDown) break`.
- *
- * To pin the race DETERMINISTICALLY (no timing luck), we suspend the loop
- * inside the FIRST `pollWorkerCommands` of the daemon's life — line ~470, the
- * top-of-iteration poll that runs once at startup BEFORE any idle-wait or
- * keepalive — by feeding it a queued `health_check` worker command whose
- * `session.healthCheck(system)` blocks on a `page.evaluate` deferred we
- * control. While the loop is parked there (waiters null), we `/stop`. Then we
- * release the deferred: the loop unwinds, claims nothing (shuttingDown→item is
- * null), and re-enters the idle-wait. With a LARGE `idleTimeoutMs` (60s) the
- * pre-fix bug strands the daemon for the full 60s; the fix's synchronous
- * `if (state.shuttingDown) { resolve(); return }` guard at the top of the
- * idle-wait executor makes it resolve immediately and break. We assert the
- * daemon promise settles WAY under the idle window (3s bound).
- */
 test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit promptly, not park the full idle timeout (ISS-006)', async () => {
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-iss006-'))
   const control = openControlDb({ trackerDir: dir })
   const workerStore = createWorkerStore(control)
   try {
-    // A workflow with ONE system, so the daemon's `health_check` worker-command
-    // handler calls `session.healthCheck(systemId)` exactly once.
     const wf = defineWorkflow({
       name: 'dint-iss006',
       schema: z.object({ id: z.string() }),
@@ -1926,16 +1747,6 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
       handler: async () => {},
     })
 
-    // Two controllable gates:
-    //  - `authGate` holds the system's auth (`session.page(ucpath)`) until the
-    //    test has read the daemon's workerId and queued a `health_check`
-    //    command. This guarantees the command is on disk BEFORE the claim
-    //    loop's FIRST top-of-iteration `pollWorkerCommands` (line ~470) runs,
-    //    so that very first poll consumes it — NOT a later idle-wait/keepalive
-    //    poll (which would land in the wrong window).
-    //  - `holdGate` blocks the `health_check` handler's `session.healthCheck`
-    //    (via `page.evaluate`) so the loop is parked INSIDE that line-470 poll,
-    //    waiters momentarily null, while the test fires `/stop`.
     const authGate = deferred<void>()
     const holdGate = deferred<void>()
     const pollWindowEntered = deferred<void>()
@@ -1948,8 +1759,6 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
         evaluate: async () => {
           evaluateCalls += 1
           if (evaluateCalls === 1) {
-            // First (and only) evaluate is the health_check probe consumed at
-            // line ~470 — park here while the test stops the daemon.
             pollWindowEntered.resolve()
             await holdGate.promise
           }
@@ -1962,7 +1771,6 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
         browsers: new Map([
           ['ucpath', { page: fakePage, browser: null as never, context: fakeContext, chromiumPid: 525252 }],
         ]),
-        // Hold auth until the test releases authGate.
         readyPromises: new Map([['ucpath', authGate.promise]]),
       })
       opts?.onReady?.(session)
@@ -1972,23 +1780,16 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: launchFn,
-      idleTimeoutMs: 60_000, // LARGE: a missed re-park strands the daemon 60s
-      heartbeatIntervalMs: 30_000, // keep the background worker tick from
-      commandPollIntervalMs: 30_000, // racing the claim loop for the command
+      idleTimeoutMs: 60_000,
+      heartbeatIntervalMs: 30_000,
+      commandPollIntervalMs: 30_000,
     })
 
     const { port } = await waitForDaemon('dint-iss006', dir)
 
-    // The worker registers BEFORE auth (daemon.ts registerWorker precedes the
-    // withBatchLifecycle auth body), so its workerId is readable while auth is
-    // still gated.
     await waitFor(() => workerStore.listWorkers('dint-iss006').length === 1)
     const workerId = workerStore.listWorkers('dint-iss006')[0].workerId
 
-    // Queue the health_check command, THEN release auth. The daemon finishes
-    // auth, enters the claim loop, and its first `pollWorkerCommands` (line
-    // ~470) picks up the command and parks inside `session.healthCheck` on
-    // `holdGate` — the exact waiters-null window the race needs.
     workerStore.enqueueWorkerCommand({
       commandType: 'health_check',
       workflow: 'dint-iss006',
@@ -1996,23 +1797,16 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
     })
     authGate.resolve()
 
-    // Wait until the loop is genuinely parked in the line-470 poll window.
     await pollWindowEntered.promise
 
-    // /stop NOW — while waiters are null. setShuttingDown(true) lands, but the
-    // resolveWake()/resolveShutdown() no-op (nothing to resolve).
     await fetch(`http://127.0.0.1:${port}/stop`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({}),
     })
 
-    // Release the held poll. The loop unwinds and re-enters the idle-wait.
     holdGate.resolve()
 
-    // The daemon must settle WAY under the 60s idle window. Pre-fix it parks
-    // the full idle timeout (it re-arms waiters without re-checking
-    // shuttingDown); post-fix the synchronous guard resolves immediately.
     let exitTimer: ReturnType<typeof setTimeout> | undefined
     const outcome = await Promise.race([
       runPromise.then(() => 'exited' as const).catch(() => 'exited' as const),
@@ -2022,10 +1816,6 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
     ])
     if (exitTimer) clearTimeout(exitTimer)
 
-    // Whether or not the assertion below holds, unstick the daemon so the test
-    // never hangs the suite: a pre-fix daemon parked in the idle-wait wakes on
-    // /wake, re-checks `while (!state.shuttingDown)`, and breaks out. (On the
-    // fixed daemon it has already exited; this is a harmless no-op.)
     await fetch(`http://127.0.0.1:${port}/wake`, { method: 'POST' }).catch(() => {})
     await runPromise.catch(() => {})
 
@@ -2035,7 +1825,6 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
       'idle daemon did not observe shuttingDown promptly — it parked the full idle timeout (ISS-006)',
     )
 
-    // Lockfile gone → clean graceful teardown, not a force-kill timeout.
     const entries = readdirSync(join(dir, 'daemons')).filter(
       (f) => f.startsWith('dint-iss006-') && f.endsWith('.lock.json'),
     )
@@ -2046,27 +1835,6 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
   }
 })
 
-/**
- * ISS-008 — an idle daemon must claim freshly-enqueued claimable work even when
- * its `/wake` is LOST, within the bounded re-poll window — NOT sit until the
- * 15-min keepalive tick.
- *
- * The lost-wake races are real: a `/wake` POSTed in the synchronous window
- * between `claimNextItem()` returning null and the idle-wait arming its waiters
- * is dropped (no waiter to resolve), and `wakeDaemons` itself swallows a timed-
- * out POST to a momentarily-busy daemon. Before the fix the daemon parks the
- * FULL `idleTimeoutMs`, so the enqueued task wedges `queued` for up to 15 min
- * (live repro: an OCR approve fan-out's signers sat unclaimed for minutes).
- *
- * This pins verify (a) — "a daemon idled past K cycles still claims a freshly-
- * enqueued task." We let the daemon idle through SEVERAL bounded re-poll cycles,
- * then enqueue work DIRECTLY into SQLite and DELIBERATELY send NO `/wake` (the
- * worst case: the wake never reaches the daemon at all). The bounded re-poll
- * backstop must re-claim it within ~`idleRepollMs`, far under `idleTimeoutMs`.
- * (The `wakePending` latch covers the in-process race with zero latency; it is
- * exercised by the `/wake`-after-idle tests above — here we prove the backstop
- * recovers even a wake that is never delivered.)
- */
 test('runWorkflowDaemon: an idle daemon re-polls and claims enqueued work even with NO wake (ISS-008)', async () => {
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-iss008-'))
@@ -2089,20 +1857,16 @@ test('runWorkflowDaemon: an idle daemon re-polls and claims enqueued work even w
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
       sessionLaunchFn: stubLaunch(),
-      idleTimeoutMs: 60_000, // LARGE: pre-fix, a lost-wake task sits this long
-      idleRepollMs: 150, // bounded backstop: re-claim cadence while idle
-      heartbeatIntervalMs: 30_000, // keep the worker tick from racing the loop
+      idleTimeoutMs: 60_000,
+      idleRepollMs: 150,
+      heartbeatIntervalMs: 30_000,
       commandPollIntervalMs: 30_000,
     })
 
     const { port } = await waitForDaemon('dint-iss008', dir)
 
-    // Let the daemon settle into the idle park and idle through ~4 re-poll
-    // cycles (150ms each) before any work exists — "idled past K cycles."
     await new Promise((r) => setTimeout(r, 600))
 
-    // Enqueue DIRECTLY into SQLite and send NO /wake — simulate a fully lost
-    // wake. Only the bounded re-poll can recover this.
     await enqueueItems<{ id: string }>('dint-iss008', [{ id: 'lost-wake' }], (d) => d.id, dir)
 
     await waitFor(async () => {
@@ -2123,16 +1887,6 @@ test('runWorkflowDaemon: an idle daemon re-polls and claims enqueued work even w
   }
 })
 
-/**
- * Fail-loud regression: `claimNextItem` resolving `null` is the VALID
- * "genuinely empty queue" signal, but a THROWN claim error was previously
- * swallowed to that same `null` via a bare `.catch(() => null)` — making a
- * real fault (e.g. a SQLite transaction failure) indistinguishable from
- * healthy idle. Prove the fix: an induced one-time throw is (1) logged loud
- * via `log.error` (not silently downgraded) and (2) does NOT wedge the
- * daemon — it retries and still claims + finishes the item once the fault
- * clears, rather than parking as if there were no work.
- */
 test('runWorkflowDaemon: a claimNextItem THROW is logged loud and retried, not swallowed as an empty queue', async () => {
   clear()
   const dir = mkdtempSync(join(tmpdir(), 'daemon-int-claim-error-'))
@@ -2166,9 +1920,6 @@ test('runWorkflowDaemon: a claimNextItem THROW is logged loud and retried, not s
 
     const { port } = await waitForDaemon('dint-claim-err', dir)
 
-    // The first claim attempt throws (above); the loop must not treat that
-    // as "nothing queued" forever — it retries (CLAIM_ERROR_RETRY_MS) and
-    // the item is still claimed and completed.
     await waitFor(async () => {
       const st = await readQueueStateIncludingTerminals('dint-claim-err', dir)
       return st.done.length === 1

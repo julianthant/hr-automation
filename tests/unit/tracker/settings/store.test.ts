@@ -1,12 +1,3 @@
-/**
- * Unit tests for the operator-settings store: the read/write/delete round-trip
- * (fail-soft on a bad file, fail-loud on an invalid write) and the env-population
- * core. The env contract is the load-bearing one: only operator-set fields are
- * populated, never over an already-set env var (explicit `.env` wins), and
- * OCR page concurrency `0` (Auto) is left unset so the dynamic pool-size default
- * survives.
- */
-
 import { describe, it, expectTypeOf, expect, beforeEach, afterEach } from "vitest";
 import {
   existsSync,
@@ -141,7 +132,6 @@ describe("applyOperatorSettingsEnv", () => {
     );
     expect(env.HRAUTO_NAVIGATION_RETRIES).toBe("5");
     expect(env.DEBUG_SCREENSHOTS).toBe("1");
-    // Unset fields are never written, so the consuming default survives.
     expect("OCR_SECOND_OPINION_MAX" in env).toBe(false);
     expect("HRAUTO_SEPARATION_TERMINATION_WINDOW_DAYS" in env).toBe(false);
   });
@@ -192,7 +182,6 @@ describe("applyOperatorSettingsEnv", () => {
     expect(env.OCR_BACKOFF_BASE_MS).toBe("1000");
     expect(env.OCR_BACKOFF_CAP_MS).toBe("30000");
     expect(env.OCR_MAX_VALIDATION_RETRIES).toBe("3");
-    // A field the operator left unset is never written.
     expect("HRAUTO_CAPTURE_MAX_WIDTH" in env).toBe(false);
   });
 

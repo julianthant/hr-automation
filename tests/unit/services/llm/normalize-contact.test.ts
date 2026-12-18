@@ -19,7 +19,6 @@ function isolatedDir(): string {
   return mkdtempSync(join(tmpdir(), "normalize-contact-"));
 }
 
-// A fake pool that returns a fixed JSON reply, tracking whether it was called.
 function fakePool(reply: string, hit: { called: boolean }): TextPoolKey[] {
   return [
     {
@@ -147,7 +146,6 @@ test("normalizeEmergencyContactRecord applies rule changes and reports them", as
       address: { state: "ca", zip: "92122" },
     },
   };
-  // No pool → LLM path unavailable, but relationship "husband" is rule-mapped.
   const changes = await normalizeEmergencyContactRecord(record, { pool: [], enableGeocoding: false });
 
   assert.equal(record.emergencyContact.relationship, "Spouse");
@@ -194,11 +192,6 @@ test("normalizeEmergencyContactRecord makes no changes on already-clean data", a
   assert.equal(changes.length, 0);
 });
 
-// ─── Geocoding at its PRODUCTION default (no `enableGeocoding: false`) ────────
-// The orchestrator calls normalizeEmergencyContactRecord with NO options, so the
-// geocode path is LIVE in production. These pins run it with a stubbed Census
-// fetch and prove the OCR'd street survives the enrichment verbatim.
-
 function censusFetchStub(matchedAddress: string, components: Record<string, string>): typeof fetch {
   const impl = async () =>
     new Response(
@@ -225,7 +218,6 @@ test("normalizeEmergencyContactRecord (geocoding ON) never rewrites the house nu
     },
   };
 
-  // NOTE: no `enableGeocoding` — this is the production default (geocoding ON).
   const changes = await normalizeEmergencyContactRecord(record, {
     pool: [],
     fetch: censusFetchStub("1177 MARKET ST, SAN FRANCISCO, CA, 94103", {

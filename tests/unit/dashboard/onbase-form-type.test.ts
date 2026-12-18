@@ -4,12 +4,6 @@ import assert from "node:assert/strict";
 import { resolveOnbaseModalFormType } from "../../../apps/dashboard/src/components/run-modal/onbase-form-type.js";
 import { ONBASE_EMERGENCY_CONTACT_DOC_TYPE } from "../../../apps/dashboard/src/lib/onbase-document-types.js";
 
-// ISS-001 (2026-06-24, e2e): the OnBase run modal's Run button was a silent
-// no-op — handleSubmit returns early on `!formType`, and the close-reset effect
-// (which also runs on initial mount while open=false) had nulled formType while
-// the docType->formType effect never re-derived it on open. The whole OnBase
-// workflow was unstartable from the dashboard. The fix gates+derives via this
-// pure helper, keyed on `open`. These pins lock that contract.
 describe("resolveOnbaseModalFormType (ISS-001)", () => {
   it("derives a NON-NULL formType when the modal is OPEN for the wired doc type (the bug: it was null on open)", () => {
     const r = resolveOnbaseModalFormType({

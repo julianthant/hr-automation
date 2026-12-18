@@ -2,14 +2,6 @@ import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { verifyTxnNumberFilled } from '@hr-automation/systems/kuali/navigate'
 
-/**
- * Build a stub Page + locator pair.
- *
- * behavior:
- *   'match'           — locator.inputValue() always returns `expected` (first read passes)
- *   'empty-then-fills' — first inputValue() returns '', fill() sets it, second read returns value
- *   'always-wrong'    — inputValue() always returns '' regardless of fill()
- */
 function makePageStub(behavior: 'match' | 'empty-then-fills' | 'always-wrong', expected: string) {
   let state = behavior === 'match' ? expected : ''
   const calls = { fill: 0, inputValue: 0 }
@@ -22,11 +14,9 @@ function makePageStub(behavior: 'match' | 'empty-then-fills' | 'always-wrong', e
     async fill(v: string, _opts?: unknown) {
       calls.fill++
       if (behavior === 'empty-then-fills') state = v
-      // 'always-wrong': state stays ''
     },
   }
 
-  // Page stub: getByRole returns the same locator for any call
   const page = {
     getByRole(_role: string, _opts?: unknown) {
       return locator

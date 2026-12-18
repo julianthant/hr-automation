@@ -12,7 +12,6 @@ function isolatedDir(): string {
   return mkdtempSync(join(tmpdir(), "triage-"));
 }
 
-/** Fake pool that records the prompt it was called with and returns a fixed reply. */
 function fakePool(reply: string, seen: { prompt?: string }): TextPoolKey[] {
   return [
     {
@@ -56,7 +55,6 @@ test("triageFailure returns a structured triage and echoes run context into the 
     assert.equal(out.category, "auth-session");
     assert.equal(out.retriable, true);
     assert.match(out.cause, /session expired/i);
-    // Context threaded into the prompt.
     assert.match(seen.prompt ?? "", /Workflow: separations/);
     assert.match(seen.prompt ?? "", /Step: transaction/);
     assert.match(seen.prompt ?? "", /System: ucpath/);

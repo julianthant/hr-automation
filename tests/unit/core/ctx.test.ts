@@ -111,9 +111,6 @@ test('captureAndStampScreenshot does not stamp a DIFFERENT system\'s file when t
   })
   ctx.screenshot = async (opts) => {
     assert.deepEqual(opts, { kind: 'form', label: 'CRM search failed', systems: ['ucpath'] })
-    // Requested system ("ucpath") produced no file; a DIFFERENT system's
-    // ("crm") capture succeeded instead — this must never be stamped under
-    // the ucpath-labeled data key.
     return {
       type: 'screenshot',
       runId: 'r1',
@@ -133,9 +130,6 @@ test('captureAndStampScreenshot does not stamp a DIFFERENT system\'s file when t
   assert.equal(ctx.data.personOrgSearchScreenshot, undefined)
 })
 
-// ─── ctx.retry — signal-aware cancellation behavior ──────────────────────────
-
-/** Build a ctx whose retry is bound to `signal` (mirrors the real makeCtx). */
 function makeRetryCtx(signal: AbortSignal): ReturnType<typeof makeCtx> {
   const session = Session.forTesting({
     systems: [{ id: 'ucpath', login: async () => {} }],
@@ -217,7 +211,6 @@ test('ctx.retry aborts promptly during the backoff sleep instead of sleeping bli
   const controller = new AbortController()
   const ctx = makeRetryCtx(controller.signal)
   let calls = 0
-  // A long backoff would block for ~60s if the sleep were signal-unaware.
   const p = ctx.retry(
     async () => {
       calls += 1
@@ -225,7 +218,6 @@ test('ctx.retry aborts promptly during the backoff sleep instead of sleeping bli
     },
     { attempts: 3, backoffMs: 60_000 },
   )
-  // Let attempt 1 run and enter the backoff sleep, then abort mid-sleep.
   await new Promise((r) => setTimeout(r, 20))
   controller.abort(new Error('cancel requested'))
   await assert.rejects(p, 'the retry rejects as soon as the signal aborts')

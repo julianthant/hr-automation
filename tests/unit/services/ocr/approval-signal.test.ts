@@ -88,13 +88,8 @@ test("approval-signal: JSONL backstop picks up out-of-process approve write", as
     const yyyy = today.getFullYear();
     const mm = String(today.getMonth() + 1).padStart(2, "0");
     const dd = String(today.getDate()).padStart(2, "0");
-    // Production writes OCR rows under `.tracker/rows/` — the backstop reads
-    // via `rowFilePath`, so the test must write to the same canonical location
-    // (a flat `dir/ocr-<date>.jsonl` would silently never be read).
     mkdirSync(rowsDir(dir), { recursive: true });
     const path = rowFilePath("ocr", `${yyyy}-${mm}-${dd}`, dir);
-    // Pre-write an approved row before subscribing — backstop's initial poll
-    // should pick it up regardless of in-memory listeners.
     writeFileSync(path, JSON.stringify({
       workflow: "ocr",
       id: key.sessionId,
@@ -199,12 +194,6 @@ test("approval-signal: JSONL backstop rejects on hard OCR prep failure", async (
 });
 
 test("approval-signal: backstop reads rows/ — a stale flat-path row is NOT picked up", async () => {
-  // Regression (2026-06-02): the backstop previously read a flat
-  // `dir/ocr-<date>.jsonl`, which the tracker-dir restructure moved to
-  // `dir/rows/`. A daemon-hosted OCR handler then never saw the dashboard's
-  // approve and stalled at `step=ocr`. Pin that the backstop ignores the
-  // legacy flat location: a flat-path approve row must NOT resolve the wait,
-  // so an abort is the only way out.
   _resetApprovalSignalRegistryForTests();
   const dir = mkdtempSync(join(tmpdir(), "ocr-approval-"));
   try {
@@ -213,7 +202,6 @@ test("approval-signal: backstop reads rows/ — a stale flat-path row is NOT pic
     const yyyy = today.getFullYear();
     const mm = String(today.getMonth() + 1).padStart(2, "0");
     const dd = String(today.getDate()).padStart(2, "0");
-    // Write the approved row at the OLD flat location only.
     writeFileSync(join(dir, `ocr-${yyyy}-${mm}-${dd}.jsonl`), JSON.stringify({
       workflow: "ocr",
       id: key.sessionId,
@@ -231,7 +219,6 @@ test("approval-signal: backstop reads rows/ — a stale flat-path row is NOT pic
       initialPollMs: 5,
       pollMs: 5,
     });
-    // Give the backstop several poll cycles; it must NOT resolve from the flat row.
     setTimeout(() => ctrl.abort(), 60);
     await assert.rejects(promise, (err: unknown) => err instanceof OcrApprovalCancelledError);
   } finally {
@@ -241,7 +228,6 @@ test("approval-signal: backstop reads rows/ — a stale flat-path row is NOT pic
 
 test("approval-signal: emitApproved with no subscriber is silent by default", () => {
   _resetApprovalSignalRegistryForTests();
-  // Should NOT throw with default opts.
   emitApproved({ workflow: "ocr", sessionId: "no-listener" }, { records: [] });
   emitDiscarded({ workflow: "ocr", sessionId: "no-listener" }, "noop");
 });

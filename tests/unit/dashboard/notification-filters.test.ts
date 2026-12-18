@@ -1,13 +1,3 @@
-/**
- * Unit tests for the pure notification-center filter logic. The bell header
- * renders an adaptive chip set (All · Errors · per-category) and narrows the
- * feed in place — same model as the screenshot gallery. The contracts that
- * matter: the chip set adapts to what's present, errors keep a dedicated
- * cross-category chip, categories are derived from the `domain.event` kind (so a
- * future kind needs no code change), and an unknown filter id degrades to "All"
- * rather than an empty center.
- */
-
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 
@@ -38,7 +28,6 @@ describe("categoryForNotification / categoryLabel", () => {
   test("derives the domain half of the kind", () => {
     assert.equal(categoryForNotification(n("run.failed", "error", "x")), "run");
     assert.equal(categoryForNotification(n("ocr.awaiting_review", "info", "x")), "ocr");
-    // A future bare kind (no dot) is its own category.
     assert.equal(categoryForNotification(n("system", "message", "x")), "system");
   });
 
@@ -68,7 +57,6 @@ describe("buildNotificationFilters", () => {
   test("omits the Errors chip when no error notification exists", () => {
     const chips = buildNotificationFilters([n("run.completed", "success", "a")]);
     assert.equal(chips.some((c) => c.id === ERRORS_FILTER), false);
-    // A single-category feed yields All + that one category.
     assert.equal(chips.length, 2);
   });
 
@@ -93,7 +81,7 @@ describe("filterNotifications", () => {
 
   test("All and an unknown/vanished id both fall back to the full list", () => {
     assert.equal(filterNotifications(feed, ALL_FILTER).length, 5);
-    assert.equal(filterNotifications(feed, categoryFilterId("gone")).length, 0); // category present-but-empty
-    assert.equal(filterNotifications(feed, "totally-unknown").length, 5); // non-category unknown → All
+    assert.equal(filterNotifications(feed, categoryFilterId("gone")).length, 0);
+    assert.equal(filterNotifications(feed, "totally-unknown").length, 5);
   });
 });

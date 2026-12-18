@@ -16,7 +16,6 @@ function rmTree(path: string): void {
   rmSync(path, { recursive: true, force: true });
 }
 
-/** List the entry paths stored inside a zip archive (portable — no `unzip` binary). */
 async function listArchive(archivePath: string): Promise<string[]> {
   const zip = await JSZip.loadAsync(readFileSync(archivePath));
   return Object.keys(zip.files);
@@ -40,7 +39,6 @@ describe("zipFolderInto", () => {
       `expected folder-name-prefixed entries, got: ${entries.join(", ")}`,
     );
     assert.ok(entries.some((e) => e.endsWith("offer.pdf")));
-    // Stored by basename, never the absolute path.
     assert.ok(!entries.some((e) => e.includes(root)));
   });
 
@@ -97,7 +95,7 @@ describe("withFileLock", () => {
     const root = tmp();
     t.onTestFinished(() => { rmTree(root); });
     const lock = join(root, "stale.lock");
-    writeFileSync(lock, ""); // pre-existing lock from a "crashed" holder
+    writeFileSync(lock, "");
 
     let ran = false;
     await withFileLock(lock, async () => { ran = true; }, { staleMs: 0, retryMs: 5 });

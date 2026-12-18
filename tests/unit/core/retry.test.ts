@@ -147,6 +147,5 @@ test('ctx.retry respects backoffMs between attempts', async () => {
   await runWorkflow(wf, {}, { launchFn: mockLaunchFn, trackerStub: true })
   const total = Date.now() - start
   assert.equal(attempts, 3)
-  // Linear backoff: wait 10ms after attempt 1, 20ms after attempt 2 → total ≥ 30ms
   assert.ok(total >= 30, `expected at least 30ms delay across backoffs, got ${total}ms`)
 })

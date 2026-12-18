@@ -33,7 +33,6 @@ describe("isLogEntry — readLogEntries boundary validation", () => {
     const date = dateLocal();
     appendLogEntry({ workflow: "wf", itemId: "id-1", level: "step", message: "before bad line", ts: `${date}T10:00:00.000Z` }, TEST_DIR);
 
-    // Manually append a line missing the required `level` field.
     const logPath = join(TEST_DIR, `wf-${date}-logs.jsonl`);
     appendFileSync(logPath, JSON.stringify({ workflow: "wf", itemId: "id-1", message: "no level here", ts: `${date}T10:00:00.500Z` }) + "\n");
 
@@ -49,7 +48,6 @@ describe("isLogEntry — readLogEntries boundary validation", () => {
     const date = dateLocal();
     appendLogEntry({ workflow: "wf", itemId: "id-1", level: "step", message: "real log", ts: `${date}T10:00:00.000Z` }, TEST_DIR);
 
-    // Manually append a tracker entry (wrong shape for LogEntry — no itemId, no level, no message).
     const logPath = join(TEST_DIR, `wf-${date}-logs.jsonl`);
     appendFileSync(
       logPath,

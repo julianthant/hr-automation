@@ -52,10 +52,6 @@ describe("structured log events", () => {
   });
 
   it("the closed event-name set is the documented contract (renaming is breaking)", () => {
-    // This list MUST stay in lockstep with `LogEventName` in
-    // src/domain/log-events.ts and docs/engineering/structured-log-events.md.
-    // The Tier-1 harness `waitForEvent` matches these literal strings; a
-    // rename here is a breaking change.
     const names: LogEventName[] = [
       "delegation:children-spawned",
       "step:start",
@@ -64,14 +60,11 @@ describe("structured log events", () => {
       "ocr:review-complete",
       "cancel:requested",
       "run:terminal",
-      // Operation-coordinator lifecycle (additive — not Tier-1 harness keys).
       "operation:created",
       "operation:ocr-status",
       "operation:approved",
       "operation:discarded",
     ];
-    // Type-level guard: every member is assignable to LogEventName (compile)
-    // and the runtime set is the expected size.
     assert.equal(new Set(names).size, 11, "expected 11 distinct stable event names");
   });
 });

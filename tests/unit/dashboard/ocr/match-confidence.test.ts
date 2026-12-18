@@ -56,7 +56,7 @@ describe("matchConfidenceTierLabel", () => {
 describe("formatMatchConfidencePercent", () => {
   it("formats a 0-1 confidence as a rounded percent", () => {
     assert.equal(formatMatchConfidencePercent(0.4), "40%");
-    assert.equal(formatMatchConfidencePercent(0.415), "42%"); // 0.415*100=41.5 rounds to 42
+    assert.equal(formatMatchConfidencePercent(0.415), "42%");
     assert.equal(formatMatchConfidencePercent(1), "100%");
     assert.equal(formatMatchConfidencePercent(0), "0%");
   });

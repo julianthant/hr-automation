@@ -4,9 +4,6 @@ import { z } from 'zod'
 import { defineWorkflow } from "@hr-automation/workflows/registration";
 import { getByName, clear } from '@hr-automation/runtime/kernel/registry'
 
-// Isolate each test by clearing the registry before it runs.
-// getByName returns WorkflowMetadata directly (not RegisteredWorkflow).
-
 test('registry auto-prepends auth:<id> steps from systems when authSteps is unset', () => {
   clear()
   defineWorkflow({

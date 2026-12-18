@@ -25,8 +25,6 @@ async function listeningPort(server: Server): Promise<number> {
   return (server.address() as { port: number }).port;
 }
 
-// ── parseSubsQuery validation tests ──────────────────────────────────────────
-
 describe("parseSubsQuery", () => {
   test("rejects undefined input", () => {
     const result = parseSubsQuery(undefined);
@@ -95,13 +93,6 @@ describe("parseSubsQuery", () => {
   });
 });
 
-// ── Integration tests ─────────────────────────────────────────────────────────
-
-/**
- * Collect SSE `data:` payloads until `stopAfter` messages arrive or
- * `timeoutMs` elapses.  Parses each `data:` line as JSON and returns both the
- * raw string (for the SSE-level check) and the parsed envelope.
- */
 async function collectHubEnvelopes(
   url: string,
   opts: { stopAfter: number; timeoutMs: number },
@@ -148,7 +139,6 @@ describe("/events/hub integration", () => {
 
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), "hub-test-"));
-    // sessions dir is the tracker dir itself
     server = createDashboardServer({ port: 0, dir, noClean: true });
     port = await listeningPort(server);
   });
@@ -175,7 +165,6 @@ describe("/events/hub integration", () => {
   });
 
   test("skips unknown topic but keeps connection open", async () => {
-    // Two subs: one unknown, one sessions — hub should still emit for sessions
     const subs = encodeURIComponent(
       JSON.stringify([
         { id: "u1", topic: "no-such-topic", params: {} },
@@ -186,13 +175,10 @@ describe("/events/hub integration", () => {
       `http://localhost:${port}/events/hub?subs=${subs}`,
       { stopAfter: 1, timeoutMs: 2500 },
     );
-    // The sessions sub should have emitted at least one envelope
     assert.ok(envelopes.length >= 1, "expected at least 1 envelope");
     assert.equal(envelopes[0].sub, "s1");
   });
 });
-
-// ── entries + sessions topic integration tests ────────────────────────────────
 
 describe("/events/hub entries + sessions topics", () => {
   let dir: string;
@@ -283,7 +269,6 @@ describe("/events/hub entries + sessions topics", () => {
   });
 
   test("entries topic emits default workflow when no workflow param given", async () => {
-    // No workflow param — should use getDefaultWorkflow (= "onboarding")
     const subs = encodeURIComponent(
       JSON.stringify([
         { id: "e1", topic: "entries", params: {} },
@@ -298,12 +283,9 @@ describe("/events/hub entries + sessions topics", () => {
     const env = envelopes.find((e) => e.sub === "e1");
     assert.ok(env, "expected envelope with sub=e1");
     const data = env!.data as Record<string, unknown>;
-    // The emitter fell back to default workflow; payload still has the right shape
     assert.ok(Array.isArray(data.entries), "data.entries must be an array");
   });
 });
-
-// ── logs + runEvents topic integration tests ──────────────────────────────────
 
 describe("/events/hub logs + runEvents topics", () => {
   let dir: string;
@@ -320,7 +302,6 @@ describe("/events/hub logs + runEvents topics", () => {
     mkdirSync(logsDir(dir), { recursive: true });
     mkdirSync(sessionsDir(dir), { recursive: true });
 
-    // Write a couple of log entries so the logs topic has data to return.
     const logsFile = logFilePath(testWorkflow, today, dir);
     appendFileSync(
       logsFile,
@@ -345,7 +326,6 @@ describe("/events/hub logs + runEvents topics", () => {
       }) + "\n",
     );
 
-    // Write a tracker entry + session event for runEvents topic.
     const trackerFile = rowFilePath(testWorkflow, today, dir);
     appendFileSync(
       trackerFile,
@@ -430,7 +410,6 @@ describe("/events/hub logs + runEvents topics", () => {
     assert.equal(env.sub, "r1");
     assert.ok(Array.isArray(env.data), "data should be an array of session events");
     const events = env.data as Array<{ type: string }>;
-    // The item_start event should be included (has the matching runId)
     assert.ok(
       events.some((e) => e.type === "item_start"),
       "expected item_start event in run events",
@@ -438,21 +417,7 @@ describe("/events/hub logs + runEvents topics", () => {
   });
 
   test("hub runEvents subscription resolves workflowInstance past pending tracker rows that lack data.instance (regression: 2026-05-08)", async () => {
-    // The scenario: a pending tracker row is emitted FIRST (no data.instance),
-    // then later running rows carry the batch instance. Walking the tracker
-    // entries with `Array.find` returns the pending row, leaves wfInstance
-    // undefined, the SQLite query runs without workflowInstance, and
-    // batch-scope session events (workflow_start, browser_launch, auth_*,
-    // duo_*) — which have no runId — are never returned. Operator-visible
-    // symptom: Events tab shows ONLY runId-direct events (step_change,
-    // screenshot) and is missing every batch-scope event for the run.
-    //
-    // The fix uses `resolveInstanceForRun` instead, which loops past pending
-    // rows and returns the first row carrying `data.instance`.
 
-    // Prepend a pending row (no data.instance) BEFORE the running row that
-    // beforeEach already wrote. Append-order matters — pending must come
-    // first in the file so `Array.find` would have returned it.
     const trackerFile = rowFilePath(testWorkflow, today, dir);
     const existingContents = readFileSync(trackerFile, "utf-8");
     const pendingRow =
@@ -462,14 +427,10 @@ describe("/events/hub logs + runEvents topics", () => {
         runId: testRunId,
         status: "pending",
         timestamp: new Date(Date.now() - 5000).toISOString(),
-        data: { __subject: "Onboarding test-item-1" }, // NO `instance` field
+        data: { __subject: "Onboarding test-item-1" },
       }) + "\n";
     writeFileSync(trackerFile, pendingRow + existingContents);
 
-    // Add batch-scope session events (no runId) tagged with the matching
-    // workflowInstance. These are the events that were missing in the bug.
-    // Use `emitSessionEvent` (not raw appendFileSync) so the SQLite live
-    // projection picks them up — the SQLite path is what this test exercises.
     emitSessionEvent({ type: "workflow_start", workflowInstance: "Onboarding 1" }, dir);
     emitSessionEvent({ type: "browser_launch", workflowInstance: "Onboarding 1" }, dir);
 
@@ -490,9 +451,6 @@ describe("/events/hub logs + runEvents topics", () => {
     assert.ok(envelopes.length >= 1, "expected at least 1 envelope");
     const env = envelopes[0];
     const events = env.data as Array<{ type: string; runId?: string; workflowInstance?: string }>;
-    // Both batch-scope events should be attributed to this run via
-    // workflowInstance fallback. The runId-direct item_start must also still
-    // be present.
     assert.ok(
       events.some((e) => e.type === "workflow_start"),
       "expected workflow_start (batch-scope) attributed via workflowInstance",
@@ -508,7 +466,6 @@ describe("/events/hub logs + runEvents topics", () => {
   });
 
   test("two logs subscriptions on the same hub with different params get correctly demuxed", async () => {
-    // Write a second item's log entry
     const logsFile = logFilePath(testWorkflow, today, dir);
     const secondItemId = "test-item-2";
     const secondRunId = `${secondItemId}#1`;
@@ -548,7 +505,6 @@ describe("/events/hub logs + runEvents topics", () => {
     assert.ok(subIds.has("l1"), "expected envelope with sub id 'l1'");
     assert.ok(subIds.has("l2"), "expected envelope with sub id 'l2'");
 
-    // Verify each envelope only contains the logs for its own item
     const l1Env = envelopes.find((e) => e.sub === "l1");
     const l2Env = envelopes.find((e) => e.sub === "l2");
     assert.ok(l1Env, "missing l1 envelope");
@@ -598,15 +554,12 @@ describe("/events/hub logs + runEvents topics", () => {
   });
 });
 
-// ── Manifest check ────────────────────────────────────────────────────────────
-
 test("/events/hub is registered in the Hono app", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hub-manifest-"));
   const server = createDashboardServer({ port: 0, dir, noClean: true });
   const port = await listeningPort(server);
 
   try {
-    // A GET with no subs should return 400, not 404 — proves the route exists
     const res = await fetch(`http://localhost:${port}/events/hub`);
     assert.equal(res.status, 400, "expected 400 (route exists, missing subs param)");
   } finally {

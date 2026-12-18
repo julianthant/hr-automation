@@ -46,9 +46,6 @@ describe("applyPrefilledToEmergencyContactRecord", () => {
   });
 
   it("keeps the structured address when contactAddress round-trips the record's own summary", () => {
-    // EditDataTab submits untouched fields too: an unedited rerun sends back the
-    // derived "[street, city, state, zip].join(', ')" display summary. That must
-    // NOT collapse the structured address into street-only.
     const record = {
       ...baseRecord(),
       emergencyContact: {
@@ -88,8 +85,6 @@ describe("applyPrefilledToEmergencyContactRecord", () => {
   });
 
   it("keeps a home-only phone when contactPhone round-trips the record's own summary", () => {
-    // The row's contactPhone is `cellPhone || homePhone || workPhone`; an unedited
-    // round-trip must not reclassify a home/work-only phone as cellPhone.
     const record = {
       ...baseRecord(),
       emergencyContact: {

@@ -13,12 +13,6 @@ import { graphFor } from "@/components/dev/rebuild-demo/demo-explorer-wire";
 
 const IDS = Object.keys(DEMO_WORKFLOWS) as DemoWorkflowId[];
 
-/* =========================================================================
- * The rule the page exists to keep: every cell is DERIVED, and every "no" is
- * EXPLAINED. A matrix that can drift from the descriptors is worse than no
- * matrix, because it is wrong silently.
- * ====================================================================== */
-
 test("every workflow gets a row, and every row answers every capability once", () => {
   const matrix = capabilityMatrix();
   assert.equal(matrix.length, IDS.length);
@@ -52,10 +46,6 @@ test("an AVAILABLE capability says what it is — a column of bare ticks is not 
     }
   }
 });
-
-/* =========================================================================
- * Derivation, not authorship — each cell traced back to the field it reads
- * ====================================================================== */
 
 test("`dryRun` is exactly the descriptor's own dry-run flag", () => {
   for (const id of IDS) {
@@ -117,11 +107,6 @@ test("`delegation` names real workflows", () => {
   }
 });
 
-/* =========================================================================
- * A workflow that cannot be started declines the START capabilities for the
- * ONE reason it already serves, rather than repeating it nine times.
- * ====================================================================== */
-
 test("a non-startable workflow declines every start capability with its own notStartable reason", () => {
   const startDerived = ["startable", "dryRun", "roster", "workers", "presets", "duplicateCheck", "multiFile", "merge", "subSelections"];
   for (const id of IDS) {
@@ -136,10 +121,6 @@ test("a non-startable workflow declines every start capability with its own notS
   }
 });
 
-/* =========================================================================
- * Read-only: the page states, it never offers
- * ====================================================================== */
-
 test("the three states are named, and `not-applicable` is not the same word as `not-built`", () => {
   assert.equal(CAPABILITY_STATE_LABEL.available, "Yes");
   assert.notEqual(CAPABILITY_STATE_LABEL["not-applicable"], CAPABILITY_STATE_LABEL["not-built"]);
@@ -150,10 +131,6 @@ test("both kinds of no are actually USED — a vocabulary only one half of which
   assert.ok(states.includes("not-applicable"), "no capability is marked not-applicable");
   assert.ok(states.includes("not-built"), "no capability is marked not-built");
 });
-
-/* =========================================================================
- * The dry-run posture is the Explorer's, so the two surfaces agree
- * ====================================================================== */
 
 test("the posture line reports the boundary the Explorer draws", () => {
   const onboarding = capabilityDryRunPosture("onboarding");

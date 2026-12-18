@@ -32,7 +32,7 @@ describe("parseGoDuration", () => {
     assert.equal(parseGoDuration("500ms"), 500);
     assert.equal(parseGoDuration("1m30s"), 90_000);
     assert.equal(parseGoDuration("49m30s"), 49 * 60_000 + 30_000);
-    assert.equal(parseGoDuration("12"), 12_000); // bare number = seconds
+    assert.equal(parseGoDuration("12"), 12_000);
   });
   it("returns undefined for empty/garbage", () => {
     assert.equal(parseGoDuration(undefined), undefined);

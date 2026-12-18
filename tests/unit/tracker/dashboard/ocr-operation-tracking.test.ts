@@ -92,7 +92,6 @@ function seedOathOcrRow(
   );
 }
 
-/** Seed an operation coordinator row in a target workflow's panel, as prepare emits it. */
 function seedOperationRow(
   dir: string,
   workflow: string,
@@ -151,11 +150,9 @@ test("prepare with targetWorkflow=oath-signature creates an operation row and de
     assert.ok(body.parentRunId, "the operation runId is returned as parentRunId");
 
     await new Promise((r) => setTimeout(r, 0));
-    // OCR is delegated under the operation row and carries the intent.
     assert.equal(seenInput?.parentRunId, body.parentRunId);
     assert.equal(seenInput?.operationWorkflow, "oath-signature");
 
-    // The operation coordinator row landed in the oath-signature panel.
     const op = readRows(dir, "oath-signature").find((r) => r.id === "ocr-prep-sess-op");
     assert.ok(op, "operation row emitted in the target workflow");
     assert.equal(op!.runId, body.parentRunId);
@@ -227,7 +224,6 @@ test("prepare without targetWorkflow creates no operation row (standalone OCR)",
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(seenInput?.parentRunId, undefined);
     assert.equal(seenInput?.operationWorkflow, undefined);
-    // No coordinator row in any downstream panel.
     assert.equal(readRows(dir, "oath-signature").length, 0);
     assert.equal(readRows(dir, "oath-upload").length, 0);
   } finally {
@@ -296,7 +292,6 @@ test("approve mirrors ocrStatus=approved onto the oath-signature operation coord
       parentRunId: "op-run-1",
       operationWorkflow: "oath-signature",
     });
-    // Coordinator row seeded mid-flight as prepare/orchestrator left it.
     seedOperationRow(dir, "oath-signature", "sess-op", "op-run-1", "ocr-run-op");
 
     const handler = buildOcrApproveHandler({
@@ -314,9 +309,6 @@ test("approve mirrors ocrStatus=approved onto the oath-signature operation coord
     assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
 
-    // The latest coordinator row flips awaiting-review → approved so its surface
-    // doesn't read stale in the window before signer members fan out, while its
-    // operation archetype + display metadata survive the re-emit.
     const opRows = readRows(dir, "oath-signature").filter((r) => r.id === "ocr-prep-sess-op");
     const latestOp = opRows[opRows.length - 1];
     assert.ok(latestOp, "operation coordinator row present");
@@ -351,7 +343,6 @@ test("approve does NOT mirror an operation row for an oath-upload run (real task
     });
     assert.equal(res.kind, "completed");
     await new Promise((r) => setTimeout(r, 300));
-    // No `ocr-prep-*` coordinator row is fabricated in the oath-upload panel.
     const opRows = readRows(dir, "oath-upload").filter((r) => r.id === "ocr-prep-sess-ou");
     assert.equal(opRows.length, 0, "no coordinator mirror for oath-upload");
   } finally {
@@ -374,10 +365,6 @@ test("prepare with targetWorkflow=oath-upload enqueues the oath-upload task and 
         enqueueArgs = args;
         return { runId: "oath-upload-run-xyz", traceId: "ou-215457-f17e" };
       },
-      // A real oath-upload full run always arrives with a registered pdfFileId
-      // (routes/ocr.ts registers the file before prepare); the strict ISS-001
-      // duplicate probe then runs. Stub a clean miss so this test exercises the
-      // option-A enqueue path, not the (separately tested) duplicate refusal.
       findPriorOathUploadTicket: () => undefined,
     });
     const resp = await handler({
@@ -396,10 +383,8 @@ test("prepare with targetWorkflow=oath-upload enqueues the oath-upload task and 
     assert.ok(enqueueArgs, "oath-upload task is enqueued at prepare (born at upload)");
     assert.equal(enqueueArgs!.sessionId, "sess-ou");
     assert.equal(enqueueArgs!.pdfOriginalName, "oaths.pdf");
-    // OCR is delegated under the oath-upload task and carries the intent.
     assert.equal(seenInput?.parentRunId, "oath-upload-run-xyz");
     assert.equal(seenInput?.operationWorkflow, "oath-upload");
-    // Oath Upload is NOT a display coordinator — no `operation` row is created.
     assert.equal(readRows(dir, "oath-signature").length, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -416,10 +401,7 @@ test("prepare fails loud (aborts the OCR run) when the oath-upload task cannot b
       runOrchestrator: async () => {
         orchestratorRan = true;
       },
-      // Simulate the born-at-upload oath-upload task failing to materialize.
       enqueueOathUploadAtPrepare: async () => undefined,
-      // Clean duplicate miss — the abort under test is the enqueue failure, not
-      // the duplicate refusal (see the option-A test above).
       findPriorOathUploadTicket: () => undefined,
     });
     const resp = await handler({
@@ -435,10 +417,7 @@ test("prepare fails loud (aborts the OCR run) when the oath-upload task cannot b
     assert.equal(resp.kind, "accepted");
     await new Promise((r) => setTimeout(r, 20));
 
-    // The OCR orchestrator never ran — no orphaned, consumer-less OCR run that
-    // would sign oaths but file no ticket.
     assert.equal(orchestratorRan, false, "OCR run aborted, not left orphaned");
-    // A failed oath-upload row surfaces the abort so the operator re-uploads.
     const failed = readRows(dir, "oath-upload").find(
       (r) => r.id === "sess-ou-fail" && r.status === "failed",
     );
@@ -451,14 +430,6 @@ test("prepare fails loud (aborts the OCR run) when the oath-upload task cannot b
   }
 });
 
-// ISS-001 (e2e run 20260622): re-uploading the SAME PDF to oath-upload (full
-// mode, via /api/ocr/prepare with targetWorkflow=oath-upload) silently
-// succeeded (202) and either filed a duplicate ticket or produced no feedback —
-// the modal closed as success with no "duplicate" affordance (fail-loud
-// violation). Fix: prepare probes for a prior FILED oath-upload ticket by PDF
-// content (findPriorOathUploadTicket seam); on a hit it returns a STRUCTURED
-// duplicate response the RunModal can surface and does NOT enqueue a second
-// born-at-upload ticket.
 test("prepare with targetWorkflow=oath-upload returns a structured duplicate (not silent 202) and skips the enqueue when a prior ticket exists (ISS-001)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ocr-op-ou-dup-"));
   _resetSessionLockForTests();
@@ -471,7 +442,6 @@ test("prepare with targetWorkflow=oath-upload returns a structured duplicate (no
         enqueueCalled = true;
         return { runId: "should-not-be-reached", traceId: "ou-000000-0000" };
       },
-      // A prior FILED ticket exists for this PDF's content.
       findPriorOathUploadTicket: () => ({
         ticketNumber: "HRC0012345",
         sessionId: "prior-sess",
@@ -490,7 +460,6 @@ test("prepare with targetWorkflow=oath-upload returns a structured duplicate (no
     });
     await new Promise((r) => setTimeout(r, 20));
 
-    // (1) Structured duplicate — NOT a silent success the modal reads as "started".
     assert.notEqual(resp.kind, "accepted", "duplicate must not return a bare 202 success");
     const body = resp.value as {
       ok: boolean;
@@ -502,7 +471,6 @@ test("prepare with targetWorkflow=oath-upload returns a structured duplicate (no
     assert.equal(body.duplicate, true, "response carries the duplicate affordance");
     assert.equal(body.priorTicket, "HRC0012345", "surfaces the prior ticket number");
 
-    // (2) No second born-at-upload ticket was enqueued.
     assert.equal(enqueueCalled, false, "duplicate must not enqueue a second oath-upload ticket");
     assert.equal(
       readRows(dir, "oath-upload").length,
@@ -590,9 +558,6 @@ test("approve for an oath-upload operation fans out signers only (its existing t
 test("approve for a standalone oath OCR run is REJECTED (approval ≡ delegation; legacy fan-out removed 2026-06-11)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "approve-op-standalone-"));
   try {
-    // No operationWorkflow / no parentRunId → standalone OCR-hub upload. The
-    // UI never offers Approve for standalone runs; the route now fails loud
-    // instead of silently fanning out the legacy both-targets rows.
     seedOathOcrRow(dir, "sess-std", "ocr-run-std");
 
     const calls: Array<{ workflow: string }> = [];

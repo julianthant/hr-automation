@@ -10,15 +10,6 @@ import {
 import { DEMO_DAYS } from "@/components/dev/rebuild-demo/demo-days";
 import { DEMO_WORKFLOW_LIST } from "@/components/dev/rebuild-demo/demo-wire";
 
-/**
- * DEV-ONLY (`?view=rebuild-demo`) — the RAIL / LAUNCHER COUNT INVARIANT.
- *
- * The rail's `active │ all` column is queued + running over everything today.
- * The collapsed launcher badge is that same `active` total. They used to
- * disagree: the launcher showed `Needs you` (waiting + parked) in amber while
- * the rail showed grey actives that summed to a different number — so nothing
- * on screen added up. These tests hold the pair to one counting path.
- */
 describe("rebuild demo — attention counts cannot disagree", () => {
   for (const day of DEMO_DAYS) {
     it(`the rail's active badges sum to the day's queued + running (${day})`, () => {
@@ -72,8 +63,6 @@ describe("rebuild demo — attention counts cannot disagree", () => {
     const rows = topLevelRows();
     const launcher = attentionAcrossWorkflows(rows);
     const needsYou = countRows(rows).needsYou;
-    // Both are positive on the demo day, and they are not the same number —
-    // that is the point of keeping attention on the Status Bar pill.
     expect(launcher.active).toBeGreaterThan(0);
     expect(needsYou).toBeGreaterThan(0);
     expect(launcher.active).not.toBe(needsYou);

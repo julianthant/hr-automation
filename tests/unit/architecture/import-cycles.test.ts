@@ -3,26 +3,6 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-/**
- * Import-cycle ratchet guard.
- *
- * Builds the RUNTIME import graph of `src/` (eager `import ... from` /
- * `export ... from` edges only — `import type` / `export type` statements are
- * erased at compile time and dynamic `import()` is lazy, the repo's sanctioned
- * cycle-breaking device, so neither creates a module-initialization cycle) and
- * computes its strongly connected components. Every cycle group found must be
- * an EXACT match of an entry in ALLOWED_CYCLES below, each with a one-line
- * justification. A new cycle — or a new member joining an existing cycle —
- * fails this guard immediately; shrink or break cycles, never grow them.
- *
- * The 2026-07-16 leaf split (`tracker/jsonl-core.ts` + `tracker/log-sink.ts`)
- * broke the logger↔tracker cycles for good. These must NEVER be allowlisted:
- *   - utils/log.ts ↔ tracker (jsonl barrel → jsonl-cleanup → config → settings/store → log)
- *   - utils/log.ts → session-events → state/runtime → state/apply / jsonl-io → log
- *   - tracker/jsonl-io.ts ↔ tracker/find-latest-entry.ts
- * FORBIDDEN_IN_CYCLES pins those files out of every cycle group explicitly.
- */
-
 const ROOT = process.cwd();
 const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
 
@@ -71,17 +51,12 @@ function resolveRelativeImport(fromFile: string, spec: string): string | null {
   return candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile()) ?? null;
 }
 
-/**
- * Runtime import specifiers of a source file. Matches static `import`/`export
- * ... from` statements plus bare side-effect imports; skips statements whose
- * whole clause is type-only (`import type ...` / `export type ...`).
- */
 function runtimeImportSpecs(source: string): string[] {
   const specs: string[] = [];
   const fromRegex =
     /(?:import|export)\s+(type\s+)?[\w*{}\s,$-]*?\s*from\s*["']([^"']+)["']/g;
   for (const match of source.matchAll(fromRegex)) {
-    if (match[1]) continue; // `import type` / `export type` — compile-time only
+    if (match[1]) continue;
     specs.push(match[2]);
   }
   const sideEffectRegex = /(?:^|\n)\s*import\s*["']([^"']+)["']/g;
@@ -107,7 +82,6 @@ function buildRuntimeGraph(): Map<string, string[]> {
   return graph;
 }
 
-/** Tarjan strongly-connected components; returns only groups of ≥2 files. */
 function findCycleGroups(graph: Map<string, string[]>): string[][] {
   let index = 0;
   const indices = new Map<string, number>();
@@ -153,14 +127,8 @@ function groupKey(files: string[]): string {
   return [...files].sort().join(" | ");
 }
 
-/**
- * Ratchet allowlist — every entry is an EXISTING cycle this pass did not break,
- * with a one-line justification. Entries must match a found cycle group
- * exactly; a stale entry (cycle broken later) must be removed.
- */
 const ALLOWED_CYCLES: Array<{ files: string[]; reason: string }> = [];
 
-/** Files that must never participate in ANY cycle (the 2026-07-16 log/tracker leaf split). */
 const FORBIDDEN_IN_CYCLES = [
   "packages/tracker/src/log.ts",
   "packages/services/src/config.ts",

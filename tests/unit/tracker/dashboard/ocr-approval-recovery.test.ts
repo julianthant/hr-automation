@@ -67,7 +67,6 @@ test("startup recovery dispatches the persisted manifest without OCR JSONL and a
   });
   assert.equal(claim.kind, "claimed");
 
-  // Simulate losing every JSONL projection before the dashboard restarts.
   rmSync(rowsDir(trackerDir), { recursive: true, force: true });
   const dispatched: Array<{ workflow: string; itemId: string; runId: string; input: unknown }> = [];
   const enqueueOverride = (
@@ -122,8 +121,6 @@ test("startup recovery dispatches the persisted manifest without OCR JSONL and a
   }), 0);
   assert.equal(dispatched.length, 2, "approved recovery must not dispatch the manifest twice");
 
-  // The public route must replay the SQLite outcome even when its JSONL
-  // presentation is absent (for example after offline compaction).
   rmSync(rowsDir(trackerDir), { recursive: true, force: true });
   const replay = await buildOcrApproveHandler({
     trackerDir,

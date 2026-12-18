@@ -49,12 +49,8 @@ test('session.hadBrowserDisconnect: SCOPED to the last-touched system — an unr
     ]),
   })
   s.onBrowserDisconnect(() => {})
-  kualiBrowser.emit('disconnected') // only kuali disconnects — ucpath never does
+  kualiBrowser.emit('disconnected')
 
-  // Touch the OTHER (never-disconnected) system last — the system whose
-  // Playwright call would actually have thrown the "Target closed"-shaped
-  // error. Before the fix this returned true (any-system disconnect), which
-  // would have downgraded a real ucpath handler bug to a cancelled row.
   await s.page('ucpath')
   assert.equal(
     s.hadBrowserDisconnect(),
@@ -62,13 +58,10 @@ test('session.hadBrowserDisconnect: SCOPED to the last-touched system — an unr
     "a real ucpath handler bug must not be reclassified as cancelled just because kuali disconnected earlier",
   )
 
-  // Touching the system that ACTUALLY disconnected still reclassifies correctly.
   await s.page('kuali')
   assert.equal(s.hadBrowserDisconnect(), true)
 })
 
-/** Launch fake whose `browser` is a real EventEmitter so a `disconnected` event
- *  reaches the health-emitting listener that `Session.launch` registers. */
 function emitterBrowserLaunch(page: import('playwright').Page): {
   browser: EventEmitter
   launchFn: () => Promise<{ page: import('playwright').Page; context: import('playwright').BrowserContext; browser: import('playwright').Browser }>
@@ -89,7 +82,7 @@ test('session: a SPONTANEOUS browser disconnect surfaces `failed` (genuine crash
     observer: { onBrowserHealth: (_id, status, reason) => emits.push({ status, ...(reason ? { reason } : {}) }) },
   })
   try {
-    browser.emit('disconnected') // chromium died on its own — a real fault
+    browser.emit('disconnected')
     const failed = emits.find((e) => e.status === 'failed')
     assert.ok(failed, `a real crash must surface failed: ${JSON.stringify(emits)}`)
     assert.equal(failed!.reason, 'browser disconnected')
@@ -105,8 +98,6 @@ test('session: a disconnect during DELIBERATE teardown does NOT surface `failed`
     launchFn,
     observer: { onBrowserHealth: (_id, status, reason) => emits.push({ status, ...(reason ? { reason } : {}) }) },
   })
-  // Operator stop → the force-stop path flags the session closing BEFORE chromium
-  // dies; the resulting `disconnected` is OUR kill, not a fault.
   await s.killChromeHard(0)
   browser.emit('disconnected')
   assert.equal(
@@ -114,7 +105,6 @@ test('session: a disconnect during DELIBERATE teardown does NOT surface `failed`
     0,
     `a manual stop must not emit a browser failed event: ${JSON.stringify(emits)}`,
   )
-  // …but the disconnect is still RECORDED for the daemon's reassign/fail logic.
   assert.deepEqual([...s.disconnectedSystems()], ['kuali'])
 })
 
@@ -153,7 +143,6 @@ test('session.page: awaits ready promise, then returns cached page', async () =>
   let pageResolved = false
   const pagePromise = s.page('ucpath').then((p) => { pageResolved = true; return p })
 
-  // Before ready resolves, page() should be pending.
   await Promise.resolve()
   assert.equal(pageResolved, false)
 
@@ -182,7 +171,6 @@ test('session.pageAccess: bumps the counter and tracks the last system on every 
     ]),
   })
 
-  // No page touched yet.
   assert.deepEqual(s.pageAccess(), { seq: 0, system: null })
 
   await s.page('ucpath')
@@ -191,8 +179,6 @@ test('session.pageAccess: bumps the counter and tracks the last system on every 
   await s.page('crm')
   assert.deepEqual(s.pageAccess(), { seq: 2, system: 'crm' })
 
-  // A second access of the same system still advances the counter (so a step
-  // that re-fetches the same page is detected as having touched a browser).
   await s.page('crm')
   assert.deepEqual(s.pageAccess(), { seq: 3, system: 'crm' })
 })
@@ -209,7 +195,6 @@ test('session.launch (1 system): fast path — no settle, no stagger, just one l
   }
 
   const s = await Session.launch([sys], {
-    // Pass settle/stagger to prove the 1-system path ignores them.
     settleMs: 5_000,
     staggerMs: 5_000,
     launchFn: fakeLaunch,
@@ -322,8 +307,6 @@ test('session.launch: one-system auth-stage failure closes its launched slot', a
 })
 
 test('session.launch (parallel-staggered): submits fire `staggerMs` apart, settle delays the first', async () => {
-  // Use small ms in tests so wall time is bounded; production defaults are
-  // staggerMs=5_000 and settleMs=2_000.
   const STAGGER_MS = 50
   const SETTLE_MS = 30
   const completed: Array<{ id: string; at: number }> = []
@@ -331,8 +314,6 @@ test('session.launch (parallel-staggered): submits fire `staggerMs` apart, settl
   const mkSys = (id: string): SystemConfig => ({
     id,
     login: async () => {
-      // Simulated Duo wait — equal per system so completion order tracks
-      // click order.
       await new Promise((r) => setTimeout(r, 20))
       completed.push({ id, at: Date.now() - start })
     },
@@ -342,27 +323,21 @@ test('session.launch (parallel-staggered): submits fire `staggerMs` apart, settl
   const s = await Session.launch(systems, {
     staggerMs: STAGGER_MS,
     settleMs: SETTLE_MS,
-    // Disable the cap so we measure stagger between every submit, not the
-    // semaphore queueing behavior.
     maxConcurrentDuos: 3,
     launchFn: fakeLaunch,
   })
 
   await Promise.all([s.page('a'), s.page('b'), s.page('c')])
 
-  // Equal-duration logins: completion order matches click order.
   assert.deepEqual(completed.map((c) => c.id), ['a', 'b', 'c'])
-  // 'a' fires at SETTLE_MS, completes after +20ms (≥30ms).
   assert.ok(
     completed[0].at >= SETTLE_MS,
     `expected a completion ≥${SETTLE_MS}ms (post-settle), got ${completed[0].at}ms`,
   )
-  // 'b' fires at SETTLE_MS + STAGGER_MS, completes ≥(30+50)ms.
   assert.ok(
     completed[1].at >= SETTLE_MS + STAGGER_MS,
     `expected b completion ≥${SETTLE_MS + STAGGER_MS}ms, got ${completed[1].at}ms`,
   )
-  // 'c' fires at SETTLE_MS + 2*STAGGER_MS, completes ≥(30+100)ms.
   assert.ok(
     completed[2].at >= SETTLE_MS + 2 * STAGGER_MS,
     `expected c completion ≥${SETTLE_MS + 2 * STAGGER_MS}ms, got ${completed[2].at}ms`,
@@ -371,8 +346,6 @@ test('session.launch (parallel-staggered): submits fire `staggerMs` apart, settl
 })
 
 test('session.launch (parallel-staggered): maxConcurrentDuos=2 queues additional systems', async () => {
-  // With 4 systems and cap=2, only 2 logins run at once. System #3 cannot
-  // start its login until either #1 or #2 has completed.
   const STAGGER_MS = 10
   const SETTLE_MS = 10
   const LOGIN_DURATION = 80
@@ -397,21 +370,17 @@ test('session.launch (parallel-staggered): maxConcurrentDuos=2 queues additional
 
   await Promise.all([s.page('a'), s.page('b'), s.page('c'), s.page('d')])
 
-  // a and b start in the first batch. c and d must wait for a slot to free.
   const aStart = events.find((e) => e.id === 'a' && e.phase === 'start')!
   const bStart = events.find((e) => e.id === 'b' && e.phase === 'start')!
   const cStart = events.find((e) => e.id === 'c' && e.phase === 'start')!
   const dStart = events.find((e) => e.id === 'd' && e.phase === 'start')!
 
-  // a and b fire promptly under the cap (settle + small stagger between).
   assert.ok(aStart.at < LOGIN_DURATION, `a should start in first batch, got ${aStart.at}ms`)
   assert.ok(bStart.at < LOGIN_DURATION, `b should start in first batch, got ${bStart.at}ms`)
-  // c only fires after one of {a, b} has completed (≈LOGIN_DURATION).
   assert.ok(
     cStart.at >= LOGIN_DURATION,
     `c should wait for cap slot to free (≥${LOGIN_DURATION}ms), got ${cStart.at}ms`,
   )
-  // d also fires only after another slot frees.
   assert.ok(
     dStart.at >= LOGIN_DURATION,
     `d should wait for cap slot to free (≥${LOGIN_DURATION}ms), got ${dStart.at}ms`,
@@ -595,9 +564,6 @@ test('session.screenshotAll: writes one PNG per open page, skips closed, returns
   const shotCalls: Array<{ id: string; path: string }> = []
   const mkPage = (id: string, closed: boolean) => ({
     isClosed: () => closed,
-    // captureFullPage uses page.evaluate + waitForTimeout to expand
-    // inner-scroll containers before the screenshot. Stub both so the
-    // mock page survives the full capture path.
     evaluate: async (_fn: unknown) => undefined,
     waitForTimeout: async (_ms: number) => undefined,
     screenshot: async (opts: { path: string }) => {
@@ -624,13 +590,11 @@ test('session.screenshotAll: writes one PNG per open page, skips closed, returns
   try {
     assert.equal(paths.length, 2, 'only 2 open pages → 2 paths')
     assert.ok(existsSync(shotDir), `${shotDir} directory created`)
-    // Each path matches `<screenshotDir>/<prefix>-<systemId>-<timestamp>.png`
     const escapedDir = shotDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const pathRe = new RegExp(`^${escapedDir}[\\\\/]test-prefix-(ucpath|kuali)-\\d+\\.png$`)
     for (const p of paths) {
       assert.match(p, pathRe)
     }
-    // Screenshot calls correspond 1:1 to returned paths
     assert.equal(shotCalls.length, 2)
     const ids = shotCalls.map((c) => c.id).sort()
     assert.deepEqual(ids, ['kuali', 'ucpath'])
@@ -648,7 +612,7 @@ test('session.screenshotAll: a failed screenshot does not skip siblings', async 
     isClosed: () => false,
     evaluate: async (_fn: unknown) => undefined,
     waitForTimeout: async (_ms: number) => undefined,
-    screenshot: async () => { /* ok */ void id },
+    screenshot: async () => {  void id },
   }) as unknown as import('playwright').Page
   const mkBad = () => ({
     isClosed: () => false,
@@ -674,7 +638,6 @@ test('session.screenshotAll: a failed screenshot does not skip siblings', async 
 
   const paths = await s.screenshotAll('sibling-test')
   try {
-    // `a` and `c` succeeded; `b-bad` threw and was skipped.
     assert.equal(paths.length, 2)
     assert.ok(paths.some((p) => p.includes('-a-')))
     assert.ok(paths.some((p) => p.includes('-c-')))
@@ -684,7 +647,6 @@ test('session.screenshotAll: a failed screenshot does not skip siblings', async 
   }
 })
 
-// Fake launch helper used in tests — returns a stub Page/Browser/Context.
 function fakeLaunch() {
   const page = {
     close: async () => {},
@@ -701,11 +663,6 @@ function fakeLaunch() {
 }
 
 test('session.launch: observer hooks fire in correct per-system order (success)', async () => {
-  // With parallel-staggered (≥2 systems) per-system events interleave with
-  // the other system. So we assert the per-system relative order
-  // (browser → authStart → login → authComplete) rather than a strict
-  // global event sequence. Settle/stagger are zeroed so this test stays
-  // fast.
   const events: string[] = []
   const loginsReceived: Array<string | undefined> = []
   const mkSys = (id: string): SystemConfig => ({
@@ -769,8 +726,6 @@ test('session.launch: observer onAuthFailed fires after all retries exhaust', as
     /duo timeout/,
   )
 
-  // onAuthStart fires once (before retry loop), onAuthFailed fires once (after exhaustion),
-  // onAuthComplete never fires.
   assert.deepEqual(events, ['start:flaky', 'failed:flaky'])
 })
 
@@ -800,7 +755,6 @@ test('session: UCPath idle reload fires after idle threshold', async () => {
         context,
         browser: { close: async () => {} } as import('playwright').Browser,
       }),
-      // Longer threshold vs. wait window so exactly one reload fits (timer keeps firing).
       idleRefreshOverride: { thresholdMs: 200, tickMs: 40 },
     },
   )
@@ -949,12 +903,6 @@ test('session: idle reload is suppressed while auth in progress, fires after aut
     newPage: async () => page,
   } as unknown as import('playwright').BrowserContext
 
-  // Two systems take the ≥2-system parallel-staggered path. There, the login
-  // IIFEs are NOT awaited by Session.launch — it returns immediately while auth
-  // continues in the background, so we can observe the in-progress window from
-  // the test. Hold both logins open, let the idle timer tick well past the
-  // threshold, assert NO reload fired, then release auth and assert a reload
-  // fires once the threshold elapses post-auth.
   let releaseA!: () => void
   let releaseB!: () => void
   const gateA = new Promise<void>((r) => { releaseA = r })
@@ -979,30 +927,18 @@ test('session: idle reload is suppressed while auth in progress, fires after aut
   )
 
   try {
-    // ucpath + i9 both opt into idle-refresh. Auth is in progress (gates not
-    // released). Wait well past the idle threshold — the auth guard must
-    // suppress every tick.
     await new Promise((r) => setTimeout(r, 250))
     assert.equal(reloads.length, 0, 'no reload may fire while auth is in progress')
 
-    // Release auth. After auth settles, authInProgress flips false; the next
-    // idle tick past the threshold should reload (no ctx.step guard wired).
     releaseA!()
     releaseB!()
     await Promise.all([s.page('ucpath'), s.page('i9')])
-    // Settle the post-auth `authInProgress = false` microtask, then wait past
-    // the threshold so a tick fires.
     await new Promise((r) => setTimeout(r, 250))
     assert.ok(reloads.length >= 1, `a reload should fire after auth completes + idle threshold (got ${reloads.length})`)
   } finally {
     await s.close()
   }
 })
-
-// ── Per-browser health: refresh / focus + the auto-recovery monitor ────────
-//
-// All use Session.launch (not forTesting) so the real observer wiring
-// (launch → healthCb → observer.onBrowserHealth) is exercised end-to-end.
 
 function makeHealthPage(opts: {
   url?: () => string
@@ -1023,8 +959,6 @@ function makeHealthPage(opts: {
   } as unknown as import('playwright').Page
 }
 
-/** Launch fake where `context.newPage()` returns a caller-controlled fresh page
- * (distinct from the root page) — needed to exercise `reopenSystem`'s swap. */
 function healthFakeLaunchWithNewPage(rootPage: import('playwright').Page, newPageFactory: () => import('playwright').Page) {
   const context = {
     close: async () => {},
@@ -1057,7 +991,7 @@ test('session.focusSystem: brings the system window to front (which-browser-is-t
   } as unknown as import('playwright').Page
   const s = await Session.launch([{ id: 'a', login: async () => {} }], { launchFn: healthFakeLaunch(page) })
   try {
-    fronted = 0 // launch's fast path also calls bringToFront once; reset to isolate focusSystem
+    fronted = 0
     await s.focusSystem('a')
     assert.equal(fronted, 1)
   } finally {
@@ -1116,7 +1050,6 @@ test('session.reopenSystem: opens a fresh tab, swaps it in, closes the wedged on
   const statuses: string[] = []
   let oldClosed = false
   let newPages = 0
-  // Wedged root page (execution context dead); the fresh tab is healthy.
   const root = makeHealthPage({
     evaluate: async () => { throw new Error('ctx destroyed') },
     onClose: () => { oldClosed = true },
@@ -1384,7 +1317,6 @@ test('session: health monitor REFRESHES a soft (chrome-error) fault and recovers
   const statuses: string[] = []
   let recovered = false
   let reloads = 0
-  // chrome-error page → soft → refresh; reload clears it (url becomes good).
   const page = makeHealthPage({
     url: () => (recovered ? 'https://example.test/x' : 'chrome-error://chromewebdata/'),
     onReload: () => { recovered = true; reloads++ },
@@ -1408,7 +1340,6 @@ test('session: health monitor ESCALATES a wedged page to reopen (fresh tab) and 
   const statuses: string[] = []
   let reloads = 0
   let newPages = 0
-  // Wedged root (evaluate throws, url ok) → NOT soft → skip refresh → reopen.
   const root = makeHealthPage({ evaluate: async () => { throw new Error('ctx destroyed') }, onReload: () => { reloads++ } })
   const fresh = makeHealthPage({ url: () => 'https://example.test/fresh', evaluate: async () => 1 })
   const s = await Session.launch([{ id: 'a', login: async () => {} }], {
@@ -1430,7 +1361,6 @@ test('session: health monitor surfaces failed after the reopen budget is exhaust
   const emits: Array<{ status: string; reason?: string }> = []
   let newPages = 0
   const root = makeHealthPage({ evaluate: async () => { throw new Error('ctx destroyed') } })
-  // Every fresh tab is ALSO wedged → reopen never recovers.
   const s = await Session.launch([{ id: 'a', login: async () => {} }], {
     launchFn: healthFakeLaunchWithNewPage(root, () => {
       newPages++
@@ -1466,7 +1396,6 @@ test('session: pauseAutoRecovery stops the monitor refreshing/reopening but stil
     await new Promise((r) => setTimeout(r, 150))
     assert.equal(reloads, 0, 'paused: no auto-refresh')
     assert.equal(newPages, 0, 'paused: no auto-reopen')
-    // The fault is still surfaced (unhealthy with a paused reason).
     const unhealthy = emits.find((e) => e.status === 'unhealthy')
     assert.ok(unhealthy, `expected an unhealthy surface while paused: ${JSON.stringify(emits)}`)
     assert.match(unhealthy!.reason ?? '', /paused/)
@@ -1479,7 +1408,6 @@ test('session: health monitor surfaces an EXPIRED session (SSO url) for re-auth 
   const emits: Array<{ status: string; reason?: string }> = []
   let reloads = 0
   let newPages = 0
-  // Page sitting on the Duo/SSO host → session expired → re-auth needed.
   const page = makeHealthPage({ url: () => 'https://api-xxx.duosecurity.com/frame/prompt', onReload: () => { reloads++ } })
   const s = await Session.launch([{ id: 'a', login: async () => {} }], {
     launchFn: healthFakeLaunchWithNewPage(page, () => { newPages++; return page }),
@@ -1543,7 +1471,7 @@ test('session.close: bounded — a hung context.close() falls back to killChrome
     warnMessages.push(typeof msg === 'string' ? msg : JSON.stringify(msg))
   })
   const hangingContext = {
-    close: () => new Promise<void>(() => { /* deliberately never resolves — simulates a wedged CDP RPC */ }),
+    close: () => new Promise<void>(() => {  }),
   } as unknown as import('playwright').BrowserContext
   const fakeBrowser = { close: async () => {} } as unknown as import('playwright').Browser
   const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
@@ -1558,8 +1486,6 @@ test('session.close: bounded — a hung context.close() falls back to killChrome
   vi.useFakeTimers()
   try {
     const closePromise = s.close()
-    // Advance well past the default SESSION_CLOSE_TIMEOUT_MS (15s) bound so the
-    // hung context.close() never gets a chance to resolve on its own.
     await vi.advanceTimersByTimeAsync(20_000)
     await closePromise
     assert.equal(killSpy.mock.calls.length, 1, 'killChromeHard should fire exactly once the close() timeout trips')
@@ -1585,11 +1511,6 @@ test('session: health monitor catch never swallows silently — logs a warning n
     healthMonitorOverride: { tickMs: 20 },
   })
   const boom = new Error('inspect boom')
-  // Monkey-patch the instance's (TS-private, runtime-public) inspectSystemHealth
-  // to force the unexpected-throw path the health monitor's catch guards
-  // against — the production paths (inspectSystemHealth/refreshSystem/
-  // reopenSystem) are all internally defensive today, so this simulates a
-  // future/edge-case throw rather than reaching one through real page fakes.
   ;(s as unknown as { inspectSystemHealth: (id: string) => Promise<unknown> }).inspectSystemHealth =
     async () => { throw boom }
   try {
@@ -1605,11 +1526,6 @@ test('session: health monitor catch never swallows silently — logs a warning n
 })
 
 test('walkDescendantPids: BFS-walks the full descendant tree via an injected child-lookup, root excluded, no duplicates', () => {
-  // Tree:      1
-  //          /   \
-  //         2     3
-  //        /       \
-  //       4         5
   const tree: Record<number, number[]> = {
     1: [2, 3],
     2: [4],
@@ -1625,7 +1541,7 @@ test('walkDescendantPids: BFS-walks the full descendant tree via an injected chi
 test('walkDescendantPids: a cycle in a buggy child-lookup does not infinite-loop', () => {
   const tree: Record<number, number[]> = {
     1: [2],
-    2: [1], // cycle back to root
+    2: [1],
   }
   const getChildren = (pid: number): number[] => tree[pid] ?? []
   const result = walkDescendantPids(1, getChildren)

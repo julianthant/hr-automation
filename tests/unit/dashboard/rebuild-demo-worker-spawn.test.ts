@@ -6,14 +6,6 @@ import {
   planWorkerSpawn,
 } from "@/components/dev/rebuild-demo/demo-workers-wire";
 
-/**
- * DEV-ONLY (`?view=rebuild-demo`) — the Session Panel's `+`.
- *
- * UCPath's per-worker cap of 1 means each worker opens one UCPath window.
- * Distinct browser sessions may each hold their own — so spawn never refuses
- * on a folded `ucpath 1/1`. The dialog is workflow + count; every ask starts.
- */
-
 describe("rebuild demo — worker count is derived from the cards", () => {
   it("folds the SAME session array the Session Panel renders", () => {
     expect(DEMO_LIVE_WORKERS).toBe(liveWorkerCount(DEMO_SESSIONS));

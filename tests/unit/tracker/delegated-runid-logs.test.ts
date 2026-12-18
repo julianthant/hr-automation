@@ -1,18 +1,4 @@
 import { createDashboardContext } from "@hr-automation/server/listener";
-/**
- * Regression test: delegated-runId log routing via /events/hub (logs topic).
- *
- * When an OCR parent run spawns a child active-check run, the child has its
- * own runId and its own workflow name. The dashboard must:
- *
- *   1. Subscribe via /events/hub?subs=[{topic:"logs", params:{workflow:"active-check",id,runId}}]
- *      and receive ONLY the child's logs (from `active-check-<date>-logs.jsonl`).
- *   2. NOT receive logs from the parent OCR run or any other workflow.
- *
- * This test spins up the real Hono app against a temp directory, writes
- * both parent and child log files, and asserts the SSE response contains
- * exactly the child's log entries.
- */
 
 import { afterEach, beforeEach, test, describe } from "vitest";
 import assert from "node:assert/strict";
@@ -72,7 +58,6 @@ function appendLog(
   );
 }
 
-/** Build a hub request path for a single logs subscription. */
 function logsHubPath(workflow: string, id: string, runId: string, date: string): string {
   const subs = encodeURIComponent(
     JSON.stringify([{ id: "s1", topic: "logs", params: { workflow, id, runId, date } }]),
@@ -103,7 +88,6 @@ async function readFirstSseMessage(response: Response, timeoutMs = 750): Promise
         if (dataLine) {
           clearTimeout(timer);
           await reader.cancel();
-          // Unwrap the hub envelope: { sub, data } → data (which is the logs array)
           const envelope = JSON.parse(dataLine.slice("data: ".length)) as { sub: string; data: unknown };
           return envelope.data as unknown[];
         }
@@ -122,7 +106,6 @@ describe("/events/logs delegated-runId routing", () => {
     const childId = "99999999";
     const childRunId = "active-check-child#1";
 
-    // Parent OCR run log — must NOT appear in the child query.
     appendLog("oath-upload", {
       workflow: "oath-upload",
       itemId: "prep-a3f1",
@@ -132,7 +115,6 @@ describe("/events/logs delegated-runId routing", () => {
       ts: `${TEST_DATE}T10:00:01.000Z`,
     });
 
-    // Child active-check run logs.
     appendLog("active-check", {
       workflow: "active-check",
       itemId: childId,
@@ -150,7 +132,6 @@ describe("/events/logs delegated-runId routing", () => {
       ts: `${TEST_DATE}T10:00:03.000Z`,
     });
 
-    // A different child with a different itemId — must NOT appear.
     appendLog("active-check", {
       workflow: "active-check",
       itemId: "88888888",
@@ -163,7 +144,6 @@ describe("/events/logs delegated-runId routing", () => {
     const response = await app().request(logsHubPath("active-check", childId, childRunId, TEST_DATE));
     const messages = await readFirstSseMessage(response);
 
-    // Must contain exactly the child's two log entries.
     assert.equal(messages.length, 2, `expected 2 child log entries, got ${messages.length}`);
 
     const texts = (messages as Array<{ message: string }>).map((m) => m.message);
@@ -185,7 +165,6 @@ describe("/events/logs delegated-runId routing", () => {
     const childId = "99999999";
     const childRunId = "active-check-child#1";
 
-    // Child active-check log.
     appendLog("active-check", {
       workflow: "active-check",
       itemId: childId,
@@ -195,14 +174,9 @@ describe("/events/logs delegated-runId routing", () => {
       ts: `${TEST_DATE}T10:00:02.000Z`,
     });
 
-    // Query using the WRONG workflow (topbar workflow instead of entry.workflow).
-    // This simulates the bug that LogPanel.105 prevents: if the frontend used
-    // `topbarWorkflow` instead of `entry.workflow`, the route would read from
-    // the wrong log file and return an empty array.
     const response = await app().request(logsHubPath("oath-upload", childId, childRunId, TEST_DATE));
     const messages = await readFirstSseMessage(response);
 
-    // oath-upload-<date>-logs.jsonl has no entries for this itemId.
     assert.equal(
       messages.length,
       0,
@@ -211,9 +185,6 @@ describe("/events/logs delegated-runId routing", () => {
   });
 
   test("delegated runId is isolated from parent runId in the same workflow file", async () => {
-    // Both parent and child writes happen to DIFFERENT workflow log files,
-    // but this test verifies the runId filter works when both share the same
-    // workflow (edge case: same-workflow parent-child delegation).
     const parentItemId = "parent-item";
     const parentRunId = "parent-item#1";
     const childItemId = "child-item";
@@ -236,7 +207,6 @@ describe("/events/logs delegated-runId routing", () => {
       ts: `${TEST_DATE}T10:00:02.000Z`,
     });
 
-    // Query specifically for the child item.
     const response = await app().request(logsHubPath("active-check", childItemId, childRunId, TEST_DATE));
     const messages = await readFirstSseMessage(response);
 

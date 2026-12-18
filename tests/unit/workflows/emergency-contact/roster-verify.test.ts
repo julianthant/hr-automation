@@ -1,19 +1,3 @@
-/**
- * Unit tests for src/workflows/emergency-contact/roster-verify.ts
- *
- * This is the OCR digit-drift catcher: it cross-checks a batch's employee EID +
- * name against a downloaded SharePoint roster BEFORE any UCPath transaction runs
- * (documented in emergency-contact/CLAUDE.md — "caught real OCR digit drift, e.g.
- * 10871272 vs 10871222"). Covers the quoted-CSV parser, header-column resolution
- * (including the ~3 decorative rows the SharePoint export prepends), EID
- * matching, and the namesMatch word-intersection heuristic.
- *
- * Strategy: write real temp CSV files (the parser + header resolution are pure
- * over file text) and drive the public entry points (`verifyBatchAgainstRoster`,
- * `loadRosterIndex`) plus the two exported pure helpers (`namesMatch`,
- * `normalizeName`). No mocking of fs — small real files are simpler and exercise
- * the real `readFileSync` path.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -78,8 +62,6 @@ function makeBatch(records: EmergencyContactRecord[]): EmergencyContactBatch {
   return { pdfPath: "/tmp/fake.pdf", batchName: "Test Batch", records };
 }
 
-// ── namesMatch / normalizeName (pure word-intersection heuristic) ──────────
-
 describe("namesMatch", () => {
   it("matches identical names", () => {
     assert.equal(namesMatch(privateValue("name:01332c876518a793"), privateValue("name:01332c876518a793")), true);
@@ -102,9 +84,6 @@ describe("namesMatch", () => {
   });
 
   it("ignores words shorter than 3 letters — two short-word-only names never match", () => {
-    // "Jo Yu" vs "Yu Jo": both words are length 2 and get filtered out by the
-    // `w.length >= 3` guard, so the intersection is empty even though a human
-    // would call these the same name reversed. Pinning current behavior.
     assert.equal(namesMatch("Jo Yu", "Yu Jo"), false);
   });
 
@@ -132,8 +111,6 @@ describe("normalizeName", () => {
   });
 });
 
-// ── CSV parsing + header resolution (via verifyBatchAgainstRoster) ─────────
-
 describe("verifyBatchAgainstRoster — CSV parsing", () => {
   it("parses a simple CSV and matches an exact EID + name", async () => {
     const csv = ["Employee ID,Name", "10871222," + privateValue("name:01332c876518a793")].join("\n");
@@ -148,7 +125,7 @@ describe("verifyBatchAgainstRoster — CSV parsing", () => {
   it("handles quoted fields with embedded commas", async () => {
     const csv = [
       "Employee ID,Name",
-      '10871222,"' + privateValue("name:17a6fb0c3906628f") + '"', // quoted field containing a comma
+      '10871222,"' + privateValue("name:17a6fb0c3906628f") + '"',
     ].join("\n");
     const rosterPath = writeCsv("quoted-comma.csv", csv);
     const result = await verifyBatchAgainstRoster(makeBatch([makeRecord()]), rosterPath);
@@ -158,7 +135,7 @@ describe("verifyBatchAgainstRoster — CSV parsing", () => {
   it("handles escaped double-quotes inside a quoted field", async () => {
     const csv = [
       "Employee ID,Name",
-      '10871222,"Jane ""JD"" Doe"', // "" escapes to a literal "
+      '10871222,"Jane ""JD"" Doe"',
     ].join("\n");
     const rosterPath = writeCsv("escaped-quote.csv", csv);
     const index = await loadRosterIndex(rosterPath);
@@ -166,7 +143,7 @@ describe("verifyBatchAgainstRoster — CSV parsing", () => {
   });
 
   it("tolerates an unterminated quote at EOF without throwing (malformed row)", async () => {
-    const csv = ["Employee ID,Name", '10871222,"' + privateValue("name:01332c876518a793")].join("\n"); // no closing quote
+    const csv = ["Employee ID,Name", '10871222,"' + privateValue("name:01332c876518a793")].join("\n");
     const rosterPath = writeCsv("unterminated.csv", csv);
     const index = await loadRosterIndex(rosterPath);
     assert.equal(index.length, 1);
@@ -270,9 +247,6 @@ describe("verifyBatchAgainstRoster — header column resolution (variant spellin
   });
 
   it("does not mistake a partial header for an exact Name-column match", async () => {
-    // "Name (Legal)" is not one of the exact literals the resolver checks for,
-    // so it must NOT resolve as the Name column — pins the strict-equality
-    // (not substring) matching for the Name column specifically.
     const csv = ["Employee ID,Name (Legal)", "10871222," + privateValue("name:01332c876518a793")].join("\n");
     const rosterPath = writeCsv("partial-name-header.csv", csv);
     const index = await loadRosterIndex(rosterPath);
@@ -314,7 +288,6 @@ describe("verifyBatchAgainstRoster — EID matching", () => {
   });
 
   it("normalizes EIDs by stripping non-digit characters before comparing", async () => {
-    // Roster export sometimes carries a leading apostrophe or dashes.
     const csv = ["Employee ID,Name", "'108-71222," + privateValue("name:01332c876518a793")].join("\n");
     const rosterPath = writeCsv("dirty-eid.csv", csv);
     const result = await verifyBatchAgainstRoster(makeBatch([makeRecord()]), rosterPath);
@@ -324,8 +297,8 @@ describe("verifyBatchAgainstRoster — EID matching", () => {
   it("processes multiple records independently (matched + mismatched + missing together)", async () => {
     const csv = [
       "Employee ID,Name",
-      "10871222," + privateValue("name:01332c876518a793"), // matches record 1
-      "10800001,Someone Wrong", // mismatches record 2
+      "10871222," + privateValue("name:01332c876518a793"),
+      "10800001,Someone Wrong",
     ].join("\n");
     const rosterPath = writeCsv("multi.csv", csv);
     const batch = makeBatch([

@@ -11,22 +11,10 @@ import {
   PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY,
 } from "@hr-automation/workflows/person-lookup/workflow";
 
-/**
- * ISS-002 regression pin: the rail "queued" sub-badge must use the SAME
- * collapsed top-level-surface model as the total, so `queued <= total` always.
- *
- * person-lookup's queue is entirely delegated OCR-enrichment members
- * (`alwaysOperationDelegatedMembers: true` → each `parentRunId` group is one batch
- * ANCHOR surface). The old rail read the RAW SQLite per-workflow queued task
- * count (every queued member), which diverged from the collapsed total — the
- * field bug behind "53 queued / 18 total".
- */
-
 const personLookupPolicies = new Map([
   ["person-lookup", PERSON_LOOKUP_WORKFLOW_RUNTIME_POLICY],
 ]);
 
-/** N parent anchors, each with `membersPerParent` queued (pending) delegated members. */
 function buildAllDelegatedQueuedHistory(
   parentCount: number,
   membersPerParent: number,
@@ -49,13 +37,10 @@ function buildAllDelegatedQueuedHistory(
 }
 
 test("ISS-002: collapsed-queued count = queued ANCHORS, not raw delegated members (queued <= total)", () => {
-  // 18 parent anchors, 53 total delegated members all queued (>1 member on
-  // some parents reproduces queued-members > anchors, i.e. raw 53 vs 18).
   const parentCount = 18;
   const memberRows: TrackerEntry[] = [];
   let memberId = 0;
-  // Distribute 53 members across 18 parents (some parents have >1 member).
-  const distribution = [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]; // sums to 53
+  const distribution = [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3];
   assert.equal(
     distribution.reduce((a, b) => a + b, 0),
     53,
@@ -90,17 +75,13 @@ test("ISS-002: collapsed-queued count = queued ANCHORS, not raw delegated member
     personLookupPolicies,
   );
 
-  // Total collapses to the 18 operation anchors.
   assert.equal(total, parentCount, "total collapses to 18 operation anchors");
-  // The bug: raw queued depth would be 53 (> total). Collapsed-queued must be
-  // the 18 queued anchors, never the raw member count.
   assert.equal(queued, parentCount, "collapsed-queued = 18 queued anchors, not 53 raw members");
   assert.ok(queued <= total, "queued must never exceed total");
   assert.notEqual(queued, 53, "collapsed-queued must NOT be the raw member count");
 });
 
 test("ISS-002: a queued anchor and a done anchor → total counts both, queued counts only the queued one", () => {
-  // Parent A: all members done. Parent B: members queued.
   const rows: TrackerEntry[] = [
     {
       workflow: "person-lookup",
@@ -129,8 +110,6 @@ test("ISS-002: a queued anchor and a done anchor → total counts both, queued c
 });
 
 test("ISS-002: non-delegated single workflow — collapsed-queued == raw queued (oath-upload-style)", () => {
-  // Two queued single tickets + one done single ticket — no delegation, so
-  // collapsed == raw: 2 queued / 3 total (the finding's must-not-regress case).
   const rows: TrackerEntry[] = [
     {
       workflow: "oath-upload",
@@ -163,7 +142,6 @@ test("ISS-002: non-delegated single workflow — collapsed-queued == raw queued 
   assert.equal(queued, 2, "two queued tickets — collapsed == raw for non-delegated singles");
 });
 
-// Keep the helper referenced so an unused-export lint never trips.
 void buildAllDelegatedQueuedHistory;
 
 test("both rail badges count grouped batches and exclude completed batches from queued", () => {

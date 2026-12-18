@@ -1,13 +1,3 @@
-/**
- * Finding #13 — SQLite db hint plumbed through emitInheritedRow.
- *
- * Bulk cancel/retry/discard call this helper per row. Without `db`, each
- * call performs a 30-day JSONL lookback scan (O(K*D*L)). With `db`, the
- * lookup goes through the indexed `runs.run_id` projection (O(log N)).
- *
- * The fast path itself is implemented + tested at `tracker/find-latest-entry.ts`;
- * this test pins the contract that callers actually thread `db` through.
- */
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync } from "fs";
@@ -130,11 +120,6 @@ describe("emitInheritedRow — SQLite db hint plumbing (Finding #13)", () => {
 
 describe("emitDashboardCancelTrackerRow — preserves batch-member parent linkage (separation cancel-all regression)", () => {
   it("cancel row inherits parentRunId through the db fast path so the operation anchor survives", () => {
-    // Repro: a multi-id separation input run stamps batch-member rows under a
-    // synthetic operation anchor (shared parentRunId). Bulk cancel passes `db`, so
-    // the prior-row lookup hits the SQLite projection. The emitted cancel row
-    // MUST keep parentRunId — otherwise every member orphans out of the
-    // (synthetic) anchor and surfaces as a standalone row.
     const stores = openControlStores(tmp);
     trackEvent({
       workflow: "separations",
@@ -148,8 +133,6 @@ describe("emitDashboardCancelTrackerRow — preserves batch-member parent linkag
 
     emitDashboardCancelTrackerRow("separations", "4131", "member-run", tmp, stores.taskStore.db);
 
-    // Read the actually-written cancel row from JSONL (no db) — the audit row
-    // the dashboard's latest-wins queue read consumes.
     const cancelled = findLatestEntryForPredicate({
       workflow: "separations",
       trackerDir: tmp,

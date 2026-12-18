@@ -1,14 +1,3 @@
-/**
- * Finding c (2026-07-09 fail-loud re-audit): a swallowed LLM DISAMBIGUATION
- * failure must be surfaced ON THE RECORD, not just log.warn'd — otherwise the
- * review card shows a cleanly-unresolved record and the operator can't tell
- * "the disambiguator found no confident match" from "the disambiguator never
- * ran because the LLM call failed".
- *
- * Lives in its own file because it vi.mock's the disambiguate module (the
- * orchestrator imports it dynamically with no test seam); the main
- * orchestrator.test.ts must keep the real module.
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import assert from "node:assert";
@@ -30,7 +19,7 @@ test("disambiguation-LLM failure is surfaced ON THE RECORD as a warning — not 
   const dir = join(tmpdir(), `ocr-orch-disambig-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(dir, { recursive: true });
   const rosterPath = join(dir, "roster.xlsx");
-  writeFileSync(rosterPath, ""); // stubbed via _loadRosterOverride
+  writeFileSync(rosterPath, "");
   const pdfPath = join(dir, "test.pdf");
   await writeOnePagePdf(pdfPath);
   const db = openStateDb(dir);
@@ -60,9 +49,6 @@ test("disambiguation-LLM failure is surfaced ON THE RECORD as a warning — not 
       trackerDir: dir,
       _emitOverride: (entry: any) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
-        // Two near-identical roster candidates force the ambiguous
-        // lookup-pending branch → the orchestrator's disambiguating phase
-        // calls the (mocked, throwing) disambiguateMatch.
         data: [{
           sourcePage: 1,
           rowIndex: 0,
@@ -77,8 +63,6 @@ test("disambiguation-LLM failure is surfaced ON THE RECORD as a warning — not 
         provider: "stub", attempts: 1, cached: false,
       }),
       _loadRosterOverride: async () => [
-        // Both score 0.9 for "Maria Garcia" (probed against the real matcher)
-        // → the ambiguous multi-candidate branch, not a single-accept.
         { eid: privateValue("id:dfa73f9264a72c07"), name: "Garcia Lopez, Maria" },
         { eid: "10000002", name: "Garcia " + privateValue("name:e572c9c455e78a01") },
       ],
