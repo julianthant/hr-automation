@@ -34,8 +34,9 @@ jobs:
       - name: Run architecture tests
         run: npm run test:architecture
 
-      # No-new-debt gate over the reviewed legacy diagnostic baseline (D90).
-      # `lint:tests` is deliberately non-zero; this is what actually guards it.
+      - name: Lint tests without warnings
+        run: npm run lint:tests
+
       - name: Run legacy test-lint ratchet
         run: npm run lint:legacy-tests-ratchet
 

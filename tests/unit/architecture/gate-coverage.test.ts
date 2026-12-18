@@ -41,6 +41,13 @@ describe("gate coverage", () => {
     );
   });
 
+  it("requires clean test lint alongside the frozen legacy ratchet in CI", () => {
+    assert.equal(pkg.scripts["lint:tests"], "eslint tests --max-warnings 0");
+    const ci = readFileSync(join(root, ".github", "workflows", "test.yml"), "utf8");
+    assert.match(ci, /^ +run: npm run lint:tests\s*$/m);
+    assert.match(ci, /^ +run: npm run lint:legacy-tests-ratchet\s*$/m);
+  });
+
   it("keeps the four coexistence lint gates wired to their exact debt policies", () => {
     assert.equal(pkg.scripts.lint, [
       "eslint tooling scripts/architecture scripts/rebuild apps/desktop/src --max-warnings 0",

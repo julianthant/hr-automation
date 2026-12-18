@@ -56,7 +56,7 @@ test('runWorkflow: initialData result merges into pending entry data', async () 
   assert.equal(pending.data?.__id, 'Zaw|Thant', 'getId should have stamped __id from initialData')
 })
 
-test('runWorkflow: without initialData, pending.data.__name is empty', async () => {
+test('runWorkflow: without initialData, pending data.__name is empty', async () => {
   const dir = TMP()
 
   const wf = defineWorkflow({
