@@ -1,13 +1,23 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { gitVisibleFiles } from "./helpers/guard-files.js";
+import { gitVisibleFiles, productionSourceFiles, repoRelative } from "./helpers/guard-files.js";
 import { dashboardErrors, runtimeErrors, violation, workspaceErrors, workspaceRegistry } from "../../../scripts/architecture/workspaces.js";
 
 const files = gitVisibleFiles(["apps", "packages"]);
 const registry = workspaceRegistry(files);
 
 describe("workspace dependencies", () => {
+  it("scans production TypeScript across every workspace and tooling without a root src directory", () => {
+    const scanned = new Set(productionSourceFiles().map(repoRelative));
+    assert.ok(scanned.has("tooling/selectors/catalog.ts"));
+    for (const owner of registry.keys()) {
+      const sources = files.filter(file => file.startsWith(owner + "/src/") && /\.tsx?$/.test(file));
+      assert.ok(sources.length > 0, owner);
+      for (const file of sources) assert.ok(scanned.has(file), file);
+    }
+  });
+
   it("checks each migrated app and package without permitting cycles", () => {
     for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/workflows", "packages/operations", "packages/browser", "packages/systems", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
       assert.ok(registry.has(path), path);

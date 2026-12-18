@@ -2,16 +2,11 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { join } from "node:path";
 import {
-  REPO_ROOT,
+  productionSourceFiles,
   repoRelative,
-  walkFiles,
   type CountAllowlist,
 } from "./helpers/guard-files.js";
-
-const ROOT = REPO_ROOT;
-const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
 
 const BARE_DEFAULT_STATEMENT =
   /^\s*(return\s+(null|undefined|\[\]|\{\}|true|false|0|"")|(\w+)\s*=\s*(null|undefined|\[\]|\{\}|true|false|0|""))\s*;?\s*$/;
@@ -233,7 +228,7 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
 
 function scanStatementCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of roots.flatMap(root => walkFiles(join(ROOT, root)))) {
+  for (const file of productionSourceFiles()) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     for (const { start, body } of findCatchBlocks(content)) {
@@ -254,7 +249,7 @@ function scanStatementCatches(): Map<string, string[]> {
 
 function scanArrowCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of roots.flatMap(root => walkFiles(join(ROOT, root)))) {
+  for (const file of productionSourceFiles()) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     CATCH_ARROW_DEFAULT.lastIndex = 0;

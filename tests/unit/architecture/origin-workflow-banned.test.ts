@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { it } from "vitest";
+import { PRODUCTION_ROOTS } from "./helpers/guard-files.js";
 
 const BANNED_TERM = "origin" + "Workflow";
-const SEARCH_ROOTS = ["src", join("tests", "unit")];
+const SEARCH_ROOTS = [...PRODUCTION_ROOTS, join("tests", "unit")];
 
 function* walkFiles(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

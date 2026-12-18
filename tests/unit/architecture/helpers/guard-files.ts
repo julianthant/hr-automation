@@ -3,6 +3,11 @@ import { existsSync, readdirSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
 
 export const REPO_ROOT = process.cwd();
+export const PRODUCTION_ROOTS = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
+
+export function productionSourceFiles(): string[] {
+  return PRODUCTION_ROOTS.flatMap(root => walkFiles(resolve(REPO_ROOT, root)));
+}
 
 export interface WalkFilesOptions {
   readonly extensions?: readonly string[];

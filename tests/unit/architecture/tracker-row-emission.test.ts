@@ -1,13 +1,13 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { listSourceFiles, stripCommentsPreserveLines } from "../../_utils/source-scanner.js";
+import { relative } from "node:path";
+import { stripCommentsPreserveLines } from "../../_utils/source-scanner.js";
+import { productionSourceFiles } from "./helpers/guard-files.js";
 
 import * as trackerBarrel from "@hr-automation/tracker/jsonl";
 
 const ROOT = process.cwd();
-const SRC_DIR = join(ROOT, "src");
 
 const TRACK_EVENT_ALLOWLIST = new Set<string>([
   "packages/tracker/src/jsonl-io.ts",
@@ -25,7 +25,7 @@ const JSONL_WRITE_ALLOWLIST = new Set<string>([
   "packages/runtime/src/daemon/queue.ts",
 ]);
 
-const SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/dashboard/src")), ...listSourceFiles(join(ROOT, "apps/server/src")), ...listSourceFiles(join(ROOT, "apps/worker/src")), ...listSourceFiles(join(ROOT, "packages"))];
+const SRC_FILES = productionSourceFiles();
 
 test("emitTrackerRow is exported from the tracker barrel", () => {
   assert.equal(

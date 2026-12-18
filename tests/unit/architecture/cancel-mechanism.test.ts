@@ -1,12 +1,12 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { listSourceFiles, stripCommentsPreserveLines } from "../../_utils/source-scanner.js";
+import { relative } from "node:path";
+import { stripCommentsPreserveLines } from "../../_utils/source-scanner.js";
+import { productionSourceFiles } from "./helpers/guard-files.js";
 
 const ROOT = process.cwd();
-const SRC_DIR = join(ROOT, "src");
-const ALL_SRC_FILES = [...listSourceFiles(SRC_DIR), ...listSourceFiles(join(ROOT, "apps/dashboard/src")), ...listSourceFiles(join(ROOT, "apps/server/src")), ...listSourceFiles(join(ROOT, "packages")), ...listSourceFiles(join(ROOT, "apps/worker/src"))];
+const ALL_SRC_FILES = productionSourceFiles();
 
 const LEGACY_NAME_ALLOWLIST = new Set([
   "packages/runtime/src/run-registry.ts",

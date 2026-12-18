@@ -11,7 +11,11 @@ import {
 } from "./helpers/guard-files.js";
 
 const ROOT = REPO_ROOT;
-const SCAN_DIRS = ["packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src", "packages/tracker/src", "packages/domain/src", "apps/server/src", "src/core", "src/control", "src/tracker", "packages/operations/src", "packages/workflows/src", "packages/systems/src", "src/services"];
+const SCAN_DIRS = [
+  "packages/services/src", "packages/browser/src", "packages/runtime/src", "apps/worker/src",
+  "packages/tracker/src", "packages/domain/src", "apps/server/src", "packages/operations/src",
+  "packages/workflows/src", "packages/systems/src",
+];
 
 const NULLISH_LITERAL_RE =
   /\b(data|row|input|item|entry|record|payload|fields|opts|args)\.[A-Za-z0-9_.]+\s*\?\?\s*("(?:[^"\\]|\\.)*"|0|true)(?!\s*[?:.\w])/g;

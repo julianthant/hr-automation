@@ -1,21 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
-
-const ROOT = process.cwd();
-const SCAN_DIRS = ["src", "packages", "apps/worker/src", "apps/dashboard/src", "apps/server/src"];
-
-function walk(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const stat = statSync(full);
-    if (stat.isDirectory()) out.push(...walk(full));
-    else if (full.endsWith(".ts") || full.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
+import { readFileSync } from "node:fs";
+import { productionSourceFiles, repoRelative } from "./helpers/guard-files.js";
 
 function evaluateCallbackSpans(src: string): Array<{ index: number; body: string }> {
   const spans: Array<{ index: number; body: string }> = [];
@@ -61,20 +47,18 @@ describe("architecture: no named functions inside page-evaluated callbacks", () 
 
   it("every evaluate/evaluateAll callback declares only anonymous callbacks", () => {
     const offenders: string[] = [];
-    for (const dir of SCAN_DIRS) {
-      for (const file of walk(join(ROOT, dir))) {
-        const src = readFileSync(file, "utf8");
-        for (const span of evaluateCallbackSpans(src)) {
-          const hit = NAMED_BINDING.exec(stripComments(span.body));
-          if (!hit) continue;
-          
-          const relativePath = relative(ROOT, file).replaceAll("\\", "/");
-          if (ALLOWLIST.includes(relativePath)) continue;
+    for (const file of productionSourceFiles()) {
+      const src = readFileSync(file, "utf8");
+      for (const span of evaluateCallbackSpans(src)) {
+        const hit = NAMED_BINDING.exec(stripComments(span.body));
+        if (!hit) continue;
 
-          offenders.push(
-            `${relativePath}:${lineOf(src, span.index)} — named binding inside an evaluated callback: ${hit[0].trim()}`,
-          );
-        }
+        const relativePath = repoRelative(file);
+        if (ALLOWLIST.includes(relativePath)) continue;
+
+        offenders.push(
+          `${relativePath}:${lineOf(src, span.index)} — named binding inside an evaluated callback: ${hit[0].trim()}`,
+        );
       }
     }
     assert.deepEqual(
