@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -18,14 +19,14 @@ function fakeSlot() {
   }
 }
 
-function readTrackerEntries(dir: string, workflow: string): Array<Record<string, unknown>> {
+function readTrackerEntries(dir: string, workflow: string) {
   const today = dateLocal()
   const path = rowFilePath(workflow, today, dir)
   if (!existsSync(path)) return []
   return readFileSync(path, 'utf-8')
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l))
+    .map(parseTrackerRow)
 }
 
 function cleanupDir(dir: string) {
@@ -154,9 +155,10 @@ test('runWorkflowBatch sequential emits per-item tracker entries', async (t) => 
 
   const byRun = new Map<string, Set<string>>()
   for (const e of entries) {
-    const rid = e.runId as string
+    const rid = e.runId
+    assert.ok(rid)
     if (!byRun.has(rid)) byRun.set(rid, new Set())
-    byRun.get(rid)!.add(e.status as string)
+    byRun.get(rid)!.add(e.status)
   }
   assert.equal(byRun.size, 2, 'expected 2 distinct runIds')
   for (const statuses of byRun.values()) {
@@ -191,19 +193,19 @@ test('runWorkflowBatch sequential: emits exactly one workflow_start + one workfl
 
   const events = readSessionEvents(tmp)
   assert.ok(events.length > 0, 'session events written')
-  const starts = events.filter((e: any) => e.type === 'workflow_start')
-  const ends = events.filter((e: any) => e.type === 'workflow_end')
+  const starts = events.filter((e) => e.type === 'workflow_start')
+  const ends = events.filter((e) => e.type === 'workflow_end')
   assert.equal(starts.length, 1, 'one workflow_start per sequential batch')
   assert.equal(ends.length, 1, 'one workflow_end per sequential batch')
   assert.equal(ends[0].finalStatus, 'done')
 
   const entries = readTrackerEntries(tmp, wfName)
-  const dones = entries.filter((e: any) => e.status === 'done')
+  const dones = entries.filter((e) => e.status === 'done')
   assert.equal(dones.length, 3, 'three done entries (one per item)')
-  const instance = (dones[0] as any).data.instance
+  const instance = dones[0].data?.instance
   assert.ok(instance, 'instance stamped on done entries')
   assert.ok(
-    dones.every((e: any) => e.data.instance === instance),
+    dones.every((e) => e.data?.instance === instance),
     'all sequential items share the batch instance',
   )
 })

@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
@@ -26,7 +27,7 @@ const fakeLaunch = async ({ system: _system }: { system: SystemConfig }) => ({
   browser: null as never,
 })
 
-function readSessions(dir: string): any[] {
+function readSessions(dir: string) {
   return readSessionEvents(dir)
 }
 
@@ -57,11 +58,11 @@ test('runWorkflow: observer bridges Session.launch hooks to sessionCtx + setStep
 
   assert.equal(loginInstances.length, 1)
   assert.ok(loginInstances[0], 'login received an instance name')
-  assert.match(loginInstances[0]!, /test[-\s]obs/i, `got: ${loginInstances[0]}`)
+  assert.match(loginInstances[0], /test[-\s]obs/i, `got: ${loginInstances[0]}`)
 
   const entryFiles = readdirSync(rowsDir(dir)).filter((f) => f.startsWith('test-obs-') && f.endsWith('.jsonl'))
-  const lines = readFileSync(join(rowsDir(dir), entryFiles[0]), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
-  const runningSteps = lines.filter((l: any) => l.status === 'running').map((l: any) => l.step)
+  const lines = readFileSync(join(rowsDir(dir), entryFiles[0]), 'utf8').trim().split('\n').map(parseTrackerRow)
+  const runningSteps = lines.filter((l) => l.status === 'running').map((l) => l.step)
   assert.ok(runningSteps.includes('auth:ucpath'), `running entries missing auth:ucpath: ${runningSteps.join(',')}`)
 })
 
@@ -79,8 +80,8 @@ test('runWorkflow: observer guards setStep against undeclared step names', async
   await runWorkflow(wf, {}, { launchFn: fakeLaunch, trackerDir: dir })
 
   const entryFiles = readdirSync(rowsDir(dir)).filter((f) => f.startsWith('test-undecl-') && f.endsWith('.jsonl'))
-  const lines = readFileSync(join(rowsDir(dir), entryFiles[0]), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
-  const runningSteps = lines.filter((l: any) => l.status === 'running').map((l: any) => l.step)
+  const lines = readFileSync(join(rowsDir(dir), entryFiles[0]), 'utf8').trim().split('\n').map(parseTrackerRow)
+  const runningSteps = lines.filter((l) => l.status === 'running').map((l) => l.step)
   assert.ok(!runningSteps.includes('mystery-auth'), 'must not emit unregistered step name')
   const events = readSessions(dir).map((e) => e.type)
   assert.ok(events.includes('auth_start'), 'auth_start still fires even without declared step')

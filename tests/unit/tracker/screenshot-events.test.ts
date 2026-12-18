@@ -1,6 +1,7 @@
+import { z } from 'zod'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { promises as fs, readdirSync } from 'node:fs'
+import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { emitScreenshotEvent } from '@hr-automation/tracker/jsonl'
@@ -17,7 +18,7 @@ test('emitScreenshotEvent appends a screenshot record to a dated sessions file',
   const events = readSessionEvents(tmp)
   const screenshotEvents = events.filter((e) => e.type === 'screenshot')
   assert.equal(screenshotEvents.length, 1)
-  const parsed = screenshotEvents[0] as any
+  const parsed = z.object({ type: z.string(), label: z.string(), files: z.array(z.unknown()) }).parse(screenshotEvents[0])
   assert.equal(parsed.type, 'screenshot')
   assert.equal(parsed.label, 'kuali-saved')
   assert.equal(parsed.files.length, 1)

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { afterEach, test } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -226,7 +227,8 @@ test("dashboard server Hono-only listener serves representative routes", async (
   const hubSubs = encodeURIComponent(
     JSON.stringify([{ id: "e1", topic: "entries", params: { workflow: "onboarding" } }]),
   );
-  const hubEnvelope = JSON.parse(await collectOneSsePayload(`http://localhost:${port}/events/hub?subs=${hubSubs}`));
+  const envelope = z.object({ sub: z.string(), data: z.object({ entries: z.array(z.unknown()) }) });
+    const hubEnvelope = envelope.parse(JSON.parse(await collectOneSsePayload(`http://localhost:${port}/events/hub?subs=${hubSubs}`)));
   assert.equal(typeof hubEnvelope.sub, "string");
   assert.equal(Array.isArray(hubEnvelope.data.entries), true);
 

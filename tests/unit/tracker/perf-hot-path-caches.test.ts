@@ -268,7 +268,6 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
     openStateDb(dir);
     const db = openStateDb(dir);
     try {
-      const today = new Date().toISOString().slice(0, 10);
       const ts = (offsetMs: number) => new Date(Date.now() - offsetMs).toISOString();
 
       for (let i = 1; i <= 3; i++) {
@@ -286,13 +285,10 @@ describe("scanFailurePatterns — SQLite vs JSONL path selection", () => {
         );
       }
 
-      let patternFound = false;
-      const origWarn = console.warn;
       await assert.doesNotReject(
         () => scanFailurePatterns(db, true, dir),
         "SQLite path should not throw with failed entries",
       );
-      void patternFound;
     } finally {
       closeStateDbForTests(dir);
       rmSync(dir, { recursive: true, force: true });

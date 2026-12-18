@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
@@ -17,14 +18,14 @@ function fakeSlot() {
   }
 }
 
-function readTrackerEntries(dir: string, workflow: string): Array<Record<string, unknown>> {
+function readTrackerEntries(dir: string, workflow: string) {
   const today = dateLocal()
   const path = rowFilePath(workflow, today, dir)
   if (!existsSync(path)) return []
   return readFileSync(path, 'utf-8')
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l))
+    .map(parseTrackerRow)
 }
 
 function cleanupDir(dir: string) {
@@ -55,7 +56,7 @@ test('updateData preserves Date ISO string in tracker entry', async (t) => {
 
   const entries = readTrackerEntries(tmp, wfName)
   const withWhen = entries.find((e) => {
-    const d = e.data as Record<string, string> | undefined
+    const d = e.data
     return d && typeof d.when === 'string' && d.when.length > 0
   })
   assert.ok(withWhen, `expected a tracker entry containing 'when', got: ${JSON.stringify(entries)}`)
@@ -86,7 +87,7 @@ test('updateData stringifies objects via JSON.stringify', async (t) => {
 
   const entries = readTrackerEntries(tmp, wfName)
   const withObj = entries.find((e) => {
-    const d = e.data as Record<string, string> | undefined
+    const d = e.data
     return d && typeof d.obj === 'string' && d.obj.startsWith('{')
   })
   assert.ok(withObj, `expected tracker entry containing 'obj', got: ${JSON.stringify(entries)}`)
@@ -117,7 +118,7 @@ test('updateData preserves primitives (number/boolean) as strings', async (t) =>
 
   const entries = readTrackerEntries(tmp, wfName)
   const withAll = entries.find((e) => {
-    const d = e.data as Record<string, string> | undefined
+    const d = e.data
     return d && d.n === '42' && d.b === 'true' && d.s === 'hello'
   })
   assert.ok(withAll, `expected tracker entry with primitives, got: ${JSON.stringify(entries)}`)

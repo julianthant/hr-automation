@@ -52,7 +52,7 @@ test('defineWorkflow: warns loudly (does NOT crash) on a second workflow with an
     })
     assert.ok(getByName('code-squatter'), 'the second workflow still registers')
     assert.ok(
-      warnSpy.mock.calls.some((c) => String(c[0]).includes("code 'zz' is already used")),
+      warnSpy.mock.calls.some((c) => typeof c[0] === "string" && c[0].includes("code 'zz' is already used")),
       'a collision warning was logged',
     )
   } finally {

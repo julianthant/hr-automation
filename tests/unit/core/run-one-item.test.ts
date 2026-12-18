@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
@@ -15,9 +16,9 @@ import { runRegistry, type RunHandle } from '@hr-automation/runtime/run-registry
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-runone-'))
 
-function readTracker(dir: string, workflow: string): any[] {
+function readTracker(dir: string, workflow: string) {
   const p = rowFilePath(workflow, dateLocal(), dir)
-  return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
+  return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map(parseTrackerRow)
 }
 
 test('runOneItem: authTimings emitted as synthetic pre-handler tracker entries at recorded timestamps', async () => {
@@ -64,14 +65,14 @@ test('runOneItem: authTimings emitted as synthetic pre-handler tracker entries a
 
   const entries = readTracker(dir, 'auth-inject-test')
 
-  const authUc = entries.find((e: any) => e.status === 'running' && e.step === 'auth:ucpath')
-  const authCrm = entries.find((e: any) => e.status === 'running' && e.step === 'auth:crm')
+  const authUc = entries.find((e) => e.status === 'running' && e.step === 'auth:ucpath')
+  const authCrm = entries.find((e) => e.status === 'running' && e.step === 'auth:crm')
   assert.ok(authUc, 'emitted auth:ucpath entry')
   assert.ok(authCrm, 'emitted auth:crm entry')
   assert.equal(authUc.timestamp, new Date(ucStart).toISOString(), 'uc timestamp matches recorded startTs')
   assert.equal(authCrm.timestamp, new Date(crmStart).toISOString(), 'crm timestamp matches recorded startTs')
 
-  const done = entries.find((e: any) => e.status === 'done')
+  const done = entries.find((e) => e.status === 'done')
   assert.ok(done, 'emitted done entry')
   assert.equal(done?.data?.instance, 'Auth Inject Test 1', 'instance stamped')
 })
@@ -125,11 +126,11 @@ test('runOneItem: __runtimeOptions.skipSteps surfaces as ctx.shouldSkipStep + st
   assert.equal(calls.ranB, true, 'step-b body ran')
 
   const entries = readTracker(dir, 'skipsteps-test')
-  const pending = entries.find((e: any) => e.status === 'pending')
+  const pending = entries.find((e) => e.status === 'pending')
   assert.ok(pending, 'pending emitted')
   calls.preset = pending?.data?.__preset
   assert.equal(calls.preset, 'my-preset', 'data.__preset stamped from preset id')
-  const skippedA = entries.find((e: any) => e.status === 'skipped' && e.step === 'step-a')
+  const skippedA = entries.find((e) => e.status === 'skipped' && e.step === 'step-a')
   assert.ok(skippedA, 'step-a skipped row emitted')
 })
 
@@ -193,7 +194,7 @@ test('runOneItem: schema validation failure fails loud — returns ok:false and 
   assert.match(result.ok === false ? result.error : '', /validation error in runOneItem/)
 
   const entries = readTracker(dir, 'schema-invalid-test')
-  const failed = entries.find((e: any) => e.status === 'failed')
+  const failed = entries.find((e) => e.status === 'failed')
   assert.ok(failed, 'a genuine failed row was written (not silently dropped)')
   assert.notEqual(failed?.step, 'cancelled', 'must not be mislabeled as a cancellation')
   assert.doesNotMatch(failed?.error ?? '', /browser closed or crashed/i, 'must not be mislabeled as a browser crash')
@@ -231,7 +232,7 @@ test('runOneItem: without authTimings, no synthetic auth entries are emitted', a
   })
 
   const entries = readTracker(dir, 'no-auth-inject-test')
-  const authEntries = entries.filter((e: any) => typeof e.step === 'string' && e.step.startsWith('auth:'))
+  const authEntries = entries.filter((e) => typeof e.step === 'string' && e.step.startsWith('auth:'))
   assert.equal(authEntries.length, 0, 'no synthetic auth entries without authTimings')
 })
 
@@ -272,10 +273,10 @@ test('runOneItem: __runtimeOptions.rootTracePrefix survives splitPrefilled and c
   })
 
   const entries = readTracker(dir, 'root-trace-worker-test')
-  const traced = entries.filter((e: any) => e.data?.__traceId)
+  const traced = entries.filter((e) => e.data?.__traceId)
   assert.ok(traced.length >= 2, 'pending + at least one live row carry a trace id')
   for (const e of traced) {
-    assert.equal(e.data.__traceId, expected, `${e.status} row composes <prefix>-<ownRunId4>`)
+    assert.equal(e.data?.__traceId, expected, `${e.status} row composes <prefix>-<ownRunId4>`)
     assert.equal(tracePrefix(e.data.__traceId), ROOT_PREFIX, `${e.status} row shares the root prefix`)
   }
 })
@@ -331,10 +332,10 @@ test('runOneItem: a 2nd emit reuses the frozen trace id (findFrozenTraceId wins 
   })
 
   const entries = readTracker(dir, 'root-trace-frozen-test')
-  const live = entries.filter((e: any) => (e.status === 'running' || e.status === 'done') && e.data?.__traceId)
+  const live = entries.filter((e) => (e.status === 'running' || e.status === 'done') && e.data?.__traceId)
   assert.ok(live.length > 0, 'should have at least one live row with a trace id')
   for (const e of live) {
-    assert.equal(e.data.__traceId, ROOT_ID, `${e.status} row reuses the frozen id, NOT a recompose off the new prefix`)
+    assert.equal(e.data?.__traceId, ROOT_ID, `${e.status} row reuses the frozen id, NOT a recompose off the new prefix`)
   }
 })
 
@@ -378,7 +379,7 @@ test('runOneItem: cancel sticks after controller.abort() even when underlying pr
   })
 
   assert.ok(observedController, 'controller exposed to caller')
-  assert.equal(observedController!.signal.aborted, true, 'controller aborted by handler simulating daemon cancel')
+  assert.equal(observedController.signal.aborted, true, 'controller aborted by handler simulating daemon cancel')
   assert.equal(result.ok, false)
   assert.equal(result.kind, 'cancelled', 'cancel sticks via controller.signal.aborted even when probe returns false')
 })
@@ -434,7 +435,6 @@ test('runOneItem: caller-owned RunHandle uses the pre-registered controller and 
 
 test('runOneItem: browser disconnect + target-closed error → cancelled, not failed', async () => {
   const dir = TMP()
-  let browser: EventEmitter & { close: () => Promise<void> }
   const wf = defineWorkflow({
     name: 'disconnect-cancel-test',
     systems: [{ id: 'new-kronos', login: async () => {} }],
@@ -448,7 +448,7 @@ test('runOneItem: browser disconnect + target-closed error → cancelled, not fa
     },
   })
 
-  browser = Object.assign(new EventEmitter(), { close: async () => {} })
+  const browser = Object.assign(new EventEmitter(), { close: async () => {} })
   const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
   const fakeContext = { close: async () => {}, newPage: async () => fakePage } as unknown as import('playwright').BrowserContext
   const session = Session.forTesting({
@@ -476,7 +476,7 @@ test('runOneItem: browser disconnect + target-closed error → cancelled, not fa
   assert.equal(result.ok, false)
   assert.equal(result.kind, 'cancelled')
   const entries = readTracker(dir, 'disconnect-cancel-test')
-  const failed = entries.find((e: any) => e.status === 'failed')
+  const failed = entries.find((e) => e.status === 'failed')
   assert.equal(failed?.step, 'cancelled')
   assert.notEqual(failed?.error, 'Browser closed unexpectedly')
 })
@@ -522,7 +522,7 @@ test('runOneItem: cancel requested during a Playwright failure records cancellat
     error: "Cancelled by user before step 'cancelled'",
   })
   const entries = readTracker(dir, 'force-cancel-test')
-  const failed = entries.find((e: any) => e.status === 'failed')
+  const failed = entries.find((e) => e.status === 'failed')
   assert.equal(failed?.step, 'cancelled')
   assert.equal(failed?.error, "Cancelled by user before step 'cancelled'")
 })
@@ -564,7 +564,7 @@ test('runOneItem: a handler-thrown CancelledError with a sentinel step terminali
   assert.equal(result.ok, false)
   assert.equal(result.kind, 'cancelled', 'a CancelledError classifies as cancelled')
   const entries = readTracker(dir, 'discard-sentinel-test')
-  const failed = entries.find((e: any) => e.status === 'failed')
+  const failed = entries.find((e) => e.status === 'failed')
   assert.equal(
     failed?.step,
     'discarded',

@@ -1,3 +1,4 @@
+import { parseEventBatch } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, existsSync } from "fs";
@@ -86,8 +87,8 @@ describe("/events/run-events SSE", () => {
       hubUrl(port, "runEvents", { workflow: "onboarding", id: "alice@example.com", runId: "A", date: "2026-04-19" }),
       { stopAfter: 1, timeoutMs: 1500 },
     );
-    const allEvents = messages.flatMap((m) => JSON.parse(m));
-    assert.ok(allEvents.every((e: { runId: string }) => e.runId === "A"));
+    const allEvents = messages.flatMap(parseEventBatch);
+    assert.ok(allEvents.every((e) => e.runId === "A"));
     assert.equal(allEvents.length, 2);
   });
 
@@ -104,8 +105,8 @@ describe("/events/run-events SSE", () => {
     const messages = await pending;
 
     assert.ok(messages.length >= 2, `expected ≥2 data messages, got ${messages.length}`);
-    const tick1 = JSON.parse(messages[0]);
-    const tick2 = JSON.parse(messages[1]);
+    const tick1 = parseEventBatch(messages[0]);
+    const tick2 = parseEventBatch(messages[1]);
     assert.equal(tick1.length, 1);
     assert.equal(tick1[0].type, "workflow_start");
     assert.equal(tick2.length, 1);
@@ -121,7 +122,7 @@ describe("/events/run-events SSE", () => {
       hubUrl(port, "runEvents", { workflow: "onboarding", id: "alice@example.com", runId: "Z", date: "2026-04-19" }),
       { stopAfter: 1, timeoutMs: 1500 },
     );
-    const allEvents = messages.flatMap((m) => JSON.parse(m));
+    const allEvents = messages.flatMap(parseEventBatch);
     assert.equal(allEvents.length, 0);
   });
 
@@ -134,7 +135,7 @@ describe("/events/run-events SSE", () => {
       hubUrl(port, "runEvents", { workflow: "onboarding", id: "alice@example.com", runId: "T", date: "2026-04-19" }),
       { stopAfter: 1, timeoutMs: 1500 },
     );
-    const allEvents = messages.flatMap((m) => JSON.parse(m));
+    const allEvents = messages.flatMap(parseEventBatch);
     assert.equal(allEvents.length, 1);
     assert.equal(allEvents[0].type, "workflow_start");
     assert.equal(allEvents[0].runId, "T");
@@ -151,7 +152,7 @@ describe("/events/run-events SSE", () => {
       hubUrl(port, "runEvents", { workflow: "onboarding", id: "alice@example.com", runId: "A", date: "2026-04-19" }),
       { stopAfter: 1, timeoutMs: 1500 },
     );
-    const allEvents = messages.flatMap((m) => JSON.parse(m));
+    const allEvents = messages.flatMap(parseEventBatch);
     assert.equal(allEvents.length, 2);
     assert.deepEqual(allEvents.map((e: { type: string }) => e.type), ["workflow_start", "auth_complete"]);
   });

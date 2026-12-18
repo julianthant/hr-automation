@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -135,7 +136,7 @@ describe("torn-write self-heal on append (appendJsonlWithSource tail check)", ()
 
     const lines = readFileSync(rowFile, "utf8").trim().split("\n");
     assert.equal(lines.length, 2);
-    assert.deepEqual(lines.map((line) => JSON.parse(line).status), ["pending", "done"]);
+    assert.deepEqual(lines.map((line) => parseTrackerRow(line).status), ["pending", "done"]);
   });
 
   it("a torn tail is truncated before the next emitTrackerRow, so the file stays fully parseable", () => {

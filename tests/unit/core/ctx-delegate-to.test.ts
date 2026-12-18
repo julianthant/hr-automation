@@ -90,13 +90,13 @@ test("ctx.delegateTo pre-emits child pending row with parentRunId, derived arche
   const childLines = readWorkflowLines(trackerDir, "deleg-child-default");
   const pending = childLines.find((l) => l.status === "pending");
   assert.ok(pending, "child pending row must be emitted");
-  assert.equal(pending!.parentRunId !== undefined, true, "child pending row must carry parentRunId");
+  assert.equal(pending.parentRunId !== undefined, true, "child pending row must carry parentRunId");
   assert.equal(
-    (pending!.data as { archetype?: string }).archetype,
+    (pending.data as { archetype?: string }).archetype,
     "single",
     "default archetype for single child stays single; parentRunId carries delegated scope",
   );
-  assert.deepEqual(pending!.input, { payload: "hello-child" }, "pristine input persisted on pending row");
+  assert.deepEqual(pending.input, { payload: "hello-child" }, "pristine input persisted on pending row");
   const r = observedResult as { status: string; data?: Record<string, string> };
   assert.equal(r.status, "done", "child reached terminal done status");
 });
@@ -118,8 +118,8 @@ test("ctx.delegateTo with no renderAs (delegated single) leaves row archetype ca
   const pending = readWorkflowLines(trackerDir, "deleg-child-flat")
     .find((l) => l.status === "pending");
   assert.ok(pending);
-  assert.equal(pending!.parentRunId !== undefined, true);
-  assert.equal((pending!.data as { archetype?: string }).archetype, "single");
+  assert.equal(pending.parentRunId !== undefined, true);
+  assert.equal((pending.data as { archetype?: string }).archetype, "single");
 });
 
 test("ctx.delegateTo stamps a natural batch child as batch when it has a parent", async (t) => {
@@ -161,13 +161,13 @@ test("ctx.delegateTo stamps a natural batch child as batch when it has a parent"
   const pending = lines.find((l) => l.status === "pending");
   const done = lines.find((l) => l.status === "done");
   assert.ok(pending, "child pending row must be emitted");
-  assert.equal((pending!.data as { archetype?: string }).archetype, "operation");
-  assert.deepEqual(pending!.input, {
+  assert.equal((pending.data as { archetype?: string }).archetype, "operation");
+  assert.deepEqual(pending.input, {
     pdfOriginalName: "oath-batch.pdf",
     sessionId: "oath-session-1",
   });
   assert.ok(done, "child done row must be emitted");
-  assert.equal((done!.data as { archetype?: string }).archetype, "operation");
+  assert.equal((done.data as { archetype?: string }).archetype, "operation");
 });
 
 test("delegateToAllImpl with concurrency: 1 runs children sequentially", async (t) => {
@@ -214,8 +214,6 @@ test("ctx.delegateTo with fireAndForget: true returns pending immediately; child
   const trackerDir = mkdtempSync(join(tmpdir(), "ctx-delegate-faf-"));
   t.onTestFinished(() => rmSync(trackerDir, { recursive: true, force: true }));
 
-  let parentReturnedAt = 0;
-  let childCompletedAt = 0;
   let childResolve!: () => void;
   const childCompleted = new Promise<void>((resolve) => {
     childResolve = resolve;
@@ -249,11 +247,11 @@ test("ctx.delegateTo with fireAndForget: true returns pending immediately; child
   });
 
   await runWorkflow(parent, { parentPayload: "p" }, { trackerDir });
-  parentReturnedAt = Date.now();
+  const parentReturnedAt = Date.now();
   const r = observed as { status: string };
   assert.equal(r.status, "pending", "fireAndForget returns pending immediately");
   await childCompleted;
-  childCompletedAt = Date.now();
+  const childCompletedAt = Date.now();
   assert.ok(childCompletedAt >= parentReturnedAt, "child completes after parent returns");
   const pending = readWorkflowLines(trackerDir, "deleg-child-faf")
     .find((l) => l.status === "pending");
@@ -340,16 +338,16 @@ test("delegateToImpl fire-and-forget emits terminal failed row when runWorkflow 
   const lines = readWorkflowLines(trackerDir, "deleg-child-faf-reject");
   const pending = lines.find((l) => l.status === "pending");
   assert.ok(pending, "fire-and-forget still pre-emits the pending row");
-  assert.equal(pending!.id, "faf-reject-item");
-  assert.equal(pending!.runId, "faf-reject-run");
+  assert.equal(pending.id, "faf-reject-item");
+  assert.equal(pending.runId, "faf-reject-run");
 
   const failed = lines.find((l) => l.status === "failed");
   assert.ok(failed, "terminal failed row must be emitted on synchronous reject (Bug #5)");
-  assert.equal(failed!.id, "faf-reject-item", "failed row keys on same itemId as pending");
-  assert.equal(failed!.runId, "faf-reject-run", "failed row keys on same runId as pending");
-  assert.equal(failed!.parentRunId, "parent-run-faf-reject", "failed row inherits parentRunId");
+  assert.equal(failed.id, "faf-reject-item", "failed row keys on same itemId as pending");
+  assert.equal(failed.runId, "faf-reject-run", "failed row keys on same runId as pending");
+  assert.equal(failed.parentRunId, "parent-run-faf-reject", "failed row inherits parentRunId");
   assert.equal(
-    (failed!.data as { archetype?: string }).archetype,
+    (failed.data as { archetype?: string }).archetype,
     "single",
     "failed row stamps the same archetype as the pending row",
   );
@@ -419,9 +417,9 @@ test("ctx.delegateTo stamps the child trace id with the parent's code (provenanc
   const childPending = readWorkflowLines(trackerDir, "trace-child-wf")
     .find((l) => l.status === "pending");
   assert.ok(childPending, "child pending row must be emitted");
-  const childTrace = (childPending!.data as { __traceId?: string }).__traceId;
+  const childTrace = (childPending.data as { __traceId?: string }).__traceId;
   assert.ok(childTrace, "child pending row must carry a trace id");
-  assert.match(childTrace!, /^tr-\d{6}-[a-z0-9]{4}$/);
+  assert.match(childTrace, /^tr-\d{6}-[a-z0-9]{4}$/);
 
   const parentPending = readWorkflowLines(trackerDir, "trace-parent-wf")
     .find((l) => l.status === "pending");
@@ -466,9 +464,9 @@ test("delegateToImpl threads an explicit rootCode into the child trace id", asyn
   const pending = readWorkflowLines(trackerDir, "rootcode-child-wf")
     .find((l) => l.status === "pending");
   assert.ok(pending, "child pending row must be emitted");
-  const trace = (pending!.data as { __traceId?: string }).__traceId;
+  const trace = (pending.data as { __traceId?: string }).__traceId;
   assert.ok(trace, "child pending row must carry a trace id");
-  assert.match(trace!, /^os-\d{6}-root$/);
+  assert.match(trace, /^os-\d{6}-root$/);
 });
 
 test("delegateToImpl composes the child trace id as <rootTracePrefix>-<ownRunId4>", async (t) => {
@@ -494,9 +492,9 @@ test("delegateToImpl composes the child trace id as <rootTracePrefix>-<ownRunId4
   const pending = readWorkflowLines(trackerDir, "roottrace-child-wf")
     .find((l) => l.status === "pending");
   assert.ok(pending, "child pending row must be emitted");
-  const trace = (pending!.data as { __traceId?: string }).__traceId;
+  const trace = (pending.data as { __traceId?: string }).__traceId;
   assert.equal(trace, `${PREFIX}-${runIdFragment(childRunId)}`);
-  assert.equal(tracePrefix(trace!), PREFIX);
+  assert.equal(tracePrefix(trace), PREFIX);
   assert.notEqual(trace, PARENT_FULL_ID);
 });
 
@@ -557,7 +555,7 @@ test("delegated trace prefix propagates transitively to a grandchild (root → c
   const childRows = readWorkflowLines(trackerDir, "transitive-child-wf");
   const childPending = childRows.find((l) => l.status === "pending");
   assert.ok(childPending, "child pending row must be emitted");
-  const childTrace = (childPending!.data as { __traceId?: string }).__traceId;
+  const childTrace = (childPending.data as { __traceId?: string }).__traceId;
   assert.equal(childTrace, `${ROOT_PREFIX}-${runIdFragment(childRunId)}`);
   for (const row of childRows) {
     if ((row.data as { __traceId?: string })?.__traceId) {
@@ -568,7 +566,7 @@ test("delegated trace prefix propagates transitively to a grandchild (root → c
   const gcPending = readWorkflowLines(trackerDir, "transitive-grandchild-wf")
     .find((l) => l.status === "pending");
   assert.ok(gcPending, "grandchild pending row must be emitted");
-  const gcTrace = (gcPending!.data as { __traceId?: string }).__traceId;
+  const gcTrace = (gcPending.data as { __traceId?: string }).__traceId;
   assert.equal(tracePrefix(gcTrace!), ROOT_PREFIX, "grandchild shares the ROOT prefix");
   assert.notEqual(gcTrace, childTrace, "grandchild has its own tail, distinct from the child's");
   assert.ok(!gcTrace!.startsWith("gc-"), "grandchild is NOT prefixed with its own code");

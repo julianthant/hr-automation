@@ -1,3 +1,4 @@
+import { parseLogRow } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
@@ -19,7 +20,7 @@ describe("log.debug", () => {
     const file = logFilePath("test-wf", dateLocal(), dir);
     assert.ok(existsSync(file), `expected JSONL file at ${file}`);
     const lines = readFileSync(file, "utf8").trim().split("\n").filter(Boolean);
-    const parsed = lines.map((l) => JSON.parse(l));
+    const parsed = lines.map(parseLogRow);
     const debugLines = parsed.filter((p) => p.level === "debug");
     assert.strictEqual(debugLines.length, 1);
     assert.strictEqual(debugLines[0].message, "hello debug");

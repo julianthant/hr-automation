@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
@@ -46,16 +47,16 @@ test('runWorkflow: initialData result merges into pending entry data', async () 
 
   const files = readdirSync(rowsDir(dir)).filter((f) => f.startsWith('test-initdata-') && f.endsWith('.jsonl'))
   assert.ok(files.length > 0, 'tracker jsonl file should exist')
-  const lines = readFileSync(join(rowsDir(dir), files[0]), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
-  const pending = lines.find((l: any) => l.status === 'pending')
+  const lines = readFileSync(join(rowsDir(dir), files[0]), 'utf8').trim().split('\n').map(parseTrackerRow)
+  const pending = lines.find((l) => l.status === 'pending')
   assert.ok(pending, 'pending entry should exist')
-  assert.equal(pending.data.summary, 'Zaw|Thant')
-  assert.equal(pending.data.count, '2')
-  assert.equal(pending.data.__name, 'Zaw|Thant', 'getName should have stamped __name from initialData')
-  assert.equal(pending.data.__id, 'Zaw|Thant', 'getId should have stamped __id from initialData')
+  assert.equal(pending.data?.summary, 'Zaw|Thant')
+  assert.equal(pending.data?.count, '2')
+  assert.equal(pending.data?.__name, 'Zaw|Thant', 'getName should have stamped __name from initialData')
+  assert.equal(pending.data?.__id, 'Zaw|Thant', 'getId should have stamped __id from initialData')
 })
 
-test('runWorkflow: without initialData, pending data.__name is empty', async () => {
+test('runWorkflow: without initialData, pending.data.__name is empty', async () => {
   const dir = TMP()
 
   const wf = defineWorkflow({
@@ -71,10 +72,10 @@ test('runWorkflow: without initialData, pending data.__name is empty', async () 
   await runWorkflow(wf, { names: ['x'] }, { launchFn: fakeLaunch, trackerDir: dir })
 
   const files = readdirSync(rowsDir(dir)).filter((f) => f.startsWith('test-noinit-') && f.endsWith('.jsonl'))
-  const lines = readFileSync(join(rowsDir(dir), files[0]), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
-  const pending = lines.find((l: any) => l.status === 'pending')
+  const lines = readFileSync(join(rowsDir(dir), files[0]), 'utf8').trim().split('\n').map(parseTrackerRow)
+  const pending = lines.find((l) => l.status === 'pending')
   assert.ok(pending)
-  assert.equal(pending.data.__name, '')
+  assert.equal(pending.data?.__name, '')
 })
 
 test('buildInitialTrackerData stamps single queue titles from operator subject', () => {

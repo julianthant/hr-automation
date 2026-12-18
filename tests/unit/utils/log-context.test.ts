@@ -1,6 +1,7 @@
+import { parseLogRow } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach } from "vitest";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, rmSync, readFileSync, readdirSync } from "fs";
+import { existsSync, rmSync, readFileSync, readdirSync } from "fs";
 import { withLogContext, log } from "@hr-automation/tracker/log";
 import { logsDir } from "@hr-automation/tracker/jsonl";
 
@@ -24,13 +25,13 @@ describe("withLogContext", () => {
     const lines = readFileSync(`${logsDir(TEST_DIR)}/${files[0]}`, "utf-8").split("\n").filter(Boolean);
     assert.equal(lines.length, 2);
 
-    const entry1 = JSON.parse(lines[0]);
+    const entry1 = parseLogRow(lines[0]);
     assert.equal(entry1.workflow, "test-wf");
     assert.equal(entry1.itemId, "item-001");
     assert.equal(entry1.level, "step");
     assert.equal(entry1.message, "doing something");
 
-    const entry2 = JSON.parse(lines[1]);
+    const entry2 = parseLogRow(lines[1]);
     assert.equal(entry2.level, "success");
   });
 

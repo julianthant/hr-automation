@@ -65,7 +65,7 @@ test("a throwing supersedePriorRuns fails loud and blocks the enqueue (no duplic
   const errorSpy = vi.spyOn(log, "error").mockImplementation(() => {});
   try {
     const mock = await enqueueMock();
-    mock.mockImplementation(async (_wf, _inputs, _flags, opts) => {
+    mock.mockImplementation(async (_wf, _inputs, _flags, opts: PreparedHookOpts) => {
       await opts.onPreparedItems?.([{ itemId: "4025", runId: "run-1", input: { docId: "4025" } }]);
       return { enqueued: [], daemons: [] };
     });

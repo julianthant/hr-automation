@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -21,16 +22,16 @@ test('withTrackedWorkflow: preAssignedInstance skips workflow_start/end and stam
   )
 
   const events = readSessionEvents(dir)
-  const starts = events.filter((e: any) => e.type === 'workflow_start')
-  const ends = events.filter((e: any) => e.type === 'workflow_end')
+  const starts = events.filter((e) => e.type === 'workflow_start')
+  const ends = events.filter((e) => e.type === 'workflow_end')
   assert.equal(starts.length, 0, 'no workflow_start emitted under preAssignedInstance')
   assert.equal(ends.length, 0, 'no workflow_end emitted under preAssignedInstance')
 
   const today = dateLocal()
   const entries = readFileSync(rowFilePath('test-wf', today, dir), 'utf8')
     .trim().split('\n').filter(Boolean)
-    .map((l) => JSON.parse(l))
-  const done = entries.find((e: any) => e.status === 'done')
+    .map(parseTrackerRow)
+  const done = entries.find((e) => e.status === 'done')
   assert.ok(done, 'emitted done tracker entry')
   assert.equal(done.data?.instance, 'Pool 1', 'data.instance reuses preAssignedInstance')
 })
@@ -53,7 +54,7 @@ test('withTrackedWorkflow: preAssignedInstance also skips emitWorkflowEnd on err
   assert.ok(caught, 'error rethrown')
 
   const events = readSessionEvents(dir)
-  const ends = events.filter((e: any) => e.type === 'workflow_end')
+  const ends = events.filter((e) => e.type === 'workflow_end')
   assert.equal(ends.length, 0, 'no workflow_end emitted under preAssignedInstance on error')
 })
 
@@ -68,8 +69,8 @@ test('withTrackedWorkflow: without preAssignedInstance, still emits workflow_sta
   )
 
   const events = readSessionEvents(dir)
-  const starts = events.filter((e: any) => e.type === 'workflow_start')
-  const ends = events.filter((e: any) => e.type === 'workflow_end')
+  const starts = events.filter((e) => e.type === 'workflow_start')
+  const ends = events.filter((e) => e.type === 'workflow_end')
   assert.equal(starts.length, 1, 'legacy path still emits one start')
   assert.equal(ends.length, 1, 'legacy path still emits one end')
 })

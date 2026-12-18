@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import {
@@ -66,7 +67,7 @@ function readRows(dir: string, workflow: string, date: string = TODAY): unknown[
   return readFileSync(path, "utf-8")
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line));
+    .map(parseTrackerRow);
 }
 
 let tmp: string;

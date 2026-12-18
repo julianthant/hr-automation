@@ -1,3 +1,4 @@
+import { parseEventBatch } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, existsSync } from "fs";
@@ -344,7 +345,7 @@ describe("filterEventsForRun — operation coordinator lifecycle attribution", (
     );
 
     assert.deepEqual(
-      outCoordinator.map((e) => ({ type: e.type, runId: (e.runId as string | undefined) ?? null })),
+      outCoordinator.map((e) => ({ type: e.type, runId: (e.runId) ?? null })),
       [
         { type: "workflow_start", runId: null },
         { type: "browser_launch", runId: null },
@@ -413,7 +414,7 @@ describe("filterEventsForRun — operation coordinator lifecycle attribution", (
     );
 
     assert.deepEqual(
-      outMember.map((e) => ({ type: e.type, runId: (e.runId as string | undefined) ?? null })),
+      outMember.map((e) => ({ type: e.type, runId: (e.runId) ?? null })),
       [
         { type: "item_start", runId: memberRunId },
         { type: "item_complete", runId: memberRunId },
@@ -488,10 +489,10 @@ describe("/events/run-events operation coordinator SSE (HTTP)", () => {
       `http://localhost:${port}/events/hub?subs=${hubSubs}`,
       { stopAfter: 1, timeoutMs: 1500 },
     );
-    const data = messages.map((m) => JSON.parse(m)).flat();
+    const data = messages.flatMap(parseEventBatch);
 
     assert.ok(data.length >= 4, `expected ≥4 events, got ${data.length}: ${JSON.stringify(data.map((e: {type: string}) => e.type))}`);
-    const types = (data as Array<{type: string}>).map((e) => e.type).sort();
+    const types = data.map((e) => e.type).sort();
     assert.ok(types.includes("workflow_start"), "coordinator SSE must include workflow_start");
     assert.ok(types.includes("browser_launch"), "coordinator SSE must include browser_launch");
     assert.ok(types.includes("auth_start"), "coordinator SSE must include auth_start");
@@ -538,13 +539,13 @@ describe("/events/run-events instance-based fallback (HTTP)", () => {
       `http://localhost:${port}/events/hub?subs=${hubSubs}`,
       { stopAfter: 1, timeoutMs: 1500 },
     );
-    const data = messages.map((m) => JSON.parse(m)).flat();
+    const data = messages.flatMap(parseEventBatch);
 
     assert.equal(data.length, 4);
     const types = data.map((e: { type: string }) => e.type).sort();
     assert.deepEqual(types, ["auth_start", "browser_launch", "item_start", "workflow_start"]);
     for (const e of data) {
-      assert.equal((e as { workflowInstance: string }).workflowInstance, "Onboarding 1");
+      assert.equal(e.workflowInstance, "Onboarding 1");
     }
   });
 });

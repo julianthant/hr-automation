@@ -42,17 +42,17 @@ import { log } from '@hr-automation/tracker/log'
 import * as queueModule from '@hr-automation/runtime/daemon/queue'
 
 function stubLaunch(): typeof Session.launch {
-  return (async () => {
+  return async () => {
     return Session.forTesting({
       systems: [],
       browsers: new Map(),
       readyPromises: new Map(),
     })
-  }) as unknown as typeof Session.launch
+  }
 }
 
 function stubLaunchWithChromePid(systemId: string, chromiumPid: number): typeof Session.launch {
-  return (async (systems: SystemConfig[]) => {
+  return async (systems: SystemConfig[]) => {
     const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
     const fakeContext = { close: async () => {} } as unknown as import('playwright').BrowserContext
     return Session.forTesting({
@@ -62,7 +62,7 @@ function stubLaunchWithChromePid(systemId: string, chromiumPid: number): typeof 
       ]),
       readyPromises: new Map([[systemId, Promise.resolve()]]),
     })
-  }) as unknown as typeof Session.launch
+  }
 }
 
 function deferred<T = void>(): {
@@ -144,8 +144,8 @@ test('runWorkflowDaemon: /whoami handshake + graceful /stop removes lockfile', a
     })
 
     const { port } = await waitForDaemon('dint-a', dir)
-
-    const who = await fetch(`http://127.0.0.1:${port}/whoami`).then((r) => r.json())
+    const response = await fetch(`http://127.0.0.1:${port}/whoami`)
+    const who = z.object({ workflow: z.string(), instanceId: z.string(), pid: z.number() }).parse(await response.json())
     assert.equal(who.workflow, 'dint-a')
     assert.equal(typeof who.instanceId, 'string')
     assert.equal(who.pid, process.pid)
@@ -183,7 +183,7 @@ test('runWorkflowDaemon: /stop during launch/auth aborts session launch and leav
     })
     await enqueueItems<{ id: string }>('dint-stop-auth', [{ id: 'held' }], (d) => d.id, dir)
 
-    const launchFn = (async (systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
+    const launchFn = async (systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
       const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
       const fakeContext = { close: async () => {} } as unknown as import('playwright').BrowserContext
       const session = Session.forTesting({
@@ -202,7 +202,7 @@ test('runWorkflowDaemon: /stop during launch/auth aborts session launch and leav
         setTimeout(() => reject(new Error('test cleanup timeout: launch was not aborted')), 1_000)
       })
       return session
-    }) as unknown as typeof Session.launch
+    }
 
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
@@ -248,7 +248,7 @@ test('runWorkflowDaemon: auth readyPromise rejection closes the returned session
       authSteps: false,
       handler: async () => {},
     })
-    const launchFn = (async (_systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
+    const launchFn = async (_systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
       const context = { close: async () => { contextClosed++ } } as unknown as import('playwright').BrowserContext
       const session = Session.forTesting({
         systems,
@@ -264,7 +264,7 @@ test('runWorkflowDaemon: auth readyPromise rejection closes the returned session
       })
       opts?.onReady?.(session)
       return session
-    }) as unknown as typeof Session.launch
+    }
 
     await assert.rejects(runWorkflowDaemon(wf, { trackerDir: dir, sessionLaunchFn: launchFn }), /b auth failed/)
     assert.equal(contextClosed, 2, 'every returned session slot is closed before daemon teardown completes')
@@ -303,7 +303,7 @@ test('runWorkflowDaemon: /stop during auth leaves queued child display fields fo
       [parentRunId],
     )
 
-    const launchFn = (async (_systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
+    const launchFn = async (_systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
       const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
       const fakeContext = { close: async () => {} } as unknown as import('playwright').BrowserContext
       const session = Session.forTesting({
@@ -321,7 +321,7 @@ test('runWorkflowDaemon: /stop during auth leaves queued child display fields fo
         setTimeout(() => reject(new Error('test cleanup timeout: launch was not aborted')), 1_000)
       })
       return session
-    }) as unknown as typeof Session.launch
+    }
 
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
@@ -375,7 +375,7 @@ test('runWorkflowDaemon: processes queued items via claim loop', async () => {
       getId: (d) => (d as { id: string }).id,
       handler: async (ctx, data) => {
         await ctx.step('run', async () => {
-          seen.push((data as { id: string }).id)
+          seen.push((data).id)
         })
       },
     })
@@ -596,7 +596,7 @@ test('runWorkflowDaemon: browser disconnect cancels in-flight step errors', asyn
       },
     })
 
-    const launchFn = (async (systems: SystemConfig[]) => {
+    const launchFn = async (systems: SystemConfig[]) => {
       browser = Object.assign(new EventEmitter(), { close: async () => {} })
       const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
       const fakeContext = { close: async () => {}, newPage: async () => fakePage } as unknown as import('playwright').BrowserContext
@@ -607,7 +607,7 @@ test('runWorkflowDaemon: browser disconnect cancels in-flight step errors', asyn
         ]),
         readyPromises: new Map([['ucpath', Promise.resolve()]]),
       })
-    }) as unknown as typeof Session.launch
+    }
 
     await enqueueItems<{ id: string }>('dint-browser-disconnect', [{ id: 'held' }], (d) => d.id, dir)
     const runPromise = runWorkflowDaemon(wf, {
@@ -1158,7 +1158,7 @@ test('runWorkflowDaemon: in-flight shutdown-cancel rows preserve title and row a
       },
     })
 
-    const launchFn = (async (systems: SystemConfig[]) => {
+    const launchFn = async (systems: SystemConfig[]) => {
       browser = Object.assign(new EventEmitter(), { close: async () => {} })
       const fakePage = { close: async () => {}, isClosed: () => false } as unknown as import('playwright').Page
       const fakeContext = { close: async () => {}, newPage: async () => fakePage } as unknown as import('playwright').BrowserContext
@@ -1169,7 +1169,7 @@ test('runWorkflowDaemon: in-flight shutdown-cancel rows preserve title and row a
         ]),
         readyPromises: new Map([['ucpath', Promise.resolve()]]),
       })
-    }) as unknown as typeof Session.launch
+    }
 
     await enqueueItems(
       'dint-stop-running-display',
@@ -1226,7 +1226,7 @@ test('runWorkflowDaemon: /wake after idle resumes and processes new enqueue', as
       getId: (d) => (d as { id: string }).id,
       handler: async (ctx, data) => {
         await ctx.step('run', async () => {
-          seen.push((data as { id: string }).id)
+          seen.push((data).id)
         })
       },
     })
@@ -1553,7 +1553,7 @@ test('ensureDaemonsAndEnqueue wakes an idle daemon after enqueue (no manual /wak
       getId: (d) => (d as { id: string }).id,
       handler: async (ctx, data) => {
         await ctx.step('run', async () => {
-          seen.push((data as { id: string }).id)
+          seen.push((data).id)
         })
       },
     })
@@ -1751,7 +1751,7 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
     const holdGate = deferred<void>()
     const pollWindowEntered = deferred<void>()
     let evaluateCalls = 0
-    const launchFn = (async (systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
+    const launchFn = async (systems: SystemConfig[], opts?: Parameters<typeof Session.launch>[1]) => {
       const fakePage = {
         close: async () => {},
         isClosed: () => false,
@@ -1775,7 +1775,7 @@ test('runWorkflowDaemon: /stop in the poll window makes an idle daemon exit prom
       })
       opts?.onReady?.(session)
       return session
-    }) as unknown as typeof Session.launch
+    }
 
     const runPromise = runWorkflowDaemon(wf, {
       trackerDir: dir,
@@ -1849,7 +1849,7 @@ test('runWorkflowDaemon: an idle daemon re-polls and claims enqueued work even w
       getId: (d) => (d as { id: string }).id,
       handler: async (ctx, data) => {
         await ctx.step('run', async () => {
-          seen.push((data as { id: string }).id)
+          seen.push((data).id)
         })
       },
     })
@@ -1903,7 +1903,7 @@ test('runWorkflowDaemon: a claimNextItem THROW is logged loud and retried, not s
       getId: (d) => (d as { id: string }).id,
       handler: async (ctx, data) => {
         await ctx.step('run', async () => {
-          seen.push((data as { id: string }).id)
+          seen.push((data).id)
         })
       },
     })
@@ -1928,7 +1928,7 @@ test('runWorkflowDaemon: a claimNextItem THROW is logged loud and retried, not s
     console.error('DEBUG calls', claimSpy.mock.calls.length)
     assert.deepEqual(seen, ['one'])
     assert.ok(
-      errorSpy.mock.calls.some((call) => String(call[0]).includes('claim error')),
+      errorSpy.mock.calls.some((call) => typeof call[0] === "string" && call[0].includes('claim error')),
       'expected the induced claim failure to be logged via log.error, not swallowed silently',
     )
 

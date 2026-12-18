@@ -5,7 +5,6 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { withLogContext, setLogRunId } from "@hr-automation/tracker/log";
 import {
-  emitSessionEvent,
   emitWorkflowStart,
   emitItemStart,
   emitItemComplete,

@@ -1,3 +1,4 @@
+import { parseTrackerRow, parseLogRow } from "../../_utils/observed-events.js";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
@@ -379,13 +380,12 @@ describe("buildSaveDataHandler", () => {
     });
 
     assert.equal(result.ok, true);
-    const entries = readFileSync(rowFilePath("separations", "2026-05-15", tmp), "utf8")
-      .trim()
+    const entries = readFileSync(rowFilePath("separations", "2026-05-15", tmp), "utf8").trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
-    const latest = entries.at(-1) as { data: { transactionNumber: string; eid: string } };
-    assert.equal(latest.data.transactionNumber, "");
-    assert.equal(latest.data.eid, privateValue("id:dfa73f9264a72c07"));
+      .map(parseTrackerRow);
+    const latest = entries.at(-1);
+    assert.equal(latest?.data?.transactionNumber, "");
+    assert.equal(latest?.data?.eid, privateValue("id:dfa73f9264a72c07"));
   });
 
   it("saves edits to the selected tracker date instead of today", async () => {
@@ -413,8 +413,8 @@ describe("buildSaveDataHandler", () => {
     const priorDateEntries = readFileSync(rowFilePath("separations", "2026-05-11", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
-    assert.equal(priorDateEntries.at(-1).data.transactionNumber, "new");
+      .map(parseTrackerRow);
+    assert.equal(priorDateEntries.at(-1)?.data?.transactionNumber, "new");
 
     const todayFile = readdirSync(rowsDir(tmp)).find((file) => {
       return /^separations-\d{4}-\d{2}-\d{2}\.jsonl$/.test(file) && file !== "separations-2026-05-11.jsonl";
@@ -624,11 +624,11 @@ describe("buildDeleteEntryHandler", () => {
     const trackerLines = readFileSync(rowFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseTrackerRow);
     const logLines = readFileSync(logFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseLogRow);
     assert.deepEqual(trackerLines.map((line) => line.id), ["3930", "other"]);
     assert.deepEqual(logLines.map((line) => line.itemId), ["3930", "other"]);
     assert.equal(isDeletedRun(tmp, { workflow: "separations", trackerDate: "2026-05-09", itemId: "3930", runId: "3930#1" }), true);
@@ -663,11 +663,11 @@ describe("buildDeleteEntryHandler", () => {
     const trackerLines = readFileSync(rowFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseTrackerRow);
     const logLines = readFileSync(logFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseLogRow);
     assert.deepEqual(trackerLines.map((line) => line.id), ["3930", "3930", "other"]);
     assert.deepEqual(logLines.map((line) => line.itemId), ["3930", "3930", "other"]);
     assert.equal(isDeletedRun(tmp, { workflow: "separations", trackerDate: "2026-05-09", itemId: "3930", runId: "run-1" }), true);
@@ -788,11 +788,11 @@ describe("buildDeleteEntryHandler", () => {
     const trackerLines = readFileSync(rowFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseTrackerRow);
     const logLines = readFileSync(logFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseLogRow);
     assert.deepEqual(trackerLines.map((line) => line.runId), ["run-1", "run-2"]);
     assert.deepEqual(logLines.map((line) => line.runId), ["run-1", "run-2"]);
     const remainingRuns = db.prepare("SELECT run_id FROM runs WHERE deleted_at IS NULL ORDER BY run_ordinal").all() as Array<{ run_id: string }>;
@@ -886,7 +886,7 @@ describe("buildDeleteBulkHandler", () => {
     const trackerLines = readFileSync(rowFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseTrackerRow);
     assert.deepEqual(trackerLines.map((line) => line.id), ["a", "b", "c"]);
     assert.equal(isDeletedRun(tmp, { workflow: "separations", trackerDate: "2026-05-09", itemId: "a", runId: "a#1" }), true);
     assert.equal(isDeletedRun(tmp, { workflow: "separations", trackerDate: "2026-05-09", itemId: "b", runId: "b#1" }), true);
@@ -918,7 +918,7 @@ describe("buildDeleteBulkHandler", () => {
     const trackerLines = readFileSync(rowFilePath("separations", "2026-05-09", tmp), "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map(parseTrackerRow);
     assert.deepEqual(trackerLines.map((line) => `${line.id}:${line.runId}`), ["a:run-old", "a:run-batch", "b:run-batch-b"]);
     assert.equal(isDeletedRun(tmp, { workflow: "separations", trackerDate: "2026-05-09", itemId: "a", runId: "run-batch" }), true);
     assert.equal(isDeletedRun(tmp, { workflow: "separations", trackerDate: "2026-05-09", itemId: "b", runId: "run-batch-b" }), true);
@@ -1900,7 +1900,7 @@ describe("buildRetryHandler SQLite lineage", () => {
       now: "2026-05-20T12:00:00.000Z",
     });
     markDependencyTerminal(trackerStore, {
-      dependencyId: batch.dependencies[0]!.id,
+      dependencyId: batch.dependencies[0].id,
       status: "failed",
       result: { status: "failed", error: "lookup failed" },
       now: "2026-05-20T12:01:00.000Z",
@@ -2067,7 +2067,7 @@ describe("buildRetryHandler OCR retry", () => {
         id: "ocr-session-from-yesterday",
         runId: "ocr-run-from-yesterday",
         date: "2026-05-11",
-      } as Parameters<ReturnType<typeof buildRetryHandler>>[0] & { date: string });
+      });
 
       assert.equal(result.ok, true);
       await new Promise((resolve) => setTimeout(resolve, 50));

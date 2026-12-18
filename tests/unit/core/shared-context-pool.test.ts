@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs'
@@ -24,13 +25,13 @@ function fakeSlot() {
   }
 }
 
-function readTracker(dir: string, wf: string): any[] {
+function readTracker(dir: string, wf: string) {
   const today = dateLocal()
   const p = rowFilePath(wf, today, dir)
   if (!existsSync(p)) return []
-  return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
+  return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map(parseTrackerRow)
 }
-function readSessions(dir: string): any[] {
+function readSessions(dir: string) {
   return readSessionEvents(dir)
 }
 function cleanup(dir: string) { if (existsSync(dir)) rmSync(dir, { recursive: true, force: true }) }
@@ -95,22 +96,22 @@ test('runWorkflowSharedContextPool stamps pool instance on every item and inject
   )
 
   const entries = readTracker(tmp, wfName)
-  const dones = entries.filter((e: any) => e.status === 'done')
+  const dones = entries.filter((e) => e.status === 'done')
   assert.equal(dones.length, 2, 'two done entries')
-  const firstInstance = dones[0].data.instance
+  const firstInstance = dones[0].data?.instance
   assert.ok(firstInstance, 'instance stamped')
-  assert.ok(dones.every((e: any) => e.data.instance === firstInstance), 'all items share pool instance')
+  assert.ok(dones.every((e) => e.data?.instance === firstInstance), 'all items share pool instance')
 
   for (const id of ['a', 'b']) {
-    const itemEntries = entries.filter((e: any) => e.id === id)
-    const authUc = itemEntries.find((e: any) => e.step === 'auth:ucpath' && e.status === 'running')
-    const authCrm = itemEntries.find((e: any) => e.step === 'auth:crm' && e.status === 'running')
+    const itemEntries = entries.filter((e) => e.id === id)
+    const authUc = itemEntries.find((e) => e.step === 'auth:ucpath' && e.status === 'running')
+    const authCrm = itemEntries.find((e) => e.step === 'auth:crm' && e.status === 'running')
     assert.ok(authUc, `item ${id} has auth:ucpath entry`)
     assert.ok(authCrm, `item ${id} has auth:crm entry`)
     assert.notEqual(authUc.timestamp, authCrm.timestamp, 'ucpath and crm entries have distinct timestamps')
   }
 
   const events = readSessions(tmp)
-  const authStarts = events.filter((e: any) => e.type === 'auth_start')
+  const authStarts = events.filter((e) => e.type === 'auth_start')
   assert.equal(authStarts.length, 2, 'auth_start fires once per system (not per item)')
 })

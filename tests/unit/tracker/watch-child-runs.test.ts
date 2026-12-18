@@ -128,8 +128,9 @@ test("logs a warning when a terminal item's stored data JSON is corrupted", asyn
 
     assert.equal(warn.mock.calls.length, 1);
     const [message] = warn.mock.calls[0] ?? [];
-    assert.match(String(message), /failed to parse stored data JSON/);
-    assert.match(String(message), /10000003/);
+    assert.ok(typeof message === "string");
+    assert.match(message, /failed to parse stored data JSON/);
+    assert.match(message, /10000003/);
   } finally {
     warn.mockRestore();
     taskStore.close();
@@ -404,7 +405,8 @@ test("backs off fs.watch creation failures while polling continues", async () =>
 
     assert.equal(warn.mock.calls.length, 1);
     const [message] = warn.mock.calls[0] ?? [];
-    assert.match(String(message), /fsWatch creation failed/);
+    assert.ok(typeof message === "string");
+    assert.match(message, /fsWatch creation failed/);
   } finally {
     warn.mockRestore();
     rmSync(dir, { recursive: true, force: true });

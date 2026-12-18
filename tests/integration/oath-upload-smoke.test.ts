@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../_utils/observed-events.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -100,7 +101,7 @@ test(
       .trim()
       .split("\n")
       .filter(Boolean)
-      .map((l) => JSON.parse(l));
+      .map(parseTrackerRow);
 
     const doneRow = rows.findLast(
       (r: { status: string }) => r.status === "done",

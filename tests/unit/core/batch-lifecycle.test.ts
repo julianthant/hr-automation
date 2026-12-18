@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
@@ -10,15 +11,15 @@ import { rowFilePath } from '@hr-automation/tracker/paths'
 
 const TMP = () => mkdtempSync(join(tmpdir(), 'hrauto-batchlife-'))
 
-function readSessions(dir: string): any[] {
+function readSessions(dir: string) {
   return readSessionEvents(dir)
 }
 
-function readTracker(dir: string, wf: string): any[] {
+function readTracker(dir: string, wf: string) {
   const today = dateLocal()
   const p = rowFilePath(wf, today, dir)
   if (!existsSync(p)) return []
-  return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
+  return readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map(parseTrackerRow)
 }
 
 test('withBatchLifecycle: happy path emits one workflow_start + one workflow_end(done)', async () => {
@@ -119,8 +120,8 @@ test('withBatchLifecycle: body throws before any markTerminated → fans out fai
   assert.ok(caught, 'error propagated')
 
   const entries = readTracker(dir, 'authfail')
-  const failedA = entries.find((e: any) => e.id === 'a' && e.status === 'failed')
-  const failedB = entries.find((e: any) => e.id === 'b' && e.status === 'failed')
+  const failedA = entries.find((e) => e.id === 'a' && e.status === 'failed')
+  const failedB = entries.find((e) => e.id === 'b' && e.status === 'failed')
   assert.ok(failedA, 'item a got failed row')
   assert.ok(failedB, 'item b got failed row')
   assert.equal(failedA.step, 'auth:ucpath', 'step attributed to first system auth')
@@ -156,8 +157,8 @@ test('withBatchLifecycle: body throws after partial markTerminated → only un-t
   } catch (ignored) { void ignored; }
 
   const entries = readTracker(dir, 'partialfail')
-  const failedFanout = entries.filter((e: any) => e.status === 'failed')
-  const failedIds = failedFanout.map((e: any) => e.id).sort()
+  const failedFanout = entries.filter((e) => e.status === 'failed')
+  const failedIds = failedFanout.map((e) => e.id).sort()
   assert.deepEqual(failedIds, ['c'], 'only un-terminated item c got fanout failed row')
   assert.equal(failedFanout[0].step, undefined, 'post-auth fanout has no step attribution')
 })
@@ -223,14 +224,14 @@ test('createBatchObserver: pairs onAuthStart/onAuthComplete into authTimings', a
   assert.ok(observer.onAuthComplete)
 
   const beforeUc = Date.now()
-  observer.onAuthStart!('ucpath', 'ucpath')
+  observer.onAuthStart('ucpath', 'ucpath')
   await new Promise((r) => setTimeout(r, 15))
-  observer.onAuthComplete!('ucpath', 'ucpath')
+  observer.onAuthComplete('ucpath', 'ucpath')
   const afterUc = Date.now()
 
-  observer.onAuthStart!('crm', 'crm')
+  observer.onAuthStart('crm', 'crm')
   await new Promise((r) => setTimeout(r, 15))
-  observer.onAuthComplete!('crm', 'crm')
+  observer.onAuthComplete('crm', 'crm')
 
   const timings = getAuthTimings()
   assert.equal(timings.length, 2, 'one timing per system')

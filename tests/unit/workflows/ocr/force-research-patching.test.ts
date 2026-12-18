@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../../_utils/observed-events.js";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -36,7 +37,7 @@ function readLastTrackerEntry(dir: string): Record<string, unknown> {
   const date = dateLocal();
   const file = rowFilePath("ocr", date, dir);
   const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean);
-  return JSON.parse(lines[lines.length - 1]!);
+  return parseTrackerRow(lines[lines.length - 1]);
 }
 
 describe("force-research patches records from eid-lookup outcomes", () => {
@@ -170,10 +171,10 @@ describe("force-research patches records from eid-lookup outcomes", () => {
     const lastEntry = readLastTrackerEntry(dir);
     const records = JSON.parse((lastEntry["data"] as Record<string, string>)["records"] ?? "[]") as Array<Record<string, unknown>>;
     assert.equal(records.length, 2);
-    assert.equal(records[0]!["employeeId"], "10999999", "record 0 patched from the shared lookup outcome");
-    assert.equal(records[1]!["employeeId"], "10999999", "record 1 (aliased, same name) also patched — not left unresolved");
-    assert.equal(records[0]!["matchState"], "resolved");
-    assert.equal(records[1]!["matchState"], "resolved");
+    assert.equal(records[0]["employeeId"], "10999999", "record 0 patched from the shared lookup outcome");
+    assert.equal(records[1]["employeeId"], "10999999", "record 1 (aliased, same name) also patched — not left unresolved");
+    assert.equal(records[0]["matchState"], "resolved");
+    assert.equal(records[1]["matchState"], "resolved");
   });
 
   it("emitted row has blank employeeId when lookup fails", async () => {

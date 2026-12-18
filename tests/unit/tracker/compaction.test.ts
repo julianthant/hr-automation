@@ -30,15 +30,19 @@ import { rebuildProjectionForDate } from "@hr-automation/tracker/state/rebuild";
 const DATE = "2026-07-16";
 let dir: string;
 
-function row(runId: string, itemId: string, timestamp: string): string {
-  return JSON.stringify({
+function entry(runId: string, itemId: string, timestamp: string) {
+  return {
     workflow: "work-study", timestamp, id: itemId, runId,
-    status: "failed", step: "failed", data: { archetype: "single" },
-  });
+    status: "failed" as const, step: "failed", data: { archetype: "single" as const },
+  };
+}
+
+function row(runId: string, itemId: string, timestamp: string): string {
+  return JSON.stringify(entry(runId, itemId, timestamp));
 }
 
 function emit(runId: string, itemId: string, timestamp: string): void {
-  emitTrackerRowForDate(JSON.parse(row(runId, itemId, timestamp)), DATE, dir);
+  emitTrackerRowForDate(entry(runId, itemId, timestamp), DATE, dir);
 }
 
 beforeEach(() => {

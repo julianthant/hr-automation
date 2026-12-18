@@ -68,7 +68,7 @@ test("logsTopic uses SQLite projection when ready", async () => {
       assert.deepEqual(payload.map((entry) => entry.message), ["Filled comp rate"]);
       assert.equal(payload[0].runId, "run-a");
     } finally {
-      stop();
+      await stop();
     }
   } finally {
     closeStateDbForTests(dir);
@@ -113,7 +113,7 @@ test("runEventsTopic uses SQLite tracker rows for workflowInstance attribution",
       assert.deepEqual(payload.map((event) => event.type), ["auth_start"]);
       assert.equal(payload[0].workflowInstance, "Work Study 1");
     } finally {
-      stop();
+      await stop();
     }
   } finally {
     closeStateDbForTests(dir);

@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
@@ -18,14 +19,14 @@ function fakeSlot() {
   }
 }
 
-function readTrackerEntries(workflow: string, dir: string): Array<Record<string, unknown>> {
+function readTrackerEntries(workflow: string, dir: string) {
   const today = dateLocal()
   const path = rowFilePath(workflow, today, dir)
   if (!existsSync(path)) return []
   return readFileSync(path, 'utf-8')
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l))
+    .map(parseTrackerRow)
 }
 
 function cleanupDir(dir: string) {
@@ -57,7 +58,7 @@ test('getName: stamped as data.__name on every emit', async (t) => {
 
   const entries = readTrackerEntries(wfName, tmp)
   const running = entries.find((e) => e.status === 'running' && e.step === 'only')
-  const d = running?.data as Record<string, string> | undefined
+  const d = running?.data
   assert.equal(d?.__name, privateValue("name:01332c876518a793"))
 })
 
@@ -86,7 +87,7 @@ test('getId: stamped as data.__id on every emit', async (t) => {
 
   const entries = readTrackerEntries(wfName, tmp)
   const running = entries.find((e) => e.status === 'running' && e.step === 'only')
-  const d = running?.data as Record<string, string> | undefined
+  const d = running?.data
   assert.equal(d?.__id, '99999')
 })
 

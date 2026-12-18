@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../../_utils/observed-events.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, readFileSync } from "node:fs";
@@ -13,7 +14,7 @@ function todayLocal(): string {
 }
 
 function readJsonl(p: string): Array<Record<string, unknown>> {
-  return readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  return readFileSync(p, "utf8").split("\n").filter(Boolean).map(parseTrackerRow);
 }
 
 function emergencyContactPreviewRecord(employeeId: string, employeeName: string): Record<string, unknown> {
@@ -79,7 +80,7 @@ test("approve-batch threads OCR parentSubject into kernel inputs", async () => {
       (r) => (r as { step?: string }).step === "approved",
     ) as { data: Record<string, string> } | undefined;
     assert.ok(approved, "approved row should exist");
-    assert.equal(approved!.data.parentSubject, "Emergency Contact · #1234");
+    assert.equal(approved.data.parentSubject, "Emergency Contact · #1234");
 
     assert.ok(captured.length >= 1, "at least one input captured");
     const first = captured[0] as { parentSubject?: string; employee?: { employeeId?: string } };

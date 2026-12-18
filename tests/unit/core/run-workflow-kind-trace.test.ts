@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
@@ -42,7 +43,7 @@ function readRows(dir: string): Array<{ status: string; data?: Record<string, st
     (f) => f.startsWith('test-kind-trace-') && f.endsWith('.jsonl'),
   )
   assert.ok(file, 'tracker jsonl file should exist')
-  return readFileSync(join(rowsDir(dir), file), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+  return readFileSync(join(rowsDir(dir), file), 'utf8').trim().split('\n').map(parseTrackerRow)
 }
 
 test('runWorkflow seeds queueRowKind + __traceId onto every row (not just pending)', async () => {
@@ -138,6 +139,6 @@ test('runWorkflow composes <rootTracePrefix>-<ownRunId4> onto every live row whe
   assert.ok(live.length > 0, 'should have at least one running/done row')
   for (const row of live) {
     assert.equal(row.data?.__traceId, expected, `live row (${row.status}) composes <prefix>-<ownRunId4>`)
-    assert.equal(tracePrefix(row.data?.__traceId as string), ROOT_PREFIX, `live row (${row.status}) shares the root prefix`)
+    assert.equal(tracePrefix(row.data?.__traceId), ROOT_PREFIX, `live row (${row.status}) shares the root prefix`)
   }
 })

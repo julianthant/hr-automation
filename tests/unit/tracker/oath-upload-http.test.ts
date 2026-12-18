@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../_utils/observed-events.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -67,7 +68,7 @@ test("buildOathUploadCancelHandler: writes step=cancel-requested sentinel on the
     assert.equal(r.kind, "completed");
 
     const file = rowFilePath("oath-upload", dateLocal(), dir);
-    const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
     const sentinel = lines.find((l) => l.step === "cancel-requested");
     assert.ok(sentinel, "expected a cancel-requested entry");
     assert.equal(sentinel.id, "session-x");
@@ -184,7 +185,7 @@ test("sweepStuckOathUploadRows: marks pending/running rows failed and preserves 
     sweepStuckOathUploadRows(dir);
 
     const file = rowFilePath("oath-upload", dateLocal(), dir);
-    const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
     const sweptForPend = lines.find((l) => l.id === "s-pend" && l.status === "failed");
     const sweptForRun = lines.find((l) => l.id === "s-run" && l.status === "failed");
     assert.ok(sweptForPend, "expected sweep entry for pending row");

@@ -5,11 +5,10 @@ import assert from "node:assert/strict";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { rowFilePath, logFilePath, rowsDir, logsDir } from "@hr-automation/tracker/paths";
+import { logFilePath, logsDir } from "@hr-automation/tracker/paths";
 
 import { createDashboardHonoApp } from "../../../apps/server/src/http/app.js";
 import { closeStateDbForTests, openStateDb } from "@hr-automation/tracker/state/db";
-import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
 const TEST_DATE = "2026-05-06";
 
@@ -31,20 +30,6 @@ function app() {
     workflow: "oath-upload",
     projectionReady: false,
   }));
-}
-
-function appendTrackerEntry(workflow: string, entry: Partial<TrackerEntry>): void {
-  const full: TrackerEntry = {
-    workflow,
-    timestamp: `${TEST_DATE}T10:00:00.000Z`,
-    id: "unknown",
-    runId: "unknown#1",
-    status: "running",
-    data: {},
-    ...entry,
-  };
-  mkdirSync(rowsDir(dir), { recursive: true });
-  appendFileSync(rowFilePath(workflow, TEST_DATE, dir), `${JSON.stringify(full)}\n`);
 }
 
 function appendLog(

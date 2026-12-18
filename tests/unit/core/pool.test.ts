@@ -1,3 +1,4 @@
+import { parseTrackerRow } from '../../_utils/observed-events.js'
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
@@ -24,14 +25,14 @@ function fakeSlot() {
   }
 }
 
-function readTrackerEntries(dir: string, workflow: string): Array<Record<string, unknown>> {
+function readTrackerEntries(dir: string, workflow: string) {
   const today = dateLocal()
   const path = rowFilePath(workflow, today, dir)
   if (!existsSync(path)) return []
   return readFileSync(path, 'utf-8')
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l))
+    .map(parseTrackerRow)
 }
 
 function cleanupDir(dir: string) {
@@ -155,9 +156,10 @@ test('runWorkflowPool emits per-item tracker entries', async (t) => {
 
   const byRun = new Map<string, Set<string>>()
   for (const e of entries) {
-    const rid = e.runId as string
+    const rid = e.runId
+    assert.ok(rid)
     if (!byRun.has(rid)) byRun.set(rid, new Set())
-    byRun.get(rid)!.add(e.status as string)
+    byRun.get(rid)!.add(e.status)
   }
   assert.equal(byRun.size, 2, 'expected 2 distinct runIds')
   for (const statuses of byRun.values()) {
@@ -237,10 +239,10 @@ test('runWorkflowPool: initialData merges into each item pending entry', async (
     f.startsWith('test-pool-init-') && f.endsWith('.jsonl')
   )
   assert.ok(entryFiles.length > 0, 'tracker jsonl file exists')
-  const lines = readFileSync(join(rowsDir(dir), entryFiles[0]), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
-  const pendings = lines.filter((l: any) => l.status === 'pending')
+  const lines = readFileSync(join(rowsDir(dir), entryFiles[0]), 'utf8').trim().split('\n').map(parseTrackerRow)
+  const pendings = lines.filter((l) => l.status === 'pending')
   assert.equal(pendings.length, 2, `expected 2 pending entries, got ${pendings.length}`)
-  const labels = pendings.map((p: any) => p.data.label).sort()
+  const labels = pendings.map((p) => p.data?.label).sort()
   assert.deepEqual(labels, ['item-1', 'item-2'])
 })
 
@@ -292,23 +294,23 @@ test('runWorkflowPool: emits exactly one workflow_start + one workflow_end(done)
 
   const events = readSessionEvents(tmp)
   assert.ok(events.length > 0, 'session events written')
-  const starts = events.filter((e: any) => e.type === 'workflow_start')
-  const ends = events.filter((e: any) => e.type === 'workflow_end')
+  const starts = events.filter((e) => e.type === 'workflow_start')
+  const ends = events.filter((e) => e.type === 'workflow_end')
   assert.equal(starts.length, 1, 'one workflow_start per batch')
   assert.equal(ends.length, 1, 'one workflow_end per batch')
   assert.equal(ends[0].finalStatus, 'done')
 
   const entries = readTrackerEntries(tmp, wfName)
-  const dones = entries.filter((e: any) => e.status === 'done')
+  const dones = entries.filter((e) => e.status === 'done')
   assert.equal(dones.length, 4, 'four done entries')
-  const instance = (dones[0] as any).data.instance
+  const instance = dones[0].data?.instance
   assert.ok(instance, 'instance stamped')
   assert.ok(
-    dones.every((e: any) => e.data.instance === instance),
+    dones.every((e) => e.data?.instance === instance),
     'all items share pool instance',
   )
 
-  const authStarts = events.filter((e: any) => e.type === 'auth_start')
+  const authStarts = events.filter((e) => e.type === 'auth_start')
   assert.equal(authStarts.length, 2, 'auth_start fires per worker (×1 system)')
-  assert.ok(authStarts.every((e: any) => e.workflowInstance === instance), 'all auth_starts attribute to batch instance')
+  assert.ok(authStarts.every((e) => e.workflowInstance === instance), 'all auth_starts attribute to batch instance')
 })

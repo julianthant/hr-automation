@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../_utils/observed-events.js";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import assert from "node:assert";
@@ -8,8 +9,6 @@ import {
   buildOcrFormsHandler,
   buildOcrPrepareHandler,
   buildOcrApproveHandler,
-  buildOcrForceResearchHandler,
-  buildOcrReocrWholePdfHandler,
   sweepStuckOcrRows,
   _resetSessionLockForTests,
   type ApproveHandlerOpts,
@@ -215,7 +214,7 @@ test("POST /api/ocr/discard-prepare emits failed step=discarded", async () => {
   const file = rowFilePath("ocr", todayLocal(), dir);
   assert.ok(existsSync(file));
   const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean);
-  const last = JSON.parse(lines[lines.length - 1]);
+  const last = parseTrackerRow(lines[lines.length - 1]);
   assert.equal(last.status, "failed");
   assert.equal(last.step, "discarded");
   rmSync(dir, { recursive: true, force: true });
@@ -295,7 +294,7 @@ test("POST /api/ocr/discard-prepare reports missing OCR history without deleting
   assert.match(resp.value.error ?? "", /prior tracker row/i);
 
   const eidFile = rowFilePath("eid-lookup", date, dir);
-  const remaining = readFileSync(eidFile, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  const remaining = readFileSync(eidFile, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
   assert.deepEqual(remaining.map((row) => row.id), ["child-that-must-remain"]);
   rmSync(dir, { recursive: true, force: true });
 });
@@ -385,7 +384,7 @@ test("POST /api/ocr/discard-prepare deletes children for that OCR run only", asy
   assert.equal(resp.kind, "completed");
   const eidFile = rowFilePath("eid-lookup", date, dir);
   const remaining = existsSync(eidFile)
-    ? readFileSync(eidFile, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
+    ? readFileSync(eidFile, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow)
     : [];
   assert.deepEqual(
     remaining.map((row) => row.id),
@@ -429,7 +428,7 @@ test("POST /api/ocr/discard-prepare mirrors explicit parent row with OCR and par
   const parentFile = rowFilePath("oath-signature", todayLocal(), dir);
   assert.ok(existsSync(parentFile));
   const parentLines = readFileSync(parentFile, "utf-8").split("\n").filter(Boolean);
-  const lastParent = JSON.parse(parentLines[parentLines.length - 1]);
+  const lastParent = parseTrackerRow(parentLines[parentLines.length - 1]);
   assert.equal(lastParent.workflow, "oath-signature");
   assert.equal(lastParent.id, "ocr-prep-s-parent");
   assert.equal(lastParent.runId, "r-parent");
@@ -472,7 +471,7 @@ test("POST /api/ocr/discard-prepare inherits parentRunId on parent-workflow row 
 
   const parentFile = rowFilePath("oath-signature", date, dir);
   const parentLines = readFileSync(parentFile, "utf-8").split("\n").filter(Boolean);
-  const lastParent = JSON.parse(parentLines[parentLines.length - 1]);
+  const lastParent = parseTrackerRow(parentLines[parentLines.length - 1]);
   assert.equal(lastParent.status, "failed");
   assert.equal(lastParent.step, "discarded");
   assert.equal(
@@ -500,9 +499,9 @@ test("sweepStuckOcrRows marks running rows failed and preserves the reached step
   );
   sweepStuckOcrRows(dir);
   const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean);
-  const last = JSON.parse(lines[lines.length - 1]);
+  const last = parseTrackerRow(lines[lines.length - 1]);
   assert.equal(last.status, "failed");
-  assert.match(last.error, /Dashboard restarted/);
+  assert.match(last.error ?? "", /Dashboard restarted/);
   assert.equal(last.step, "ocr");
   rmSync(dir, { recursive: true, force: true });
 });
@@ -518,7 +517,7 @@ test("sweepStuckOcrRows omits step for a step-less stuck row (keeps the step-0 f
     }) + "\n",
   );
   sweepStuckOcrRows(dir);
-  const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
   const swept = lines.find((l) => l.id === "stuck-pending" && l.status === "failed");
   assert.ok(swept, "expected a swept failed row for the pending session");
   assert.equal("step" in swept, false, "a step-less row must not gain a step");
@@ -530,7 +529,7 @@ test("sweepStuckOcrRows preserves a durable awaiting-approval review across rest
   seedOcrPriorRow(dir, "s-await-restart", "r-await-restart");
   sweepStuckOcrRows(dir);
   const lines = readFileSync(rowFilePath("ocr", todayLocal(), dir), "utf-8")
-    .split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    .split("\n").filter(Boolean).map(parseTrackerRow);
   const latest = lines[lines.length - 1];
   assert.equal(latest.status, "running");
   assert.equal(latest.step, "awaiting-approval");
@@ -639,7 +638,7 @@ test("buildOcrReocrWholePdfHandler replaces records and clears failedPages", asy
     const approval = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>)
       .find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
     assert.ok(approval);
-    const failedPages = JSON.parse(approval!.data!.failedPages ?? "[]") as unknown[];
+    const failedPages = JSON.parse(approval.data!.failedPages ?? "[]") as unknown[];
     assert.equal(failedPages.length, 0, "failedPages cleared");
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -807,7 +806,7 @@ test("buildOcrReocrWholePdfHandler runs verify enrichRecords before final emit",
     const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
     const handler = buildOcrReocrWholePdfHandler({
       trackerDir: dir,
-      _emitOverride: (e) => writtenEntries.push(e as typeof writtenEntries[number]),
+      _emitOverride: (e) => writtenEntries.push(e),
       _wholePdfOverride: async ({ schema }) => ({
         data: schema.parse([{
           formKind: "oath",
@@ -839,15 +838,15 @@ test("buildOcrReocrWholePdfHandler runs verify enrichRecords before final emit",
     assert.equal(observedParallelWorkers, 4);
     const progress = writtenEntries.find((entry) => entry.status === "running");
     assert.ok(progress, "emitProgress writes a running snapshot");
-    assert.equal(progress!.step, "person-lookup", "enrichment progress mirrors orchestrator person-lookup step");
+    assert.equal(progress.step, "person-lookup", "enrichment progress mirrors orchestrator person-lookup step");
     const final = writtenEntries.find((entry) => entry.status === "done");
     assert.ok(final);
-    assert.equal(final!.step, "awaiting-approval", "final review snapshot stays awaiting-approval");
-    const records = JSON.parse(final!.data!.records) as Array<Record<string, unknown>>;
+    assert.equal(final.step, "awaiting-approval", "final review snapshot stays awaiting-approval");
+    const records = JSON.parse(final.data!.records) as Array<Record<string, unknown>>;
     assert.equal(records[0].employeeId, "10000009");
-    assert.equal(final!.data!.verifiedCount, "1");
-    assert.equal(final!.data!.failedPages, "[]");
-    assert.equal(final!.data!.mode, "prepare");
+    assert.equal(final.data!.verifiedCount, "1");
+    assert.equal(final.data!.failedPages, "[]");
+    assert.equal(final.data!.mode, "prepare");
   } finally {
     enrichSpy.mockRestore();
     rmSync(dir, { recursive: true, force: true });
@@ -946,13 +945,13 @@ test("buildOcrApproveHandler fans out oath approvals to oath-signature + oath-up
     assert.ok(enqueuedWorkflows.includes("oath-signature"));
     assert.ok(enqueuedWorkflows.includes("oath-upload"));
 
-    const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    const approvedEntry = lines.find((e: { step?: string }) => e.step === "approved");
-    assert.ok(approvedEntry, "post-approve entry should exist");
+    const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
+    const approvedEntry = lines.find((e) => e.step === "approved");
+    assert.ok(approvedEntry?.data, "post-approve entry should exist");
     assert.equal(approvedEntry.data?.formType, "oath");
     assert.equal(approvedEntry.data?.recordCount, "1");
     assert.equal(approvedEntry.data?.fannedOutCount, "1");
-    assert.deepEqual(JSON.parse(approvedEntry.data.fannedOutItemIds as string), [
+    assert.deepEqual(JSON.parse(approvedEntry.data.fannedOutItemIds), [
       "ocr-oath-run-oath-fanout-r0",
     ]);
   } finally {
@@ -982,14 +981,11 @@ test("buildOcrApproveHandler forwards parentRunId to ensureDaemonsAndEnqueueOver
       },
     }) + "\n", "utf-8");
 
-    let capturedSpyArgs: unknown[] | undefined;
-    const spy = async (...args: unknown[]) => {
-      capturedSpyArgs = args;
-    };
-
+    type Dispatch = NonNullable<ApproveHandlerOpts["ensureDaemonsAndEnqueueOverride"]>;
+    let capturedSpyArgs: Parameters<Dispatch> | undefined;
     const handler = buildOcrApproveHandler({
       trackerDir: dir,
-      ensureDaemonsAndEnqueueOverride: spy as ApproveHandlerOpts["ensureDaemonsAndEnqueueOverride"],
+      ensureDaemonsAndEnqueueOverride: async (...args) => { capturedSpyArgs = args; },
     });
 
     const records = [
@@ -1008,22 +1004,22 @@ test("buildOcrApproveHandler forwards parentRunId to ensureDaemonsAndEnqueueOver
     await new Promise((r) => setTimeout(r, 250));
 
     assert.ok(capturedSpyArgs, "spy should have been called");
-    assert.equal((capturedSpyArgs![3] as any).parentRunId, "oath-upload-run-1");
-    assert.equal(typeof (capturedSpyArgs![3] as any).onPreEmitPending, "function");
+    assert.equal(capturedSpyArgs[3]?.parentRunId, "oath-upload-run-1");
+    assert.equal(typeof capturedSpyArgs[3]?.onPreEmitPending, "function");
 
-    const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    const approvedEntry = lines.find((e: { step?: string }) => e.step === "approved");
-    assert.ok(approvedEntry, "post-approve entry should exist");
+    const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
+    const approvedEntry = lines.find((e) => e.step === "approved");
+    assert.ok(approvedEntry?.data, "post-approve entry should exist");
     assert.equal(approvedEntry.parentRunId, "oath-upload-run-1", "post-approve entry should carry parentRunId");
     assert.equal(approvedEntry.data?.mode, "prepare", "approved OCR row should remain a prep/review row");
     assert.equal(approvedEntry.data?.formType, "emergency-contact");
     assert.equal(approvedEntry.data?.pdfOriginalName, "fake.pdf");
     assert.equal(approvedEntry.data?.recordCount, "2");
-    const approvedRecords = JSON.parse(approvedEntry.data.records as string) as Array<{ employee?: { name?: string } }>;
+    const approvedRecords = JSON.parse(approvedEntry.data.records) as Array<{ employee?: { name?: string } }>;
     assert.equal(approvedRecords.length, 2);
     assert.equal(approvedRecords[0].employee?.name, "Alice One");
     assert.ok(approvedEntry.data?.fannedOutItemIds, "post-approve entry should have fannedOutItemIds");
-    const parsedIds = JSON.parse(approvedEntry.data.fannedOutItemIds as string) as string[];
+    const parsedIds = JSON.parse(approvedEntry.data.fannedOutItemIds) as string[];
     assert.equal(parsedIds.length, 2, "fannedOutItemIds should have 2 elements");
     assert.equal(typeof parsedIds[0], "string");
     assert.equal(typeof parsedIds[1], "string");
@@ -1058,8 +1054,9 @@ test("buildOcrApproveHandler provides downstream pre-emit hook before daemon aut
     const handler = buildOcrApproveHandler({
       trackerDir: dir,
       ensureDaemonsAndEnqueueOverride: async (_workflow, inputs, deriveItemId, opts) => {
-        assert.equal(typeof (opts as any)?.onPreEmitPending, "function");
-        (opts as any).onPreEmitPending(inputs[0], "child-run-preauth", opts?.parentRunId, deriveItemId(inputs[0], 0));
+        assert.equal(typeof opts?.onPreEmitPending, "function");
+        assert.ok(opts?.onPreEmitPending);
+        opts.onPreEmitPending(inputs[0], "child-run-preauth", opts?.parentRunId, deriveItemId(inputs[0], 0));
         return { enqueued: [{ id: deriveItemId(inputs[0], 0), runId: "child-run-preauth" }] };
       },
     });
@@ -1073,13 +1070,13 @@ test("buildOcrApproveHandler provides downstream pre-emit hook before daemon aut
     assert.equal(resp.kind, "completed");
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const ecRows = readFileSync(ecFile, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
-    const childPending = ecRows.find((row: any) => row.runId === "child-run-preauth" && row.status === "pending");
+    const ecRows = readFileSync(ecFile, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
+    const childPending = ecRows.find((row) => row.runId === "child-run-preauth" && row.status === "pending");
     assert.ok(childPending, "downstream emergency-contact child pending row should be emitted before daemon auth");
     assert.equal(childPending.workflow, "emergency-contact");
     assert.equal(childPending.parentRunId, "parent-preemit-approve");
-    assert.match(childPending.data.employee, /10874100/);
-    assert.equal(childPending.data.parentSubject, "Emergency Contact · #1234");
+    assert.match(childPending.data?.employee ?? "", /10874100/);
+    assert.equal(childPending.data?.parentSubject, "Emergency Contact · #1234");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1223,7 +1220,7 @@ test("buildOcrApproveHandler: standalone OCR run (no parentRunId) is REJECTED wi
 
     const handler = buildOcrApproveHandler({
       trackerDir: dir,
-      ensureDaemonsAndEnqueueOverride: spy as ApproveHandlerOpts["ensureDaemonsAndEnqueueOverride"],
+      ensureDaemonsAndEnqueueOverride: spy,
     });
 
     const records = [emergencyContactPreviewRecord("10000003", "Carol Three")];
@@ -1238,8 +1235,8 @@ test("buildOcrApproveHandler: standalone OCR run (no parentRunId) is REJECTED wi
     assert.match((resp.value as { error: string }).error, /[Ss]tandalone OCR runs have no approve flow/);
     assert.equal(capturedSpyArgs, undefined, "no fan-out is dispatched for a rejected standalone approve");
 
-    const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    const approvedEntry = lines.find((e: { step?: string }) => e.step === "approved");
+    const lines = readFileSync(ocrFile, "utf-8").split("\n").filter(Boolean).map(parseTrackerRow);
+    const approvedEntry = lines.find((e) => e.step === "approved");
     assert.equal(approvedEntry, undefined, "no post-approve entry for a rejected standalone approve");
   } finally {
     rmSync(dir, { recursive: true, force: true });

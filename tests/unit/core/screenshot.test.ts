@@ -1,17 +1,17 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { makeScreenshotFn } from '@hr-automation/runtime/kernel/screenshot'
+import { makeScreenshotFn, type ScreenshotEvent, type ScreenshotDeps } from '@hr-automation/runtime/kernel/screenshot'
 
 test('captures files and emits screenshot event with current step', async () => {
-  const emitted: any[] = []
-  const fakeSession = {
-    captureAll: async (opts: any) => [
+  const emitted: ScreenshotEvent[] = []
+  const fakeSession: ScreenshotDeps["session"] = {
+    captureAll: async (opts) => [
       { system: 'kuali', path: `/tmp/${opts.label}-kuali.png`, bytes: 42 },
       { system: 'ucpath', path: `/tmp/${opts.label}-ucpath.png`, bytes: 42 },
     ],
   }
   const fn = makeScreenshotFn({
-    session: fakeSession as any,
+    session: fakeSession,
     runId: 'run-1',
     workflow: 'separations',
     itemId: '3907',
@@ -31,7 +31,7 @@ test('captures files and emits screenshot event with current step', async () => 
 
 test('emit errors are swallowed — capture still returns the record', async () => {
   const fn = makeScreenshotFn({
-    session: { captureAll: async () => [] } as any,
+    session: { captureAll: async () => [] },
     runId: 'run-1',
     workflow: 'wf',
     itemId: 'i',

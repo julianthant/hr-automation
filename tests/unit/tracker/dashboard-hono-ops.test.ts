@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../_utils/observed-events.js";
 import { createDashboardContext } from "@hr-automation/server/listener";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { afterEach, beforeEach, test } from "vitest";
@@ -165,7 +166,7 @@ test("Hono /api/cancel-queued routes OCR discard context through workflow action
   const parentFile = rowFilePath("oath-upload", dateLocal(), dir);
   assert.ok(existsSync(parentFile));
   const parentLines = readFileSync(parentFile, "utf-8").split("\n").filter(Boolean);
-  const parent = JSON.parse(parentLines[parentLines.length - 1]);
+  const parent = parseTrackerRow(parentLines[parentLines.length - 1]);
   assert.equal(parent.id, "oath-parent");
   assert.equal(parent.runId, "parent-run");
   assert.equal(parent.status, "failed");
@@ -219,7 +220,7 @@ test("Hono /api/cancel-queued auto-routes emergency-contact operation prep rows 
 
   const ecFile = rowFilePath("emergency-contact", date, dir);
   const ecLines = readFileSync(ecFile, "utf-8").split("\n").filter(Boolean);
-  const ecRow = JSON.parse(ecLines[ecLines.length - 1]);
+  const ecRow = parseTrackerRow(ecLines[ecLines.length - 1]);
   assert.equal(ecRow.status, "failed");
   assert.equal(ecRow.step, "discarded");
 });

@@ -1,3 +1,4 @@
+import { parseTrackerRow } from "../../_utils/observed-events.js";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from "fs";
@@ -207,7 +208,7 @@ describe("Test D: cancel queued person-lookup writes tracker row + JSONL log lin
       .trim()
       .split("\n")
       .filter(Boolean)
-      .map((l) => JSON.parse(l));
+      .map(parseTrackerRow);
     const cancelledEntry = trackerEntries.find(
       (e: { runId?: string; status?: string; step?: string }) =>
         e.runId === "pl-run-D" && e.status === "failed",
@@ -219,7 +220,7 @@ describe("Test D: cancel queued person-lookup writes tracker row + JSONL log lin
       `Expected step="cancelled" but got step="${cancelledEntry.step}"`,
     );
     assert.match(
-      cancelledEntry.error,
+      cancelledEntry.error ?? "",
       /cancelled by user from dashboard/,
       "Expected error to mention 'cancelled by user from dashboard'",
     );
