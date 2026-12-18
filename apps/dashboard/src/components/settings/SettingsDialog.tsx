@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useScopedState } from "@/components/hooks/useScopedState";
 import { useSettingsContext } from "@/components/hooks/useSettings";
@@ -161,7 +161,6 @@ export function SettingsDialog({
   const [selection, select] = useState<Selection>();
   const activeSection = visit.id;
   const scrollPositions = useRef(new Map<SectionId, number>());
-  const content = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useScopedState(settings, settings ?? DEFAULT_OPERATOR_SETTINGS);
   const [saveStatus, setSaveStatus] = useState("");
   const [alerts, setAlerts] = useScopedState(notifySettings, notifySettings);
@@ -178,13 +177,12 @@ export function SettingsDialog({
     setDraft(prev => ({ ...prev, [group]: { ...prev[group], [key]: value } }));
   }
 
-  useEffect(() => {
-    const panel = content.current;
+  const content = useCallback((panel: HTMLDivElement | null) => {
     if (!open || !panel || loading) return;
     const field = visit.target ? document.getElementById(visit.target) : null;
     if (field && panel.contains(field)) {
       field.scrollIntoView({ block: "center" });
-      field.focus({ preventScroll: true });
+      if (panel.closest('[role="dialog"]')?.contains(document.activeElement)) field.focus({ preventScroll: true });
     } else {
       panel.scrollTop = scrollPositions.current.get(visit.id) ?? 0;
     }

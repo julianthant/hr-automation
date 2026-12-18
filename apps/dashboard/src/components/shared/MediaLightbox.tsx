@@ -1,5 +1,5 @@
 import { windowShortcuts } from "@/lib/window-shortcuts.js";
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -128,10 +128,9 @@ function ThumbnailRail<T>({
   onSelect: (i: number) => void;
   renderThumbnail: (item: T, index: number) => ReactNode;
 }) {
-  const activeRef = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: "nearest" });
-  }, [index]);
+  const activeRef = useCallback((node: HTMLButtonElement | null) => {
+    node?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   return (
     <div

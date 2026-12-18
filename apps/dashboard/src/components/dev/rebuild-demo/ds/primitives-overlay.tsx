@@ -2,7 +2,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -79,45 +78,16 @@ function bumpCount(kind: "modal" | "layer", delta: number): void {
   modalListeners.forEach((listener) => listener());
 }
 
-/** Called by every overlay surface; they only mount while open. */
-function useRegisterModal(kind: "modal" | "layer" = "modal"): void {
-  useEffect(() => {
+function registerSurface(kind: "modal" | "layer") {
+  return (node: HTMLElement | null) => {
+    if (!node) return;
     bumpCount(kind, 1);
     return () => bumpCount(kind, -1);
-  }, [kind]);
+  };
 }
 
-/**
- * Register a modal surface that is NOT one of this file's Dialog/Drawer.
- *
- * The registry above is what marks overlay layers open so toast cards go inert,
- * and `ds`'s own overlays opt in automatically. Any OTHER dialog primitive
- * rendered inside this app — notably `@/components/ui/dialog`, which the demo's
- * `ConfirmCommandDialog` and `RenameRunDialog` are built on — is invisible to it,
- * so a persistent `danger` toast can still sit on top of those footers and eat
- * the click. Those dialogs cannot see this module's internals, so this is the
- * seam they call instead.
- *
- * Call it from a component that MOUNTS ONLY WHILE THE DIALOG IS OPEN (the
- * content, not the root) — the count is keyed to mount, not to an `open` prop:
- *
- * ```tsx
- * function ConfirmBody() {
- *   useDsModalPresence();      // ← unregisters on unmount
- *   return <DialogHeader>…</DialogHeader>;
- * }
- *
- * <Dialog open={open}>
- *   <DialogContent>{open && <ConfirmBody />}</DialogContent>
- * </Dialog>
- * ```
- *
- * Radix's `DialogContent` already unmounts its children on close, so rendering
- * the hook's host inside `DialogContent` is enough in the common case.
- */
-export function useDsModalPresence(): void {
-  useRegisterModal();
-}
+export const modalRef = registerSurface("modal");
+const layerRef = registerSurface("layer");
 
 /**
  * Is any Dialog or Drawer open right now?
@@ -193,16 +163,6 @@ function useAnyOverlayOpen(): boolean {
   );
 }
 
-/** True one frame after mount — lets a freshly-portalled surface transition in. */
-function useEntered(): boolean {
-  const [entered, setEntered] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return entered;
-}
-
 /* =========================================================================
  * Dialog
  * ====================================================================== */
@@ -226,7 +186,7 @@ const DIALOG_SIZE: Record<DsDialogSize, string> = {
  * third of the drawer slid over an already-solid backdrop and read as two
  * separate events instead of one surface arriving.
  */
-function Scrim({ layer, entered, slow }: { layer: string; entered: boolean; slow?: boolean }) {
+function Scrim({ layer, slow }: { layer: string; slow?: boolean }) {
   return (
     <DialogPrimitive.Overlay
       className={cn(
@@ -234,7 +194,7 @@ function Scrim({ layer, entered, slow }: { layer: string; entered: boolean; slow
         layer,
         dsMotion.enter,
         slow && "duration-[var(--ds-dur-4)]",
-        entered ? "opacity-100" : "opacity-0",
+        "opacity-100 starting:opacity-0",
       )}
     />
   );
@@ -262,6 +222,7 @@ export function DialogContent({
   description,
   size = "md",
   hideClose,
+  onOpenAutoFocus,
   className,
   children,
 }: {
@@ -269,6 +230,7 @@ export function DialogContent({
   description?: ReactNode;
   size?: DsDialogSize;
   hideClose?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -279,6 +241,7 @@ export function DialogContent({
         description={description}
         size={size}
         hideClose={hideClose}
+        onOpenAutoFocus={onOpenAutoFocus}
         className={className}
       >
         {children}
@@ -293,6 +256,7 @@ function DialogSurface({
   description,
   size,
   hideClose,
+  onOpenAutoFocus,
   className,
   children,
 }: {
@@ -300,15 +264,16 @@ function DialogSurface({
   description?: ReactNode;
   size: DsDialogSize;
   hideClose?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
   className?: string;
   children: ReactNode;
 }) {
-  const entered = useEntered();
-  useRegisterModal();
   return (
     <>
-      <Scrim layer={dsLayer.modal} entered={entered} />
+      <Scrim layer={dsLayer.modal} />
       <DialogPrimitive.Content
+        ref={modalRef}
+        onOpenAutoFocus={onOpenAutoFocus}
         className={cn(
           "fixed left-1/2 top-1/2 w-[calc(100vw-var(--ds-space-section))] -translate-x-1/2 -translate-y-1/2",
           DIALOG_SIZE[size],
@@ -318,7 +283,7 @@ function DialogSurface({
           dsRadius.xl,
           dsElev.high,
           dsMotion.enter,
-          entered ? "opacity-100 scale-100" : "opacity-0 scale-[0.98]",
+          "opacity-100 scale-100 starting:opacity-0 starting:scale-[0.98]",
           className,
         )}
       >
@@ -461,13 +426,12 @@ function DrawerSurface({
   className?: string;
   children: ReactNode;
 }) {
-  const entered = useEntered();
-  useRegisterModal();
   const isRight = side === "right";
   return (
     <>
-      <Scrim layer={dsLayer.drawer} entered={entered} slow />
+      <Scrim layer={dsLayer.drawer} slow />
       <DialogPrimitive.Content
+        ref={modalRef}
         style={isRight ? { width: size } : { height: size }}
         className={cn(
           "fixed flex flex-col overflow-hidden border outline-none",
@@ -476,7 +440,7 @@ function DrawerSurface({
           "border-[color:var(--ds-border-strong)] bg-[var(--ds-surface-overlay)]",
           dsElev.high,
           "transition-transform duration-[var(--ds-dur-4)] ease-[var(--ds-ease-out)]",
-          entered ? "translate-x-0 translate-y-0" : isRight ? "translate-x-full" : "translate-y-full",
+          isRight ? "translate-x-0 starting:translate-x-full" : "translate-y-0 starting:translate-y-full",
           className,
         )}
       >
@@ -690,11 +654,10 @@ function PopoverSurface({
   className?: string;
   children: ReactNode;
 }) {
-  const entered = useEntered();
-  useRegisterModal("layer");
   const showHeader = !hideTitle;
   return (
     <PopoverPrimitive.Content
+      ref={layerRef}
       asChild
       side={side}
       align={align}
@@ -709,7 +672,7 @@ function PopoverSurface({
           dsLayer.menu,
           dsMotion.enter,
           POPOVER_ORIGIN,
-          entered ? "opacity-100 scale-100" : "opacity-0 scale-[0.97]",
+          "opacity-100 scale-100 starting:opacity-0 starting:scale-[0.97]",
           className,
         )}
       >
@@ -829,10 +792,9 @@ function ContextMenuSurface({
   className?: string;
   children: ReactNode;
 }) {
-  const entered = useEntered();
-  useRegisterModal("layer");
   return (
     <ContextMenuPrimitive.Content
+      ref={layerRef}
       aria-label={label}
       collisionPadding={8}
       className={cn(
@@ -843,7 +805,7 @@ function ContextMenuSurface({
         dsLayer.menu,
         dsMotion.enter,
         "origin-[var(--radix-context-menu-content-transform-origin)]",
-        entered ? "opacity-100 scale-100" : "opacity-0 scale-[0.97]",
+        "opacity-100 scale-100 starting:opacity-0 starting:scale-[0.97]",
         className,
       )}
     >
@@ -965,16 +927,9 @@ const TOAST_TONE: Record<DsToastTone, { icon: typeof Info; accent: string; tint:
   },
 };
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function useToastQueue() {
   const [toasts, setToasts] = useState<DsToast[]>([]);
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
   const dismiss = useCallback((id: string) => {
-    const timer = timers.current.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      timers.current.delete(id);
-    }
     setToasts((current) => current.filter((item) => item.id !== id));
   }, []);
 
@@ -982,27 +937,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (input: Omit<DsToast, "id">) => {
       const id = `toast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
       setToasts((current) => [...current, { ...input, id }]);
-      // A failure stays until acknowledged. Everything else clears itself at 3s.
-      if (input.tone !== "danger") {
-        const timer = setTimeout(() => dismiss(id), input.duration ?? 3000);
-        timers.current.set(id, timer);
-      }
       return id;
     },
-    [dismiss],
+    [],
   );
 
-  // Capture the map instance for the unmount sweep — `timers.current` read at
-  // cleanup time would be a lint (and correctness) hazard.
-  const timersMap = timers.current;
-  useEffect(() => () => timersMap.forEach((timer) => clearTimeout(timer)), [timersMap]);
-
   const value = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
+  return { value, toasts };
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const queue = useToastQueue();
+  return <ToastStack queue={queue}>{children}</ToastStack>;
+}
+
+export function ToastStack({ children, queue }: { children: ReactNode; queue: ReturnType<typeof useToastQueue> }) {
+  const { value, toasts } = queue;
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <ToastViewport toasts={toasts} onDismiss={dismiss} />
+      <ToastViewport toasts={toasts} onDismiss={value.dismiss} />
     </ToastContext.Provider>
   );
 }
@@ -1051,6 +1006,14 @@ function ToastViewport({ toasts, onDismiss }: { toasts: DsToast[]; onDismiss: (i
   );
 }
 
+function useToastExpiry(toast: DsToast, onDismiss: (id: string) => void) {
+  return useCallback((node: HTMLDivElement | null) => {
+    if (!node || toast.tone === "danger") return;
+    const timer = setTimeout(() => onDismiss(toast.id), toast.duration ?? 3000);
+    return () => clearTimeout(timer);
+  }, [onDismiss, toast]);
+}
+
 /**
  * One toast. Every toast **arrives collapsed** — a one-line chip — and expands
  * to the full card ONLY when the operator presses the chevron. No timer, no
@@ -1076,23 +1039,19 @@ function ToastCard({
   onDismiss: (id: string) => void;
   inert: boolean;
 }) {
-  const entered = useEntered();
   const spec = TOAST_TONE[toast.tone];
   const Icon = spec.icon;
 
   const persistent = toast.tone === "danger";
   const [collapsed, setCollapsed] = useState(true);
 
-  // Pressing a toggle unmounts it and mounts its counterpart, which would drop
-  // a keyboard user on `<body>`. Hand focus to whichever toggle took its place.
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
-  useEffect(() => {
-    if (!restoreFocus.current) return;
+  const toggleRef = useCallback((button: HTMLButtonElement | null) => {
+    if (!button || !restoreFocus.current) return;
     restoreFocus.current = false;
-    toggleRef.current?.focus();
-  }, [collapsed]);
-
+    button.focus();
+  }, []);
+  const cardRef = useToastExpiry(toast, onDismiss);
   const setCollapsedByOperator = (next: boolean) => {
     restoreFocus.current = true;
     setCollapsed(next);
@@ -1108,10 +1067,11 @@ function ToastCard({
     dsRadius.md,
     dsElev.mid,
     dsMotion.enter,
-    entered ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
+    "translate-y-0 opacity-100 starting:translate-y-1 starting:opacity-0",
   );
 
   const surfaceProps = {
+    ref: cardRef,
     role: persistent ? ("alert" as const) : ("status" as const),
     "aria-atomic": false,
     "data-ds-toast-state": expanded ? "full" : "chip",
@@ -1218,7 +1178,7 @@ function ToastCard({
                 : "Collapse to one line — the alert stays until you dismiss it"
             }
             icon={<ChevronDown aria-hidden className={dsIcon.md} />}
-            onClick={() => setCollapsedByOperator(true)}
+            onClick={event => { event.stopPropagation(); setCollapsedByOperator(true); }}
           />
         )}
         <IconButton

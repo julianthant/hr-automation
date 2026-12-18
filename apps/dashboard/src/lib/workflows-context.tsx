@@ -1,3 +1,4 @@
+import { openDashboard } from "./dashboard-navigation.js"
 import { createContext, useContext, type ReactNode } from "react"
 import { useRead } from "../components/hooks/read-resource.js"
 import { prepareDashboard } from "../components/hooks/usePreflight.js"
@@ -124,8 +125,14 @@ export async function readDefinitions(url: string, signal: AbortSignal) {
   return workflows
 }
 
+async function loadDashboard(url: string, signal: AbortSignal) {
+  const registry = await readDefinitions(url, signal)
+  if (!signal.aborted) openDashboard(registry)
+  return registry
+}
+
 export function WorkflowsProvider({ children }: { children: ReactNode }) {
-  const { data: workflows, error, refresh } = useRead("/api/workflow-definitions", readDefinitions)
+  const { data: workflows, error, refresh } = useRead("/api/workflow-definitions", loadDashboard)
 
   if (error) {
     return (

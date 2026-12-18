@@ -1,71 +1,97 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
+import type { createPrepDraft } from "../ocr/prep-draft.js";
 
 export interface UsePrepCursorOpts {
-  /**
-   * localStorage key under which the cursor index is persisted. Caller
-   * derives this via the OCR downstream registry's `cursorKey(...)` so
-   * scope (per-run vs per-session) and prefix vary by workflow without
-   * this hook needing to know about workflow names.
-   */
   storageKey: string;
-  /** Set false to short-circuit storage reads/writes (e.g. when the pane is closed). */
   enabled: boolean;
-  /** Total record count, used to clamp restored cursor positions. */
   recordCount: number;
+  draft: Pick<ReturnType<typeof createPrepDraft>, "attach" | "flush">;
 }
 
-/**
- * Persists the topmost-visible pair index in localStorage under the
- * caller-provided `storageKey` so re-entering the review pane restores
- * the operator's scroll position without requiring URL state.
- *
- * Returns:
- *   - `containerRef`     — attach to the scroll container
- *   - `onPairVisible(i)` — call from each pair's IntersectionObserver
- *                          callback with that pair's index (debounced
- *                          250ms before the write fires)
- *   - `clear()`          — drop the stored cursor (call on Approve /
- *                          Discard / explicit cancel)
- */
-export function usePrepCursor(opts: UsePrepCursorOpts) {
-  const { storageKey } = opts;
-  const debounceRef = useRef<number | undefined>(undefined);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  // Restore on mount + when the storageKey changes
-  useEffect(() => {
-    if (!opts.enabled || opts.recordCount === 0) return;
-    const stored = window.localStorage.getItem(storageKey);
-    if (!stored) return;
-    const idx = Math.min(
-      Number.parseInt(stored, 10),
-      Math.max(0, opts.recordCount - 1),
-    );
-    if (!Number.isFinite(idx) || idx <= 0) return;
-    const target = containerRef.current?.querySelector(
-      `[data-pair-index="${idx}"]`,
-    );
-    if (target instanceof HTMLElement) {
-      target.scrollIntoView({ block: "start", behavior: "auto" });
+function restore(root: HTMLElement, key: string) {
+  const pairs = Array.from(root.querySelectorAll<HTMLElement>("[data-pair-index]"));
+  try {
+    const index = Number(localStorage.getItem(key));
+    if (index > 0 && Number.isInteger(index)) {
+      const target = pairs.find(node => Number(node.dataset.pairIndex) === index) ?? pairs.at(-1);
+      target?.scrollIntoView({ block: "start", behavior: "auto" });
     }
-  }, [opts.enabled, opts.recordCount, storageKey]);
+  } catch (error) {
+    console.warn("Could not restore review position", error);
+  }
+  return pairs;
+}
 
-  const onPairVisible = useCallback(
-    (index: number) => {
-      if (!opts.enabled) return;
-      if (debounceRef.current !== undefined) {
-        window.clearTimeout(debounceRef.current);
-      }
-      debounceRef.current = window.setTimeout(() => {
-        window.localStorage.setItem(storageKey, String(index));
-      }, 250);
-    },
-    [opts.enabled, storageKey],
-  );
+export function watchReview(root: HTMLElement, key: string, draft: UsePrepCursorOpts["draft"], count: number) {
+  const detach = draft.attach();
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let index = "";
+  let tracking = true;
 
-  const clear = useCallback(() => {
-    window.localStorage.removeItem(storageKey);
-  }, [storageKey]);
+  function flushCursor() {
+    if (pending === undefined) return;
+    clearTimeout(pending);
+    pending = undefined;
+    try {
+      localStorage.setItem(key, index);
+    } catch (error) {
+      console.warn("Could not save review position", error);
+    }
+  }
 
-  return { containerRef, onPairVisible, clear };
+  const observer = new IntersectionObserver(entries => {
+    if (!tracking) return;
+    const best = entries.filter(e => e.isIntersecting && e.intersectionRatio > 0)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    const next = best?.target.getAttribute("data-pair-index");
+    if (!next || !Number.isInteger(Number(next))) return;
+    index = next;
+    clearTimeout(pending);
+    pending = setTimeout(flushCursor, 250);
+  }, { root, threshold: [0.25, 0.5, 0.75, 1] });
+  if (count) for (const pair of restore(root, key)) observer.observe(pair);
+  function flush() {
+    draft.flush();
+    flushCursor();
+  }
+  const hide = () => { if (document.hidden) flush(); };
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", hide);
+
+  function stop() {
+    if (!tracking) return;
+    tracking = false;
+    observer.disconnect();
+    window.removeEventListener("pagehide", flush);
+    document.removeEventListener("visibilitychange", hide);
+    detach();
+    flush();
+  }
+
+  function clear() {
+    clearTimeout(pending);
+    pending = undefined;
+    stop();
+    try {
+      localStorage.removeItem(key);
+    } catch (error) {
+      console.warn("Could not clear review position", error);
+    }
+  }
+  return { clear, stop };
+}
+
+export function usePrepCursor({ storageKey, enabled, recordCount, draft }: UsePrepCursorOpts) {
+  const watch = useRef<ReturnType<typeof watchReview> | null>(null);
+  const containerRef = useCallback((root: HTMLDivElement | null) => {
+    if (!root || !enabled || !storageKey) return;
+    const current = watchReview(root, storageKey, draft, recordCount);
+    watch.current = current;
+    return () => {
+      watch.current = null;
+      current.stop();
+    };
+  }, [enabled, storageKey, recordCount, draft]);
+  const clear = useCallback(() => watch.current?.clear(), []);
+  return { containerRef, clear };
 }

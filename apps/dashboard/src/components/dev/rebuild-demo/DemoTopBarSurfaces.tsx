@@ -1,5 +1,6 @@
+import { createDemoClock } from "./demo-clock.js";
 import { windowShortcuts } from "@/lib/window-shortcuts.js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSyncExternalStore, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
@@ -49,7 +50,7 @@ import {
   dsMotion,
   dsRadius,
   dsText,
-  useToasts,
+  type useToasts,
 } from "./demo-ui";
 import { DEMO_DAY, fmtClock, plural } from "./demo-wire";
 import {
@@ -402,10 +403,6 @@ export function DemoSearchControl({ onNavigate }: { onNavigate: DemoNavigateTo }
     }
   }), []);
 
-  useEffect(() => {
-    if (open) window.setTimeout(() => inputRef.current?.focus(), 0);
-  }, [open]);
-
   return (
     <>
       <button
@@ -432,6 +429,10 @@ export function DemoSearchControl({ onNavigate }: { onNavigate: DemoNavigateTo }
         <DialogContent
           size="xl"
           title="Search runs"
+          onOpenAutoFocus={event => {
+            event.preventDefault();
+            inputRef.current?.focus();
+          }}
           description="Name, EID, trace id, workflow or confirmation number — across every day the tracker holds."
         >
           <div className="border-b border-[color:var(--ds-border)] px-[var(--ds-space-loose)] py-[var(--ds-space-cozy)]">
@@ -571,30 +572,12 @@ const SEVERITY_TONE: Record<DemoNotification["severity"], { badge: "danger" | "w
 interface InboxState {
   readIds: ReadonlySet<string>;
   snoozed: ReadonlyMap<string, string>;
-  arrived: ReadonlySet<string>;
 }
 
-export function DemoNotificationBell({ onNavigate, tick }: { onNavigate: DemoNavigateTo; tick: number }) {
-  const { toast } = useToasts();
-  const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<NotificationFilterKey>("all");
-  const [state, setState] = useState<InboxState>(() => ({
-    readIds: new Set(DEMO_NOTIFICATIONS.filter((n) => n.read).map((n) => n.notificationId)),
-    snoozed: new Map(),
-    arrived: new Set(DEMO_NOTIFICATIONS.filter((n) => n.arrivesAtTick === undefined).map((n) => n.notificationId)),
-  }));
-
-  /**
-   * A push arriving on the wire. The PING is the delivery — a toast here, a
-   * desktop notification in production — and it is silent by ratified policy.
-   * The durable record lands in the inbox either way, which is why the toast
-   * and the unread badge are driven from the same arrival, not from each other.
-   */
-  useEffect(() => {
-    const due = DEMO_NOTIFICATIONS.filter((n) => n.arrivesAtTick !== undefined && tick >= n.arrivesAtTick && !state.arrived.has(n.notificationId));
-    if (due.length === 0) return;
-    setState((prev) => ({ ...prev, arrived: new Set([...prev.arrived, ...due.map((n) => n.notificationId)]) }));
-    for (const n of due) {
+export function useDemoTime(onNavigate: DemoNavigateTo, toast: ReturnType<typeof useToasts>["toast"]) {
+  const clock = useMemo(() => createDemoClock(tick => {
+    for (const n of DEMO_NOTIFICATIONS) {
+      if (n.arrivesAtTick !== tick) continue;
       toast({
         tone: n.severity === "critical" ? "danger" : "warning",
         title: `Ping · ${n.title}`,
@@ -610,9 +593,19 @@ export function DemoNotificationBell({ onNavigate, tick }: { onNavigate: DemoNav
           : undefined,
       });
     }
-  }, [tick, state.arrived, toast, onNavigate]);
+  }), [toast, onNavigate]);
+  return useSyncExternalStore(clock.subscribe, clock.snapshot, clock.snapshot);
+}
 
-  const live = useMemo(() => DEMO_NOTIFICATIONS.filter((n) => state.arrived.has(n.notificationId)), [state.arrived]);
+export function DemoNotificationBell({ onNavigate, tick }: { onNavigate: DemoNavigateTo; tick: number }) {
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<NotificationFilterKey>("all");
+  const [state, setState] = useState<InboxState>(() => ({
+    readIds: new Set(DEMO_NOTIFICATIONS.filter((n) => n.read).map((n) => n.notificationId)),
+    snoozed: new Map(),
+  }));
+
+  const live = useMemo(() => DEMO_NOTIFICATIONS.filter(n => (n.arrivesAtTick ?? 0) <= tick), [tick]);
   const backfill = live.find((n) => n.trigger === "backfill-failed");
   const listed = live.filter((n) => n.trigger !== "backfill-failed");
 

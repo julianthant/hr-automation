@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPrepDraft } from "./prep-draft.js";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, CheckCheck, FileScan, ImageDown, ListX, Loader2, RotateCw, UploadCloud } from "lucide-react";
 import { toast } from "@/lib/notify";
 import {
@@ -125,32 +126,10 @@ export function OcrReviewPrepBody() {
 
 type AnyPreviewRecord = AnyOcrPreviewRecord;
 
-type PrepStorageV1 = {
-  v: 1;
-  edits: Record<number, AnyPreviewRecord>;
-  removed?: number[];
-};
-
 type MergedPrepRecordRow = {
   originalIndex: number;
   record: AnyPreviewRecord;
 };
-
-function loadPrepStorage(rawKey: string): { edits: Record<number, AnyPreviewRecord>; removed: Set<number> } {
-  if (!rawKey) return { edits: {}, removed: new Set() };
-  try {
-    const raw = window.localStorage.getItem(rawKey);
-    if (!raw) return { edits: {}, removed: new Set() };
-    const p = JSON.parse(raw) as PrepStorageV1 | Record<string, AnyPreviewRecord>;
-    if (p && typeof p === "object" && "v" in p && (p as PrepStorageV1).v === 1) {
-      const v1 = p as PrepStorageV1;
-      return { edits: v1.edits ?? {}, removed: new Set(v1.removed ?? []) };
-    }
-    return { edits: p, removed: new Set() };
-  } catch {
-    return { edits: {}, removed: new Set() };
-  }
-}
 
 function mergePrepRecordRows(
   baseRecords: ReadonlyArray<AnyPreviewRecord>,
@@ -327,9 +306,10 @@ function useOcrReviewPrepApi(
   const baseRecords = useMemo(() => data?.records ?? [], [data]);
   const storageKey = cfg ? cfg.editsKey({ sessionId, runId }) : "";
 
-  const [stored] = useState(() => loadPrepStorage(storageKey));
-  const [localEdits, setLocalEdits] = useState(stored.edits);
-  const [removedRecordIndices, setRemovedRecordIndices] = useState(stored.removed);
+  const [snapshot, publish] = useState<ReturnType<typeof createPrepDraft>["initial"]>();
+  const [draft] = useState(() => createPrepDraft(storageKey, publish));
+  const { edits: localEdits, removed: removedRecordIndices } = snapshot ?? draft.initial;
+  const { setLocalEdits } = draft;
 
   const [submitting, setSubmitting] = useState(false);
   const [researchingIndices, setResearchingIndices] = useState<Set<number>>(new Set());
@@ -359,48 +339,6 @@ function useOcrReviewPrepApi(
   const handlePreviewStatusChange = useCallback((page: number, status: PreviewPageStatus) => {
     setPreviewStatusByPage((prev) => (prev[page] === status ? prev : { ...prev, [page]: status }));
   }, []);
-
-  // Persist edits — debounced 300ms so rapid keystrokes don't hit localStorage
-  // synchronously on every character. Final write still lands; intermediate
-  // writes are dropped. A `pagehide` listener flushes the pending write so a
-  // tab close within 300ms of the last keystroke doesn't lose it.
-  useEffect(() => {
-    let pendingFlush: (() => void) | null = null;
-
-    const flush = (): void => {
-      if (Object.keys(localEdits).length === 0 && removedRecordIndices.size === 0) {
-        try { window.localStorage.removeItem(storageKey); } catch { /* ignore */ }
-        return;
-      }
-      try {
-        const payload: PrepStorageV1 = {
-          v: 1,
-          edits: localEdits,
-          removed: [...removedRecordIndices],
-        };
-        window.localStorage.setItem(storageKey, JSON.stringify(payload));
-      } catch { /* quota / unavailable */ }
-    };
-
-    const handle = window.setTimeout(() => {
-      pendingFlush = null;
-      flush();
-    }, 300);
-    pendingFlush = flush;
-
-    const onPageHide = (): void => {
-      if (pendingFlush) {
-        pendingFlush();
-        pendingFlush = null;
-      }
-    };
-    window.addEventListener("pagehide", onPageHide);
-
-    return () => {
-      window.clearTimeout(handle);
-      window.removeEventListener("pagehide", onPageHide);
-    };
-  }, [localEdits, removedRecordIndices, storageKey]);
 
   const recordRows = useMemo(
     () => mergePrepRecordRows(baseRecords, localEdits, removedRecordIndices),
@@ -450,52 +388,16 @@ function useOcrReviewPrepApi(
       confirmLabel: "Remove",
     });
     if (!ok) return;
-    setRemovedRecordIndices((prev) => new Set(prev).add(originalIndex));
-    setLocalEdits((prev) => {
-      if (!(originalIndex in prev)) return prev;
-      const next = { ...prev };
-      delete next[originalIndex];
-      return next;
-    });
-  }, [confirm]);
+    draft.remove(originalIndex);
+  }, [confirm, draft]);
 
   const cursorKey = cfg ? cfg.cursorKey({ sessionId, runId }) : "";
-  const { containerRef, onPairVisible, clear: clearCursor } = usePrepCursor({
+  const { containerRef, clear: clearCursor } = usePrepCursor({
     storageKey: cursorKey,
     enabled: prepActive && cfg !== null,
     recordCount: recordRows.length,
+    draft,
   });
-
-  // IntersectionObserver: track which pair is currently most-visible in the
-  // scroll viewport and report it to usePrepCursor for localStorage
-  // persistence. Replaces an earlier onMouseEnter wiring that only fired
-  // when the operator actively hovered — keyboard / trackpad / scrollbar
-  // scrolling all silently failed to update the cursor under that scheme.
-  useEffect(() => {
-    const root = containerRef.current;
-    if (!root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let bestRatio = 0;
-        let bestIndex: number | null = null;
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          if (e.intersectionRatio > bestRatio) {
-            bestRatio = e.intersectionRatio;
-            const attr = (e.target as HTMLElement).dataset.pairIndex;
-            if (attr) bestIndex = Number(attr);
-          }
-        }
-        if (bestIndex !== null && Number.isFinite(bestIndex)) {
-          onPairVisible(bestIndex);
-        }
-      },
-      { root, threshold: [0.25, 0.5, 0.75, 1] },
-    );
-    const targets = root.querySelectorAll<HTMLElement>("[data-pair-index]");
-    targets.forEach((t) => observer.observe(t));
-    return () => observer.disconnect();
-  }, [containerRef, onPairVisible, recordRows.length]);
 
   // Group records for rendering. Generic forms group by sourcePage
   // (one section per page); an i9 run groups by PERSON instead — one section
@@ -799,8 +701,8 @@ function useOcrReviewPrepApi(
       toast.success(
         `Queued ${queued} record${queued === 1 ? "" : "s"}`,
       );
+      if (!draft.clear()) return;
       clearCursor();
-      window.localStorage.removeItem(storageKey);
       onClose();
     } catch (err) {
       toast.error("Couldn't approve batch", {
@@ -849,11 +751,7 @@ function useOcrReviewPrepApi(
               <ReocrWholePdfButton
                 sessionId={sessionId}
                 runId={runId}
-                storageKey={storageKey}
-                onSuccess={() => {
-                  setLocalEdits({});
-                  setRemovedRecordIndices(new Set());
-                }}
+                onSuccess={draft.clear}
               />
             )}
             {/* Approval gates on every source page having rendered. Rather than
@@ -1199,7 +1097,7 @@ function useOcrReviewPrepApi(
   };
 }
 
-function ReocrWholePdfButton({ sessionId, runId, storageKey, onSuccess }: { sessionId: string; runId: string; storageKey: string; onSuccess: () => void }) {
+function ReocrWholePdfButton({ sessionId, runId, onSuccess }: { sessionId: string; runId: string; onSuccess: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -1218,7 +1116,6 @@ function ReocrWholePdfButton({ sessionId, runId, storageKey, onSuccess }: { sess
         toast.success("Re-OCR complete", {
           description: `${body.recordCount} record${body.recordCount === 1 ? "" : "s"} extracted`,
         });
-        window.localStorage.removeItem(storageKey);
         onSuccess();
         setOpen(false);
       }

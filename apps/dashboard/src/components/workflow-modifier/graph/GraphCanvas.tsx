@@ -1,6 +1,6 @@
 import { useMediaQuery } from "@heroui/react";
 import type { JSX } from "react";
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -62,6 +62,8 @@ function stepNodeIdAtTarget(target: EventTarget | null): string | null {
 export interface GraphCanvasActions {
   getModel: () => GraphModel;
   addActionNode: (op: DataBankOperation) => void;
+  focus: (id: string) => void;
+  fit: () => void;
   addAnnotation: (kind: AnnotateKind) => void;
 }
 
@@ -74,11 +76,8 @@ export interface CanvasViewState {
   dryRunOn: boolean;
   collapsedIds: Set<string>;
   onToggleCollapsed: (id: string) => void;
-  /** The lane to focus + a monotonic nonce so re-focusing the same lane re-centers. */
-  focusTarget: { id: string; n: number } | null;
+  focusedId: string | null;
   onClearFocus: () => void;
-  /** Monotonic counter; a bump fits the whole graph to view. */
-  fitNonce: number;
 }
 
 interface GraphCanvasProps extends CanvasViewState {
@@ -179,9 +178,8 @@ function GraphCanvasInner({
   dryRunOn,
   collapsedIds,
   onToggleCollapsed,
-  focusTarget,
+  focusedId,
   onClearFocus,
-  fitNonce,
   addedOps,
   onAddOpToStep,
   onRemoveAddedOp,
@@ -278,7 +276,6 @@ function GraphCanvasInner({
     [setEdges],
   );
 
-  const focusedId = focusTarget?.id ?? null;
 
   // ── Focus (sidebar → frame a lane, dim the rest) ───────────────────────────────
   const focusNode = useCallback(
@@ -300,26 +297,6 @@ function GraphCanvasInner({
     },
     [getNode, setCenter, fitView, setNodes, reducedMotion, wrapperRef],
   );
-
-  // Run focus imperatively when the page bumps the focus target (nonce-guarded so a
-  // re-focus of the same lane still re-centers).
-  const lastFocusNonce = useRef(-1);
-  useEffect(() => {
-    if (focusTarget && focusTarget.n !== lastFocusNonce.current) {
-      lastFocusNonce.current = focusTarget.n;
-      focusNode(focusTarget.id);
-    }
-  }, [focusTarget, focusNode]);
-
-  // Fit on demand (skip the mount tick — React Flow's `fitView` prop handles that).
-  const fitMounted = useRef(false);
-  useEffect(() => {
-    if (!fitMounted.current) {
-      fitMounted.current = true;
-      return;
-    }
-    void fitView({ duration: reducedMotion ? 0 : 420, padding: 0.3, maxZoom: 1 });
-  }, [fitNonce, fitView, reducedMotion]);
 
   // ── Data-flow overlay (lane→lane var links; toggled from the sidebar) ───────────
   const dataFlowEdges = useMemo(() => {
@@ -394,10 +371,12 @@ function GraphCanvasInner({
   );
 
   useImperativeHandle(actionsRef, () => ({
+    focus: focusNode,
+    fit: () => { void fitView({ duration: reducedMotion ? 0 : 420, padding: 0.3, maxZoom: 1 }); },
     getModel: () => ({ nodes: nodes.filter(node => node.type !== NODE_OPS_LANE), edges }),
     addActionNode,
     addAnnotation: addIntentNode,
-  }), [nodes, edges, addActionNode, addIntentNode]);
+  }), [nodes, edges, addActionNode, addIntentNode, focusNode, fitView, reducedMotion]);
 
   // ── Drag-and-drop from the Data Bank palette ───────────────────────────────────
   // Drop ON a step lane → the op joins that step (an "added" row); drop on empty

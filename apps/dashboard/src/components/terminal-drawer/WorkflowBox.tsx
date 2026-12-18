@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import {
@@ -793,32 +793,7 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
   const totalBrowsers = browsers.length;
   const authedBrowsers = browsers.filter((b) => b.authState === "authed").length;
 
-  // Notify ONCE per browser that transitions to `failed` (a hard fault a refresh
-  // can't heal). Keyed by browserId so re-renders (the 1s elapsed tick) don't
-  // re-fire; a recovery clears the key so a later failure notifies again. The
-  // health signature is the only reactive dep — `browsersRef` feeds the latest
-  // data without making the array identity a dep.
-  const browsersRef = useRef(browsers);
-  browsersRef.current = browsers;
-  const notifiedFailuresRef = useRef<Set<string>>(new Set());
-  // The system whose live "peek" screenshot modal is open (null = closed).
   const [peekSystem, setPeekSystem] = useState<string | null>(null);
-  const healthSig = browsers.map((b) => `${b.browserId}:${b.health ?? ""}`).join("|");
-  useEffect(() => {
-    const seen = notifiedFailuresRef.current;
-    for (const b of browsersRef.current) {
-      if (b.health === "failed") {
-        if (!seen.has(b.browserId)) {
-          seen.add(b.browserId);
-          toast.error(`${b.system} browser failed`, {
-            description: b.lastError ?? "The browser stopped responding.",
-          });
-        }
-      } else if (b.health === "healthy") {
-        seen.delete(b.browserId);
-      }
-    }
-  }, [healthSig]);
 
   // A daemon that crashed on launch has no live session to render. Bail out
   // AFTER all hooks are declared so hook order stays identical across renders

@@ -1190,7 +1190,7 @@ body[data-demo-theme="light"] {
 
 /* SOMETHING ARRIVING — an overlay, a toast, a record the run just read. */
 .ds-motion-enter {
-  transition-property: opacity, transform;
+  transition-property: opacity, transform, translate, scale;
   transition-duration: var(--ds-dur-enter);
   transition-timing-function: var(--ds-ease-out);
 }

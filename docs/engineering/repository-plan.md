@@ -8,7 +8,7 @@ This table tracks work on the development branches. It does not describe what a 
 
 | Area | In place | Still open |
 | --- | --- | --- |
-| 1. Code rules | New code is checked for size, comments and application effects. The queue subscription uses an external store. | Migrate the remaining effects and replace legacy directives safely. |
+| 1. Code rules | New code is checked for size, comments and application effects. The queue subscription uses an external store. | Replace legacy directives safely and move remaining rationale into tests or documentation. |
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
@@ -24,7 +24,7 @@ This table tracks work on the development branches. It does not describe what a 
 - [x] Step 11A moved derived state, drafts, resets and actions into the owning state transitions. See the [effect inventory](#step-11a-dashboard-state).
 - [x] Step 11B migrated subscriptions and listeners. See the [ownership and verification notes](#step-11b-dashboard-subscriptions).
 - [x] Step 11C migrated requests and files. See [request ownership](#step-11c-dashboard-requests-and-files).
-- [ ] Step 11D covers browser state, timing, notifications and host lifecycles. Verify cleanup on unmount, navigation, retry and cancellation.
+- [x] Step 11D moved the final 37 calls into navigation, event handlers, browser resources and component lifecycles. See [dashboard lifecycles](#step-11d-dashboard-lifecycles).
 - [ ] Move existing rationale into focused tests or documentation. Replace directive-driven checks before deleting their markers, including selector exceptions, type-error tests and compiler directives. Block new comments in the meantime.
 
 Check with `npm run check:architecture`, `npm run typecheck:all`, `npm run test:architecture`, `npm test`, the test lint check, the dashboard build and the isolated browser test. Use synthetic records. Never start live workflows to validate repository cleanup.
@@ -97,19 +97,25 @@ On Windows with Node 26.1.0, 44 focused tests passed. The default suite passed 5
 - Temporary Chromium fixtures exercised registry and plan retries, repeat confirmation, a held two-page upload, cancellation on row and date switches, run advancement, dependency gating and screenshot refresh failure. The editor mounted twice per theme and switched workflows with a delayed design response.
 - A fresh relocated stage returned to Live 116 ms after tray restore. All 254 app files and 308 Chromium files stayed unchanged. Checks used synthetic profiles and offline inputs without installing the app or running live workflows.
 
-#### Step 11D handoff
+### Step 11D dashboard lifecycles
 
-The 37 calls below still need migration. Keep mixed calls together while the source guard compares whole calls. Installed libraries retain their own lifecycle code.
+At `9602e2dd` the Step 11A inventory found 37 local calls across 20 files. The same scan now finds zero, including hooks, wrappers, the editor and demos. No new layout or insertion effects were added. The [source policy](../../scripts/architecture/source.ts) still rejects application-owned `useEffect` references. Installed library code and dependencies are unchanged.
 
-| Owner | Calls | Next check |
+| Owner | Calls removed | Behavior |
 | --- | ---: | --- |
-| Browser state and timing | 14 | Cover URL and title, drawer storage, resource interval, settings focus, log scroll, lightbox scroll, prep cursor, two OCR persistence and visibility calls and four PDF preview calls. Keep the page load signal paired with image completion and timeout so approval stays gated. Verify pending edits on page hide and rapid tab changes. |
-| Dashboard notifications | 3 | Unknown workflow fallback and its warning still run together after registry load. Move both to registry resolution and navigation together to avoid missing or repeating the warning. Preserve status and browser-health edge detection without replaying historical notifications. |
-| Editor | 5 | Two canvas calls own focus and fit. Keep the hotspot timer cancellable. The two dirty callbacks form a host lifecycle contract covering draft changes, callback replacement and clean unmount. Move them with the leave guard. |
-| Demo timing | 5 | Cover the heartbeat, queue announcement timeout, shell entrance and focus, and search focus. |
-| Demo overlays and log anchors | 10 | Cover five primitive calls for modal presence, animation, toast cleanup and focus. Test the log observer and two jumps after the target mounts, root row scrolling and scripted notification arrival once per tick. |
+| Browser state and timing | 14 | Navigation writes the URL and counts running queue rows in the title. Drawer actions persist the preference. Active screenshot readers share one timer. Mounted fields, logs and thumbnails own focus and scrolling. Each review saves its edits and cursor independently on hide and detach. Each PDF source owns its image. Only a complete image with positive width proves a page, including at the 15-second deadline. Errors and detached images cannot unlock approval. |
+| Notifications | 3 | Registry resolution and navigation warn when they replace an unknown workflow. The queue and browser streams establish a baseline on connection and report subsequent transitions. Healthy browsers rearm failure alerts. |
+| Editor | 5 | Sidebar actions focus or fit the graph directly. The Queue row targets the graph node ID. A new value or detach cancels the previous hotspot animation. The editor reports dirty changes to its host, releases the previous callback on replacement and clears the leave guard on unmount. |
+| Demo timing | 5 | One clock drives scripted arrivals. Queue motion belongs to the changing row. The workflow panel and search use mounted controls and dialog focus events. |
+| Demo overlays and anchors | 10 | Mounted surfaces register modal presence and own toast expiry and focus. CSS handles entrances and reduced motion. Row selection reveals the item. Decision and failure actions mount the destination before focusing it. Detached anchors release their observers. |
 
-Later Step 11 work still includes directive replacements and comment cleanup. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root. Steps 11A through 11C leave dependencies and installation unchanged.
+#### Step 11D verification
+
+On Windows with Node 26.1.0, 67 tests passed across nine focused suites. Both targeted source-policy checks passed for effect detection and the frontend map. The staged architecture and private-data guards passed. The dashboard build and [integrated Chromium check](../../windows/check-dashboard.mjs) passed, including a bad workflow bookmark and the launcher handoff to Settings. The [isolated lifecycle check](../../windows/check-dashboard-lifecycles.mjs) runs with `node windows/check-dashboard-lifecycles.mjs`. It used synthetic responses and rejected writes. Dark 1366 × 768 and reduced-motion light 1024 × 720 passed drawer and gallery keyboard checks, log scrolling, editor focus, fit, cancellation and dirty handoff, OCR hide and rapid switches, failed preview gating, demo overlay focus, animation, scripted alerts and both log jumps.
+
+Both configured type projects and source lint passed before the change to focused verification. The test lint ratchet flagged two unsafe accesses in a new fixture. Both were removed and direct ESLint passed on the changed dashboard and test files. Full suites, the test lint ratchet and desktop staging await the end of Step 11 after 11G.
+
+Steps 11E through 11G retain directive replacement, comment cleanup, optional dashboard types and legacy test lint debt. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root.
 
 ## 2. Replace the instruction tree and retire lessons
 

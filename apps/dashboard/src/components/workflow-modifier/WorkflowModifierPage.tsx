@@ -1,6 +1,6 @@
 import { useScopedState } from "@/components/hooks/useScopedState";
 import type { JSX } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, useCallback, type ReactNode, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/notify";
 import { Loader2, Wand2 } from "lucide-react";
 import { useWorkflowPresentation } from "./useWorkflowPresentation.js";
@@ -27,6 +27,32 @@ interface WorkflowModifierPageProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+interface EditorFrameProps extends WorkflowModifierPageProps {
+  dirty: boolean;
+  children: ReactNode;
+}
+
+class EditorFrame extends Component<EditorFrameProps> {
+  componentDidMount() {
+    this.props.onDirtyChange?.(this.props.dirty);
+  }
+
+  componentDidUpdate(previous: EditorFrameProps) {
+    const { dirty, onDirtyChange } = this.props;
+    if (previous.onDirtyChange !== onDirtyChange) previous.onDirtyChange?.(false);
+    else if (previous.dirty === dirty) return;
+    onDirtyChange?.(dirty);
+  }
+
+  componentWillUnmount() {
+    this.props.onDirtyChange?.(false);
+  }
+
+  render() {
+    return <div className="flex h-full flex-1 overflow-hidden">{this.props.children}</div>;
+  }
+}
+
 export function WorkflowModifierPage({
   onDirtyChange,
 }: WorkflowModifierPageProps = {}): JSX.Element {
@@ -41,8 +67,7 @@ export function WorkflowModifierPage({
   const [dataFlowOn, setDataFlowOn] = useState(false);
   const [dryRunOn, setDryRunOn] = useState(false);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
-  const [focusTarget, setFocusTarget] = useState<{ id: string; n: number } | null>(null);
-  const [fitNonce, setFitNonce] = useState(0);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   // Ops the operator dropped into step lanes from the Data Bank, keyed by bare
   // step. Design intent (no runtime override) — serialized to the scaffold.
   const designOverlay = useMemo(() => (wd.spec ? designSpecToGraph(wd.spec) : null), [wd.spec]);
@@ -50,13 +75,6 @@ export function WorkflowModifierPage({
   const canvasActionsRef = useRef<GraphCanvasActions | null>(null);
 
   const dirty = isDirty(draft, wp.data?.override ?? null);
-
-  // Surface the unsaved-draft state to the host so leaving the editor can warn.
-  useEffect(() => {
-    onDirtyChange?.(dirty);
-  }, [dirty, onDirtyChange]);
-  // Always report "clean" when the editor unmounts (host stays unblocked).
-  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const total = countTotal(draft);
   const addOpToStep = useCallback((step: string, op: DataBankOperation) => {
@@ -108,17 +126,20 @@ export function WorkflowModifierPage({
       return next;
     });
   }, []);
-  const focusLane = useCallback((id: string) => setFocusTarget((prev) => ({ id, n: (prev?.n ?? 0) + 1 })), []);
-  const clearFocus = useCallback(() => setFocusTarget(null), []);
+  const focusLane = useCallback((id: string) => {
+    setFocusedId(id);
+    canvasActionsRef.current?.focus(id);
+  }, []);
+  const clearFocus = useCallback(() => setFocusedId(null), []);
   const fitAll = useCallback(() => {
-    setFocusTarget(null);
-    setFitNonce((n) => n + 1);
+    setFocusedId(null);
+    canvasActionsRef.current?.fit();
   }, []);
 
   const handleSelect = (name: string) => {
     if (name !== wp.selected) {
       setCollapsedIds(new Set());
-      setFocusTarget(null);
+      setFocusedId(null);
       setDataFlowOn(false);
       setDryRunOn(false);
       setAddedOps({});
@@ -173,14 +194,14 @@ export function WorkflowModifierPage({
   };
 
   return (
-    <div className="flex h-full flex-1 overflow-hidden">
+    <EditorFrame dirty={dirty} onDirtyChange={onDirtyChange}>
       <EditorSidebar
         list={wp.list}
         selected={wp.selected}
         selectedCount={total}
         onSelect={handleSelect}
         outline={outline}
-        focusedId={focusTarget?.id ?? null}
+        focusedId={focusedId}
         onFocus={focusLane}
         allCollapsed={allCollapsed}
         onToggleAll={toggleAll}
@@ -208,9 +229,8 @@ export function WorkflowModifierPage({
                   dryRunOn={dryRunOn}
                   collapsedIds={collapsedIds}
                   onToggleCollapsed={toggleCollapsed}
-                  focusTarget={focusTarget}
+                  focusedId={focusedId}
                   onClearFocus={clearFocus}
-                  fitNonce={fitNonce}
                   addedOps={addedOps}
                   onAddOpToStep={addOpToStep}
                   onRemoveAddedOp={removeAddedOp}
@@ -301,6 +321,6 @@ export function WorkflowModifierPage({
           onAddAnnotation={(kind) => canvasActionsRef.current?.addAnnotation(kind)}
         />
       ) : null}
-    </div>
+    </EditorFrame>
   );
 }

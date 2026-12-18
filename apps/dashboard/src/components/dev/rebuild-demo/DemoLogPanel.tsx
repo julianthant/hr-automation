@@ -1,5 +1,6 @@
+import { flushSync } from "react-dom";
 import { useScopedState } from "@/components/hooks/useScopedState";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -83,7 +84,6 @@ import {
   dsRadius,
   dsSize,
   dsText,
-  useDsEnterTransition,
 } from "./demo-ui";
 import { ReceiptView, runReceiptFor } from "./DemoReceipt";
 import { InlineFailureRecord, failureRecordFor } from "./DemoFailure";
@@ -867,9 +867,6 @@ function DecisionNotice({
   onGo: () => void;
   onDismiss: () => void;
 }) {
-  // Runs BEFORE the early return: a hook behind a conditional return is a hook
-  // whose count changes between renders.
-  const entering = useDsEnterTransition();
   const gate = row.gate;
   if (!gate) return null;
   const parked = gate.kind === "parked";
@@ -900,10 +897,9 @@ function DecisionNotice({
         // reduced-motion branch, on purpose: the travel is `--ds-travel-md` and
         // the clock is `--ds-dur-enter`, and the preference zeroes both.
         dsMotion.enter,
-        "data-[demo-enter=from]:translate-y-[var(--ds-travel-md)] data-[demo-enter=from]:opacity-0",
+        "starting:translate-y-[var(--ds-travel-md)] starting:opacity-0",
         parked ? "border-[color:var(--ds-status-parked-border)]" : "border-[color:var(--ds-status-waiting-border)]",
       )}
-      {...entering}
     >
       <div
         className={cn(
@@ -969,36 +965,32 @@ function DecisionNotice({
  * of a decision already on screen.
  */
 function useSeekAnchor(active: boolean, block: ScrollLogicalPosition = "center") {
-  const [node, setNode] = useState<HTMLElement | null>(null);
+  const anchor = useRef<HTMLElement | null>(null);
   const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    if (!active || !node) {
+  const setNode = useCallback((node: HTMLElement | null) => {
+    if (!node || !active) return;
+    anchor.current = node;
+    const observer = typeof IntersectionObserver === "undefined" ? undefined :
+      new IntersectionObserver(entries => {
+        if (anchor.current === node) setInView(entries.some(entry => entry.isIntersecting));
+      }, { threshold: 0.3 });
+    observer?.observe(node);
+    return () => {
+      observer?.disconnect();
+      anchor.current = null;
       setInView(false);
-      return;
-    }
-    if (typeof IntersectionObserver === "undefined") {
-      // No observer (old browser, test renderer): assume the decision is NOT
-      // visible, so the notice shows. Failing toward "reachable" is the only
-      // safe direction for something a run is blocked on.
-      setInView(false);
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => setInView(entries.some((e) => e.isIntersecting)), {
-      threshold: 0.3,
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [active, node]);
+    };
+  }, [active]);
 
-  const seek = useCallback(() => {
+  function seek() {
+    const node = anchor.current;
     if (!node) return;
-    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.scrollIntoView({ block, behavior: reduced ? "auto" : "smooth" });
     node.focus({ preventScroll: true });
-  }, [node, block]);
+  }
 
-  return { setNode, inView, seek, mounted: Boolean(node) };
+  return { setNode, inView, seek };
 }
 
 // ---------------------------------------------------------------------------
@@ -2346,24 +2338,9 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
   const decisionTab: DemoTab = panelKindOf(row) === "review" ? "review" : "logs";
   const { setNode: setDecisionNode, inView: decisionInView, seek: seekDecision } = useSeekAnchor(Boolean(row.gate));
   const [noticeDismissed, setNoticeDismissed] = useScopedState(JSON.stringify([row.id, effectiveTab]), false);
-  const [seekNonce, setSeekNonce] = useState(0);
-  // Scrolling is deferred to an effect rather than done in the click handler
-  // because the anchor may not exist yet: pressing the notice from the Receipt
-  // tab switches tabs first, and the decision only mounts on the next commit.
-  //
-  // The dependency is the STABLE `seek` callback, never the hook's return
-  // object. That object is a fresh literal on every render, and this panel
-  // re-renders once a second on the demo's heartbeat — so depending on it
-  // re-ran the scroll every tick and made the stream impossible to scroll away
-  // from once the operator had jumped to the decision. `seek` changes only when
-  // its node does, which is exactly the deferred case above.
-  useEffect(() => {
-    if (seekNonce === 0) return;
-    seekDecision();
-  }, [seekNonce, seekDecision]);
   const goToDecision = () => {
-    if (effectiveTab !== decisionTab) onTab(decisionTab);
-    setSeekNonce((n) => n + 1);
+    if (effectiveTab !== decisionTab) flushSync(() => onTab(decisionTab));
+    seekDecision();
   };
   const noticeShown = Boolean(row.gate) && !noticeDismissed && !decisionInView;
 
@@ -2380,15 +2357,12 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
    * the jump is for.
    */
   const { setNode: setFailureNode, seek: seekFailure } = useSeekAnchor(Boolean(failure), "nearest");
-  const [failureSeekNonce, setFailureSeekNonce] = useState(0);
-  useEffect(() => {
-    if (failureSeekNonce === 0) return;
-    seekFailure();
-  }, [failureSeekNonce, seekFailure]);
   const goToFailure = () => {
-    if (effectiveTab !== "logs") onTab("logs");
-    setFailureOpen(true);
-    setFailureSeekNonce((n) => n + 1);
+    flushSync(() => {
+      if (effectiveTab !== "logs") onTab("logs");
+      setFailureOpen(true);
+    });
+    seekFailure();
   };
 
   const handleAction: DemoActionHandler = (target, action) => {

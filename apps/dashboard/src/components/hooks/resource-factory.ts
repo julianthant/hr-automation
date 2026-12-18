@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 type Listener = () => void;
 type Subscribe = (notify: Listener) => () => void;
@@ -243,20 +243,4 @@ export function createCachedResource<T>(config: CachedResourceConfig<T>): Cached
       errors.clear();
     },
   };
-}
-
-/**
- * Local (non-singleton) interval hook. Runs `callback` every `delayMs` while
- * `delayMs` is non-null; pass `null` to pause. Replaces the hand-rolled
- * `setInterval` + cleanup in per-parameter / tick-bump hooks that can't share a
- * module-level singleton (the callback or cadence is component-scoped).
- */
-export function useInterval(callback: () => void, delayMs: number | null): void {
-  useEffect(() => {
-    if (delayMs === null) return;
-    const id = window.setInterval(callback, delayMs);
-    return () => window.clearInterval(id);
-    // The caller owns `callback` identity stability (wrap in useCallback when it
-    // closes over changing state, or accept a fresh interval per change).
-  }, [callback, delayMs]);
 }

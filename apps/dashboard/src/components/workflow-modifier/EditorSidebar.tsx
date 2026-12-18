@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { cn } from "@/lib/utils";
 import type { WorkflowListEntry } from "./useWorkflowPresentation.js";
-import { NODE_ROW } from "./graph/graph-types.js";
+import { ROW_NODE_ID } from "./graph/graph-build.js";
 import type { OutlineModel, OutlineEntry } from "./graph/outline-build.js";
 
 interface EditorSidebarProps {
@@ -124,9 +124,9 @@ function OutlineDropdown({
       </p>
 
       <OutlineRow
-        entry={{ id: NODE_ROW, label: "Queue row" }}
+        entry={{ id: ROW_NODE_ID, label: "Queue row" }}
         tag="naming"
-        focused={focusedId === NODE_ROW}
+        focused={focusedId === ROW_NODE_ID}
         onFocus={onFocus}
       />
 

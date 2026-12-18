@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Component } from "react";
 import { FileX, Loader2, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,145 +59,152 @@ export function resolveDashboardApiSrc(path: string, locationLike?: LocationLike
  * The parentRunId already changes per OCR run so caching is naturally
  * scoped per upload — no extra cache-buster needed.
  */
-export function PdfPagePreview({
-  workflow,
-  parentRunId,
-  page,
-  fileId,
-  className,
-  onStatusChange,
-  eagerLoad = false,
-}: PdfPagePreviewProps) {
-  const [state, setState] = useState<"loading" | "ok" | "error">("loading");
-  const imgRef = useRef<HTMLImageElement>(null);
-  // Defer the image fetch until the container is near the viewport — for a
-  // 50-page PDF that means we never download the bytes for pages the
-  // operator never scrolled to. IntersectionObserver with a generous
-  // rootMargin (VIEWPORT_PRELOAD_MARGIN) so scrolling stays smooth.
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
-  useEffect(() => {
-    if (shouldLoad) return; // already loading/loaded
-    // Operator asked for every page up front — skip the viewport deferral.
-    if (eagerLoad) {
-      setShouldLoad(true);
-      return;
-    }
-    const el = containerRef.current;
-    if (!el) return;
-    let obs: IntersectionObserver | null = null;
-    let disposed = false;
-
-    const markIfNearViewport = (): boolean => {
-      if (disposed) return false;
-      const rect = el.getBoundingClientRect();
-      if (!isPreviewNearViewport(rect, { width: window.innerWidth, height: window.innerHeight })) {
-        return false;
-      }
-      setShouldLoad(true);
-      obs?.disconnect();
-      window.removeEventListener("scroll", markIfNearViewport, true);
-      window.removeEventListener("resize", markIfNearViewport);
-      return true;
-    };
-
-    if (markIfNearViewport()) return;
-
-    if ("IntersectionObserver" in window) {
-      obs = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              markIfNearViewport();
-              break;
-            }
-          }
-        },
-        { rootMargin: VIEWPORT_PRELOAD_MARGIN, threshold: 0 },
-      );
-      obs.observe(el);
-    }
-
-    window.addEventListener("scroll", markIfNearViewport, { capture: true, passive: true });
-    window.addEventListener("resize", markIfNearViewport);
-    const firstLayoutCheck = window.setTimeout(markIfNearViewport, 100);
-    const secondLayoutCheck = window.setTimeout(markIfNearViewport, 500);
-
-    return () => {
-      disposed = true;
-      obs?.disconnect();
-      window.removeEventListener("scroll", markIfNearViewport, true);
-      window.removeEventListener("resize", markIfNearViewport);
-      window.clearTimeout(firstLayoutCheck);
-      window.clearTimeout(secondLayoutCheck);
-    };
-  }, [shouldLoad, eagerLoad]);
-
+export function PdfPagePreview(props: PdfPagePreviewProps) {
+  const { workflow, parentRunId, page, fileId } = props;
   const srcPath = fileId
     ? `/api/files/${encodeURIComponent(fileId)}/pages/${page}`
     : `/api/prep/pdf-page?workflow=${encodeURIComponent(workflow)}&parentRunId=${encodeURIComponent(parentRunId)}&page=${page}`;
   const src = resolveDashboardApiSrc(srcPath);
+  return <PreviewPage key={src} {...props} src={src} />;
+}
 
-  // Reset state whenever the src changes (different row / different page).
-  useEffect(() => {
-    setState("loading");
-    onStatusChange?.(page, "loading");
-  }, [src, page, onStatusChange]);
+type Status = "loading" | "ok" | "error";
+type PageProps = PdfPagePreviewProps & { src: string };
 
-  useEffect(() => {
-    if (!shouldLoad) return;
-    // 15s safety net — onLoad/onError fire reliably on the <img>; this
-    // is the fallback for pathological cases where neither fires (e.g.,
-    // navigation aborts the fetch silently).
-    const timeout = window.setTimeout(() => {
-      const img = imgRef.current;
-      if (img?.complete && img.naturalWidth > 0) {
-        setState("ok");
-        onStatusChange?.(page, "ok");
-      } else {
-        setState("error");
-        onStatusChange?.(page, "error");
-      }
-    }, 15000);
-    return () => window.clearTimeout(timeout);
-  }, [shouldLoad, src, page, onStatusChange]);
+function requestWhenNear(node: HTMLElement, load: () => void) {
+  function near() {
+    return isPreviewNearViewport(node.getBoundingClientRect(), { width: innerWidth, height: innerHeight });
+  }
+  if (near()) {
+    load();
+    return;
+  }
+  const observer = typeof IntersectionObserver === "function"
+    ? new IntersectionObserver(check, { rootMargin: VIEWPORT_PRELOAD_MARGIN }) : undefined;
+  let active = true;
+  function stop() {
+    active = false;
+    observer?.disconnect();
+    window.removeEventListener("scroll", check, true);
+    window.removeEventListener("resize", check);
+  }
+  function check() {
+    if (!active || !near()) return;
+    stop();
+    load();
+  }
+  observer?.observe(node);
+  window.addEventListener("scroll", check, { capture: true, passive: true });
+  window.addEventListener("resize", check);
+  return stop;
+}
 
-  const markLoaded = () => {
-    const img = imgRef.current;
-    if (!img || img.naturalWidth <= 0) return;
-    setState("ok");
-    onStatusChange?.(page, "ok");
+export function watchPageImage(image: HTMLImageElement, report: (status: Status) => void) {
+  let active = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function stop() {
+    active = false;
+    clearTimeout(timer);
+    image.removeEventListener("load", loaded);
+    image.removeEventListener("error", failed);
+  }
+  function finish(status: Status) {
+    if (!active) return;
+    stop();
+    report(status);
+  }
+  function loaded() {
+    if (image.complete && image.naturalWidth > 0) finish("ok");
+  }
+  function failed() {
+    finish("error");
+  }
+  function check() {
+    if (image.complete && image.naturalWidth > 0) finish("ok");
+    else failed();
+  }
+  if (image.complete) check();
+  else {
+    image.addEventListener("load", loaded);
+    image.addEventListener("error", failed);
+    timer = setTimeout(check, 15000);
+  }
+  return stop;
+}
+
+class PreviewPage extends Component<PageProps, { status: Status; requested: boolean }> {
+  state = { status: "loading" as Status, requested: false };
+  container = null as HTMLDivElement | null;
+  stopWaiting?: () => void;
+
+  request = () => {
+    this.stopWaiting?.();
+    this.stopWaiting = undefined;
+    this.setState({ requested: true });
   };
 
-  const markFailed = () => {
-    setState("error");
-    onStatusChange?.(page, "error");
-  };
+  componentDidMount() {
+    this.props.onStatusChange?.(this.props.page, "loading");
+    if (this.props.eagerLoad || this.state.requested) this.request();
+    else if (this.container) this.stopWaiting = requestWhenNear(this.container, this.request);
+  }
 
-  useEffect(() => {
-    if (!shouldLoad) return;
-    const img = imgRef.current;
-    if (img?.complete) {
-      if (img.naturalWidth > 0) {
-        setState("ok");
-        onStatusChange?.(page, "ok");
-      } else {
-        setState("error");
-        onStatusChange?.(page, "error");
-      }
+  componentDidUpdate(previous: PageProps) {
+    if (this.props.eagerLoad && !this.state.requested) this.request();
+    if (previous.onStatusChange !== this.props.onStatusChange) {
+      this.props.onStatusChange?.(this.props.page, this.state.status);
     }
-  }, [shouldLoad, src, page, onStatusChange]);
+  }
 
+  componentWillUnmount() {
+    this.stopWaiting?.();
+  }
+
+  containerRef = (node: HTMLDivElement | null) => { this.container = node; };
+
+  imgRef = (node: HTMLImageElement | null) => {
+    if (!node) return;
+    return watchPageImage(node, status => {
+      this.setState({ status });
+      this.props.onStatusChange?.(this.props.page, status);
+    });
+  };
+
+  render() {
+    const { src, page, className } = this.props;
+    const { status: state, requested: shouldLoad } = this.state;
+    const { containerRef, imgRef } = this;
+    return (
+      <div
+        ref={containerRef}
+        className={cn(
+          "relative w-full overflow-hidden rounded-md border border-border bg-white",
+          "aspect-[8.5/11]",
+          className,
+        )}
+        data-pdf-page={page}
+      >
+        <PageStatus page={page} src={src} state={state} />
+        {shouldLoad && (
+          <img
+            ref={imgRef}
+            src={src}
+            srcSet={src}
+            sizes="100vw"
+            alt={`PDF page ${page}`}
+            decoding="async"
+            fetchPriority="high"
+            className={cn("h-full w-full object-contain", state !== "ok" && "opacity-0")}
+          />
+        )}
+      </div>
+    );
+  }
+}
+
+function PageStatus({ state, page, src }: { state: Status; page: number; src: string }) {
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        "relative w-full overflow-hidden rounded-md border border-border bg-white",
-        "aspect-[8.5/11]",
-        className,
-      )}
-      data-pdf-page={page}
-    >
+    <>
       {state === "loading" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted text-xs text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />
@@ -228,21 +235,6 @@ export function PdfPagePreview({
           </a>
         </div>
       )}
-      {shouldLoad && (
-        <img
-          ref={imgRef}
-          key={src}
-          src={src}
-          srcSet={src}
-          sizes="100vw"
-          alt={`PDF page ${page}`}
-          decoding="async"
-          fetchPriority="high"
-          onLoad={markLoaded}
-          onError={markFailed}
-          className={cn("h-full w-full object-contain", state !== "ok" && "opacity-0")}
-        />
-      )}
-    </div>
+    </>
   );
 }

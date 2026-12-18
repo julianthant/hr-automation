@@ -1,9 +1,8 @@
 import { windowShortcuts } from "./lib/window-shortcuts.js";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { resolveQueueSelection } from "./lib/dashboard-selection";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { Toaster } from "./relay/Toaster";
 import { toast } from "./lib/notify";
-import { notify, NOTIFY_KINDS, type NotificationEntityRef } from "./lib/notifications";
+import { type NotificationEntityRef } from "./lib/notifications";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -24,15 +23,13 @@ import {
 import { TerminalDrawer } from "./components/terminal-drawer/TerminalDrawer";
 import { TerminalDrawerProvider } from "./components/hooks/useTerminalDrawer";
 import { OperationQueueParentRunIdProvider } from "./components/hooks/useOperationQueueContext";
-import { useEntries } from "./components/hooks/useEntries";
-import { resolveActionToastsForEntry } from "./components/hooks/useActionToasts";
+import { useEntries, type Receive } from "./components/hooks/useEntries";
 import { WorkflowsProvider, useWorkflow, useWorkflows, autoLabel } from "./lib/workflows-context";
 import { buildWorkflowRailEntryCounts } from "./lib/workflow-rail-counts";
 import {
   resolveEntryName,
   buildDisplayNameMap,
   buildDisplayNameEntries,
-  groupMergedEntries,
   collectEntriesForMergedScope,
   mergedGroupPeersForLogPanel,
 } from "./components/shared/entry-display";
@@ -54,13 +51,9 @@ import { OverviewPanel } from "./components/overview/OverviewPanel";
 import { SettingsContext, useSettingsContext, useSettingsDialog } from "./components/hooks/useSettings";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { ConfigurationFaultBanner } from "./components/settings/ConfigurationFaultBanner";
-import {
-  fireDesktopNotification,
-} from "./lib/desktop-notifications";
 
 import type { TrackerEntry as TrackerEntryJsonl } from "@hr-automation/domain/tracker-entry";
 import { isResolvedPrepEntry } from "@hr-automation/domain/prep-rows";
-import { isTerminalNotFoundEntry } from "@hr-automation/domain/tracker-terminal-display";
 import {
   QUEUE_SORT_STORAGE_KEY,
   readStoredQueueSortMode,
@@ -70,33 +63,8 @@ import {
 } from "./components/queue-panel/queue-sort";
 import { AppErrorBoundary } from "./components/shared/AppErrorBoundary";
 
-/** Default workflow when ?wf= is missing or unknown. Must always exist
- *  in the registry; if it doesn't, we fall through to the first registered
- *  workflow so the dashboard never lands on an empty pane. */
-const DEFAULT_WORKFLOW = "onboarding";
-
-/** Read initial state from URL search params so refresh preserves selection */
-function readUrlState() {
-  const params = new URLSearchParams(window.location.search);
-  return {
-    workflow: params.get("wf") || DEFAULT_WORKFLOW,
-    selectedId: params.get("id") || null,
-    date: params.get("date") || dateLocal(),
-  };
-}
-
-/** Sync state to URL without triggering a page reload */
-function syncUrlState(workflow: string, selectedId: string | null, date: string) {
-  const params = new URLSearchParams();
-  params.set("wf", workflow);
-  if (selectedId) params.set("id", selectedId);
-  params.set("date", date);
-  // E2E-TEMP: preserve debug=1 so the useLogs/useRunEvents debug gate stays on across syncs
-  const existing = new URLSearchParams(window.location.search);
-  if (existing.get("debug") === "1") params.set("debug", "1");
-  const url = `${window.location.pathname}?${params.toString()}`;
-  window.history.replaceState(null, "", url);
-}
+import { createNavigation, readUrlState } from "./lib/dashboard-navigation.js";
+import { reportQueueChanges } from "./lib/queue-notifications.js";
 
 function mapsEqual(a: Map<string, string>, b: Map<string, string>): boolean {
   if (a.size !== b.size) return false;
@@ -107,56 +75,24 @@ function mapsEqual(a: Map<string, string>, b: Map<string, string>): boolean {
 }
 
 export function App() {
-  const initial = useMemo(readUrlState, []);
-  const [workflow, setWorkflow] = useState(initial.workflow);
-  const [requestedId, setSelectedId] = useState<string | null>(initial.selectedId);
+  const registered = useWorkflows();
+  const [route, publish] = useState(readUrlState);
+  const [navigation] = useState(() => createNavigation(route, registered, publish));
+  const { workflow, selectedId, date, parent: operationQueueParentRunId } = route;
+  const { navigate } = navigation;
   const [reviewingPrepId, setReviewingPrepId] = useState<string | null>(null);
-  const [operationQueueParentRunId, setOperationQueueParentRunId] = useState<string | null>(null);
   const [runModalReuploadFor, setRunModalReuploadFor] = useState<{ sessionId: string; previousRunId: string } | undefined>(undefined);
-  const [date, setDate] = useState(initial.date);
   const [queueSortMode, setQueueSortMode] = useState<QueueSortMode>(() =>
     readStoredQueueSortMode(),
   );
-  // Status map for the currently-watched (workflow, date). Reset whenever
-  // the user navigates to a different key so each viewing session starts
-  // fresh — only LIVE transitions observed during continuous viewing fire
-  // toasts. Discovering a historical completion by switching dates does
-  // not fire a toast.
-  const statusRef = useRef<Map<string, string>>(new Map());
-  const lastToastKeyRef = useRef<string>("");
-
-  // Desktop notifications: settings (persisted) + a per-entry awaiting-review
-  // edge tracker + a stable ref to the row-select handler for click-to-focus.
-  const { notifySettings, changeNotifications } = useSettingsContext();
-  const notifySettingsRef = useRef(notifySettings);
-  notifySettingsRef.current = notifySettings;
-  const reviewNotifiedRef = useRef<Map<string, boolean>>(new Map());
-  const handleSelectEntryRef = useRef<(id: string) => void>(() => {});
+  const { notifySettings, changeNotifications, currentNotifications } = useSettingsContext();
+  const handleSelectEntry = useCallback((id: string) => {
+    if (navigation.selected() !== id) setReviewingPrepId(null);
+    navigate({ selectedId: id });
+  }, [navigation, navigate]);
 
   const renderOcrPrepToolbar = useCallback(() => <OcrReviewPrepToolbar />, []);
   const renderOcrPrepBody = useCallback(() => <OcrReviewPrepBody />, []);
-
-  // Fail-loud on unknown workflow in `?wf=`. Once the registry has loaded,
-  // if the URL workflow isn't a known name, warn and reset to the default
-  // (or to the first registered workflow if the default itself is missing).
-  // A loaded registry is signalled by `registered.length > 0` — the
-  // provider blocks render until /api/workflow-definitions returns, so
-  // an empty array would mean "intentionally none registered."
-  const registered = useWorkflows();
-  useEffect(() => {
-    if (registered.length === 0) return;
-    const known = registered.some((r) => r.name === workflow);
-    if (known) return;
-    const fallback =
-      registered.find((r) => r.name === DEFAULT_WORKFLOW)?.name ??
-      registered[0]?.name;
-    if (!fallback || fallback === workflow) return;
-    toast.warning(`Unknown workflow "${workflow}"`, {
-      description: `URL ?wf= didn't match any registered workflow. Showing ${fallback}.`,
-      duration: 6000,
-    });
-    setWorkflow(fallback);
-  }, [registered, workflow]);
 
   const changeSort = useCallback((mode: QueueSortMode) => {
     setQueueSortMode(mode);
@@ -167,15 +103,17 @@ export function App() {
     }
   }, []);
 
-  // SSE entries
-  const { entries, entriesKey, workflows, wfCounts, wfQueuedCounts, failureCounts, connected, loading } = useEntries(workflow, date);
-
-  // Merge entries that resolve to the same person (same EID) into a single
-  // queue row. The "primary" is the entry that owns the latest run; its
-  // display name and status surface on the queue row. The other entries
-  // ("siblings") get folded into the LogPanel's run history. Run pooling +
-  // log routing happens in LogPanel.
-  const mergeGroups = useMemo(() => groupMergedEntries(entries), [entries]);
+  const meta = useWorkflow(workflow);
+  const wfLabel = meta?.label ?? autoLabel(workflow);
+  const receive = useCallback<Receive>((items, groups, previous) => {
+    if (navigation.receive(workflow, date, items, groups)) {
+      reportQueueChanges(items, groups, previous, {
+        date, wfLabel, preferences: currentNotifications(), select: handleSelectEntry,
+      });
+    }
+  }, [navigation, workflow, date, wfLabel, currentNotifications, handleSelectEntry]);
+  const { entries, groups: mergeGroups, entriesKey, workflows, wfCounts, wfQueuedCounts, failureCounts, connected, loading } =
+    useEntries(workflow, date, receive);
 
   // Queue-display entries: one per merge group (the primary).
   const dedupedEntries = useMemo<TrackerEntry[]>(
@@ -210,21 +148,6 @@ export function App() {
     return ids;
   }, [operationQueueParentRunId, entries]);
 
-  // If the URL `?id=` points to a sibling that's been folded into a primary,
-  // redirect to the primary so the LogPanel actually loads. Without this,
-  // bookmarking/refreshing on a now-merged sibling would land on an empty
-  // log panel (the sibling no longer appears in the queue).
-  //
-  // Batch queue drill-in lists every delegated row by id — including merge
-  // siblings — so never rewrite selection away from those ids while scoped.
-  const selectedId = resolveQueueSelection(requestedId, mergeGroups, operationMemberIds);
-  if (selectedId !== requestedId) setSelectedId(selectedId);
-
-  // Sync state to URL so refresh preserves selection
-  useEffect(() => {
-    syncUrlState(workflow, selectedId, date);
-  }, [workflow, selectedId, date]);
-
   const selectedEntry = useMemo(() => {
     if (!selectedId) return null;
     if (
@@ -250,8 +173,6 @@ export function App() {
   ]);
 
 
-  const meta = useWorkflow(workflow);
-  const wfLabel = meta?.label ?? autoLabel(workflow);
   const runtimePolicies = useMemo(
     () => new Map(
       registered
@@ -305,153 +226,17 @@ export function App() {
     return next;
   }, [displayNameEntries, wfLabel]);
 
-  // Toast on completion/failure for LIVE transitions only — i.e. an entry
-  // whose status changed while the user was continuously watching the
-  // current (workflow, date). Two safeguards prevent stale-data toasts:
-  //
-  //   1. `entriesKey` gate — when the date or workflow changes, useEntries
-  //      sets `entriesKey=""` until a fresh SSE message arrives. Skipping
-  //      the effect while `entriesKey` doesn't match the target key keeps
-  //      stale entries from the previous date from being recorded under
-  //      the new key (which would falsely fire toasts on id collisions
-  //      once the new SSE delivers).
-  //   2. Reset `statusRef` on key change — the first batch under each new
-  //      key is treated as silent first-observation, so navigating to a
-  //      past date or back to a previously-viewed one never fires toasts
-  //      for transitions that happened while the user was elsewhere.
-  useEffect(() => {
-    const targetKey = `${workflow}|${date}`;
-    if (entriesKey !== targetKey) return;
-    if (lastToastKeyRef.current !== targetKey) {
-      statusRef.current = new Map();
-      reviewNotifiedRef.current = new Map();
-      lastToastKeyRef.current = targetKey;
-    }
-    for (const entry of dedupedEntries) {
-      const prevStatus = statusRef.current.get(entry.id);
-      statusRef.current.set(entry.id, entry.status);
-
-      // OCR awaiting-review rising edge — fire a desktop notification once when
-      // the row enters review (status stays "running", so the status-change
-      // path below never catches it).
-      const nowReview =
-        entry.workflow === "ocr" &&
-        entry.status === "running" &&
-        entry.step === "awaiting-approval";
-      const prevReview = reviewNotifiedRef.current.get(entry.id);
-      reviewNotifiedRef.current.set(entry.id, nowReview);
-      if (prevReview === false && nowReview) {
-        const reviewName = resolveEntryName(entry, displayNames);
-        // Center notification (no toast — review is a steady-state, not a flash)
-        // plus the backgrounded-tab desktop notification when enabled.
-        notify({
-          kind: NOTIFY_KINDS.ocrAwaitingReview,
-          title: `${reviewName} ready for approval`,
-          description: `${wfLabel} is awaiting review`,
-          source: entry.workflow,
-          subject: reviewName,
-          entityRef: { workflow: entry.workflow, id: entry.id, runId: entry.runId, date },
-          traceId: entry.data?.__traceId,
-          toast: false,
-        });
-        if (notifySettingsRef.current.awaitingReview) {
-          fireDesktopNotification({
-            title: `${wfLabel} — awaiting review`,
-            body: `${reviewName} is ready for approval`,
-            tag: `review-${entry.id}`,
-            onClick: () => handleSelectEntryRef.current(entry.id),
-          });
-        }
-      }
-
-      if (prevStatus === undefined) continue;
-      if (prevStatus === entry.status) continue;
-      // Resolve any pending action toasts (cancel-running, cancel-queued)
-      // BEFORE the generic status toasts. The action resolution updates
-      // an existing toast id with a specific message; the generic toast
-      // below fires a separate notification for the user's awareness.
-      resolveActionToastsForEntry(entry);
-      const name = resolveEntryName(entry, displayNames);
-      const isCancelled = entry.status === "failed" && entry.step === "cancelled";
-      const entityRef: NotificationEntityRef = {
-        workflow: entry.workflow,
-        id: entry.id,
-        runId: entry.runId,
-        date,
-      };
-      const traceId = entry.data?.__traceId;
-      if (entry.status === "done") {
-        if (isTerminalNotFoundEntry(entry)) {
-          notify({
-            kind: NOTIFY_KINDS.runNotFound,
-            title: `${name} not found`,
-            description: `${wfLabel} finished with no UCPath match`,
-            source: entry.workflow,
-            subject: name,
-            entityRef,
-            traceId,
-            toastOptions: { duration: 5000 },
-          });
-        } else {
-          notify({
-            kind: NOTIFY_KINDS.runCompleted,
-            title: `${name} completed`,
-            description: `${wfLabel} finished`,
-            source: entry.workflow,
-            subject: name,
-            entityRef,
-            traceId,
-            toastOptions: { duration: 5000 },
-          });
-        }
-      } else if (isCancelled) {
-        // The action-toast resolver already updated the loading toast
-        // with a specific "Cancelled" message. The generic flow doesn't
-        // need to fire a redundant `error` toast — would just be noise.
-      } else if (entry.status === "failed") {
-        notify({
-          kind: NOTIFY_KINDS.runFailed,
-          title: `${name} failed`,
-          description: entry.error || "Unknown error",
-          source: entry.workflow,
-          subject: name,
-          entityRef,
-          traceId,
-          rerunnable: true,
-          toastOptions: { duration: 8000 },
-        });
-        if (notifySettingsRef.current.failure) {
-          fireDesktopNotification({
-            title: `${wfLabel} failed`,
-            body: `${name} — ${entry.error || "Unknown error"}`,
-            tag: `fail-${entry.id}`,
-            onClick: () => handleSelectEntryRef.current(entry.id),
-          });
-        }
-      }
-    }
-  }, [dedupedEntries, entriesKey, wfLabel, workflow, date, displayNames]);
-
-  // Update document title
-  useEffect(() => {
-    const running = dedupedEntries.filter((e) => e.status === "running").length;
-    document.title = running > 0 ? `${running} running \u2014 HR Dashboard` : "HR Dashboard";
-  }, [dedupedEntries]);
-
   const [showOverview, setShowOverview] = useState(false);
   const { open: showSettings, setOpen: setShowSettings, show } = useSettingsContext();
   const [sessionSlot,setSessionSlot] = useState<HTMLSpanElement|null>(null);
   const { open: launch, dialog: runDialog } = useRunLaunchController(name => {
-    handleWorkflowChange(name);
-    handleDateChange(dateLocal());
+    handleWorkflowChange(name, null, dateLocal());
   });
-  const handleWorkflowChange = useCallback((wf: string) => {
+  const handleWorkflowChange = useCallback((wf: string, id: string | null = null, nextDate?: string) => {
     setShowOverview(false);
     setShowSettings(false);
-    setWorkflow(wf);
-    setSelectedId(null);
-    setOperationQueueParentRunId(null);
-  }, [setShowSettings]);
+    navigate({ workflow: wf, selectedId: id, parent: null, ...(nextDate && { date: nextDate }) });
+  }, [setShowSettings, navigate]);
 
   // Rail "Dashboard" entry — land on the cross-workflow Overview.
   const handleShowOverview = useCallback(() => {
@@ -464,9 +249,8 @@ export function App() {
   const handleShowSettings = useCallback(() => show(), [show]);
 
   const handleDateChange = useCallback((d: string) => {
-    setDate(d);
-    setOperationQueueParentRunId(null);
-  }, []);
+    navigate({ date: d, parent: null });
+  }, [navigate]);
 
   // Global keyboard shortcuts (row-level ↑/↓/r/x live in QueuePanel). A "g t"
   // sequence jumps to today; "?" toggles the reference guide.
@@ -507,44 +291,14 @@ export function App() {
     }
   }), [workflows, workflow, handleWorkflowChange, handleDateChange, showSettings]);
 
-  // Cross-date search → deep-link to the matching (workflow, date, id).
-  // Each setter triggers the URL-sync effect; useEntries re-subscribes when
-  // workflow/date change, and LogPanel picks up the new selectedId. No extra
-  // fetch logic needed here — the existing SSE stream for that workflow/date
-  // will surface the entry once entries for that bucket arrive.
   const handleSearchSelect = useCallback((row: SearchResultRow) => {
-    handleWorkflowChange(row.workflow);
-    if (row.date !== date) handleDateChange(row.date);
-    setSelectedId(row.id);
-  }, [date, handleWorkflowChange, handleDateChange]);
-
+    handleWorkflowChange(row.workflow, row.id, row.date);
+  }, [handleWorkflowChange]);
 
   const handleOpenNotification = useCallback((ref: NotificationEntityRef) => {
-    handleWorkflowChange(ref.workflow);
-    if (ref.date && ref.date !== date) handleDateChange(ref.date);
-    setSelectedId(ref.id);
-  }, [date, handleWorkflowChange, handleDateChange]);
+    handleWorkflowChange(ref.workflow, ref.id, ref.date);
+  }, [handleWorkflowChange]);
 
-  // Stable handlers for QueuePanel — inline arrows here would mint a fresh
-  // identity on every App render and defeat the React.memo on EntryItem.
-  // All setters from useState are stable references (React guarantee), so
-  // empty deps are correct.
-  const selectedIdRef = useRef(selectedId);
-  selectedIdRef.current = selectedId;
-  const handleSelectEntry = useCallback((id: string) => {
-    // Selecting a DIFFERENT queue entry exits OCR review mode (preserving
-    // localStorage edits per spec — only Approve / Discard wipe). Re-clicking
-    // the already-selected prep row must NOT clear reviewingPrepId: that deep
-    // link keeps defaultTab="preview", and clearing it used to yank LogStream
-    // back to Logs (Select all / Unselect all could re-select the same row).
-    if (selectedIdRef.current !== id) {
-      setReviewingPrepId(null);
-    }
-    setSelectedId(id);
-  }, []);
-  // Keep the ref fresh so a notification click (fired from the status-transition
-  // effect's closure) always selects via the latest handler.
-  handleSelectEntryRef.current = handleSelectEntry;
   const handleOpenReview = useCallback((runId: string) => {
     setReviewingPrepId(runId);
   }, []);
@@ -555,11 +309,11 @@ export function App() {
   // so selecting alone would land on the default Events tab, not the review tab.
   const handleOpenOcrReview = useCallback(
     (target: { sessionId: string; runId: string }) => {
-      if (workflow !== "ocr") handleWorkflowChange("ocr");
-      setSelectedId(target.sessionId);
+      if (workflow !== "ocr") handleWorkflowChange("ocr", target.sessionId);
+      else navigate({ selectedId: target.sessionId });
       setReviewingPrepId(target.runId);
     },
-    [workflow, handleWorkflowChange],
+    [workflow, handleWorkflowChange, navigate],
   );
   const handleReupload = useCallback(
     (target: { sessionId: string; previousRunId: string }) => setRunModalReuploadFor(target), [],
@@ -577,28 +331,27 @@ export function App() {
     }
     // Batch queue mode exits any open prep review and clears any selected child.
     setReviewingPrepId(null);
-    setSelectedId(null);
-    setOperationQueueParentRunId(parentRunId);
-  }, [operationQueueParentRunId]);
+    navigate({ selectedId: null, parent: parentRunId });
+  }, [operationQueueParentRunId, navigate]);
   const handleExitOperationQueue = useCallback(() => {
-    setOperationQueueParentRunId(null);
-  }, []);
+    navigate({ parent: null });
+  }, [navigate]);
   const handleOpenOperationPreview = useCallback(() => {
     setReviewingPrepId(null);
-    setSelectedId(null);
-  }, []);
+    navigate({ selectedId: null });
+  }, [navigate]);
 
   const handleDeleteEntry = useCallback((id: string) => {
-    if (selectedId === id) setSelectedId(null);
-  }, [selectedId]);
+    if (selectedId === id) navigate({ selectedId: null });
+  }, [selectedId, navigate]);
 
   const handleBulkDeleted = useCallback(
     (ids: string[]) => {
       if (ids.length === 0) return;
       const removed = new Set(ids);
-      if (selectedId && removed.has(selectedId)) setSelectedId(null);
+      if (selectedId && removed.has(selectedId)) navigate({ selectedId: null });
     },
-    [selectedId],
+    [selectedId, navigate],
   );
 
   const entryCounts = useMemo(
@@ -681,7 +434,6 @@ export function App() {
     <RunLaunchContext.Provider value={launch}>
     <TerminalDrawerProvider>
     <div ref={shortcuts} data-connected={connected} className="dashboard-shell relative flex flex-col h-screen overflow-hidden">
-      <Toaster />
       <WorkspaceRail date={date} sessionRef={setSessionSlot}
         onOpenNotification={handleOpenNotification}
         palette={{
@@ -873,6 +625,7 @@ export function DashboardApp() {
   const settings = useSettingsDialog();
   return (
     <AppErrorBoundary>
+      <Toaster />
       <WorkflowsProvider>
         <SettingsContext.Provider value={settings}><App /></SettingsContext.Provider>
       </WorkflowsProvider>

@@ -134,7 +134,6 @@ export {
    * `data-[demo-enter=from]:` classes — the house mechanism for anything Radix
    * does not already give a `data-state` to.
    */
-  useDsEnterTransition,
 } from "./ds/primitives-layout";
 export type { DsBannerTone } from "./ds/primitives-layout";
 
@@ -190,8 +189,10 @@ export {
   Tooltip,
   TooltipProvider,
   ToastProvider,
+  ToastStack,
+  useToastQueue,
   useToasts,
-  useDsModalPresence,
+  modalRef,
   useDsModalOpen,
 } from "./ds/primitives-overlay";
 export type {

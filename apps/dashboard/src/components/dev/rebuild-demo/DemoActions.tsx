@@ -39,7 +39,7 @@ import {
   dsMotion,
   dsRadius,
   dsText,
-  useDsModalPresence,
+  modalRef,
 } from "./demo-ui";
 import type { DemoRow } from "./demo-data";
 import type { DemoCommandResult } from "./demo-commands";
@@ -439,7 +439,7 @@ export function ConfirmCommandDialog({
   const confirm = pending?.action.confirm;
   return (
     <Dialog open={Boolean(pending && confirm)} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent size="sm">
+      <DialogContent ref={modalRef} size="sm">
         {pending && confirm && <ConfirmBody pending={pending} confirm={confirm} onCancel={onCancel} onConfirm={onConfirm} />}
       </DialogContent>
     </Dialog>
@@ -464,7 +464,6 @@ function ConfirmBody({
   onCancel: () => void;
   onConfirm: (pending: PendingCommand) => void;
 }) {
-  useDsModalPresence();
   return (
     <>
       <DialogHeader>

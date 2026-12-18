@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useRef, useState, useSyncExternalStore } from "react";
 import { readNotifySettings, writeNotifySettings, type NotifySettings } from "@/lib/desktop-notifications";
 
 import {
@@ -129,7 +129,10 @@ interface Visit { id: "general" | "account" | "keyboard"; target?: string }
 
 export function useSettingsDialog() {
   const [notifySettings, setNotifySettings] = useState(readNotifySettings);
+  const preferences = useRef(notifySettings);
+  const currentNotifications = useCallback(() => preferences.current, []);
   const changeNotifications = useCallback((value: NotifySettings) => {
+    preferences.current = value;
     setNotifySettings(value);
     writeNotifySettings(value);
   }, []);
@@ -140,7 +143,7 @@ export function useSettingsDialog() {
     setVisit({ id: "general", target });
     setOpen(true);
   }, []);
-  return { state, notifySettings, changeNotifications, visit, setVisit, open, setOpen, show };
+  return { state, currentNotifications, notifySettings, changeNotifications, visit, setVisit, open, setOpen, show };
 }
 
 export const SettingsContext = createContext<ReturnType<typeof useSettingsDialog> | null>(null);

@@ -95,6 +95,11 @@ try {
     await page.goto(origin + "/?wf=separations",{waitUntil:"domcontentloaded"});
     await page.locator(".dashboard-shell[data-connected=true]").waitFor();
   };
+  if (integrated && !benchmark) {
+    await page.goto(origin + "/?wf=unknown-fixture", {waitUntil:"domcontentloaded"});
+    await page.getByText('Unknown workflow "unknown-fixture"', {exact:true}).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("wf"), "onboarding");
+  }
   await open();
   if (integrated) {
     const rows = page.locator("[data-queue-entry-id]");

@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useRef,
   useMemo,
   useState,
   type ReactNode,
@@ -41,13 +41,16 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<boolean>(() => readInitial());
   const [focusedInstance, setFocusedInstance] = useState<string | null>(null);
 
-  useEffect(() => {
+  const current = useRef(open);
+  const change = useCallback((next: boolean) => {
+    current.current = next;
+    setOpen(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(open));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       /* private mode / quota */
     }
-  }, [open]);
+  }, []);
 
   // Cmd+J / Ctrl+J global toggle — VSCode/JetBrains convention. Skip when an
   // editable element has focus so it doesn't fight with text input shortcuts.
@@ -65,15 +68,15 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
         target?.isContentEditable === true;
       if (editable || document.querySelector('[role="dialog"][data-state="open"]')) return;
       e.preventDefault();
-      setOpen((v) => !v);
+      change(!current.current);
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, []);
+  }, [change]);
 
-  const toggle = useCallback(() => setOpen((v) => !v), []);
-  const openDrawer = useCallback(() => setOpen(true), []);
-  const closeDrawer = useCallback(() => setOpen(false), []);
+  const toggle = useCallback(() => change(!current.current), [change]);
+  const openDrawer = useCallback(() => change(true), [change]);
+  const closeDrawer = useCallback(() => change(false), [change]);
 
   const value = useMemo<TerminalDrawerCtx>(
     () => ({ open, shortcutRef, toggle, openDrawer, closeDrawer, focusedInstance, setFocusedInstance }),

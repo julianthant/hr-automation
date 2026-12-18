@@ -1,3 +1,4 @@
+import { groupMergedEntries } from "../shared/entry-display.js";
 import { useMemo, useSyncExternalStore } from "react";
 import { toast } from "@/lib/notify";
 import type { TrackerEntry } from "@/components/shared/types";
@@ -5,7 +6,11 @@ import { dateLocal } from "../../lib/utils";
 import { sseHub } from "@/lib/sse-hub";
 import { createEntryList } from "../../lib/entry-list.js";
 
+type Groups = ReturnType<typeof groupMergedEntries>;
+export type Receive = (entries: TrackerEntry[], groups: Groups, previous: Groups) => void;
+
 interface UseEntriesResult {
+  groups: Groups;
   entries: TrackerEntry[];
   entriesKey: string;
   workflows: string[];
@@ -49,12 +54,13 @@ function applyUpdate(state: UseEntriesResult, data: EntriesEnvelope, entries: Tr
     wfCounts === state.wfCounts && wfQueuedCounts === state.wfQueuedCounts && failureCounts === state.failureCounts) {
     return state;
   }
-  return { entries, entriesKey: key, workflows, wfCounts, wfQueuedCounts, failureCounts, connected: true, loading: false };
+  const groups = entries === state.entries ? state.groups : groupMergedEntries(entries);
+  return { groups, entries, entriesKey: key, workflows, wfCounts, wfQueuedCounts, failureCounts, connected: true, loading: false };
 }
 
-export function createEntriesStore(workflow: string, date: string, listen: Subscribe) {
+export function createEntriesStore(workflow: string, date: string, listen: Subscribe, receive?: Receive) {
   let state: UseEntriesResult = {
-    entries: [], entriesKey: "", workflows: [], wfCounts: {}, wfQueuedCounts: {}, failureCounts: {},
+    groups: [], entries: [], entriesKey: "", workflows: [], wfCounts: {}, wfQueuedCounts: {}, failureCounts: {},
     connected: false, loading: true,
   };
   const key = workflow + "|" + date;
@@ -74,7 +80,11 @@ export function createEntriesStore(workflow: string, date: string, listen: Subsc
       }
       const next = applyUpdate(state, value, list.update(value.entries), key);
       if (state === next) return;
+      const previous = state;
       state = next;
+      if (!previous.connected || previous.entries !== next.entries) {
+        receive?.(next.entries, next.groups, previous.connected ? previous.groups : []);
+      }
       notify();
     }, () => {
       if (!active) return;
@@ -94,7 +104,7 @@ export function createEntriesStore(workflow: string, date: string, listen: Subsc
 
 const listen: Subscribe = (params, receive, disconnect) => sseHub.subscribe("entries", params, receive, disconnect);
 
-export function useEntries(workflow: string, date: string): UseEntriesResult {
-  const store = useMemo(() => createEntriesStore(workflow, date, listen), [workflow, date]);
+export function useEntries(workflow: string, date: string, receive: Receive): UseEntriesResult {
+  const store = useMemo(() => createEntriesStore(workflow, date, listen, receive), [workflow, date, receive]);
   return useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
 }

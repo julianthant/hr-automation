@@ -1,5 +1,5 @@
 import { useScopedState } from "@/components/hooks/useScopedState";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type SVGProps } from "react";
+import { useCallback, useMemo, useRef, useState, type ComponentType, type SVGProps } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -1085,29 +1085,13 @@ export function DemoWorkflowWindow({
   opened,
 }: WorkflowPanelProps & { opened: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [entered, setEntered] = useState(!opened);
-
-  // It arrives from the toggle above it — so it is allowed to be animated, and
-  // only when it actually arrived rather than was already there.
-  useEffect(() => {
-    if (entered) return;
-    const id = window.requestAnimationFrame(() => setEntered(true));
-    return () => window.cancelAnimationFrame(id);
-  }, [entered]);
-
-  // Opened by a press: put the caret on the panel you are in, so the keyboard
-  // route into the list is one press and not fourteen tabs.
-  useEffect(() => {
-    if (!opened) return;
-    ref.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
-  }, [opened]);
-
   // Clicking anywhere else dismisses it. Capture phase, so the click that
   // dismisses the window still reaches the row it landed on — you never lose a
   // press to a panel you were finished with.
   const panelRef = useCallback((node: HTMLDivElement | null) => {
     ref.current = node;
     if (!node) return;
+    if (opened) node.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
     const onDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
       if (!target || node.contains(target)) return;
@@ -1118,7 +1102,7 @@ export function DemoWorkflowWindow({
     };
     document.addEventListener("pointerdown", onDown, true);
     return () => { ref.current = null; document.removeEventListener("pointerdown", onDown, true); };
-  }, [onMode]);
+  }, [onMode, opened]);
 
   /**
    * Hand focus back to the launcher — but ONLY when it was inside the window.
@@ -1171,7 +1155,7 @@ export function DemoWorkflowWindow({
         dsElev.high,
         dsMotion.enter,
         "origin-top-left border-[color:var(--ds-border-strong)] bg-[var(--ds-surface-overlay)]",
-        entered ? "translate-y-0 scale-100 opacity-100" : "-translate-y-1 scale-[0.985] opacity-0",
+        opened && "starting:-translate-y-1 starting:scale-[0.985] starting:opacity-0",
       )}
     >
       <WorkflowPanelHeader mode={mode} onMode={leave} />

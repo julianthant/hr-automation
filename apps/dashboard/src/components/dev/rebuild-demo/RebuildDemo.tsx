@@ -1,7 +1,8 @@
+import { useDemoTime } from "./DemoTopBarSurfaces.js";
 import { windowShortcuts } from "@/lib/window-shortcuts.js";
-import type { CSSProperties, MutableRefObject } from "react";
+import type { CSSProperties } from "react";
 import { useScopedState } from "@/components/hooks/useScopedState";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { PanelRight } from "lucide-react";
 import { DemoLogPanel, tabsFor, type DemoTab } from "./DemoLogPanel";
 import { computeVisibleIds, DemoQueue, type DemoFilter, type DemoQueueState, type DemoView } from "./DemoQueue";
@@ -63,14 +64,13 @@ import {
   EmptyState,
   Panel,
   PanelBody,
-  ToastProvider,
+  ToastStack,
   TooltipProvider,
   dsIcon,
   openContextMenuFor,
   useDemoTheme,
   useDsModalOpen,
-  useToasts,
-  type DsToastTone,
+  useToastQueue,
 } from "./demo-ui";
 import {
   ATTENTION_STATUSES,
@@ -81,15 +81,6 @@ import {
   LIVE_SEQUENCE,
   memberAttentionIds,
 } from "./demo-data";
-
-type CommandToastFn = (input: { tone: DsToastTone; title: string; description?: string; duration?: number }) => string;
-
-/** Binds `useToasts()` for `dispatchCommand`, which lives above the provider in the tree. */
-function CommandToastBridge({ ref }: { ref: MutableRefObject<CommandToastFn> }) {
-  const { toast } = useToasts();
-  ref.current = toast;
-  return null;
-}
 
 /**
  * DEV-ONLY — `?view=rebuild-demo`. The rebuild's target frontend as a living
@@ -149,7 +140,6 @@ export function RebuildDemo() {
    * screen — expansion is a thing the operator asks for, per row.
    */
   const [openWells, setOpenWells] = useState<ReadonlySet<string>>(() => new Set());
-  const [tick, setTick] = useState(0);
   /* Which storage snapshot the mock server is serving. Degraded is a real
      served state, not a UI mood — it drives the app-wide banner AND the
      server's refusal of every settings write. Switched from Settings →
@@ -162,7 +152,8 @@ export function RebuildDemo() {
      still fires — so j/k kept moving the queue selection behind an open modal
      and the operator came back to a different row than the one they left. */
   const modalOpen = useDsModalOpen();
-  const commandToastRef = useRef<CommandToastFn>(() => "");
+  const queue = useToastQueue();
+  const { toast } = queue.value;
 
   // ---- sort + bulk selection --------------------------------------------
   const [sort, setSort] = useState<DemoSortKey>("attention");
@@ -200,28 +191,49 @@ export function RebuildDemo() {
   // rows the operator force-refreshed after a conflict — the new CAS token
   const [refreshedVersions, setRefreshedVersions] = useState<ReadonlyMap<string, number>>(() => new Map());
 
-  // live heartbeat — elapsed timers + the running row's scripted stream
-  useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const liveCount = Math.min(Math.floor(tick / 4), LIVE_SEQUENCE.length);
-
   const select = useCallback((id: string, workflow?: string) => {
     setNavHistory(prev => selectPlace(prev, workflow ?? prev.places[prev.index].workflow, id, DEMO_ROWS[id]?.wfLabel, null));
   }, []);
+
+  /** open another Workflow Panel entry and land on a specific row inside it */
+  const openPanel = useCallback(
+    (workflow: string, id: string) => {
+      setFilter("all");
+      setView({ kind: "queue" });
+      select(id, workflow);
+    },
+    [select],
+  );
+
+  /**
+   * A link from search or a notification. It carries the row's DAY as well as
+   * its panel, because a row from Wednesday cannot be selected while the app is
+   * looking at Friday — the date has to move with the selection or the operator
+   * lands on an empty queue.
+   */
+  const navigateTo = useCallback(
+    (workflow: string, id: string, rowDay: string) => {
+      setDay(rowDay);
+      setShellView("queue");
+      openPanel(workflow, id);
+    },
+    [openPanel],
+  );
+
+  const tick = useDemoTime(navigateTo, toast);
+  const liveCount = Math.min(Math.floor(tick / 4), LIVE_SEQUENCE.length);
 
   const dispatchCommand = useCallback(
     (row: DemoRow, action: ActionDescriptorWire): DemoCommandResult => {
       const result = submitDemoCommand(row, action, { knownVersion: refreshedVersions.get(row.id) ?? action.expectedVersion, tick });
       if (result.state === "applied") {
-        toastAppliedCommandResult(commandToastRef.current, result);
+        toastAppliedCommandResult(toast, result);
       } else {
         setResults((prev) => [result, ...prev].slice(0, 4));
       }
       return result;
     },
-    [refreshedVersions, tick],
+    [refreshedVersions, tick, toast],
   );
 
   /**
@@ -285,31 +297,6 @@ export function RebuildDemo() {
 
   /** the top-level rows on screen right now — all Select all may ever take */
   const bulkCandidates = useMemo(() => scopedRows.filter((r) => rowInBucket(r, filter)), [scopedRows, filter]);
-
-  /** open another Workflow Panel entry and land on a specific row inside it */
-  const openPanel = useCallback(
-    (workflow: string, id: string) => {
-      setFilter("all");
-      setView({ kind: "queue" });
-      select(id, workflow);
-    },
-    [select],
-  );
-
-  /**
-   * A link from search or a notification. It carries the row's DAY as well as
-   * its panel, because a row from Wednesday cannot be selected while the app is
-   * looking at Friday — the date has to move with the selection or the operator
-   * lands on an empty queue.
-   */
-  const navigateTo = useCallback(
-    (workflow: string, id: string, rowDay: string) => {
-      setDay(rowDay);
-      setShellView("queue");
-      openPanel(workflow, id);
-    },
-    [openPanel],
-  );
 
   /**
    * Moving the date re-anchors the selection inside the new day's corpus.
@@ -424,7 +411,7 @@ export function RebuildDemo() {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     // A dialog owns the keyboard while it is open — including Escape, which
     // Radix answers itself. Nothing behind it may move.
-    if (modalOpen) return;
+    if (modalOpen || target?.closest("[data-ds-toast-viewport]")) return;
 
     if (e.key === "r") {
       e.preventDefault();
@@ -474,12 +461,6 @@ export function RebuildDemo() {
       navigateRows(e);
     }
   }), [modalOpen, selectedId, view, panelMode, setPanelMode, cyclePanelMode, toggleChecked, setTab, navigateRows]);
-
-  // keep the selected row visible when keyboard-navigating
-  useEffect(() => {
-    const el = document.querySelector(`[data-demo-row-id="${selectedId}"]`);
-    el?.scrollIntoView({ block: "nearest" });
-  }, [selectedId]);
 
   const selectedRow = DEMO_ROWS[selectedId];
   const row = withIdentity(selectedRow ?? DEMO_ROWS["sep-maria"]);
@@ -532,14 +513,7 @@ export function RebuildDemo() {
       }
       className="flex h-screen min-w-0 flex-col overflow-hidden bg-background text-foreground"
     >
-      <ToastProvider>
-      <CommandToastBridge ref={commandToastRef} />
-      {/* ONE `TooltipProvider` FOR THE WHOLE DEMO, and it is not optional: Radix
-          throws `Tooltip must be used within TooltipProvider` and the error
-          boundary swallows the entire page. It is a provider rather than a
-          per-tooltip wrapper because the shared delay is the point — the first
-          tooltip in a group waits, the ones you sweep onto afterwards do not,
-          which is what makes a hovered toolbar feel fast instead of sticky. */}
+      <ToastStack queue={queue}>
       <TooltipProvider>
       <DemoTopBar
         view={shellView}
@@ -744,7 +718,7 @@ export function RebuildDemo() {
         }}
       />
       </TooltipProvider>
-      </ToastProvider>
+      </ToastStack>
     </div>
   );
 }

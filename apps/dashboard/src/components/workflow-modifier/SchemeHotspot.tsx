@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Check, ChevronDown, CircleDot, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -68,17 +68,7 @@ export function SchemeHotspot({
 
   // ~200ms monochrome pulse when the resolved value changes, so the eye catches
   // the edit. Pure transition utilities (no CSS animation) — token-only tint.
-  const [pulsing, setPulsing] = useState(false);
-  const firstRender = useRef(true);
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    setPulsing(true);
-    const t = setTimeout(() => setPulsing(false), 220);
-    return () => clearTimeout(t);
-  }, [displayText]);
+  const trigger = useSchemePulse(displayText);
 
   const selectScheme = (schemeId: string) => {
     if (allowUnset && schemeId === "") {
@@ -108,6 +98,7 @@ export function SchemeHotspot({
       <PopoverTrigger asChild>
         <button
           type="button"
+          ref={trigger}
           aria-label={`Edit ${fieldLabel}`}
           className={cn(
             "group inline-flex max-w-full items-center gap-1 rounded px-1 -mx-1 text-left align-baseline",
@@ -116,7 +107,6 @@ export function SchemeHotspot({
             "hover:bg-accent/60 hover:decoration-foreground",
             "outline-none focus-visible:ring-2 focus-visible:ring-ring",
             modified && "decoration-solid decoration-primary text-foreground",
-            pulsing && "motion-safe:bg-primary/15",
             triggerClassName,
           )}
         >
@@ -244,4 +234,19 @@ function SchemeOption({
       </span>
     </button>
   );
+}
+
+function useSchemePulse(displayText: string) {
+  const shown = useRef(displayText);
+  return useCallback((button: HTMLButtonElement | null) => {
+    if (!button || shown.current === displayText) return;
+    shown.current = displayText;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const pulse = button.animate([
+      { backgroundColor: "transparent" },
+      { backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, transparent)", offset: 0.5 },
+      { backgroundColor: "transparent" },
+    ], { duration: 420, easing: "ease-in-out" });
+    return () => pulse.cancel();
+  }, [displayText]);
 }

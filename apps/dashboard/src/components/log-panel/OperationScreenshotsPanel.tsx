@@ -1,11 +1,33 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Images } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { resolveEntryName } from "@/components/shared/entry-display";
 import type { TrackerEntry } from "@/components/shared/types";
 import { useRunScreenshots } from "@/components/hooks/useRunScreenshots";
-import { useInterval } from "@/components/hooks/resource-factory";
 import { queueStatusDisplayLabel } from "@hr-automation/domain/tracker-terminal-display";
+
+export function screenshotClock() {
+  const listeners = new Set<() => void>();
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let tick = 0;
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    timer ??= setInterval(() => {
+      tick++;
+      for (const notify of listeners) notify();
+    }, 3000);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size) return;
+      clearInterval(timer);
+      timer = undefined;
+    };
+  }
+  return { subscribe, snapshot: () => tick };
+}
+
+const clock = screenshotClock();
+const idle = () => () => {};
 
 export function OperationScreenshotsPanel({
   members,
@@ -16,14 +38,12 @@ export function OperationScreenshotsPanel({
   displayNames?: Map<string, string>;
   title: string;
 }) {
-  const [refreshTick, setRefreshTick] = useState(0);
   const hasLiveMembers = members.some(
     (member) => member.status === "pending" || member.status === "running",
   );
 
   // Re-fetch screenshots every 3s while any member is still in flight.
-  const bumpTick = useCallback(() => setRefreshTick((v) => v + 1), []);
-  useInterval(bumpTick, hasLiveMembers ? 3_000 : null);
+  const refreshTick = useSyncExternalStore(hasLiveMembers ? clock.subscribe : idle, clock.snapshot, clock.snapshot);
 
   if (members.length === 0) {
     return (

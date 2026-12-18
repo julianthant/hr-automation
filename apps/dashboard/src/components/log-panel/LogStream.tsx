@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronsDown, Check, ListFilter, Database, Eye, Image as ImageIcon, Maximize2, Minimize2, ScrollText, Search, SquarePen, X } from "lucide-react";
@@ -325,24 +325,18 @@ export function LogStream({
   });
   const virtualItems = virtualizer.getVirtualItems();
 
-  // Snap to bottom before paint when logs first appear (no visible scroll)
-  useLayoutEffect(() => {
-    if (visible.length > 0 && prevLenRef.current === 0) {
-      virtualizer.scrollToIndex(visible.length - 1, { align: "end" });
-    }
-  }, [visible.length, virtualizer]);
-
-  // Auto-scroll on new entries — coalesced via rAF to avoid mid-paint thrash
-  useEffect(() => {
-    if (!autoScroll || visible.length <= prevLenRef.current) {
-      prevLenRef.current = visible.length;
-      return;
-    }
+  const attachLog = useCallback((node: HTMLDivElement | null) => {
+    scrollRef.current = node;
+    if (!node) return;
+    const previous = prevLenRef.current;
     prevLenRef.current = visible.length;
-    const rafId = requestAnimationFrame(() => {
+    if (visible.length <= previous) return;
+    if (!previous) node.scrollTop = node.scrollHeight;
+    if (!autoScroll && previous) return;
+    const frame = requestAnimationFrame(() => {
       virtualizer.scrollToIndex(visible.length - 1, { align: "end" });
     });
-    return () => cancelAnimationFrame(rafId);
+    return () => { cancelAnimationFrame(frame); scrollRef.current = null; };
   }, [visible.length, autoScroll, virtualizer]);
 
   const handleCopy = useCallback((text: string) => {
@@ -464,7 +458,7 @@ export function LogStream({
 
       {/* Log lines — hidden when a non-log surface owns the pane */}
       <div
-        ref={scrollRef}
+        ref={attachLog}
         className={cn("flex-1 overflow-y-auto border-b border-border py-3", !isLogs && "hidden")}
       >
         {loading && visible.length === 0 ? (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
   AlertTriangle,
@@ -41,7 +41,6 @@ import {
   dsRadius,
   dsSize,
   dsSurface,
-  useDsEnterTransition,
   dsText,
 } from "./demo-ui";
 import { FooterActions, OutcomeActionButton, RowContextMenu, type DemoActionHandler } from "./DemoActions";
@@ -749,28 +748,27 @@ function RowFooterLine({
  * re-announcing it every render is exactly the churn the rule forbids. It
  * settles once, and it is over.
  */
-function useAttentionAnnounce(status: ProposedStatus): boolean {
-  const attention = status === "waiting" || status === "failed";
-  const previous = useRef<ProposedStatus | null>(null);
-  const [announcing, setAnnouncing] = useState(false);
-
-  useEffect(() => {
-    const was = previous.current;
+function useAttentionAnnounce(status: ProposedStatus) {
+  const previous = useRef(status);
+  return useCallback((node: HTMLDivElement | null) => {
+    if (!node || previous.current === status) return;
     previous.current = status;
-    // First sight of a row is not a transition. Mounting into an attention
-    // status is how EVERY row on a busy panel would announce itself on paint.
-    if (was === null || was === status) return;
-    if (!attention) return;
-    setAnnouncing(true);
-    const id = window.setTimeout(() => setAnnouncing(false), ATTENTION_ANNOUNCE_MS);
-    return () => window.clearTimeout(id);
-  }, [attention, status]);
-
-  return announcing;
+    if (status !== "waiting" && status !== "failed") return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lift = "0 calc(-1 * var(--ds-travel-sm))";
+    const motion = node.animate([
+      { translate: "0 0" },
+      { translate: lift, offset: 0.2 },
+      { translate: lift, offset: 0.8 },
+      { translate: "0 0" },
+    ], { duration: 1120, easing: "ease-in-out" });
+    return () => motion.cancel();
+  }, [status]);
 }
 
-/** how long the settle lasts — one `move`, then still */
-const ATTENTION_ANNOUNCE_MS = 900;
+function revealRow(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: "nearest" });
+}
 
 export function DemoRowCard({
   row,
@@ -783,7 +781,7 @@ export function DemoRowCard({
 }) {
   const selected = state.selectedId === row.id;
   const status = effectiveStatus(row);
-  const announcing = useAttentionAnnounce(status);
+  const announce = useAttentionAnnounce(status);
   const subline = sublineFor(row);
   const elapsed = row.elapsedSec !== undefined ? fmtElapsed(row.elapsedSec + state.tick) : undefined;
   const isGroup = row.rowType === "group";
@@ -801,7 +799,7 @@ export function DemoRowCard({
   const sub = groupSublineSuppressed(row, membersVisible) ? null : subline;
 
   return (
-    <div className="px-[var(--ds-space-cozy)] pt-[var(--ds-space-snug)] first:pt-[var(--ds-space-cozy)]">
+    <div ref={announce} className="px-[var(--ds-space-cozy)] pt-[var(--ds-space-snug)] first:pt-[var(--ds-space-cozy)]">
       <RowContextMenu row={row} onAction={handlers.onAction}>
         <div
           onClick={() => handlers.onSelect(row.id)}
@@ -809,6 +807,7 @@ export function DemoRowCard({
           tabIndex={0}
           aria-pressed={selected}
           aria-label={`${row.displayName ?? row.title} — ${statusText(status, gateAge(row, state.tick)).toLowerCase()}`}
+          ref={selected ? revealRow : undefined}
           data-demo-row-id={row.id}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -828,9 +827,6 @@ export function DemoRowCard({
             // Operator: unless selected, every card shares the same dark gray.
             // Selection is the lighter perimeter only — no fill change.
             selected ? dsBorder.loud : dsBorder.base,
-            // THE ANNOUNCE. Lift only — the border stays the shared resting
-            // ink so a settling card does not flash a different outline.
-            announcing && cn(dsMotion.move, "-translate-y-[var(--ds-travel-sm)]"),
           )}
         >
           {/*
@@ -1303,7 +1299,6 @@ function PersonLine({
    */
   arriving?: boolean;
 }) {
-  const entering = useDsEnterTransition();
   const body = (
     <>
       <Icon aria-hidden className={cn(dsIcon.sm, "shrink-0", iconClass)} />
@@ -1327,12 +1322,11 @@ function PersonLine({
     // It comes from BELOW, because that is where the next person is coming
     // from: the list grows downward, so a line that slid down from above would
     // be moving against the direction the work is arriving in.
-    arriving && cn(dsMotion.enter, "data-[demo-enter=from]:translate-y-[var(--ds-travel-md)] data-[demo-enter=from]:opacity-0"),
+    arriving && cn(dsMotion.enter, "starting:translate-y-[var(--ds-travel-md)] starting:opacity-0"),
   );
-  const motionProps = arriving ? entering : undefined;
   if (!onClick) {
     return (
-      <div title={title} className={shape} {...motionProps}>
+      <div title={title} className={shape}>
         {body}
       </div>
     );
@@ -1350,7 +1344,6 @@ function PersonLine({
         "hover:bg-[var(--ds-surface-3)]",
         selected && "bg-[var(--ds-surface-selected)]",
       )}
-      {...motionProps}
     >
       {body}
     </button>
@@ -1761,7 +1754,7 @@ function DrillIn({ groupId, state, handlers }: { groupId: string; state: DemoQue
               type="button"
               role="option"
               aria-selected={isSel}
-              data-demo-row-id={id}
+              data-demo-row-id={id} ref={isSel ? revealRow : undefined}
               onClick={() => handlers.onSelect(id)}
               className={cn(
                 DRILL_GRID,

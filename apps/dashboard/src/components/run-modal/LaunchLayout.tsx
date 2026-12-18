@@ -77,7 +77,10 @@ export function LaunchLayout({ layout, stages, index, go, busy, disabled, childr
   const last = index === stages.length - 1;
   return <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
     <DialogContent hideClose size="xl" className="flex flex-col h-[min(40rem,94dvh)] max-w-[min(55rem,96vw)] overflow-hidden rounded-xl text-[13px]"
-      onCloseAutoFocus={e => { e.preventDefault(); returnFocus?.focus({ preventScroll: true }); }}>
+      onCloseAutoFocus={event => {
+        event.preventDefault();
+        if (!document.querySelector('[role="dialog"][data-state="open"]')) returnFocus?.focus({ preventScroll: true });
+      }}>
       <DialogHeader className="shrink-0 gap-0 py-3">
         <DialogTitle>{sourceLabel ? "Rerun" : "Start run"}</DialogTitle>
         <DialogDescription>{name}{sourceLabel && ` · ${sourceLabel}`}</DialogDescription>
