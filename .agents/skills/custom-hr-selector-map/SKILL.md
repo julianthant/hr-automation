@@ -1,57 +1,38 @@
 ---
 name: custom-hr-selector-map
-description: Guided loop for finding, adding, and verifying Playwright selectors in hr-automation. Enforces the registry-first rule and catalog regeneration to pass the architecture guard test.
+description: Find or map Playwright controls in HR system registries, maintain selector evidence and regenerate catalogs. Use for locator discovery, drift or site verification, excluding dashboard UI selectors.
 ---
 
-# Selector Map
+# Map a system control
 
-Use this skill whenever you need to find or add a selector. It enforces the selector discipline from `AGENTS.md`.
+Run PowerShell from the repository root with [workspace dependencies](../../../AGENTS.md#windows-setup). Follow the [system guide](../../../packages/systems/AGENTS.md#selectors).
 
-## Step 1 — Search first
+## Find the control offline
 
-Always search before mapping:
+Search by intent. The [search tool](../../../tooling/selectors/search.ts) ranks generated catalogs across [nine systems](../../../packages/systems/src/) — `crm`, `i9`, `kuali`, `new-kronos`, `old-kronos`, `onbase`, `servicenow`, `sharepoint` and `ucpath`.
 
-```bash
-npm run selector:search "<your intent>"
+```powershell
+npm.cmd run selector:search -- "comp rate"
 ```
 
-- **Hit found** → USE IT. Do not remap. Record the FQN (e.g. `ucpath.jobData.compRateCodeInput`) and proceed.
-- **No hit** → continue to Step 2.
+Check the system, page, frame, accessible name and arguments at the returned source location. In [UCPath](../../../packages/systems/src/ucpath/selectors.ts), `jobData.compRateCodeInput` selects the code and `jobData.compensationRateInput` selects the amount. Use the matching export from [the systems package](../../../packages/systems/package.json), e.g. `@hr-automation/systems/ucpath/selectors`. For a lookup alone, return the system, qualified name, source and evidence status, then stop.
 
-Check the site-specific guidance in `docs/engineering/workspaces.md` and the applicable workflow reference.
+If no candidate fits, try a shorter label or tag and inspect that site's `selectors.ts` and `selectors.json` directly. A stale catalog can hide an existing function.
 
-## Step 2 — Map the live page
+## Separate site inspection from offline work
 
-Open a `playwright-cli` session. It runs **headless by default** — omit `--headed` for autonomous verification (no display, no permission prompt); add `--headed` only when you need to watch. Verifying selectors is pre-authorized — don't pause to ask.
+Only use live inspection within the [authorized scope](../../../AGENTS.md#operating-boundaries). For new or changed locators follow the system guide's Playwright inspection procedure in an isolated session. Check uniqueness, visibility and readiness in the intended state and after refresh. For UCPath Classic, call `getContentFrame(page)` and reacquire the grid controls. Consult [page state and confirmation](../../../docs/engineering/workspaces.md#page-state-and-confirmation) for site differences.
 
-```bash
-playwright-cli -s=mysel open "<url>"   # headless; add --headed only to watch
-playwright-cli -s=mysel snapshot       # accessibility tree with ref IDs
-playwright-cli -s=mysel fill e34 "test"
-playwright-cli -s=mysel click e40
-playwright-cli -s=mysel screenshot
-```
+Keep inspection read-only. Never force hidden actions, submit, or save private snapshots, profiles or credentials. Close only your session. If offline or missing access, report what still needs inspection. Never infer a live result from search, fixtures or generated Markdown.
 
-For auth-gated pages (UCPath/CRM/Kuali/…), run `npm run sel:browser -- <login-url>` — it opens a headless session named `sel` with the `duo-autopilot/` extension loaded, which answers the Duo MFA ceremony itself (you still fill the SSO username/password from `.env`). Storage-state reuse is the fallback. Follow `packages/systems/AGENTS.md` and stay within the authorized scope.
+## Maintain the registry when requested
 
-Notes:
-- Refs: `e40` = main page, `f2e1` = element inside iframe #2.
-- For UCPath: all content lives inside `#main_target_win0`. Use `getContentFrame(page)` — never query the outer page directly.
-- For hidden-but-present elements: use `eval` with JS `.click()` instead of `click`.
-- Dismiss the HR Tasks sidebar overlay before interacting with transaction forms.
-
-Identify the best primary locator. Then build fallback chain (`.or()`, up to 6-deep) for any ID that mutates (PeopleSoft grid indices, tab-switch refreshes).
-
-## Step 3 — Record the locator and evidence
-
-Keep the locator in `packages/systems/src/<system>/selectors.ts`. Return a Locator or FrameLocator. Pair the qualified name with a summary, tags and `verifiedDate` in the adjacent `selectors.json`. Use null without per-function evidence. Follow [selector evidence](../../../docs/engineering/workspaces.md#selector-evidence).
-
-## Step 4 — Regenerate and check
-
-From the repository root run `npm.cmd run selectors:catalog`. Review the generated `SELECTORS.md` changes and repeat the intent search. Run the catalog, search and inline-selector checks.
+1. Keep named locator functions in the owning `selectors.ts`. Prefer stable accessible names and scope fallbacks to observed variants. Use `safeClick` or `safeFill` from `@hr-automation/systems/common` where fallback matters. Keep inline locators out of drivers and workflows.
+2. Pair each function with one [evidence record](../../../docs/engineering/workspaces.md#selector-evidence) in the adjacent JSON array. Use its exact `name` (e.g. `jobData.compRateCodeInput` without the system prefix), `summary`, string array `tags` and `verifiedDate` (`YYYY-MM-DD` or `null`). Preserve valid evidence for unchanged functions. Use `null` without direct evidence for the current locator. Group dates do not transfer.
+3. After source or evidence edits run `npm.cmd run selectors:catalog`. The [generator](../../../tooling/selectors/catalog.ts) rewrites all nine `SELECTORS.md` files. Review source links and evidence changes, separate date-only churn and repeat the search. For a read-only audit, skip generation and use the drift test below.
 
 ```powershell
 npx.cmd vitest run --project unit tests/unit/scripts/selectors/catalog.test.ts tests/unit/scripts/selectors/search-lib.test.ts tests/unit/systems/inline-selectors.test.ts tests/unit/architecture/inline-selectors-workflows.test.ts
 ```
 
-Record a durable page-state rule in the maintained reference and cover reproducible failures with focused tests. Report any unverified behavior.
+Report offline checks and any live evidence separately. Follow the [verification cadence](../../../AGENTS.md#verification) for broader checks.
