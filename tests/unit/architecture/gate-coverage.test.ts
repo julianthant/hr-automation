@@ -59,7 +59,10 @@ describe("gate coverage", () => {
   });
 
   it("keeps the four coexistence lint gates wired to their exact debt policies", () => {
-    assert.match(pkg.scripts.lint ?? "", /eslint src scripts\/rebuild --max-warnings 0/);
+    assert.equal(pkg.scripts.lint, [
+      "eslint tooling scripts/architecture scripts/rebuild apps/desktop/src --max-warnings 0",
+      "apps/dashboard/src apps/dashboard/vite.config.ts apps/server/src apps/worker/src packages",
+    ].join(" "));
     assert.match(pkg.scripts["lint:rebuild"] ?? "", /lint-scope\.ts source --max-warnings 0/);
     assert.match(pkg.scripts["lint:rebuild-tests"] ?? "", /lint-scope\.ts tests --max-warnings 0/);
     assert.match(pkg.scripts["lint:legacy-tests-ratchet"] ?? "", /legacy-test-lint-ratchet\.ts/);

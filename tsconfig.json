@@ -11,7 +11,8 @@
     }
   },
   "include": [
-    "src/**/*",
+    "tooling/**/*.ts",
+    "apps/desktop/src/**/*.ts",
     "scripts/rebuild/**/*",
     "scripts/architecture/**/*",
     "tests/**/*",

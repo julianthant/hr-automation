@@ -76,6 +76,7 @@ const typeAwareTuning = {
 export default ts.config(
   { ignores: ["dist", "node_modules"] },
   js.configs.recommended,
+  { files: ["tooling/**/*.mjs"], languageOptions: { globals: globals.nodeBuiltin } },
   ...ts.configs.recommended,
   ...ts.configs.recommendedTypeChecked,
 
@@ -89,7 +90,7 @@ export default ts.config(
   },
 
   {
-    files: ["src/**/*.ts", "packages/*/src/**/*.ts", "apps/server/src/**/*.ts", "apps/dashboard/vite.config.ts"],
+    files: ["tooling/**/*.ts", "apps/desktop/src/**/*.ts", "apps/worker/src/**/*.ts", "packages/*/src/**/*.ts", "apps/server/src/**/*.ts", "apps/dashboard/vite.config.ts"],
     plugins: { "unused-imports": unusedImports },
     languageOptions: { globals: { ...globals.node } },
     rules: { ...unusedImportsRules, ...typeAwareTuning },

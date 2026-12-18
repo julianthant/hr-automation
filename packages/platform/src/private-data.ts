@@ -73,7 +73,7 @@ const PRIVATE_TREE_FILES = new Set([
 
 /** Files restored under private/ are read from there. Anything else stays where it is. */
 export function readPrivateIfListed(absoluteFile: string): string {
-  const rel = path.relative(repoRoot(), absoluteFile);
+  const rel = path.relative(repoRoot(), absoluteFile).split(path.sep).join("/");
   if (PRIVATE_TREE_FILES.has(rel)) return privateFile(rel);
   return absoluteFile;
 }

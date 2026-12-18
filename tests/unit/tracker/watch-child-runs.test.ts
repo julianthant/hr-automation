@@ -1,4 +1,4 @@
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import type { watch } from "node:fs";

@@ -24,16 +24,14 @@ function directTsFiles(path: string): string[] {
 function discoveredCapabilityPaths(): string[] {
   return [
     ...childDirectories("packages/workflows/src/definitions"),
-    ...childDirectories("src/services"),
     ...childDirectories("packages/services/src"),
     ...directTsFiles("packages/services/src/workbooks"),
     ...directTsFiles("apps/server/src/http/routes"),
     "packages/tracker/src/dashboard/entries-payload.ts",
     ...childDirectories("apps/dashboard/src/components"),
-    "src/cli.ts",
-    "src/cli-daemon.ts",
-    ...gitVisibleFiles(["src/scripts"]).filter((file) => file.endsWith(".ts")),
-    ...directTsFiles("src/tracker/exports"),
+    "apps/server/src/cli.ts",
+    "apps/worker/src/main.ts",
+    ...gitVisibleFiles(["tooling"]).filter((file) => file.endsWith(".ts")),
     "tests/unit/architecture",
   ].sort();
 }

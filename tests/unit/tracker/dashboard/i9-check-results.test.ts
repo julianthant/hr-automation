@@ -6,7 +6,7 @@
  * Covers the pure planner (`buildI9CheckMemberPlan`), the enqueue path
  * (`enqueueI9CheckMemberTasks`, override seam), and the prepare-route wiring.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, appendFileSync, readFileSync, existsSync } from "node:fs";

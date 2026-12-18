@@ -20,7 +20,7 @@
  *   playwright-cli -s=i9 open "http://localhost:3944/?wf=ocr&id=i9-fixture"
  *   (open the Preview tab — available whenever `data.mode === "prepare"`.)
  */
-import { privateValue } from "../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { buildTraceId } from "@hr-automation/domain/queue-trace-id";

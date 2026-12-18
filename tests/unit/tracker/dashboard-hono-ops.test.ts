@@ -1,5 +1,5 @@
 import { createDashboardContext } from "@hr-automation/server/listener";
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { afterEach, beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

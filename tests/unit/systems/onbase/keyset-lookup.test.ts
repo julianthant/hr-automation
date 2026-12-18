@@ -1,4 +1,4 @@
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Page } from "playwright";
 

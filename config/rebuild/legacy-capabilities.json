@@ -7,7 +7,7 @@
     {
       "id": "legacy-cli-daemon",
       "sourcePaths": [
-        "src/cli-daemon.ts"
+        "apps/worker/src/main.ts"
       ],
       "kind": "cli",
       "knownConsumers": [
@@ -19,14 +19,14 @@
       },
       "ownerMilestone": "1f",
       "verificationEvidence": [
-        "legacy-source-present:src/cli-daemon.ts"
+        "legacy-source-present:apps/worker/src/main.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-cli-main",
       "sourcePaths": [
-        "src/cli.ts"
+        "apps/server/src/cli.ts"
       ],
       "kind": "cli",
       "knownConsumers": [
@@ -38,7 +38,7 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/cli.ts"
+        "legacy-source-present:apps/server/src/cli.ts"
       ],
       "status": "open"
     },
@@ -329,11 +329,11 @@
     {
       "id": "legacy-tool-codegen-export-schemas",
       "sourcePaths": [
-        "src/scripts/codegen/export-schemas.ts"
+        "tooling/codegen/export-schemas.ts"
       ],
       "kind": "codegen",
       "knownConsumers": [
-        "tool:src/scripts/codegen/export-schemas.ts"
+        "tool:tooling/codegen/export-schemas.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -341,18 +341,18 @@
       },
       "ownerMilestone": "1b",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/codegen/export-schemas.ts"
+        "legacy-source-present:tooling/codegen/export-schemas.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-debug-kronos",
       "sourcePaths": [
-        "src/scripts/debug/kronos.ts"
+        "tooling/diagnostics/kronos.ts"
       ],
       "kind": "dev-tool",
       "knownConsumers": [
-        "tool:src/scripts/debug/kronos.ts"
+        "tool:tooling/diagnostics/kronos.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -360,18 +360,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/debug/kronos.ts"
+        "legacy-source-present:tooling/diagnostics/kronos.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-main-module",
       "sourcePaths": [
-        "src/scripts/main-module.ts"
+        "tooling/main-module.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/main-module.ts"
+        "tool:tooling/main-module.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -379,18 +379,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/main-module.ts"
+        "legacy-source-present:tooling/main-module.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-clean-tracker",
       "sourcePaths": [
-        "src/scripts/ops/clean-tracker.ts"
+        "tooling/ops/clean-tracker.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/clean-tracker.ts"
+        "tool:tooling/ops/clean-tracker.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -398,18 +398,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/clean-tracker.ts"
+        "legacy-source-present:tooling/ops/clean-tracker.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-compact-tracker",
       "sourcePaths": [
-        "src/scripts/ops/compact-tracker.ts"
+        "tooling/ops/compact-tracker.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/compact-tracker.ts"
+        "tool:tooling/ops/compact-tracker.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -417,18 +417,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/compact-tracker.ts"
+        "legacy-source-present:tooling/ops/compact-tracker.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-duo-webauthn-enroll",
       "sourcePaths": [
-        "src/scripts/ops/duo-webauthn-enroll.ts"
+        "tooling/ops/duo-webauthn-enroll.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/duo-webauthn-enroll.ts"
+        "tool:tooling/ops/duo-webauthn-enroll.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -436,18 +436,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/duo-webauthn-enroll.ts"
+        "legacy-source-present:tooling/ops/duo-webauthn-enroll.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-sanity-check-record",
       "sourcePaths": [
-        "src/scripts/ops/sanity-check-record.ts"
+        "tooling/diagnostics/sanity-check-record.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/sanity-check-record.ts"
+        "tool:tooling/diagnostics/sanity-check-record.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -455,18 +455,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/sanity-check-record.ts"
+        "legacy-source-present:tooling/diagnostics/sanity-check-record.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-selector-suggest",
       "sourcePaths": [
-        "src/scripts/ops/selector-suggest.ts"
+        "tooling/selectors/selector-suggest.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/selector-suggest.ts"
+        "tool:tooling/selectors/selector-suggest.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -474,18 +474,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/selector-suggest.ts"
+        "legacy-source-present:tooling/selectors/selector-suggest.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-setup",
       "sourcePaths": [
-        "src/scripts/ops/setup.ts"
+        "tooling/ops/setup.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/setup.ts"
+        "tool:tooling/ops/setup.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -493,18 +493,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/setup.ts"
+        "legacy-source-present:tooling/ops/setup.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-summarize-run",
       "sourcePaths": [
-        "src/scripts/ops/summarize-run.ts"
+        "tooling/diagnostics/summarize-run.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/summarize-run.ts"
+        "tool:tooling/diagnostics/summarize-run.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -512,18 +512,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/summarize-run.ts"
+        "legacy-source-present:tooling/diagnostics/summarize-run.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-ops-triage-failure",
       "sourcePaths": [
-        "src/scripts/ops/triage-failure.ts"
+        "tooling/diagnostics/triage-failure.ts"
       ],
       "kind": "maintenance",
       "knownConsumers": [
-        "tool:src/scripts/ops/triage-failure.ts"
+        "tool:tooling/diagnostics/triage-failure.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -531,18 +531,18 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/ops/triage-failure.ts"
+        "legacy-source-present:tooling/diagnostics/triage-failure.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-selectors-catalog",
       "sourcePaths": [
-        "src/scripts/selectors/catalog.ts"
+        "tooling/selectors/catalog.ts"
       ],
       "kind": "codegen",
       "knownConsumers": [
-        "tool:src/scripts/selectors/catalog.ts"
+        "tool:tooling/selectors/catalog.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -550,18 +550,18 @@
       },
       "ownerMilestone": "1d",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/selectors/catalog.ts"
+        "legacy-source-present:tooling/selectors/catalog.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-selectors-search-lib",
       "sourcePaths": [
-        "src/scripts/selectors/search-lib.ts"
+        "tooling/selectors/search-lib.ts"
       ],
       "kind": "codegen",
       "knownConsumers": [
-        "tool:src/scripts/selectors/search-lib.ts"
+        "tool:tooling/selectors/search-lib.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -569,18 +569,18 @@
       },
       "ownerMilestone": "1d",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/selectors/search-lib.ts"
+        "legacy-source-present:tooling/selectors/search-lib.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-selectors-search",
       "sourcePaths": [
-        "src/scripts/selectors/search.ts"
+        "tooling/selectors/search.ts"
       ],
       "kind": "codegen",
       "knownConsumers": [
-        "tool:src/scripts/selectors/search.ts"
+        "tool:tooling/selectors/search.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -588,18 +588,18 @@
       },
       "ownerMilestone": "1d",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/selectors/search.ts"
+        "legacy-source-present:tooling/selectors/search.ts"
       ],
       "status": "open"
     },
     {
       "id": "legacy-tool-workflow-design-build-data-bank",
       "sourcePaths": [
-        "src/scripts/workflow-design/build-data-bank.ts"
+        "tooling/workflow-design/build-data-bank.ts"
       ],
       "kind": "codegen",
       "knownConsumers": [
-        "tool:src/scripts/workflow-design/build-data-bank.ts"
+        "tool:tooling/workflow-design/build-data-bank.ts"
       ],
       "disposition": {
         "kind": "open",
@@ -607,7 +607,7 @@
       },
       "ownerMilestone": "2i",
       "verificationEvidence": [
-        "legacy-source-present:src/scripts/workflow-design/build-data-bank.ts"
+        "legacy-source-present:tooling/workflow-design/build-data-bank.ts"
       ],
       "status": "open"
     },
@@ -651,7 +651,6 @@
     {
       "id": "legacy-service-llm",
       "sourcePaths": [
-        "src/services/llm",
         "packages/services/src/llm"
       ],
       "kind": "service",
@@ -690,7 +689,6 @@
     {
       "id": "legacy-service-ocr",
       "sourcePaths": [
-        "src/services/ocr",
         "packages/services/src/ocr"
       ],
       "kind": "service",
@@ -710,7 +708,6 @@
     {
       "id": "legacy-service-timecard",
       "sourcePaths": [
-        "src/services/timecard",
         "packages/services/src/timecard"
       ],
       "kind": "service",

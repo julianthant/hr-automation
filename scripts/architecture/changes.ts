@@ -51,10 +51,38 @@ export function dashboardDestination(path: string): string | undefined {
   }
 }
 
+export const entryMoves = new Map([
+  ["src/cli.ts", "apps/server/src/cli.ts"],
+  ["src/desktop-migrate.ts", "apps/desktop/src/migrate.ts"],
+  ["src/desktop-profile.ts", "packages/platform/src/desktop-profile.ts"],
+  ["src/desktop-server.ts", "apps/server/src/desktop.ts"],
+  ["src/desktop-worker.ts", "apps/worker/src/desktop.ts"],
+  ["src/private-data.ts", "packages/platform/src/private-data.ts"],
+  ["src/tracker/files/multipart-helper.ts", "apps/server/src/http/multipart-buffer.ts"],
+  ["src/desktop/legacy.ts", "apps/desktop/src/migration/legacy.ts"],
+  ["src/desktop/migration.ts", "apps/desktop/src/migration/migration.ts"],
+  ["src/desktop/history.ts", "apps/desktop/src/migration/history.ts"],
+  ["src/scripts/codegen/export-schemas.ts", "tooling/codegen/export-schemas.ts"],
+  ["src/scripts/debug/kronos.ts", "tooling/diagnostics/kronos.ts"],
+  ["src/scripts/main-module.ts", "tooling/main-module.ts"],
+  ["src/scripts/ops/clean-tracker.ts", "tooling/ops/clean-tracker.ts"],
+  ["src/scripts/ops/compact-tracker.ts", "tooling/ops/compact-tracker.ts"],
+  ["src/scripts/ops/duo-webauthn-enroll.ts", "tooling/ops/duo-webauthn-enroll.ts"],
+  ["src/scripts/ops/sanity-check-record.ts", "tooling/diagnostics/sanity-check-record.ts"],
+  ["src/scripts/ops/selector-suggest.ts", "tooling/selectors/selector-suggest.ts"],
+  ["src/scripts/ops/setup.ts", "tooling/ops/setup.ts"],
+  ["src/scripts/ops/summarize-run.ts", "tooling/diagnostics/summarize-run.ts"],
+  ["src/scripts/ops/triage-failure.ts", "tooling/diagnostics/triage-failure.ts"],
+  ["src/scripts/selectors/catalog.ts", "tooling/selectors/catalog.ts"],
+  ["src/scripts/selectors/search-lib.ts", "tooling/selectors/search-lib.ts"],
+  ["src/scripts/selectors/search.ts", "tooling/selectors/search.ts"],
+  ["src/scripts/workflow-design/build-data-bank.ts", "tooling/workflow-design/build-data-bank.ts"],
+]);
+
 export function sourceMoves(files: string[], deleted: string[]): Map<string, string> {
   const moves = new Map<string, string>();
   for (const original of deleted) {
-    const destination = systemDestination(original) ?? workflowDestination(original) ?? dashboardDestination(original);
+    const destination = systemDestination(original) ?? workflowDestination(original) ?? dashboardDestination(original) ?? entryMoves.get(original);
     if (destination && files.includes(destination)) moves.set(destination, original);
   }
   return moves;
@@ -79,7 +107,9 @@ export function checkChanges(base: string, staged = false): string[] {
     const code = current.replaceAll("\r\n", "\n");
     if (old === code) continue;
     try {
-      const added = regressions(old ? inspect(previous, old) : [], inspect(file, code));
+      const findings = inspect(file, code);
+      if (!findings.length) continue;
+      const added = regressions(old ? inspect(previous, old) : [], findings);
       for (const item of added) errors.push(file + ":" + item.line + " " + item.message);
     } catch (error) {
       throw new Error("Cannot inspect " + file, { cause: error });

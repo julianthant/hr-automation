@@ -1,4 +1,4 @@
-import "./desktop-profile.js";
+import "@hr-automation/platform/desktop-profile";
 
 export { getTimekeeperName, getJobEndDate, PATHS } from "@hr-automation/services/config";
 export { buildCrmDocumentDownloadPath, downloadCrmIdocsDocuments } from "@hr-automation/systems/crm/idocs-download";
@@ -7,4 +7,4 @@ export { appendI9CheckTrackerRow } from "@hr-automation/services/workbooks/i9-ch
 export { saveRoster } from "@hr-automation/workflows/sharepoint-download/download";
 export { launchBrowser } from "@hr-automation/browser/launch";
 
-if (import.meta.main) await import("@hr-automation/worker");
+if (import.meta.main) await import("./main.js");

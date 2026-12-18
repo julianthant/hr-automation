@@ -2,7 +2,7 @@
  * runI9CheckMember — person-match → optional hire-dated person-lookup →
  * roster rematch. Every IO seam stubbed.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 

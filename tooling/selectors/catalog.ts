@@ -1,3 +1,4 @@
+import { isMainModule } from "../main-module.js";
 import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as ts from "typescript";
@@ -184,15 +185,6 @@ function main(): void {
   console.log(`\nTotal: ${totalSelectors} selectors across ${systems.length} systems.`);
 }
 
-// Only run main when invoked directly. Importable for tests. Three-way guard
-// matches the established convention in clean-tracker.ts so the script behaves
-// the same when run via tsx (.ts), via the compiled output (.js), or via a
-// path that happens to match `import.meta.url`.
-const isMainModule =
-  import.meta.url === `file://${process.argv[1]}` ||
-  process.argv[1]?.endsWith("catalog.ts") ||
-  process.argv[1]?.endsWith("catalog.js");
-
-if (isMainModule) {
+if (isMainModule(import.meta.url)) {
   main();
 }

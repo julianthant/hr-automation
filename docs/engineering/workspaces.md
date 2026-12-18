@@ -5,12 +5,12 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | Location | Responsibility |
 | --- | --- |
 | `apps/dashboard` | React interface, operator authentication, editor, synthetic demo, HTML, assets, styles and Vite configuration |
-| `apps/desktop` | Windows host, loading screen, tray and WebView2 lifecycle |
-| `apps/server` | Dashboard service composition, command, HTTP listener, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
-| `apps/worker` | Workflow daemon entry point and desktop worker build. The original `src/cli-daemon.ts` forwards source launches here. |
+| `apps/desktop` | Windows host, loading screen, tray, WebView2 lifecycle and offline migration |
+| `apps/server` | CLI, dashboard service composition, HTTP listener, Hono routes, operator authentication, SSE streams, development proxy and desktop server bundle |
+| `apps/worker` | Source daemon, profile-first desktop entry and worker build. |
 | `packages/contracts` | Run launch, OCR form types and review schemas, typed workflow schemas and parsers, daemon, task and session types, file IDs and worker count validation |
 | `packages/domain` | Browser health, address normalization, OCR verification, timecard rules, name and ID rules, person matching, tracker entries, row classification, queue counts, presentation, status, runtime policy, teardown decisions, task controls and settings defaults |
-| `packages/platform` | Operator, tracker and project paths, profile validation, safe output publication, URL validation, account and credential access, timeout helpers, process inspection, numeric environment options and the Node SQLite adapter |
+| `packages/platform` | Operator, tracker and project paths, profile initialization and validation, source-only private lookup, safe output publication, URL validation, account and credential access, timeout helpers, process inspection, numeric environment options and the Node SQLite adapter |
 | `packages/tracker` | Node persistence, tracker paths, logging, projection and history queries, files, preferences and maintenance |
 | `packages/runtime` | Node workflow kernel, queues and claims, delegation, task control, worker lifecycle, recovery, dependency scheduling and execution observers |
 | `packages/browser` | Node Playwright launches, sessions, SSO and Duo helpers, screenshots and page capture |
@@ -18,12 +18,12 @@ Run `npm ci` at the repository root. Use one lockfile and the Node version in `.
 | `packages/systems` | Node drivers, selector registries, shared page operations and system-specific login flows |
 | `packages/workflows` | Workflow definitions, lazy catalog, setup and session binding, OCR forms, scheduler callbacks and source-only synthetic bindings |
 | `packages/operations` | Dispatch, planning, approval, retry, recovery, uploads and editor bindings |
-| `src/tracker` | Legacy multipart and workbook helpers |
+| `tooling` | Operational commands, diagnostics, selectors, schema and Data Bank generation, desktop bundling and inventory |
 | `tooling/benchmarks` | Optional synthetic browser measurements |
 
 Keep application entry points separate. Within workspaces, import shared code through named package exports, declare runtime dependencies in the consuming manifest and keep the dependency graph acyclic. Keep Node APIs out of portable packages. Domain code must remain independent of other packages. The worker imports the daemon through its public package entry. It resolves the [lazy workflow catalog](../../packages/workflows/src/catalog.ts) by package name.
 
-The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check JavaScript and TypeScript under `apps` and `packages`, plus the remaining backend imports under `src`, including type references and the dashboard alias. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
+The [workspace tests](../../tests/unit/architecture/workspaces.test.ts) check JavaScript and TypeScript under `apps` and `packages`, including type references and the dashboard alias. The root `src` guard permits documentation only. Backend command tools also use public package exports. Run `npm run test:architecture` after moving a boundary. Include a focused test for the behavior being moved.
 
 ## Task 10 today and at exit
 
@@ -46,9 +46,19 @@ Both original dashboard type projects passed with TypeScript 5.9.3. The consolid
 
 Task 10H verification on Windows with Node 26.1.0 passed 5,015 unit tests, 34 serial tests and 188 standalone architecture tests. A concurrent run hit the 60-second source-policy timeout. The standalone suite and full rerun passed in sequence with the original limits. The Vite proxy and demo loaded, and the production integration exercised the queue, logs, keyboard, search, settings, setup, synthetic Account, notifications and an authenticated multipart upload intercepted before OCR. Screenshots covered 1024 × 720 light and 1366 × 768 dark layouts. The relocated desktop passed the offline profile, browser and restore checks with 254 app files and 308 browser files unchanged.
 
-Task 10I owns the remaining root CLI and daemon shim, desktop entry points and migration helpers, source-only private resolver, multipart and spreadsheet helpers, and scripts under `src/scripts`. Preserve the source-only Data Bank callback and profile-first startup. Recheck tooling separately from `npm run lint`. Running `eslint scripts/architecture tooling` found 20 errors in five files. One unnecessary escape is in `scripts/architecture/inspect.ts` and one repeated-space regex is in `tooling/desktop/runtime.mjs`. The other 18 are undefined globals across both benchmark scripts and both desktop scripts. Keep Node and browser globals scoped to their actual execution contexts.
+### Task 10I handoff
 
-Task 10J owns the clean checkout and full exit checks above. Step 18 owns distribution.
+The [server CLI](../../apps/server/src/cli.ts) owns dashboard, export, test-login and daemon-stop. The source launcher now invokes [worker main](../../apps/worker/src/main.ts) directly. The [multipart buffer parser](../../apps/server/src/http/multipart-buffer.ts) remains separate from the Hono request parser. Use `@hr-automation/services/workbooks/spreadsheet` directly. Only the 13 deferred Claude guides remain under root `src`. Keep guide and lesson cleanup together in Step 12.
+
+The [server](../../apps/server/src/desktop.ts) and [worker](../../apps/worker/src/desktop.ts) import [profile initialization](../../packages/platform/src/desktop-profile.ts) first. The separate [migration command](../../apps/desktop/src/migrate.ts) owns preview, apply and rollback. The [source resolver](../../packages/platform/src/private-data.ts) normalizes Windows path separators for listed Data Bank files. The staged bundles exclude that resolver and fixture handlers.
+
+The 20 supplemental errors from 10H are resolved. `npm run lint` now includes `scripts/architecture` and `tooling`. The queue benchmark reads browser globals inside the Playwright callback. Node globals are scoped to Node tooling. The optional 399 dashboard diagnostics remain outside the configured checks.
+
+On Windows with Node 26.1.0, `npm test` passed 5,018 unit and 34 serial tests. The standalone architecture run passed 188 tests. Earlier runs hit the 60-second source-policy limit. The checker now gets comments and the TypeScript tree directly from the TypeScript ESLint parser without computing scopes or token lists. It compares against the old file only when the new one has findings. Both suites passed with the original limit. Run them in sequence.
+
+Selector search and generation covered nine catalogs without drift. The isolated CLI checks exercised help, local record validation, a synthetic Data Bank and 12 schema exports. Dashboard integration and both benchmarks passed. The source, development bundle and relocated worker each validated all 15 registrations. Fresh relocation verified browser isolation, profile setup, migration, rollback and restore with 254 app files and 308 browser files unchanged. The redirected installer fixture passed interrupted upgrade, repair, rollback, uninstall and reinstall.
+
+Task 10J still needs a clean checkout with full Git history and `npm ci`. Run all exit checks above with fresh synthetic storage, including `npm run check:architecture -- --staged`, `npm run lint:legacy-tests-ratchet` and `eslint scripts/architecture tooling`. Both configured type projects, source lint, supplemental tooling lint and staged guards passed in 10I. The legacy test ratchet reported 1,256 existing errors and two warnings, 88 diagnostics removed from baseline and no new or replaced diagnostics. No live HR systems, real operator data, installed application, signing or distribution were exercised. Prebuilt distribution stays deferred to Step 18.
 
 ## Typed workflow inputs
 
@@ -56,17 +66,19 @@ Task 10J owns the clean checkout and full exit checks above. Step 18 owns distri
 
 The [planner](../../packages/operations/src/run-launch.ts) parses the draft again, expands roster inputs and validates against the loaded workflow before checking item IDs and queue availability. Keep upload, setup, dispatch and rerun authorization on the server. A Match preview masks identifiers and replaces invalid input with a numbered error. A dry run must retain its flag through schema validation.
 
-## Entry points during migration
+## Entry points
 
 Run `npm run dev:dashboard` or `npm run build:dashboard` at the root. The [Vite configuration](../../apps/dashboard/vite.config.ts) uses `apps/dashboard/src` as its root for [HTML](../../apps/dashboard/src/index.html), public assets, the `@/` alias and Tailwind scanning. The HTML loads [main.tsx](../../apps/dashboard/src/main.tsx) directly. It installs operator authentication before mounting React. The CLI, Windows fallback build and staging use the same configuration. The development design system stays at `/components/dev/rebuild-demo/kit.html`.
 
 Keep browser examples synthetic. Vite disables environment-file loading and client environment prefixes and rejects imports of the private helper, private files and operator settings. The dashboard build needs no `private/values.json`. The backend still uses local configuration. Never copy that configuration into the bundle.
 
-The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the root CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the [workspace listener](../../apps/server/src/server.ts). The command uses the existing argument parser and logger. These source launches continue to use tsx for workers even when a desktop build exists. The `--prod` flag selects static dashboard files.
+The existing `npm run dashboard`, `dashboard:prod` and `dashboard:watch` commands run the server CLI, which registers the [server command](../../apps/server/src/dashboard.ts) with the [workspace listener](../../apps/server/src/server.ts). The command uses the existing argument parser and logger. These source launches continue to use tsx for workers even when a desktop build exists. The `--prod` flag selects static dashboard files.
+
+Use `npm run cli -- --help` to inspect commands and `npm run worker:validate` to load the registrations offline. The [operational tools](../../tooling/ops/) back setup, Duo enrollment and tracker maintenance. The [diagnostics](../../tooling/diagnostics/) expose `diagnose:record`, `diagnose:run`, `diagnose:failure` and `diagnose:kronos`. Use `--no-llm` on the record check for local rules only. Kronos uses live authentication. Selector suggestions and text diagnostics can contact external providers. Use `schemas:export` and `data-bank:build` only in the intended project directory because both write generated output.
 
 ## Dashboard HTTP boundary
 
-Both the source CLI and the [staged bootstrap](../../src/desktop-server.ts) import `@hr-automation/server/listener`. The CLI supplies the tracker override. The staged entry initializes the profile first, validates the sibling worker and passes a loopback host and module-relative asset directory. It starts only the operator listener.
+Both the source CLI and the [staged bootstrap](../../apps/server/src/desktop.ts) use the local [listener](../../apps/server/src/server.ts). The CLI supplies the tracker override. The staged entry initializes the profile first, validates the sibling worker and passes a loopback host and module-relative asset directory. It starts only the operator listener.
 
 The listener replaces the remote-address header with the socket address before Hono sees a request. The [app](../../apps/server/src/http/app.ts) registers access and configuration checks before route families. The [hub](../../apps/server/src/http/routes/hub.ts) multiplexes subscriptions, with framing, backpressure and cleanup in [sse.ts](../../apps/server/src/http/sse.ts).
 
@@ -113,7 +125,7 @@ Import drivers through the named entries of [systems](../../packages/systems/pac
 
 [Login](../../packages/systems/src/auth/login.ts) uses ServiceNow navigation and the OnBase selectors and page state. The [Duo flow list](../../packages/systems/src/auth/duo-login-flows.ts) binds eight independent logins, including the I-9 portal. SharePoint keeps its ADFS download sequence in the workflow. Browser owns session isolation, SSO fields, Duo polling and the shared queue. Browser and services must never import drivers.
 
-The [selector tools](../../src/scripts/selectors/) read the nine registries in [the workspace](../../packages/systems/src/). Run `npm run selector:search "comp rate"` to look up a selector or lesson and `npm run selectors:catalog` to regenerate the catalogs. The [drift gate](../../tests/unit/scripts/selectors/catalog.test.ts) checks all nine systems. Regeneration does not verify a selector against a site.
+The [selector tools](../../tooling/selectors/) read the nine registries in [the workspace](../../packages/systems/src/). Run `npm run selector:search "comp rate"` to look up a selector or lesson and `npm run selectors:catalog` to regenerate the catalogs. The [drift gate](../../tests/unit/scripts/selectors/catalog.test.ts) checks all nine systems. Regeneration does not verify a selector against a site.
 
 ### Workflow catalog and operations
 
@@ -139,13 +151,13 @@ The development host still sets the project working directory and uses system No
 
 Use `npm run stage:browser` to prepare or verify the shared Chromium revision, `npm run stage:desktop` to build a fresh x64 folder and `npm run verify:desktop` to exercise relocated copies. See the [Windows instructions](../../windows/README.md#local-staging) for prerequisites, paths and alternate destinations. The staged host is compiled separately with the same loading screen and tray. It resolves program files beside itself and passes a writable profile working directory, `HRAUTO_DESKTOP_DATA` and `HRAUTO_TRACKER_DIR` to local Node. The worker inherits these paths. Startup settings and API writes share the same profile. Verification uses a fresh temporary data root.
 
-The [production entry](../../src/desktop-server.ts) starts the workspace loopback listener with a module-relative static directory and no development proxy. The [desktop builder](../../tooling/desktop/build.mjs) bundles JavaScript including ExcelJS, Zod and Google GenAI. It rejects unaccounted external imports and excludes the offline fixture resolver, private loader and scripted workflow handlers. OCR examples use invented values. The [runtime file list](../../tooling/desktop/runtime.mjs) selects lockfile-matched Playwright, PDF, Canvas and keyring assets. Keep the dynamic keyring load and PDF.js worker, fonts, CMaps and nested Canvas version in view when changing dependencies. Recheck the manifest and relocation after lockfile changes.
+The [production entry](../../apps/server/src/desktop.ts) starts the workspace loopback listener with a module-relative static directory and no development proxy. The [desktop builder](../../tooling/desktop/build.mjs) bundles JavaScript including ExcelJS, Zod and Google GenAI. It rejects unaccounted external imports and excludes the offline fixture resolver, private loader and scripted workflow handlers. OCR examples use invented values. The [runtime file list](../../tooling/desktop/runtime.mjs) selects lockfile-matched Playwright, PDF, Canvas and keyring assets. Keep the dynamic keyring load and PDF.js worker, fonts, CMaps and nested Canvas version in view when changing dependencies. Recheck the manifest and relocation after lockfile changes.
 
 The [runtime input inventory](desktop-inputs.md) lists deployment settings, per-feature requirements, development defaults and isolation checks. Both staged entry points validate the profile and tracker before importing application settings. The Windows-only `Migrate.exe` holds an exclusive read handle for a closed tracker and calls the bundled `dist/desktop/migrate.mjs` entry. [Migration and rollback](../../windows/migration.md) are separate from startup and have no HTTP route.
 
-The local application measured 254 files totaling 162,511,624 bytes (155.0 MiB), including Node (94.2 MiB) and the Canvas binding and ICU data (36.0 MiB). The separate Chromium revision adds 308 files totaling 435,574,347 bytes (415.4 MiB) once per revision. Together they need 570.4 MiB excluding the shared WebView2 Runtime and writable state.
+The local application measured 254 files totaling 162,511,855 bytes (155.0 MiB), including Node (94.2 MiB) and the Canvas binding and ICU data (36.0 MiB). The separate Chromium revision adds 308 files totaling 435,574,347 bytes (415.4 MiB) once per revision. Together they need 570.4 MiB excluding the shared WebView2 Runtime and writable state.
 
-The [staged worker entry](../../src/desktop-worker.ts) starts the workflow daemon CLI when executed. Importing its browser launcher lets the [relocation check](../../windows/verify-stage.mjs) exercise the same packaged code without queueing a workflow. The [browser resolver](../../packages/browser/src/chromium.ts) runs on demand in staged bundles only. Verify both paths after changing Playwright. The smoke check uses an offline file and disabled extension discovery. It does not establish document processing accuracy, authentication or readiness to run HR jobs.
+The [staged worker entry](../../apps/worker/src/desktop.ts) starts the workflow daemon CLI when executed. Importing its browser launcher lets the [relocation check](../../windows/verify-stage.mjs) exercise the same packaged code without queueing a workflow. The [browser resolver](../../packages/browser/src/chromium.ts) runs on demand in staged bundles only. Verify both paths after changing Playwright. The smoke check uses an offline file and disabled extension discovery. It does not establish document processing accuracy, authentication or readiness to run HR jobs.
 
 On Windows the test runner uses up to four parallel workers. The recovery test starts four child processes to contend for one file lock. Run it with the serial project to isolate it from other test files while preserving the concurrent writes within that test.
 

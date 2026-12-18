@@ -5,11 +5,10 @@ import { requireEnv } from "@hr-automation/services/cli";
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { DUO_LOGIN_FLOWS } from "@hr-automation/systems/auth/duo-login-flows";
 import { isDuoWebAuthnEnabled } from "@hr-automation/browser/auth/duo-webauthn";
-import "@hr-automation/workflows/ocr";
 import { exportToExcel } from "@hr-automation/services/workbooks/export-excel";
-import { startDashboard } from "@hr-automation/server/listener";
+import { startDashboard } from "./server.js";
 import { stopDaemons } from "@hr-automation/runtime/daemon/client";
-import { registerDashboardCommand } from "@hr-automation/server";
+import { registerDashboardCommand } from "./dashboard.js";
 
 declare const __HRAUTO_BUNDLED__: boolean;
 
@@ -123,7 +122,7 @@ program
 
 let resolveDataBankIndex: ((path: string) => string) | undefined;
 if (typeof __HRAUTO_BUNDLED__ === "undefined") {
-  resolveDataBankIndex = (await import("./private-data.js")).readPrivateIfListed;
+  resolveDataBankIndex = (await import("@hr-automation/platform/private-data")).readPrivateIfListed;
 }
 registerDashboardCommand(program, (workflow, port, options) =>
   startDashboard(workflow, port, { ...options, resolveDataBankIndex }));

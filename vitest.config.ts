@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { recordConsoleLog } from "./tests/log-audit-core.js";
 
 export const REBUILD_COVERAGE_INCLUDE = ["temp_src/**/*.ts", "temp_src/**/*.tsx"] as const;
@@ -29,10 +29,10 @@ export default defineConfig({
     name: "offline-values",
     enforce: "pre",
     resolveId(source, importer) {
-      if (!importer || !source.endsWith("/private-data.js")) return;
+      if (!importer || source !== "@hr-automation/platform/private-data") return;
       const fixture = resolve(__dirname, "tests/fixtures/offline-values.ts");
       if (resolve(importer) === fixture) return;
-      if (resolve(dirname(importer), source) === resolve(__dirname, "src/private-data.js")) return fixture;
+      return fixture;
     },
   }],
   resolve: {

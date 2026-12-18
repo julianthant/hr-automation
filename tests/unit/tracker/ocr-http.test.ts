@@ -1,4 +1,4 @@
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import assert from "node:assert";
 import { mkdirSync, rmSync, readFileSync, existsSync, appendFileSync, writeFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 // tests/unit/scripts/selectors/search-lib.test.ts
-import { loadIndex } from "../../../../src/scripts/selectors/search.js";
+import { loadIndex } from "../../../../tooling/selectors/search.js";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
@@ -9,7 +9,7 @@ import {
   parseSelectorsMarkdown,
   parseLessonsMarkdown,
   type IndexedItem,
-} from "../../../../src/scripts/selectors/search-lib.js";
+} from "../../../../tooling/selectors/search-lib.js";
 
 test("tokenize lowercases and splits on non-word chars", () => {
   assert.deepEqual(tokenize("Comp Rate Code"), ["comp", "rate", "code"]);

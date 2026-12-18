@@ -1,16 +1,3 @@
-/**
- * Operator CLI: summarize a workflow run's logs into a plain-English digest.
- *
- * Feed the run's log lines (a `.tracker/logs/*.jsonl` slice or any log text) and
- * get back what the run did, how it ended, and — if it failed — the likely
- * reason. Read-only, on-demand; touches no run state.
- *
- * Usage:
- *   tsx --env-file=.env src/scripts/ops/summarize-run.ts run.log [--workflow separations]
- *   # or grep one run out of a day's log and pipe it:
- *   grep '"runId":"3885#1"' .tracker/logs/separations-2026-07-01.jsonl \
- *     | tsx --env-file=.env src/scripts/ops/summarize-run.ts --workflow separations
- */
 import { readFileSync } from "node:fs";
 import { summarizeRun } from "@hr-automation/services/llm/summarize-run";
 
@@ -41,7 +28,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const logText = args.file ? readFileSync(args.file, "utf8") : await readStdin();
   if (!logText.trim()) {
-    console.log("Usage: tsx --env-file=.env src/scripts/ops/summarize-run.ts <run.log> [--workflow W]   (or pipe log lines on stdin)");
+    console.log("Usage: tsx --env-file=.env tooling/diagnostics/summarize-run.ts <run.log> [--workflow W]   (or pipe log lines on stdin)");
     process.exitCode = 2;
     return;
   }

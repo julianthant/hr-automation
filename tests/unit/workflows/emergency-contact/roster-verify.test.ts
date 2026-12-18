@@ -14,7 +14,7 @@
  * `normalizeName`). No mocking of fs — small real files are simpler and exercise
  * the real `readFileSync` path.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";

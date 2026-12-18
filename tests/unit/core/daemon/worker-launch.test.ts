@@ -40,10 +40,10 @@ describe("resolveWorkerCommand", () => {
     const launch = resolveWorkerCommand("fixture");
     if (process.platform === "win32") {
       assert.equal(launch.command, process.execPath);
-      assert.deepEqual(launch.args, ["--disable-warning=DEP0205", "--import", "tsx", "src/cli-daemon.ts", "fixture"]);
+      assert.deepEqual(launch.args, ["--disable-warning=DEP0205", "--import", "tsx", "apps/worker/src/main.ts", "fixture"]);
     } else {
       assert.equal(launch.command, resolve("node_modules/.bin/tsx"));
-      assert.deepEqual(launch.args, ["src/cli-daemon.ts", "fixture"]);
+      assert.deepEqual(launch.args, ["apps/worker/src/main.ts", "fixture"]);
     }
   });
 

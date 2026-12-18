@@ -24,7 +24,7 @@ import { dirname, join, relative, resolve } from "node:path";
  */
 
 const ROOT = process.cwd();
-const SRC = join(ROOT, "src");
+const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -55,8 +55,6 @@ for (const directory of readdirSync(join(ROOT, "packages"))) {
 function resolveRelativeImport(fromFile: string, spec: string): string | null {
   const entry = packageEntries.get(spec);
   if (entry) return entry;
-  if (spec === "@hr-automation/server") return join(ROOT, "apps/server/src/dashboard.ts");
-  if (spec === "@hr-automation/server/listener") return join(ROOT, "apps/server/src/server.ts");
   const withoutJs = spec.replace(/\.js$/, "");
   const base = spec.startsWith("@/")
     ? resolve(ROOT, "apps/dashboard/src", withoutJs.slice(2))
@@ -95,7 +93,7 @@ function runtimeImportSpecs(source: string): string[] {
 
 function buildRuntimeGraph(): Map<string, string[]> {
   const graph = new Map<string, string[]>();
-  for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
+  for (const file of roots.flatMap(root => walk(join(ROOT, root)))) {
     const importer = rel(file);
     const targets = new Set<string>();
     for (const spec of runtimeImportSpecs(readFileSync(file, "utf8"))) {
@@ -192,7 +190,7 @@ describe("runtime import cycles (ratchet)", () => {
 
   it("resolves a same-named module file before a sibling directory", () => {
     assert.ok(
-      graph.get("src/cli.ts")
+      graph.get("apps/server/src/cli.ts")
         ?.includes("apps/server/src/server.ts"),
       "CLI must reach the server workspace listener",
     );

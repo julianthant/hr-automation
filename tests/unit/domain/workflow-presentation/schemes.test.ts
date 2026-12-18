@@ -1,5 +1,5 @@
 // tests/unit/domain/workflow-presentation/schemes.test.ts
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, expect } from "vitest";
 import { SCHEME_LIBRARY, resolveTitle, resolveSubtitle } from "@hr-automation/domain/workflow-presentation/schemes";
 

@@ -11,7 +11,7 @@ export function resolveWorkerCommand(workflow: string) {
     }
     return { command: process.execPath, args: [worker, workflow] };
   }
-  const args = ["src/cli-daemon.ts", workflow];
+  const args = ["apps/worker/src/main.ts", workflow];
   return process.platform === "win32"
     ? { command: process.execPath, args: ["--disable-warning=DEP0205", "--import", "tsx", ...args] }
     : { command: resolve("node_modules/.bin/tsx"), args };

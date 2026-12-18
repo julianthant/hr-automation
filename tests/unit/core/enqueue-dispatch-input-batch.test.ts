@@ -1,4 +1,4 @@
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

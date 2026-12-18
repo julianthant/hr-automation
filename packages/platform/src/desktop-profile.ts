@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
-import { desktopPaths } from "@hr-automation/platform/paths";
-import { initializeProfile } from "@hr-automation/platform/profile";
+import { desktopPaths } from "./paths.js";
+import { initializeProfile } from "./profile.js";
 
 const data = process.env.HRAUTO_DESKTOP_DATA;
 if (!data || !isAbsolute(data)) throw new Error("Start the packaged app through HRAutomation.exe.");

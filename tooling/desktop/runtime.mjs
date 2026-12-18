@@ -78,7 +78,7 @@ const forbidden = [
   /private[/\\]+values\.json|(?:name|id|ucsd|ssn|email):[a-f0-9]{16}|tests[/\\]+fixtures|offline-(?:values|loader|elections)|MissingPrivateDataError/i,
   /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|[a-z0-9._%+-]@ucsd\.edu\b|\b\d{3}-\d{2}-\d{4}\b/i,
   /(?:UCPATH_(?:USER_ID|PASSWORD)|TIMEKEEPER_NAME|ONBOARDING_ROSTER_URL|HRAUTO_DASHBOARD_LAN_PASSWORD|(?:GEMINI|GOOGLE|GROQ|MISTRAL|OPEN_ROUTER|SAMBANOVA|OPENAI)_API_KEY\d*)["']?\s*[:=]\s*["'][^"']+["']/i,
-  /[a-z]:[/\\]+Users[/\\]+[^/\\\s]+[/\\]|\/Users\/[^/\s]+\/|Employee Action History Report  7-8-26|RRSS June 2026 OT Elections Tracker/i,
+  /[a-z]:[/\\]+Users[/\\]+[^/\\\s]+[/\\]|\/Users\/[^/\s]+\/|Employee Action History Report {2}7-8-26|RRSS June 2026 OT Elections Tracker/i,
   /test-timekeeper|Synthetic Operator|HRAUTO_RELEASE_CANARY_|"privateKey"\s*:\s*"[^"]+"/i,
   /(?:^|[\r\n])\s*(?:export\s+)?(?:UCPATH_(?:USER_ID|PASSWORD)|TIMEKEEPER_NAME|ONBOARDING_ROSTER_URL|HRAUTO_DASHBOARD_LAN_PASSWORD|[A-Z_]+_API_KEY\d*)\s*=\s*[^\s#]/i,
 ];

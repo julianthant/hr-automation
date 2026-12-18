@@ -12,6 +12,7 @@ describe("workspace dependencies", () => {
     for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/workflows", "packages/operations", "packages/browser", "packages/systems", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
       assert.ok(registry.has(path), path);
     }
+    assert.deepEqual(gitVisibleFiles(["src"]).filter(file => !file.endsWith(".md")), []);
     assert.deepEqual(workspaceErrors(files), []);
   });
 
@@ -27,7 +28,8 @@ describe("workspace dependencies", () => {
   });
 
   it("keeps dashboard and runtime imports separate including types and reachable domain helpers", () => {
-    const source = gitVisibleFiles(["src", "apps/dashboard/src", "apps/server/src/dashboard-runtime.ts", "packages/domain/src", "packages/contracts/src"]);
+    const source = gitVisibleFiles(["tooling/*.ts", "apps/dashboard/src", "apps/server/src/dashboard-runtime.ts", "packages/domain/src", "packages/contracts/src"]);
+    assert.ok(source.includes("tooling/selectors/catalog.ts"));
     assert.ok(source.includes("apps/dashboard/src/App.tsx"));
     assert.ok(source.includes("apps/server/src/dashboard-runtime.ts"));
     assert.ok(files.includes("packages/operations/src/run-launch.ts"));
@@ -74,7 +76,7 @@ describe("workspace dependencies", () => {
     assert.match(violation(main, "node:path", registry) ?? "", /built-in/);
     assert.match(violation(main, "vite", registry) ?? "", /Declare/);
     assert.match(violation(main, "@hr-automation/server", registry) ?? "", /Applications/);
-    assert.match(violation(main, "../../../src/private-data.js", registry) ?? "", /escapes/);
+    assert.match(violation(main, "../../../packages/platform/src/private-data.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/dashboard/src/page.tsx", "../../../src/dashboard/App.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/server/src/dashboard.ts", "../../../src/config.js", registry) ?? "", /escapes/);
     for (const path of ["../packages/browser/src/session.js", "@hr-automation/services/ocr/usage-cells"]) {
@@ -91,6 +93,8 @@ describe("workspace dependencies", () => {
     const route = "apps/server/src/http/routes/ops.ts";
     assert.match(violation(route, "../../../../../src/dashboard-runtime.js", registry) ?? "", /escapes/);
     assert.match(violation("apps/server/src/server.ts", "../../../src/tracker/state/db.js", registry) ?? "", /escapes/);
+    assert.match(violation(route, "@hr-automation/runtime/daemon/client", registry) ?? "", /outside HTTP routes/);
+    assert.match(violation(route, "@hr-automation/platform/private-data", registry) ?? "", /source CLI only/);
     assert.match(violation(route, "@hr-automation/operations/editor", registry) ?? "", /composition/);
     assert.match(violation("apps/server/src/dashboard-runtime.ts", "@hr-automation/tracker/state/db", registry) ?? "", /outside the HTTP server/);
     assert.match(violation(route, "@hr-automation/tracker/state/db", registry) ?? "", /outside the HTTP server/);

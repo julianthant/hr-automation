@@ -1,6 +1,6 @@
-import { MissingPrivateDataError } from "../../src/private-data.js";
+import { MissingPrivateDataError } from "@hr-automation/platform/private-data";
 
-export { MissingPrivateDataError, privateFile, privateJson, readPrivateIfListed } from "../../src/private-data.js";
+export { MissingPrivateDataError, privateFile, privateJson, readPrivateIfListed } from "@hr-automation/platform/private-data";
 
 function ssn(area: string, group: string, serial: string): string {
   return [area, group, serial].join("-");

@@ -5,5 +5,11 @@
   "scripts": {
     "build": "cd ../.. && node windows/install.mjs --build-only",
     "installLocal": "cd ../.. && node windows/install.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@hr-automation/platform": "0.1.0",
+    "@hr-automation/tracker": "0.1.0",
+    "zod": "^4.3.6"
   }
 }

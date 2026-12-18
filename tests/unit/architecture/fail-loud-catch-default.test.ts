@@ -30,7 +30,7 @@ import {
  */
 
 const ROOT = REPO_ROOT;
-const SRC = join(ROOT, "src");
+const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
 
 // ---------------------------------------------------------------------------
 // Pattern A: `catch { <single bare-default statement> }` (try/catch form)
@@ -147,11 +147,11 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "CLI cleanup script: a missing uploads dir is a genuinely valid 'nothing to clean' state.",
   },
-  "src/scripts/selectors/catalog.ts": {
+  "tooling/selectors/catalog.ts": {
     count: 1,
     reason: "Dev-only selector catalog generator: statSync failure on a candidate selectors.ts just means 'this dir isn't a system', a valid filter outcome.",
   },
-  "src/scripts/selectors/search.ts": {
+  "tooling/selectors/search.ts": {
     count: 1,
     reason: "Dev-only selector search CLI: tryRead returns null for a missing/unreadable file, which the caller treats as 'nothing to search here'.",
   },
@@ -272,7 +272,7 @@ const ARROW_CATCH_ALLOWLIST: CountAllowlist = {
 
 function scanStatementCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/dashboard/src")), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
+  for (const file of roots.flatMap(root => walkFiles(join(ROOT, root)))) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     for (const { start, body } of findCatchBlocks(content)) {
@@ -293,7 +293,7 @@ function scanStatementCatches(): Map<string, string[]> {
 
 function scanArrowCatches(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const file of [...walkFiles(SRC), ...walkFiles(join(REPO_ROOT, "apps/dashboard/src")), ...walkFiles(join(REPO_ROOT, "apps/server/src")), ...walkFiles(join(REPO_ROOT, "apps/worker/src")), ...walkFiles(join(REPO_ROOT, "packages"))]) {
+  for (const file of roots.flatMap(root => walkFiles(join(ROOT, root)))) {
     const content = readFileSync(file, "utf8");
     const hits: string[] = [];
     CATCH_ARROW_DEFAULT.lastIndex = 0;

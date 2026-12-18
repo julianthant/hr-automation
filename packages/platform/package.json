@@ -6,6 +6,8 @@
   "exports": {
     "./paths": "./src/paths.ts",
     "./output": "./src/output.ts",
+    "./desktop-profile": "./src/desktop-profile.ts",
+    "./private-data": "./src/private-data.ts",
     "./profile": "./src/profile.ts",
     "./sqlite": "./src/sqlite.ts",
     "./web-url": "./src/web-url.ts",

@@ -15,7 +15,7 @@
  *     NON-member, NON-prep stamped row — the surface that was SHADOWED until
  *     Task 6.3 wired effective top-level naming into the projection.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

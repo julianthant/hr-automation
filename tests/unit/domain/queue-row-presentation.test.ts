@@ -8,7 +8,7 @@
  *   - preferTraceIdSubtitle flag for batch/preview anchors
  *   - returns undefined for unmigrated rows (no queueRowKind stamped)
  */
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { resolveQueueRowPresentation, resolvePersonNameFromData } from "@hr-automation/domain/queue-row-presentation";

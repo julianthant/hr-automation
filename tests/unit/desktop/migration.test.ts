@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "vitest";
 import { closeStateDb, openStateDb } from "@hr-automation/tracker/state/db";
-import { preview } from "../../../src/desktop/legacy.js";
+import { preview } from "../../../apps/desktop/src/migration/legacy.js";
 import { initializeProfile } from "@hr-automation/platform/profile";
-import { applyMigration, rollback } from "../../../src/desktop/migration.js";
+import { applyMigration, rollback } from "../../../apps/desktop/src/migration/migration.js";
 
 const roots: string[] = [];
 const empty = Buffer.alloc(0);

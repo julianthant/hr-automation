@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import manifest from "../../../config/rebuild/legacy-preservation.json" with { type: "json" };
 import { workflowDestination } from "../../../scripts/architecture/workflow-moves.js";
-import { dashboardDestination, systemDestination } from "../../../scripts/architecture/changes.js";
+import { dashboardDestination, entryMoves, systemDestination } from "../../../scripts/architecture/changes.js";
 import { REPO_ROOT, gitVisibleFiles } from "./helpers/guard-files.js";
 
 const moved = new Map([
@@ -17,6 +17,7 @@ const moved = new Map([
 ]);
 
 const relocated = new Map([
+  ["src/cli-daemon.ts", "apps/worker/src/main.ts"],
   ["src/cli-helpers.ts", "packages/services/src/cli.ts"],
   ["src/config.ts", "packages/services/src/config.ts"],
   ["src/core/kernel/capture-geometry.ts", "packages/browser/src/capture-geometry.ts"],
@@ -262,13 +263,13 @@ const relocated = new Map([
 
 function currentSource(path: string) {
   const original = moved.get(path) ?? path.replace(/^src\/tracker\/dashboard\/hono\//, "apps/server/src/http/");
-  return relocated.get(original) ?? systemDestination(original) ?? workflowDestination(original) ?? dashboardDestination(original) ?? original;
+  return relocated.get(original) ?? systemDestination(original) ?? workflowDestination(original) ?? dashboardDestination(original) ?? entryMoves.get(original) ?? original;
 }
 
 describe("legacy source and test preservation", () => {
   it("preserves every path in the frozen pre-split baseline inventory", () => {
     assert.match(manifest.baselineCommit, /^[a-f0-9]{40}$/);
-    const visible = new Set(gitVisibleFiles(["src", "apps/server", "apps/dashboard", "packages"]));
+    const visible = new Set(gitVisibleFiles(["src", "apps", "packages", "tooling"]));
     const destinations = new Set<string>();
     for (const root of manifest.roots) {
       assert.ok(root.files.length > 0, `${root.root}: non-empty frozen inventory`);
@@ -280,6 +281,13 @@ describe("legacy source and test preservation", () => {
         if (retired.includes(path)) {
           assert.equal(existsSync(join(REPO_ROOT, path)), false, "retired path still present: " + path);
           assert.equal(existsSync(join(REPO_ROOT, currentSource(path))), false, currentSource(path));
+          continue;
+        }
+        if (path === "src/tracker/index.ts") {
+          assert.equal(existsSync(join(REPO_ROOT, path)), false);
+          const workbook = currentSource("src/tracker/exports/spreadsheet.ts");
+          assert.ok(visible.has(workbook));
+          assert.equal(workbook, "packages/services/src/workbooks/spreadsheet.ts");
           continue;
         }
         const current = currentSource(path);

@@ -9,15 +9,18 @@
   },
   "scripts": {
     "build": "node ../../tooling/desktop/build.mjs server",
-    "start": "cd ../.. && tsx --env-file-if-exists=.env src/cli.ts dashboard"
+    "start": "cd ../.. && tsx --env-file-if-exists=.env apps/server/src/cli.ts dashboard"
   },
   "dependencies": {
     "@hono/node-server": "^2.0.1",
+    "@hr-automation/browser": "0.1.0",
     "@hr-automation/contracts": "0.1.0",
     "@hr-automation/domain": "0.1.0",
     "@hr-automation/operations": "0.1.0",
     "@hr-automation/platform": "0.1.0",
+    "@hr-automation/runtime": "0.1.0",
     "@hr-automation/services": "0.1.0",
+    "@hr-automation/systems": "0.1.0",
     "@hr-automation/tracker": "0.1.0",
     "@hr-automation/workflows": "0.1.0",
     "commander": "^14.0.3",

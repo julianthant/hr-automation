@@ -29,6 +29,10 @@ describe("source policy", () => {
     const view = "src/dashboard/components/Panel.tsx";
     assert.equal(sourceMoves([file], []).size, 0);
     assert.equal(sourceMoves([file], [view]).get(file), view);
+    const tool = "tooling/ops/setup.ts";
+    const setup = "src/scripts/ops/setup.ts";
+    assert.equal(sourceMoves([tool], []).size, 0);
+    assert.equal(sourceMoves([tool], [setup]).get(tool), setup);
     const existing = inspect(original, "// baseline\n" + sized(501));
     const current = inspect(moved, "// baseline\n// extra\n" + sized(502));
     assert.equal(regressions(existing, current).length, 2);

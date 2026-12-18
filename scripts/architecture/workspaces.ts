@@ -39,13 +39,22 @@ function isPublic(manifest: Workspace, specifier: string): boolean {
   return typeof entries === "string" ? key === "." : !!entries && Object.hasOwn(entries, key);
 }
 
+const cli = "apps/server/src/cli.ts";
 const composition = "apps/server/src/dashboard-runtime.ts";
 
 function adapterViolation(root: string, file: string, specifier: string) {
   if (root === "packages/tracker" && /^(?:@hono\/|hono\b|react\b|playwright\b|(?:node:)?(?:child_process|worker_threads|http|https)$)/.test(specifier)) {
     return "Keep HTTP, UI and workflow execution outside tracker persistence";
   }
+  if (root === "apps/server" && /^@hr-automation\/(?:runtime|browser|systems)\//.test(specifier)) {
+    if (file === cli && ["@hr-automation/runtime/daemon/client", "@hr-automation/browser/launch",
+      "@hr-automation/browser/auth/duo-webauthn", "@hr-automation/systems/auth/duo-login-flows"].includes(specifier)) return;
+    if (file === "apps/server/src/desktop.ts" && specifier === "@hr-automation/runtime/daemon/worker-launch") return;
+    return "Keep worker control and browser sessions outside HTTP routes";
+  }
+  if (specifier === "@hr-automation/platform/private-data" && file !== cli) return "Private data is source CLI only";
   if (root === "apps/server" && specifier.startsWith("@hr-automation/services/") && file !== composition &&
+      !(file === cli && ["@hr-automation/services/cli", "@hr-automation/services/workbooks/export-excel"].includes(specifier)) &&
       !(file === "apps/server/src/dashboard.ts" && specifier === "@hr-automation/services/cli")) {
     return "Compose operational services outside HTTP routes";
   }

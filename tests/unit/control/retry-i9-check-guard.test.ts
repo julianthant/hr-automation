@@ -6,7 +6,7 @@
  * gone (pruned) or never existed (legacy display-only rows), the retry must
  * REFUSE, loudly. See src/workflows/separations/CLAUDE.md → "I-9 mode".
  */
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";

@@ -9,7 +9,7 @@ and it **always falls back to manual phone Duo** on any failure — flag-off
 behavior is byte-for-byte unchanged.
 
 > Source: `packages/browser/src/auth/duo-webauthn.ts` (runtime), `packages/browser/src/auth/duo-poll.ts`
-> (integration), `packages/browser/src/auth/sso-fields.ts` (arming), `src/scripts/ops/duo-webauthn-enroll.ts`
+> (integration), `packages/browser/src/auth/sso-fields.ts` (arming), `tooling/ops/duo-webauthn-enroll.ts`
 > (enrollment). Module-level gotchas + dated lessons live in `src/infra/auth/CLAUDE.md`.
 
 ---

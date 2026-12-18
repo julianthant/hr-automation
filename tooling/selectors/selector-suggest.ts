@@ -1,20 +1,3 @@
-/**
- * Operator/dev CLI: suggest candidate Playwright selectors from an a11y snapshot.
- *
- * Part of the selector-map loop. When a selector breaks, capture the page and
- * pipe the snapshot in with what you're trying to target:
- *
- *   playwright-cli -s=sel --raw snapshot > /tmp/snap.yml
- *   tsx --env-file=.env src/scripts/ops/selector-suggest.ts /tmp/snap.yml \
- *     --intent "the Save button" [--current "button.oldSave"]
- *   # or pipe:
- *   playwright-cli --raw snapshot | tsx --env-file=.env \
- *     src/scripts/ops/selector-suggest.ts --intent "Employee ID field"
- *
- * Prints candidate locators ranked most-likely first. You still VERIFY each one
- * live and add `// verified <date>` + regen the catalog per the selector-map
- * skill — this only proposes.
- */
 import { readFileSync } from "node:fs";
 import { suggestSelectors } from "@hr-automation/services/llm/selector-suggest";
 
@@ -47,7 +30,7 @@ async function readStdin(): Promise<string> {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (!args.intent) {
-    console.log('Usage: tsx --env-file=.env src/scripts/ops/selector-suggest.ts [snapshot.yml] --intent "<what to target>" [--current "<broken selector>"]');
+    console.log('Usage: tsx --env-file=.env tooling/selectors/selector-suggest.ts [snapshot.yml] --intent "<what to target>" [--current "<broken selector>"]');
     process.exitCode = 2;
     return;
   }

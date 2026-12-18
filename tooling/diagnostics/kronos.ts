@@ -1,21 +1,5 @@
-/**
- * Kronos dev tool — Old + New Kronos auth + per-subcommand action.
- *
- * Subcommands:
- *   map      — auth + nav to both timecard pages, keep browsers open for
- *              playwright-cli mapping (was kronos-map.ts).
- *   test     — auth + run checkTimecardDates on both Kronos systems in
- *              parallel, dump results, leave browsers open (was
- *              test-kronos-timecard.ts).
- *   explore  — auth + open Old Kronos "Go To" menu and dump menu items, then
- *              page.pause() in both browsers for selector discovery (was
- *              explore-kronos-selectors.ts).
- *
- * Usage:
- *   tsx --env-file=.env src/scripts/debug/kronos.ts <map|test|explore> [<EID>]
- *
- * Default EID is `10598634` (matches the legacy single-purpose scripts).
- */
+import { isMainModule } from "../main-module.js";
+
 import type { Page } from "playwright";
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToUKG, loginToNewKronos } from "@hr-automation/systems/auth/login";
@@ -215,7 +199,7 @@ async function runExplore(eid: string): Promise<void> {
 
 function printUsage(): void {
   console.error(
-    "Usage: tsx --env-file=.env src/scripts/debug/kronos.ts <map|test|explore> [<EID>]\n" +
+    "Usage: tsx --env-file=.env tooling/diagnostics/kronos.ts <map|test|explore> [<EID>]\n" +
       "  map      — auth both Kronos systems, navigate to timecard, keep open for selector mapping\n" +
       "  test     — auth both, run checkTimecardDates on both in parallel, dump results\n" +
       "  explore  — auth both, dump Go To menu items + button labels for selector discovery\n",
@@ -236,12 +220,7 @@ async function main(): Promise<void> {
   else await runExplore(eid);
 }
 
-const isMainModule =
-  import.meta.url === `file://${process.argv[1]}` ||
-  process.argv[1]?.endsWith("kronos.ts") ||
-  process.argv[1]?.endsWith("kronos.js");
-
-if (isMainModule) {
+if (isMainModule(import.meta.url)) {
   main().catch((err) => {
     log.error(`kronos dev tool failed: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);

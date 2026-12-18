@@ -1,4 +1,4 @@
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import { withLogContext, getLogWorkflow } from "@hr-automation/tracker/log";

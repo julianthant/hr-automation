@@ -9,7 +9,7 @@
  * orchestrator imports it dynamically with no test seam); the main
  * orchestrator.test.ts must keep the real module.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import assert from "node:assert";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";

@@ -21,7 +21,7 @@
  *   (click the "Preview" tab — the OCR row's Preview tab is available
  *   whenever `data.mode === "prepare"`, independent of `?id=`.)
  */
-import { privateValue } from "../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { buildTraceId } from "@hr-automation/domain/queue-trace-id";

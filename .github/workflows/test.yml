@@ -39,5 +39,12 @@ jobs:
       - name: Run legacy test-lint ratchet
         run: npm run lint:legacy-tests-ratchet
 
+      - name: Validate source and bundled worker imports
+        run: |
+          export HRAUTO_TRACKER_DIR="$(mktemp -d)"
+          npm run worker:validate
+          npm run build:desktop-server
+          node dist/desktop/worker.mjs --validate
+
       - name: Build dashboard
         run: npm run build:dashboard

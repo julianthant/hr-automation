@@ -15,29 +15,6 @@ import {
 import { log } from "@hr-automation/tracker/log";
 import { isMainModule } from "../main-module.js";
 
-/**
- * One-time enrollment of a CDP virtual authenticator as an independent Duo
- * security key, for hands-off Duo MFA at runtime.
- *
- * What it does:
- *  1. Launches Chromium and signs into `duo.ucsd.edu` (UCSD SSO).
- *  2. Completes the FIRST Duo manually — the operator approves once on their
- *     phone (a fresh machine has no credential to auto-assert with yet).
- *  3. On the Duo device-management portal, adds a new device by driving the
- *     "Add a device → Touch ID" (or Security key) flow. A CDP virtual
- *     authenticator answers the WebAuthn registration ceremony automatically.
- *  4. Exports the freshly-created credential (incl. its private key) and writes
- *     it to `.auth/duo-webauthn.json` (gitignored).
- *
- * After this, set `HR_AUTOMATION_DUO_WEBAUTHN=1` and every login flow approves
- * Duo via the virtual authenticator with no phone push (see
- * `src/infra/auth/duo-webauthn.ts`). Re-run only to rotate the key or enroll on
- * a new machine. Chromium-only.
- *
- * Usage:
- *   tsx --env-file=.env src/scripts/ops/duo-webauthn-enroll.ts [--security-key] [--name "<label>"] [--out <path>]
- */
-
 const DUO_PORTAL_URL = "https://duo.ucsd.edu";
 const DEVICE_MGMT_MATCH = "devicemanagement.duosecurity.com";
 const DUO_RP_ID = "duosecurity.com";

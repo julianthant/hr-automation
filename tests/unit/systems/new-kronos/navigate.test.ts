@@ -10,7 +10,7 @@
  * `log.warn`, not a throw.
  */
 
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Page } from "playwright";

@@ -1,4 +1,4 @@
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeAll, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
 

@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { parseEnrollArgs } from "../../../../src/scripts/ops/duo-webauthn-enroll.js";
+import { parseEnrollArgs } from "../../../../tooling/ops/duo-webauthn-enroll.js";
 import { DUO_WEBAUTHN_CREDENTIAL_PATH } from "@hr-automation/browser/auth/duo-webauthn";
 
 describe("parseEnrollArgs", () => {

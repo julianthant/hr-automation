@@ -21,7 +21,7 @@ Run `npm run check:architecture` for local edits or `npm run check:architecture 
 
 Targets guide review. The maximum blocks a new violation. A file or named function already over its limit can shrink or stay level. Physical line spans include blank lines inside a body. Test suite containers are exempt from the function budget. Generated paths, system selector catalogs and the demo dataset are exempt from file length. Keep executable helpers short even in those files. See [budget matching](../../scripts/architecture/limits.ts).
 
-- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. The [change checker](../../scripts/architecture/changes.ts) carries these checks and size budgets across reviewed system, workflow and dashboard moves only when the original is deleted in the same comparison. A compiler directive or marker used by tooling must have a working replacement before removal.
+- Write self-explanatory code. Put rationale, selector verification and operating constraints in the appropriate documentation or a focused test. Do not add code comments, including suppression directives. The checker parses JS and TS, including JSX, and scans styles, HTML, shell, PowerShell and C# sources. Existing comments are matched by content and multiplicity per file. The [change checker](../../scripts/architecture/changes.ts) carries these checks and size budgets across reviewed system, workflow, dashboard, entry point and tooling moves only when the original is deleted in the same comparison. A compiler directive or marker used by tooling must have a working replacement before removal.
 - Do not add application-owned `useEffect` calls, imports, aliases or exports. This applies to local UI wrappers and demos too. Installed component library internals remain library-owned. Use derived values, actions, keys and stable subscriptions to external stores. Preserve subscription cleanup and cancellation when migrating old calls. A different effect hook is not a shortcut.
 - The dashboard must keep Node built-ins, Playwright, SQLite and the native keyring on the server. Use type-only imports for shared types. Keep runtime dependencies browser-safe.
 - Do not commit focused tests. Vitest rejects `.only` even during local runs.
@@ -41,7 +41,7 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - `packages/tracker/` stores editor design files, the optional Data Bank and presentation overrides. Operations binds those files to the workflow registry.
 - `apps/server/src/` owns dashboard composition, the HTTP listener, access policy, Hono routes and SSE delivery. Inject tracker and control operations at the listener.
 - `apps/dashboard/src/`: React operator UI. It renders backend metadata and should not re-invent workflow business rules.
-- `tests/unit/`: mirrors `src/` and guards pure logic, architecture boundaries, and regression-prone helpers.
+- `tests/unit/` covers pure logic, architecture boundaries and regression-prone helpers across applications, packages and tooling.
 
 If code is used by two workflows, or one workflow plus tracker/dashboard/core/OCR, promote it out of `packages/workflows/src/definitions/<workflow>/`.
 
@@ -114,14 +114,14 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 
 ## Exports And Imports
 
-- Prefer named exports. Do not add default exports in `src/`; dashboard React entrypoints are the only current exception.
+- Prefer named exports. Do not add default exports in application, package or tooling code. Dashboard React entrypoints are the only current exception.
 - Include `.js` extensions in TypeScript ESM imports.
 - Do not import internal files across workflow folders. Import workflow entrypoints only when composing workflows intentionally.
 - Avoid broad barrels for domain modules unless they preserve a stable public surface.
 
 ## Logging And Notifications
 
-- Use `log.step/success/warn/error/waiting/debug`; do not use `console.log` in production `src/` modules outside explicit CLI/script surfaces.
+- Use `log.step/success/warn/error/waiting/debug` in production modules. Reserve `console.log` for explicit CLI and script output.
 - Structured logs must keep a readable `message` and add fields such as `category`, `occasion`, `subject`, `system`, `step`, `attempt`, `childWorkflow`, or `durationMs` when useful.
 - Operator-facing notifications must use `data.__subject` or the shared operator subject resolver first. Run ids and session ids are debug details, not primary text.
 
@@ -150,7 +150,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 ## Tests
 
 - Use **vitest** (`import { describe, it, expect } from "vitest"`). The test runner is `vitest` (not `node:test`).
-- Unit tests mirror `src/` paths.
+- Group unit tests by owning feature.
 - Shared primitives need focused tests before migration.
 - Architecture conventions that can be checked statically should have tests in `tests/unit/architecture/`.
 - Every bug fix gets a regression test unless the behavior requires live Duo/browser/PII; document that exception in the commit or plan.
@@ -171,7 +171,7 @@ Floor: Node 26.0.0 (pinned via `engines` + `.nvmrc`). Prefer the Node 26 primiti
 | `styleText("red", s)` from `node:util` | `chalk.red(s)` / `pc.red(s)` | Colored CLI output |
 | `node:sqlite` (via `@hr-automation/platform/sqlite`) | `better-sqlite3` | Any SQLite — project default |
 | `Object.groupBy(iter, fn)` | Reduce-into-accumulator | Bucketing items by key |
-| `node:util.parseArgs` | `commander` (for **new internal scripts only**) | Tiny scripts in `src/scripts/` that don't need commander's subcommand tree |
+| `node:util.parseArgs` | `commander` (for **new internal scripts only**) | Tiny scripts in `tooling/` that don't need commander's subcommand tree |
 
 **Type-stripping note:** The codebase uses `tsx` for runtime TS execution. Native `node --strip-types` is intentionally NOT used because the codebase imports relative paths with `.js` extensions and Node 26's strip-types mode does not rewrite `.js` → `.ts`. Migrating to native execution would require rewriting every relative import — rejected for a marginal cold-start win. If `tsx` ever drops support, revisit then.
 
@@ -188,7 +188,7 @@ node --permission \
   --allow-fs-write=/Users/$USER/Documents/hr-automation/.tracker/screenshots \
   --allow-fs-write=/tmp \
   --allow-child-process \
-  ./node_modules/.bin/tsx --env-file=.env src/cli-daemon.ts <workflow>
+  ./node_modules/.bin/tsx --env-file=.env apps/worker/src/main.ts <workflow>
 ```
 
 Required flags:

@@ -1,5 +1,5 @@
-import { preview } from "./desktop/legacy.js";
-import { applyMigration, rollback } from "./desktop/migration.js";
+import { preview } from "./migration/legacy.js";
+import { applyMigration, rollback } from "./migration/migration.js";
 import { ProfileError, requireProfile } from "@hr-automation/platform/profile";
 
 function describe(plan: ReturnType<typeof preview>) {

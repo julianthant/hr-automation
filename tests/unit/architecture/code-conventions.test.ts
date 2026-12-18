@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = process.cwd();
-const SRC = join(ROOT, "src");
+const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -40,7 +40,7 @@ function isAllowedDashboardBasename(basename: string): boolean {
 
 describe("codebase conventions", () => {
   it("does not add default exports in src", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+    const violations = roots.flatMap(root => walk(join(ROOT, root)))
       .filter((file) => !rel(file).startsWith("apps/dashboard/src/"))
       .filter((file) => /\bexport\s+default\b/.test(readFileSync(file, "utf8")))
       .map(rel)
@@ -49,7 +49,7 @@ describe("codebase conventions", () => {
   });
 
   it("does not call process.removeAllListeners for SIGINT or SIGTERM", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+    const violations = roots.flatMap(root => walk(join(ROOT, root)))
       .filter((file) => /removeAllListeners\(["']SIG(INT|TERM)["']\)/.test(readFileSync(file, "utf8")))
       .map(rel)
       .sort();
@@ -59,9 +59,9 @@ describe("codebase conventions", () => {
   it("keeps production console logging behind the shared logger or explicit CLI/scripts", () => {
     const allowed = [
       "packages/tracker/src/log.ts",
-      "src/cli.ts",
-      "src/cli-daemon.ts",
-      "src/scripts/",
+      "apps/server/src/cli.ts",
+      "apps/worker/src/main.ts",
+      "tooling/",
       "/scripts/",
       // Browser-side React SPA — log.* uses Node AsyncLocalStorage and is unavailable
       // in the browser. console.warn/error are the correct idiom for client-side diagnostics.
@@ -72,7 +72,7 @@ describe("codebase conventions", () => {
     ];
     // Broadened from (log|warn|error|info|debug) to \w+ to catch all console methods:
     // table/dir/trace/group/time/count/assert/clear/groupCollapsed/groupEnd, etc.
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+    const violations = roots.flatMap(root => walk(join(ROOT, root)))
       .filter((file) => {
         const path = rel(file);
         return !allowed.some((prefix) => path.startsWith(prefix) || path.includes(prefix) || path === prefix);
@@ -96,7 +96,7 @@ describe("codebase conventions", () => {
   });
 
   it("does not place .tsx files outside apps/dashboard/src/", () => {
-    const violations = [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]
+    const violations = roots.flatMap(root => walk(join(ROOT, root)))
       .filter((file) => !rel(file).startsWith("apps/dashboard/src/"))
       .filter((file) => file.endsWith(".tsx"))
       .map(rel)
@@ -106,7 +106,7 @@ describe("codebase conventions", () => {
 
   it("keeps src filenames aligned with naming rules (kebab-case outside dashboard; React patterns inside dashboard)", () => {
     const violations: string[] = [];
-    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
+    for (const file of roots.flatMap(root => walk(join(ROOT, root)))) {
       const path = rel(file);
       const basename = path.split("/").pop() ?? "";
       const inDashboard = path.startsWith("apps/dashboard/src/");

@@ -1,21 +1,3 @@
-/**
- * Operator CLI: explain a workflow failure using the free-tier LLM pool.
- *
- * Paste a cryptic error (the raw first line `classifyError` couldn't map) and
- * get a category + plain-English cause + suggested recovery. Safe by design —
- * a read-only, on-demand consumer of `triageFailure`; it touches no run state
- * and never blocks a live workflow (the deliberate reason triage is NOT wired
- * into the fragile terminal-emit hot path).
- *
- * Usage:
- *   tsx --env-file=.env src/scripts/ops/triage-failure.ts "<error text>" \
- *     [--workflow separations] [--step transaction] [--system ucpath]
- *   # or pipe the error in:
- *   cat error.txt | tsx --env-file=.env src/scripts/ops/triage-failure.ts --workflow ocr
- *
- * Requires at least one provider key (GEMINI_API_KEY*, GROQ_API_KEY*, …); with
- * none configured it prints a clear "no LLM keys" note and exits non-zero.
- */
 import { triageFailure, summarizeTriage } from "@hr-automation/services/llm/triage";
 
 interface ParsedArgs {
@@ -51,7 +33,7 @@ async function main(): Promise<void> {
   const parsed = parseArgs(process.argv.slice(2));
   const error = parsed.error || (await readStdin());
   if (!error) {
-    console.log('Usage: tsx --env-file=.env src/scripts/ops/triage-failure.ts "<error text>" [--workflow W] [--step S] [--system SYS]');
+    console.log('Usage: tsx --env-file=.env tooling/diagnostics/triage-failure.ts "<error text>" [--workflow W] [--step S] [--system SYS]');
     process.exitCode = 2;
     return;
   }

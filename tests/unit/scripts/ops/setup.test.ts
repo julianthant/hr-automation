@@ -16,7 +16,7 @@ import {
   checkDirWritable,
   renderResults,
   writeEnvVar,
-} from "../../../../src/scripts/ops/setup.js";
+} from "../../../../tooling/ops/setup.js";
 import { readFileSync } from "node:fs";
 
 // Use a dedicated tmp dir per test group so tests don't stomp on the real

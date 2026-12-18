@@ -6,7 +6,7 @@
  * daemons; the underlying file readers (queueFilePath, daemonsDir) are
  * already covered by tests in tests/unit/core/daemon-*.test.ts.
  */
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "http";

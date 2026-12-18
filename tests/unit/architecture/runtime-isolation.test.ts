@@ -125,11 +125,11 @@ describe("D88 runtime isolation", () => {
     assert.equal(isolation.schemaVersion, 2);
     assert.deepEqual(isolation.legacy, {
       sourceRoot: "src",
-      entrypoint: "src/cli.ts",
+      entrypoint: "apps/server/src/cli.ts",
       commands: {
-        dashboard: "tsx --env-file=.env src/cli.ts dashboard",
-        "dashboard:prod": "tsx --env-file=.env src/cli.ts dashboard --prod",
-        "dashboard:watch": "tsx watch --env-file=.env src/cli.ts dashboard",
+        dashboard: "tsx --env-file=.env apps/server/src/cli.ts dashboard",
+        "dashboard:prod": "tsx --env-file=.env apps/server/src/cli.ts dashboard --prod",
+        "dashboard:watch": "tsx watch --env-file=.env apps/server/src/cli.ts dashboard",
       },
       stateRoot: ".tracker",
       artifactRoot: ".tracker",

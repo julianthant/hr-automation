@@ -5,7 +5,7 @@
  * only here and can NEVER parse into the separations termination schema (a
  * legacy replay against separations must fail loud, not terminate someone).
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 

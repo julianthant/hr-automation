@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize, relative, resolve } from "node:path";
 
 const ROOT = process.cwd();
-const SRC = join(ROOT, "src");
+const roots = ["tooling", "apps/desktop/src", "apps/dashboard/src", "apps/server/src", "apps/worker/src", "packages"];
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -59,7 +59,7 @@ describe("control module layering", () => {
 
   it("keeps operations control above workflows and tracker with dashboard composition as the only inward caller", () => {
     const violations: string[] = [];
-    for (const file of [...walk(SRC), ...walk(join(ROOT, "apps/dashboard/src")), ...walk(join(ROOT, "apps/server/src")), ...walk(join(ROOT, "apps/worker/src")), ...walk(join(ROOT, "packages"))]) {
+    for (const file of roots.flatMap(root => walk(join(ROOT, root)))) {
       const source = readFileSync(file, "utf8");
       const importer = rel(file);
       const isTracker = importer.startsWith("src/tracker/") || importer.startsWith("packages/tracker/");

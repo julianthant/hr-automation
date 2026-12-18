@@ -1,4 +1,4 @@
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   chmodSync,

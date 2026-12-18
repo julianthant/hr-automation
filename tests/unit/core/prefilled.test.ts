@@ -4,7 +4,7 @@
  *   - ctx.data — live getter on Ctx returning a fresh shallow copy
  *   - ctx.skipStep — emits a `skipped` row via Stepper's emitSkipped hook
  */
-import { privateValue } from "../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { splitPrefilled } from "@hr-automation/runtime/kernel/workflow";

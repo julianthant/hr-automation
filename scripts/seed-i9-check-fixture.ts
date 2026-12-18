@@ -15,7 +15,7 @@
  *
  *   npx tsx scripts/seed-i9-check-fixture.ts generated/.dashboard-preview/tracker
  */
-import { privateValue } from "../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";

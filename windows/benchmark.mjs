@@ -28,7 +28,7 @@ async function measure(mode) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("response", r => { if(r.url().startsWith(url + "/api/") && !r.ok()) errors.push(r.status()+" "+new URL(r.url()).pathname); });
-  const args = mode === "source" ? ["--import","tsx",process.env.HRAUTO_BENCH_SOURCE || "src/cli.ts"] : ["dist/desktop/server.mjs"];
+  const args = mode === "source" ? ["--import","tsx",process.env.HRAUTO_BENCH_SOURCE || "apps/server/src/cli.ts"] : ["dist/desktop/server.mjs"];
   const env = {...process.env, HRAUTO_TRACKER_DIR:mkdtempSync(root+"/run-")};
   const start = performance.now();
   const probeModule = pathToFileURL(resolve("windows/benchmark-probe.mjs")).href;

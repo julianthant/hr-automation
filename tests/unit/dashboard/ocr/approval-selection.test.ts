@@ -1,4 +1,4 @@
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, expect, it } from "vitest";
 import {
   MANUAL_EID_WARNING,

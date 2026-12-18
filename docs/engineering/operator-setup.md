@@ -48,8 +48,8 @@ Open **http://localhost:5173** to monitor live workflow progress. Upload PDFs fr
 
 ### Export / Utilities
 ```bash
-tsx --env-file=.env src/cli.ts export <workflow>   # Dump JSONL tracker to xlsx
-npm run clean:tracker                              # Default 7d: prune stale .tracker JSONL and .tracker/screenshots PNGs (`--days`, `--dir`, `--no-screenshots`, `--screenshots-only` — see `src/scripts/ops/clean-tracker.ts`)
+tsx --env-file=.env apps/server/src/cli.ts export <workflow>   # Dump JSONL tracker to xlsx
+npm run clean:tracker                              # Default 30d: prune stale .tracker JSONL and .tracker/screenshots PNGs (`--days`, `--dir`, `--no-screenshots`, `--screenshots-only` — see `tooling/ops/clean-tracker.ts`)
 npm run test-login                                 # Smoke test UCPath + CRM auth
 npm run setup                                      # First-use environment validation wizard
 npm run schemas:export                             # Write each workflow's Zod input schema as JSON Schema
@@ -63,7 +63,7 @@ npm run test:architecture                          # Static architecture/convent
 npm run build:dashboard                            # Single-file dashboard build
 ```
 
-> If `npm run` is blocked, invoke tsx directly: `./node_modules/.bin/tsx --env-file=.env src/cli.ts <command>`
+> If `npm run` is blocked, invoke tsx directly: `./node_modules/.bin/tsx --env-file=.env apps/server/src/cli.ts <command>`
 
 ## Architecture
 

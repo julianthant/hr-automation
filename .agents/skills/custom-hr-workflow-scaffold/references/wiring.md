@@ -53,7 +53,7 @@ See `references/delegation-and-fanout.md` §4: add the spec file under `src/serv
 
 ## Retired patterns — do not add
 
-- ❌ `cli.ts` Commander subcommand for the workflow. `src/cli.ts` keeps only `test-login`, dashboard, export, and daemon controls.
+- ❌ `cli.ts` Commander subcommand for the workflow. `apps/server/src/cli.ts` keeps only `test-login`, dashboard, export, and daemon controls.
 - ❌ `npm run <name>` / `<name>:stop` start scripts. Dashboard is the only public start path; only daemon-`stop` scripts remain for already-wired workflows.
 - ❌ workflow-local `tracker.ts`. Kernel JSONL + dashboard are the only observability surface.
 - ❌ default exports anywhere in `src/`.

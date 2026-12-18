@@ -14,7 +14,7 @@
  * searchability strictly improves, guarded by the orchestrator's name-token
  * identity gate whenever the first read had a non-empty name.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { test, vi } from "vitest";
 import assert from "node:assert";
 import { mkdirSync, rmSync } from "node:fs";

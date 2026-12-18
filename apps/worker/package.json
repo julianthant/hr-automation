@@ -8,7 +8,11 @@
     "build": "node ../../tooling/desktop/build.mjs worker"
   },
   "dependencies": {
+    "@hr-automation/browser": "0.1.0",
+    "@hr-automation/platform": "0.1.0",
     "@hr-automation/runtime": "0.1.0",
+    "@hr-automation/services": "0.1.0",
+    "@hr-automation/systems": "0.1.0",
     "@hr-automation/tracker": "0.1.0",
     "@hr-automation/workflows": "0.1.0"
   }

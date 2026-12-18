@@ -4,7 +4,7 @@ import { inspectSource } from "./source.js";
 const markup = /<!--[\s\S]*?-->|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi;
 const stringsAndComments = /@"(?:""|[^"])*"|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const css = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?\*\//g;
-const shell = /"(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?:^|(?<=\s))#(?!\!)[^\n]*/gm;
+const shell = /"(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?:^|(?<=\s))#(?!!)[^\n]*/gm;
 
 export const supported = /\.(?:[mc]?[jt]sx?|css|html?|cs|sh|ps1)$/i;
 

@@ -24,7 +24,7 @@ import {
 import {
   DEFAULT_SCREENSHOTS_DIR,
   cleanTrackerMain,
-} from "../../../../src/scripts/ops/clean-tracker.js";
+} from "../../../../tooling/ops/clean-tracker.js";
 import {
   openStateDb,
   closeStateDbForTests,

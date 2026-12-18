@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(import.meta.dirname, "../..");
 const desktop = resolve(root, "dist/desktop");
-const entries = { server: "src/cli.ts", worker: "apps/worker/src/main.ts" };
+const entries = { server: "apps/server/src/cli.ts", worker: "apps/worker/src/main.ts" };
 
 function moduleURL(file) {
   const rel = relative(desktop, file).replaceAll("\\", "/");
@@ -20,15 +20,15 @@ const modulePaths = {
       const name = relative(root, path).replaceAll("\\", "/");
       if (name.startsWith("node_modules/")) return;
       if (/^(?:apps|src)\/dashboard\//.test(name)) throw new Error("Dashboard source in desktop backend: " + name);
-      if (!/^(?:src|apps|packages)\//.test(name) ||
+      if (!/^(?:apps|packages)\//.test(name) ||
           /(?:^|\/)(?:__tests__|tests?|fixtures?|private|\.auth|\.tracker|duo-autopilot|\.env(?:\..*)?|settings\.json)(\/|$)|\.(test|spec)\./i.test(name)) {
         throw new Error("Test fixtures are unavailable to desktop bundles");
       }
     });
     builder.onResolve({ filter: /^\./ }, ({ path, importer, resolveDir }) => {
-      const owner = file => relative(root, file).replaceAll("\\", "/").match(/^packages\/[^/]+\//)?.[0];
+      const owner = file => relative(root, file).replaceAll("\\", "/").match(/^(?:packages|apps)\/[^/]+\//)?.[0];
       const target = owner(resolve(resolveDir, path));
-      if (target && owner(importer) !== target) throw Error("Use a public workspace export: " + path);
+      if (target && owner(importer) !== target && (importer || target.startsWith("packages/"))) throw Error("Use a public workspace export: " + path);
     });
     builder.onResolve({ filter: /^@hr-automation\// }, ({ path }) => ({
       path: fileURLToPath(import.meta.resolve(path)),
@@ -67,7 +67,7 @@ export async function buildDesktopBundle(name, outputDir = desktop) {
 
 export async function buildStagedBundle(name, outputDir) {
   if (!["server", "worker", "migrate"].includes(name)) throw Error("Unknown staged entry");
-  const entry = "src/desktop-" + name + ".ts";
+  const entry = name === "migrate" ? "apps/desktop/src/migrate.ts" : "apps/" + name + "/src/desktop.ts";
   const external = ["playwright", "pdf-to-img", "@napi-rs/keyring"];
   const result = await build({
     absWorkingDir: root,
@@ -89,7 +89,7 @@ export async function buildStagedBundle(name, outputDir) {
       if (!isBuiltin(item.path) && !external.includes(item.path)) throw Error("Unpackaged dependency: " + item.path);
     }
     for (const path of Object.keys(output.inputs)) {
-      if (!/^(?:src|apps|packages|node_modules)\//.test(path) || /^(?:src\/private-data|packages\/workflows\/src\/e2e\/)/.test(path)) {
+      if (!/^(?:apps|packages|node_modules)\//.test(path) || /^(?:packages\/platform\/src\/private-data|packages\/workflows\/src\/e2e\/)/.test(path)) {
         throw Error("Unexpected packaged source: " + path);
       }
     }

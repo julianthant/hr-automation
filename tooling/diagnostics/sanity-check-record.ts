@@ -1,18 +1,3 @@
-/**
- * Operator CLI: pre-submit sanity check for an HR record.
- *
- * Feed a JSON record (a file arg or piped on stdin) and get back any implausible
- * / malformed / inconsistent fields — deterministic rule checks (email / DOB /
- * EID formats auto-detected from field names) plus an LLM cross-field pass over
- * the free-tier pool. Advisory: it exits 0 with warnings, 3 only when a blocking
- * `error`-severity issue is found, so it can gate a script if you want.
- *
- * Usage:
- *   tsx --env-file=.env src/scripts/ops/sanity-check-record.ts record.json [--workflow onboarding]
- *   echo '{"name":"name:17a6fb0c3906628f","workEmail":"jane@ucsd","employeeId":"123"}' \
- *     | tsx --env-file=.env src/scripts/ops/sanity-check-record.ts --workflow onboarding
- *   # rules only (no LLM / no API keys needed): add --no-llm
- */
 import { readFileSync } from "node:fs";
 import {
   sanityCheckRecord,
@@ -52,7 +37,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const raw = args.file ? readFileSync(args.file, "utf8") : await readStdin();
   if (!raw.trim()) {
-    console.log("Usage: tsx --env-file=.env src/scripts/ops/sanity-check-record.ts <record.json> [--workflow W] [--no-llm]");
+    console.log("Usage: tsx --env-file=.env tooling/diagnostics/sanity-check-record.ts <record.json> [--workflow W] [--no-llm]");
     process.exitCode = 2;
     return;
   }

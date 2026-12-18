@@ -2,7 +2,7 @@
  * Employee Action History loader + I-9 cross-ref — pure match helpers + a
  * fixture xlsx built in-memory so the live Action History file is not required.
  */
-import { privateValue } from "../../../../src/private-data.js";
+import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";

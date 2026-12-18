@@ -1,5 +1,5 @@
 import { isBuiltin } from "node:module";
-import { parseForESLint } from "@typescript-eslint/parser";
+import { parseAndGenerateServices } from "@typescript-eslint/typescript-estree";
 import ts from "typescript";
 import { fileBudget, measure, type Finding } from "./limits.js";
 
@@ -58,7 +58,9 @@ function serverOnly(name: string): boolean {
 }
 
 export function inspectSource(path: string, code: string): Finding[] {
-  const { ast, services } = parseForESLint(code, { filePath: path, project: false });
+  const { ast, services } = parseAndGenerateServices(code, {
+    filePath: path, project: false, comment: true, loc: true, preserveNodeMaps: true,
+  });
   const source = services.esTreeNodeToTSNodeMap.get(ast);
   const findings: Finding[] = ast.comments.map(comment => ({
     line: comment.loc.start.line,

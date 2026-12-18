@@ -14,9 +14,9 @@
 
 ## New workflow checklist (if applicable)
 
-- [ ] `defineWorkflow({ name, label, getName, getId, systems, steps, schema, detailFields, ... })` declared in `src/workflows/<name>/workflow.ts`
+- [ ] `defineWorkflow({ name, label, getName, getId, systems, steps, schema, detailFields, ... })` declared in `packages/workflows/src/definitions/<name>/workflow.ts`
 - [ ] Workflow registered (auto via `defineWorkflow`)
-- [ ] CLI command added in `src/cli.ts` (normal + `:dry`)
+- [ ] Worker registration added in `packages/workflows/src/catalog.ts` for daemon workflows
 - [ ] Workflow CLAUDE.md created with Files / Data Flow / Gotchas / Lessons sections
 - [ ] Added to "Step Tracking Per Workflow" table in root `CLAUDE.md`
 - [ ] Dry-run prints planned action without launching browser

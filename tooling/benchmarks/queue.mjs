@@ -9,6 +9,7 @@ export async function measureQueue(page, totalRows) {
   }
   const start = await taskTime();
   const timing = await page.evaluate(async () => {
+    const { document, requestAnimationFrame } = globalThis;
     const body = document.querySelector(".relay-queue-body");
     const frame = () => new Promise(requestAnimationFrame);
     const intervals = [];
