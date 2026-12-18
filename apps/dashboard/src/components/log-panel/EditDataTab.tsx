@@ -348,7 +348,7 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
                     const value = values[f.key] ?? "";
                     const fieldDirty = isDirty(f);
                     const error = errorFor(f);
-                    const showError = error != null && touched[f.key];
+                    const showError = error != null && touched[f.key] === true;
                     const invalid = showError;
                     const mono = f.inputKind === "id" || f.inputKind === "date";
                     const fullWidth = f.multiline || section.fields.length === 1;

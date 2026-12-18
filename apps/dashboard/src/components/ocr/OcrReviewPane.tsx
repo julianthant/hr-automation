@@ -351,7 +351,7 @@ function useOcrReviewPrepApi(
   const emptyPages = useMemo(() => data?.emptyPages ?? [], [data]);
 
   type PageRenderWithOrdinals =
-    | { kind: "records"; page: number; group: Array<{ record: AnyPreviewRecord; originalIndex: number }>; ordinals: number[] }
+    | { kind: "records"; page: number; group: Array<{ record: AnyPreviewRecord; originalIndex: number; rowOrdinal: number }> }
     | (Extract<PageRender, { kind: "i9-person" }> & { ordinal: number })
     | Extract<PageRender, { kind: "failed" | "empty" }>;
 
@@ -364,12 +364,7 @@ function useOcrReviewPrepApi(
         markedBlankPages,
       });
     }
-    const recordsByPage = new Map<number, Array<{ record: AnyPreviewRecord; originalIndex: number }>>();
-    recordRows.forEach(({ record: r, originalIndex }) => {
-      const page = (r as { sourcePage: number }).sourcePage;
-      if (!recordsByPage.has(page)) recordsByPage.set(page, []);
-      recordsByPage.get(page)!.push({ record: r, originalIndex });
-    });
+    const recordsByPage = Map.groupBy(recordRows, row => row.record.sourcePage);
     const list: PageRender[] = [];
     for (const [page, group] of recordsByPage) list.push({ kind: "records", page, group });
     for (const fp of failedPages) list.push({ kind: "failed", page: fp.page, failedPage: fp });
@@ -390,8 +385,8 @@ function useOcrReviewPrepApi(
     return renderList.map((item): PageRenderWithOrdinals => {
       if (item.kind === "i9-person") return { ...item, ordinal: ++n };
       if (item.kind !== "records") return item;
-      const ordinals = item.group.map(() => ++n);
-      return { ...item, ordinals };
+      const group = item.group.map(row => ({ ...row, rowOrdinal: ++n }));
+      return { ...item, group };
     });
   }, [renderList]);
 
@@ -879,10 +874,10 @@ function useOcrReviewPrepApi(
                 </section>
               );
             }
-            const { page, group, ordinals } = renderEntry;
-            if (group.length === 1) {
-              const { record, originalIndex } = group[0];
-              const rowOrdinal = ordinals[0];
+            const { page, group } = renderEntry;
+            const [single] = group;
+            if (group.length === 1 && single) {
+              const { record, originalIndex, rowOrdinal } = single;
               return (
                 <section
                   key={page}
@@ -940,14 +935,14 @@ function useOcrReviewPrepApi(
                 </section>
               );
             }
-            const cards = group.map(({ record, originalIndex }, rowIdx) => (
+            const cards = group.map(({ record, originalIndex, rowOrdinal }, rowIdx) => (
               <div key={originalIndex} data-pair-index={originalIndex}>
                 {renderFormCard({
                   record,
                   cfg,
                   totalPages,
                   originalIndex,
-                  rowOrdinal: ordinals[rowIdx],
+                  rowOrdinal,
                   ocrRunId: runId,
                   lookupTracker: lookupTrackerByIndex.get(originalIndex)!,
                   researchingIndices,

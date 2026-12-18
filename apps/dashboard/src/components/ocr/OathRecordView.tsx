@@ -120,7 +120,7 @@ function formatOathDateForDisplay(raw: string | null): string {
   if (!raw) return "";
   const trimmed = raw.trim();
   const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/.exec(trimmed);
-  if (!match) return raw;
+  if (!match?.[1] || !match[2] || !match[3]) return raw;
   const month = Number.parseInt(match[1], 10);
   const day = Number.parseInt(match[2], 10);
   const yearRaw = Number.parseInt(match[3], 10);

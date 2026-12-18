@@ -20,7 +20,13 @@ export function statusKeyForEntry(entry: StatusBearer): string {
   return entry.status;
 }
 
-const STATUS_ICON: Record<string, { Icon: LucideIcon; spin?: boolean }> = {
+export type StatusTable<T, RequiredKey extends string = never> = Record<string, T> & Record<"pending" | RequiredKey, T>;
+
+export function statusStyle<T>(styles: StatusTable<T>, key: string): T {
+  return Object.hasOwn(styles, key) ? styles[key] ?? styles.pending : styles.pending;
+}
+
+const STATUS_ICON: StatusTable<{ Icon: LucideIcon; spin?: boolean }> = {
   running: { Icon: Loader2, spin: true },
   done: { Icon: CheckCircle2 },
   failed: { Icon: AlertTriangle },
@@ -36,7 +42,7 @@ export interface MemberStatusSpec {
   spin?: boolean;
 }
 
-const MEMBER_STATUS_LABEL_TONE: Record<string, { label: string; tone: string }> = {
+const MEMBER_STATUS_LABEL_TONE: StatusTable<{ label: string; tone: string }> = {
   done: { label: "done", tone: "text-success" },
   running: { label: "running", tone: "text-primary" },
   pending: { label: "queued", tone: "text-warning" },
@@ -47,8 +53,8 @@ const MEMBER_STATUS_LABEL_TONE: Record<string, { label: string; tone: string }> 
 
 export function memberStatusSpec(member: StatusBearer): MemberStatusSpec {
   const key = statusKeyForEntry(member);
-  const labelTone = MEMBER_STATUS_LABEL_TONE[key] ?? MEMBER_STATUS_LABEL_TONE.pending;
-  const icon = STATUS_ICON[key] ?? STATUS_ICON.pending;
+  const labelTone = statusStyle(MEMBER_STATUS_LABEL_TONE, key);
+  const icon = statusStyle(STATUS_ICON, key);
   return {
     Icon: icon.Icon,
     label: labelTone.label,

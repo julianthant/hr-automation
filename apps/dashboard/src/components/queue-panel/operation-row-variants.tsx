@@ -31,7 +31,7 @@ import {
   aggregateOperationCounts,
   pickPreviewChildren,
 } from "@/components/ocr/delegation-row-helpers";
-import { statusKeyForEntry } from "@/components/shared/status-styles";
+import { statusKeyForEntry, statusStyle, type StatusTable } from "@/components/shared/status-styles";
 import { cn } from "@/lib/utils";
 
 export interface OperationRowUnifiedProps {
@@ -59,7 +59,7 @@ interface HeaderStatus {
   label: string;
 }
 
-const HEADER_STATUS: Record<string, HeaderStatus> = {
+const HEADER_STATUS: StatusTable<HeaderStatus, "needsReview"> = {
   running: {
     badge: "bg-primary/15 text-primary border border-primary/30",
     icon: Loader2,
@@ -104,8 +104,7 @@ const HEADER_STATUS: Record<string, HeaderStatus> = {
   },
 };
 
-const MEMBER_PREVIEW_ICON: Record<
-  string,
+const MEMBER_PREVIEW_ICON: StatusTable<
   { Icon: LucideIcon; color: string; spin: boolean }
 > = {
   running: { Icon: Loader2, color: "text-primary", spin: true },
@@ -121,7 +120,7 @@ export function operationHeaderHasTitle(name: string): boolean {
 
 function headerStatus(entry: TrackerEntry, ocr?: OperationOcrLink): HeaderStatus {
   if (ocr?.status === "awaiting-review") return HEADER_STATUS.needsReview;
-  return HEADER_STATUS[statusKeyForEntry(entry)] ?? HEADER_STATUS.pending;
+  return statusStyle(HEADER_STATUS, statusKeyForEntry(entry));
 }
 
 export function resolveOperationStatusLabel(
@@ -373,7 +372,7 @@ export function OperationRowUnified({
             {!expanded && previewKids.length > 0 && (
               <div className="flex flex-col border-t border-border/40 bg-card font-mono text-[10.5px]">
                 {previewKids.map((kid, i) => {
-                  const kidCfg = MEMBER_PREVIEW_ICON[kid.status] ?? MEMBER_PREVIEW_ICON.pending;
+                  const kidCfg = statusStyle(MEMBER_PREVIEW_ICON, kid.status);
                   const KidIcon = kidCfg.Icon;
                   return (
                     <button

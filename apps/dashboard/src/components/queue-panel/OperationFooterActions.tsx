@@ -134,7 +134,7 @@ export function OperationFooterActions({
         toast.error(result.status === 422 ? "Couldn't delete any entries" : "Couldn't delete entries", {
           id: t,
           description:
-            errors.length > 0
+            errors[0]
               ? `${errors[0].error}${errors.length > 1 ? ` (+${errors.length - 1} more)` : ""}`
               : body.error ?? result.error ?? `HTTP ${result.status}`,
         });
@@ -148,7 +148,7 @@ export function OperationFooterActions({
       } else {
         toast.warning("Some deletes failed", {
           id: t,
-          description: `${body.count} removed · ${errors.length} failed (${errors[0].error})`,
+          description: `${body.count} removed · ${errors.length} failed (${errors[0]?.error ?? "Unknown error"})`,
         });
         const failed = new Set(errors.map((x) => x.id));
         onDeletedIds?.(deleteIds.filter((id) => !failed.has(id)));

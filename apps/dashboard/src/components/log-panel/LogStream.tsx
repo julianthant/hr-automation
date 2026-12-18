@@ -56,7 +56,8 @@ export const SURFACES: readonly { key: Surface; label: string; icon: LucideIcon 
   { key: "edit-data", label: "Edit Data", icon: SquarePen },
 ];
 
-const CATEGORIES: { key: Category; label: string; categories: LogCategory[]; dot: string }[] = [
+type CategoryOption = { key: Category; label: string; categories: LogCategory[]; dot: string };
+const CATEGORIES: [CategoryOption, ...CategoryOption[]] = [
   { key: "all", label: "All", categories: [], dot: "bg-muted-foreground" },
   { key: "errors", label: "Errors", categories: ["error"], dot: "bg-destructive" },
   { key: "fill", label: "Fill", categories: ["fill"], dot: "bg-log-teal" },
@@ -139,18 +140,17 @@ export function mergeDisplayItems(logs: CollapsedLogEntry[], events: RunEvent[])
     .filter((entry) => !MERGE_DROPPED_EVENTS.has(entry.type))
     .map((entry) => ({ kind: "event" as const, entry }));
   const result: DisplayItem[] = [];
-  let i = 0;
-  let j = 0;
-
-  while (i < logItems.length && j < eventItems.length) {
-    if (displayItemTimestamp(logItems[i]) <= displayItemTimestamp(eventItems[j])) {
-      result.push(logItems[i++]);
-    } else {
-      result.push(eventItems[j++]);
+  const pending = eventItems.values();
+  let event = pending.next().value;
+  for (const log of logItems) {
+    while (event && displayItemTimestamp(event) < displayItemTimestamp(log)) {
+      result.push(event);
+      event = pending.next().value;
     }
+    result.push(log);
   }
-  while (i < logItems.length) result.push(logItems[i++]);
-  while (j < eventItems.length) result.push(eventItems[j++]);
+  if (event) result.push(event);
+  for (const remaining of pending) result.push(remaining);
   return result;
 }
 
@@ -204,6 +204,7 @@ export function LogStream({
   const nextFilter = resolveLogFilter(filter, initialTab, visibleSurfaces);
   if (nextFilter !== filter) setFilter(nextFilter);
 
+  const activeCategory = CATEGORIES.find(c => c.key === category) ?? CATEGORIES[0];
   const isLogs = surface === "logs";
   const previewVisible = surface === "preview";
   const nonDebugLogs = useMemo(() => logs.filter((l) => !isDebugLog(l)), [logs]);
@@ -220,11 +221,10 @@ export function LogStream({
     if (category === "all") {
       return mergeDisplayItems(nonDebugLogs, events);
     }
-    const cats = CATEGORIES.find((c) => c.key === category)?.categories ?? [];
     return nonDebugLogs
-      .filter((l) => cats.includes(getLogCategory(l.level, l.message)))
+      .filter((l) => activeCategory.categories.includes(getLogCategory(l.level, l.message)))
       .map((l) => ({ kind: "log" as const, entry: l }));
-  }, [isLogs, category, nonDebugLogs, debugLogs, events]);
+  }, [isLogs, category, activeCategory, nonDebugLogs, debugLogs, events]);
 
   const visible = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -261,8 +261,6 @@ export function LogStream({
 
   const previewHeader = previewVisible ? renderMaybeFactory(previewHeaderSlot) : undefined;
   const previewBody = previewVisible ? renderMaybeFactory(previewSlot) : undefined;
-
-  const activeCategory = CATEGORIES.find((c) => c.key === category) ?? CATEGORIES[0];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -396,6 +394,7 @@ export function LogStream({
           >
             {virtualItems.map((virtualRow) => {
               const item = visible[virtualRow.index];
+              if (!item) return null;
               return (
                 <div
                   key={virtualRow.key}

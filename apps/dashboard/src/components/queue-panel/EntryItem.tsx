@@ -23,7 +23,7 @@ import {
 } from "@/components/shared/entry-display";
 import { useElapsed, formatDuration } from "@/components/hooks/useElapsed";
 import { QueueRowCard } from "./QueueRowCard";
-import { statusKeyForEntry } from "@/components/shared/status-styles";
+import { statusKeyForEntry, statusStyle, type StatusTable } from "@/components/shared/status-styles";
 import { resolveQueueRowStatus, isDryRunEntry } from "@hr-automation/domain/queue-row-status";
 import "@hr-automation/domain/queue-row-status-index";
 import type {
@@ -39,7 +39,7 @@ interface StatusConfig {
   label: string;
 }
 
-const STATUS_CONFIG: Record<string, StatusConfig> = {
+const STATUS_CONFIG: StatusTable<StatusConfig, "cancelled"> = {
   running: {
     badge: "bg-primary/15 text-primary border border-primary/30",
     icon: Loader2,
@@ -131,10 +131,8 @@ function resolveStatusConfig(entry: TrackerEntry, derivedStatus: string | null):
   if (baseKey === "cancelled") {
     return STATUS_CONFIG.cancelled;
   }
-  if (derivedStatus && STATUS_CONFIG[derivedStatus]) {
-    return STATUS_CONFIG[derivedStatus];
-  }
-  return STATUS_CONFIG[baseKey] ?? STATUS_CONFIG.pending;
+  const key = derivedStatus && Object.hasOwn(STATUS_CONFIG, derivedStatus) ? derivedStatus : baseKey;
+  return statusStyle(STATUS_CONFIG, key);
 }
 
 interface EntryItemProps {

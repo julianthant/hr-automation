@@ -95,6 +95,28 @@ describe("derivePreviewApprovalGate", () => {
     assert.deepEqual(gate.failedPages, []);
   });
 
+  it("never treats proof for one page as proof for a missing or invalid page", () => {
+    for (const page of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      const gate = derivePreviewApprovalGate({
+        requiredPages: [1, page],
+        previewStatusByPage: { 1: "ok", [page]: "ok" },
+        selectedCount: 1,
+      });
+      assert.equal(gate.blocked, true);
+      assert.equal(gate.approveVisible, false);
+    }
+  });
+
+  it("counts shared proof once and preserves the order of outstanding page numbers", () => {
+    const gate = derivePreviewApprovalGate({
+      requiredPages: [8, 3, 1, 3],
+      previewStatusByPage: { 1: "ok" },
+      selectedCount: 2,
+    });
+    assert.equal(gate.totalCount, 3);
+    assert.deepEqual(gate.pendingPages, [3, 8]);
+  });
+
   it("includes loaded/total count in reason when pages are still loading", () => {
     const gate = derivePreviewApprovalGate({
       requiredPages: [1, 2, 3],

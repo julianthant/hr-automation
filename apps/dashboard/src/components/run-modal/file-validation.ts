@@ -31,7 +31,7 @@ export async function checkDuplicates(files: File[], signal: AbortSignal) {
 }
 
 export function useFileValidation(files: File[], open: boolean, check: boolean) {
-  const pages = useRead(open && files.length === 1 ? files[0] : null, countPages);
+  const pages = useRead(open && files.length === 1 ? files[0] ?? null : null, countPages);
   const selection = open && check && files.length ? files : null;
   const duplicates = useRead(selection, checkDuplicates);
   return {

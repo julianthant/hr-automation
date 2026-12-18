@@ -20,8 +20,9 @@ export function readUrlState() {
 type Route = ReturnType<typeof readUrlState>;
 
 function resolveWorkflow(registry: Registry, workflow: string) {
-  if (!registry.length || registry.some(item => item.name === workflow)) return workflow;
-  const fallback = registry.find(item => item.name === "onboarding") ?? registry[0];
+  const first = registry[0];
+  if (!first || registry.some(item => item.name === workflow)) return workflow;
+  const fallback = registry.find(item => item.name === "onboarding") ?? first;
   toast.warning(`Unknown workflow "${workflow}"`, {
     description: `URL ?wf= didn't match any registered workflow. Showing ${fallback.name}.`,
     duration: 6000,
@@ -31,7 +32,7 @@ function resolveWorkflow(registry: Registry, workflow: string) {
 
 function replace({ workflow, selectedId, date }: Route) {
   const params = new URLSearchParams({ wf: workflow });
-  if (selectedId) params.set("id", selectedId);
+  if (selectedId !== null) params.set("id", selectedId);
   params.set("date", date);
   if (new URLSearchParams(window.location.search).get("debug") === "1") params.set("debug", "1");
   window.history.replaceState(null, "", `${window.location.pathname}?${params}`);

@@ -27,6 +27,14 @@ export async function searchRuns(term: string, signal: AbortSignal) {
   return rows;
 }
 
+function highlightNext(options: SearchOption[], index: number, up: boolean, highlight: (key: string) => void) {
+  const next = (index + (up ? -1 : 1) + options.length) % options.length;
+  const option = options[next];
+  if (!option) return;
+  highlight(option.key);
+  document.getElementById("palette-option-" + next)?.scrollIntoView({block: "nearest"});
+}
+
 export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStart, recentRuns, close }:
   SearchBarProps & { close: () => void }) {
   const registered = useWorkflows();
@@ -81,9 +89,7 @@ export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStar
               if (e.key === "Enter") { e.preventDefault(); pick(active); }
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
-                const next = (index + (e.key === "ArrowUp" ? -1 : 1) + options.length) % options.length;
-                setHighlight(options[next].key);
-                document.getElementById("palette-option-" + next)?.scrollIntoView({block: "nearest"});
+                highlightNext(options, index, e.key === "ArrowUp", setHighlight);
               }
             }} />
           {loading && <LoaderCircle aria-label="Searching" className="motion-safe:animate-spin" />}

@@ -71,15 +71,14 @@ export function RunSelector({ runs, activeRunId, onSelect, retryTarget, deleteTa
     [runs],
   );
 
-  if (sortedRuns.length === 0) return null;
-
-  const active = sortedRuns.find((r) => r.runId === activeRunId) ?? sortedRuns[0];
+  const activeIndex = activeRunId === null ? 0 : sortedRuns.findIndex(r => r.runId === activeRunId);
+  const active = sortedRuns[activeIndex];
+  if (!active) return null;
   const activeNum = runNumber(active);
   const activeDisplay = runDisplayStatus(workflow, active);
   const totalRuns = sortedRuns.length;
-  const activeIndex = sortedRuns.findIndex((r) => r.runId === active.runId);
-  const canGoNewer = activeIndex > 0;
-  const canGoOlder = activeIndex < sortedRuns.length - 1;
+  const newer = sortedRuns[activeIndex - 1];
+  const older = sortedRuns[activeIndex + 1];
 
   const navBtnClass = cn(
     "h-8 w-8 inline-flex items-center justify-center rounded-md border border-border bg-secondary cursor-pointer transition-colors",
@@ -114,8 +113,8 @@ export function RunSelector({ runs, activeRunId, onSelect, retryTarget, deleteTa
       <button
         type="button"
         aria-label="Older run"
-        disabled={!canGoOlder}
-        onClick={() => canGoOlder && onSelect(sortedRuns[activeIndex + 1].runId)}
+        disabled={!older}
+        onClick={() => older && onSelect(older.runId)}
         className={navBtnClass}
       >
         <ChevronLeft className="w-3.5 h-3.5" />
@@ -178,8 +177,8 @@ export function RunSelector({ runs, activeRunId, onSelect, retryTarget, deleteTa
       <button
         type="button"
         aria-label="Newer run"
-        disabled={!canGoNewer}
-        onClick={() => canGoNewer && onSelect(sortedRuns[activeIndex - 1].runId)}
+        disabled={!newer}
+        onClick={() => newer && onSelect(newer.runId)}
         className={navBtnClass}
       >
         <ChevronRight className="w-3.5 h-3.5" />

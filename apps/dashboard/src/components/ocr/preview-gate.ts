@@ -17,13 +17,12 @@ export interface PreviewApprovalGate {
 }
 
 function uniqueSortedPages(pages: number[]): number[] {
-  return Array.from(
-    new Set(
-      pages
-        .filter((page) => Number.isFinite(page) && page > 0)
-        .map((page) => Math.trunc(page)),
-    ),
-  ).sort((a, b) => a - b);
+  const unique = new Set<number>();
+  for (const page of pages) {
+    if (!Number.isSafeInteger(page) || page < 1) return [];
+    unique.add(page);
+  }
+  return [...unique].sort((a, b) => a - b);
 }
 
 function formatPages(pages: number[]): string {
@@ -37,7 +36,7 @@ export function derivePreviewApprovalGate(input: PreviewApprovalGateInput): Prev
   const pendingPages = requiredPages.filter((page) => input.previewStatusByPage[page] !== "ok" && input.previewStatusByPage[page] !== "error");
   const loadedCount = requiredPages.length - failedPages.length - pendingPages.length;
 
-  if (input.selectedCount <= 0) {
+  if (!Number.isSafeInteger(input.selectedCount) || input.selectedCount <= 0) {
     return {
       blocked: true,
       approveVisible: false,

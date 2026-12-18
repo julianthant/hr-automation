@@ -257,9 +257,9 @@ export function App() {
       const idx = workflows.indexOf(workflow);
       if (idx === -1) return;
       e.preventDefault();
-      const len = workflows.length;
-      const nextIdx = e.key === "]" ? (idx + 1) % len : (idx - 1 + len) % len;
-      handleWorkflowChange(workflows[nextIdx]);
+      const offset = e.key === "]" ? 1 : -1;
+      const next = workflows[(idx + offset + workflows.length) % workflows.length];
+      if (next !== undefined) handleWorkflowChange(next);
     } else if (e.key === "g") {
       gPressedAtRef.current = performance.now();
     } else if (e.key === "t") {

@@ -12,7 +12,7 @@ function rejectPrivateData(): Plugin {
     name: "dashboard-private-data-boundary",
     enforce: "pre",
     load(id) {
-      const path = relative(repo, id.split(/[?#]/)[0]).replaceAll("\\", "/");
+      const path = relative(repo, id.split(/[?#]/)[0] ?? id).replaceAll("\\", "/");
       if (path.startsWith("node_modules/")) return;
       if (/^(?:data|config)\/|(?:^|\/)private-data\.[jt]s$|(?:^|\/)(?:__tests__|tests?|fixtures?|private|\.auth|\.tracker|duo-autopilot|\.env(?:\..*)?|settings\.json)(\/|$)|\.(test|spec)\./i.test(path)) {
         this.error("Private configuration is unavailable to the dashboard");

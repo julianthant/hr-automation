@@ -1,3 +1,4 @@
+import { statusStyle, type StatusTable } from "@/components/shared/status-styles";
 import { Loader2, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -16,7 +17,7 @@ import {
 
 const PREVIEW_KIDS = 3;
 
-const STATUS_ICON: Record<string, { Icon: LucideIcon; color: string; spin: boolean }> = {
+const STATUS_ICON: StatusTable<{ Icon: LucideIcon; color: string; spin: boolean }> = {
   running: { Icon: Loader2, color: "text-primary", spin: true },
   pending: { Icon: Clock, color: "text-warning", spin: false },
   done: { Icon: CheckCircle2, color: "text-success", spin: false },
@@ -161,7 +162,7 @@ export function GroupRowBase({
         {previewKids.length > 0 && (
           <div className="px-3.5 py-2 bg-card flex flex-col gap-1.5 font-mono text-[10.5px]">
             {previewKids.map((kid) => {
-              const cfg = STATUS_ICON[kid.status] ?? STATUS_ICON.pending;
+              const cfg = statusStyle(STATUS_ICON, kid.status);
               const Icon = cfg.Icon;
               return (
                 <div key={kid.id} className="flex items-center gap-2 min-w-0">

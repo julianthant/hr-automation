@@ -8,13 +8,14 @@ import type {
 
 export function sessionStateEqual(a: SessionState, b: SessionState): boolean {
   if (a === b) return true;
-  if (a.workflows.length !== b.workflows.length) return false;
-  if (a.duoQueue.length !== b.duoQueue.length) return false;
-  for (let i = 0; i < a.workflows.length; i++) {
-    if (!workflowEqual(a.workflows[i], b.workflows[i])) return false;
-  }
-  for (let i = 0; i < a.duoQueue.length; i++) {
-    if (!duoEntryEqual(a.duoQueue[i], b.duoQueue[i])) return false;
+  return sameOrder(a.workflows, b.workflows, workflowEqual) && sameOrder(a.duoQueue, b.duoQueue, duoEntryEqual);
+}
+
+function sameOrder<T>(a: T[], b: T[], equal: (left: T, right: T) => boolean): boolean {
+  if (a.length !== b.length) return false;
+  for (const [i, left] of a.entries()) {
+    const right = b[i];
+    if (left === undefined || right === undefined || !equal(left, right)) return false;
   }
   return true;
 }
@@ -46,19 +47,16 @@ function idleBySystemEqual(
   const bKeys = b ? Object.keys(b) : [];
   if (aKeys.length !== bKeys.length) return false;
   for (const k of aKeys) {
-    if (a![k].lastTouchAt !== b?.[k]?.lastTouchAt) return false;
-    if (a![k].refreshing !== b?.[k]?.refreshing) return false;
+    const left = a?.[k];
+    const right = b?.[k];
+    if (!left || !right || left.lastTouchAt !== right.lastTouchAt || left.refreshing !== right.refreshing) return false;
   }
   return true;
 }
 
 export function sessionsEqual(a: SessionInfo[], b: SessionInfo[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i].sessionId !== b[i].sessionId) return false;
-    if (!browsersEqual(a[i].browsers, b[i].browsers)) return false;
-  }
-  return true;
+  return sameOrder(a, b, (left, right) =>
+    left.sessionId === right.sessionId && browsersEqual(left.browsers, right.browsers));
 }
 
 function healthHistoryEqual(
@@ -69,8 +67,9 @@ function healthHistoryEqual(
   const bl = b?.length ?? 0;
   if (al !== bl) return false;
   if (al === 0) return true;
-  const la = a![al - 1];
-  const lb = b![bl - 1];
+  const la = a?.at(-1);
+  const lb = b?.at(-1);
+  if (!la || !lb) return false;
   return la.at === lb.at && la.status === lb.status;
 }
 

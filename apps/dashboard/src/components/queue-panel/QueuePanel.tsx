@@ -580,12 +580,12 @@ export function QueuePanel({
                   : <QueueEmptyCta workflow={workflow}/>}
               />
             ) : (
-              <QueueRows items={sortedUnifiedQueueRows} rowKey={queueItemKey} selectedKey={selectedId ? "flat:" + selectedId : null}>
+              <QueueRows items={sortedUnifiedQueueRows} rowKey={queueItemKey} selectedKey={selectedId != null ? "flat:" + selectedId : null}>
               {(item,index) => {
                 const band = bandOf(item);
-                const showBand=grouped && (!index || bandOf(sortedUnifiedQueueRows[index-1])!==band);
+                const previous = sortedUnifiedQueueRows[index - 1];
                 return <div key={item.sortKey}>
-                  {showBand && <div className="relay-band" data-attention={band===0}>
+                  {grouped && (!previous || bandOf(previous) !== band) && <div className="relay-band" data-attention={band===0}>
                     {bandNames[band]}<span>{bands.get(band)}</span>
                   </div>}
                   {item.kind === "group" ? (

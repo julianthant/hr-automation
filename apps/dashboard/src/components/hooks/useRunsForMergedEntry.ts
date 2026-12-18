@@ -51,17 +51,20 @@ export async function readMergedRuns(key: string, signal: AbortSignal) {
     const data = await response.json() as RunInfo[];
     return data.map(run => ({ ...run, itemId: id }));
   }));
-  return results.map((result, index) => ({
-    id: members[index][0], runs: result.status === "fulfilled" ? result.value : undefined,
-  }));
+  return members.map(([id], index) => {
+    const result = results[index];
+    return { id, runs: result?.status === "fulfilled" ? result.value : undefined };
+  });
 }
 
 type Batch = Awaited<ReturnType<typeof readMergedRuns>>;
 
 function sameRuns(a: RunInfo[], b: RunInfo[]) {
-  return a.length === b.length && a.every((run, i) =>
-    run.runId === b[i].runId && run.status === b[i].status && run.step === b[i].step &&
-    run.lastLogTs === b[i].lastLogTs && run.itemId === b[i].itemId && run.runOrdinal === b[i].runOrdinal);
+  return a.length === b.length && a.every((run, i) => {
+    const other = b[i];
+    return other && run.runId === other.runId && run.status === other.status && run.step === other.step &&
+      run.lastLogTs === other.lastLogTs && run.itemId === other.itemId && run.runOrdinal === other.runOrdinal;
+  });
 }
 
 export function combineRuns(batch: Batch, prior: RunInfo[], active: string | null, primary?: string) {
@@ -69,8 +72,8 @@ export function combineRuns(batch: Batch, prior: RunInfo[], active: string | nul
   const pooled = batch.flatMap(member => member.runs ?? fallback.get(member.id) ?? []);
   const runs = sameRuns(prior, pooled) ? prior : pooled;
   const latest = runs.at(-1)?.runId;
-  const preferred = primary && runs.some(run => run.runId === primary) ? primary : latest ?? primary ?? null;
-  const advance = latest && active && prior.length && !prior.some(run => run.runId === latest);
+  const preferred = primary !== undefined && runs.some(run => run.runId === primary) ? primary : latest ?? primary ?? null;
+  const advance = latest !== undefined && active !== null && prior.length && !prior.some(run => run.runId === latest);
   const activeRunId = advance ? latest : runs.some(run => run.runId === active) ? active : preferred;
   return { runs, activeRunId, runsError: batch.some(member => !member.runs) };
 }
@@ -82,13 +85,13 @@ export function useRunsForMergedEntry(input: UseRunsForMergedEntryInput): UseRun
   const [history, setHistory] = useScopedState(scope, {
     batch: undefined as Batch | undefined, runs: [] as RunInfo[], runsError: false,
   });
-  const [active, setActiveRunId] = useScopedState<string | null>(scope, primary || null);
+  const [active, setActiveRunId] = useScopedState<string | null>(scope, primary ?? null);
 
   if (batch && batch !== history.batch) {
     const { runs, runsError, activeRunId } = combineRuns(batch, history.runs, active, primary);
     setHistory({ batch, runs, runsError });
     setActiveRunId(activeRunId);
-  } else if (!active && primary && !batch) {
+  } else if (active === null && primary !== undefined && !batch) {
     setActiveRunId(primary);
   }
 

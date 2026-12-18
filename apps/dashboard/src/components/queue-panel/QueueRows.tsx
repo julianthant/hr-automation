@@ -24,7 +24,10 @@ const VisibleRow = memo(RowContent) as typeof RowContent;
 
 function WindowedRows<T>({ items, rowKey, selectedKey, children }: Props<T>) {
   const container = useRef<HTMLDivElement>(null);
-  const getItemKey = useCallback((index: number) => rowKey(items[index]), [items, rowKey]);
+  const getItemKey = useCallback((index: number) => {
+    const item = items[index];
+    return item === undefined ? index : rowKey(item);
+  }, [items, rowKey]);
   const list = useVirtualizer({
     count: items.length,
     getScrollElement: () => container.current?.parentElement ?? null,
@@ -41,12 +44,16 @@ function WindowedRows<T>({ items, rowKey, selectedKey, children }: Props<T>) {
   }, [list, index, selectedKey]);
   return (
     <div ref={container} className="relative w-full" style={{ height: list.getTotalSize() }}>
-      {list.getVirtualItems().map(row => (
-        <div key={row.key} ref={list.measureElement} data-index={row.index}
-          className="absolute inset-x-0 top-0 flow-root" style={{ transform: "translateY(" + row.start + "px)" }}>
-          <VisibleRow item={items[row.index]} index={row.index} render={children} />
-        </div>
-      ))}
+      {list.getVirtualItems().map(row => {
+        const item = items[row.index];
+        if (item === undefined) return null;
+        return (
+          <div key={row.key} ref={list.measureElement} data-index={row.index}
+            className="absolute inset-x-0 top-0 flow-root" style={{ transform: "translateY(" + row.start + "px)" }}>
+            <VisibleRow item={item} index={row.index} render={children} />
+          </div>
+        );
+      })}
     </div>
   );
 }

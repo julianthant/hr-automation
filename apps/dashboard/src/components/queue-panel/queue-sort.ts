@@ -113,23 +113,12 @@ export function buildDaemonOperationSortRepresentative(
   workflowLabel: string,
 ): TrackerEntry {
   const title = resolveDaemonOperationQueueTitle(workflowLabel, members, operationParentRunId);
-  if (members.length === 0) {
-    return {
-      workflow: "",
-      id: operationParentRunId,
-      timestamp: "",
-      status: "pending",
-      runId: operationParentRunId,
-      data: { __subject: title },
-    };
-  }
-  const wf = members[0].workflow;
-  const tsSorted = [...members].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-  const earliestTs = tsSorted[0].timestamp;
-  const logs = members.map((m) => m.firstLogTs).filter(Boolean) as string[];
-  const earliestLog = logs.length > 0 ? [...logs].sort()[0] : "";
+  const [first] = members;
+  const earliestTs = members.reduce((earliest, member) =>
+    member.timestamp.localeCompare(earliest) < 0 ? member.timestamp : earliest, first?.timestamp ?? "");
+  const earliestLog = members.map(m => m.firstLogTs).filter(ts => !!ts).sort()[0];
   return {
-    workflow: wf,
+    workflow: first?.workflow ?? "",
     id: operationParentRunId,
     timestamp: earliestTs,
     runId: operationParentRunId,
