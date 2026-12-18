@@ -1,16 +1,3 @@
-/**
- * Verification harness for the scroll-and-capture `Session.captureFullPage`.
- *
- * Boots a REAL headless Chromium, loads fixtures that reproduce the two live
- * failure modes the operator saw — a fixed Kuali-style modal with its own inner
- * overflow + a sticky "unsupported browser" banner, and a UCPath-style
- * same-origin iframe whose content scrolls inside a short fixed-height box — plus
- * a plain tall window page and a short page, and runs the actual production
- * `Session.captureFullPage` against each. Writes the PNG slices under
- * `generated/.screenshot-verify/` so they can be eyeballed.
- *
- * Run: tsx scripts/verify-fullpage-capture.ts
- */
 import { chromium } from 'playwright'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'

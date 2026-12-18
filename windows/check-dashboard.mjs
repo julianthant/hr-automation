@@ -1,5 +1,3 @@
-// Run after building the dashboard with node --import tsx windows/check-dashboard.mjs.
-// Add --integrated when the account, Duo, preferences and inbox branches are merged.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";

@@ -1,4 +1,3 @@
-/** Live smoke: run addPayRule through lookup fill (no Save). */
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {

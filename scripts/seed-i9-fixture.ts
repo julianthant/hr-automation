@@ -1,25 +1,3 @@
-/**
- * Seed a synthetic STANDALONE i9 OCR review row (terminal `done`, the
- * read-only UCPath person-check report) into an isolated tracker dir, for
- * headless dashboard verification of the i9 form type with `playwright-cli`.
- *
- * Mirrors the real shape `runOcrOrchestrator`'s `writeTracker` stamps for a
- * standalone completed prep row (see `src/workflows/ocr/orchestrator.ts`),
- * trimmed to the fields the dashboard's OcrReviewPane / VerifyRecordView
- * read. Records + checks are built with the REAL i9 form-spec helpers
- * (`buildI9Checks` / `applyPersonMatchToI9Record`) so the fixture cannot
- * drift from the production record shape.
- *
- * Usage:
- *   tsx scripts/seed-i9-fixture.ts [trackerDir]
- *   (default: generated/.dashboard-preview/tracker — gitignored)
- *
- * Then:
- *   npm run build:dashboard
- *   HRAUTO_TRACKER_DIR=generated/.dashboard-preview/tracker npm run dashboard:prod -- --port 3944
- *   playwright-cli -s=i9 open "http://localhost:3944/?wf=ocr&id=i9-fixture"
- *   (open the Preview tab — available whenever `data.mode === "prepare"`.)
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -126,5 +104,4 @@ emitTrackerRow(
   dir,
 );
 
-// eslint-disable-next-line no-console
 console.log(`[seed-i9-fixture] i9 row → id=${id} runId=${runId.slice(0, 8)}… trace=${traceId}`);

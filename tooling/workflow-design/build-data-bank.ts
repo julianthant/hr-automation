@@ -1,17 +1,3 @@
-// Assemble the Workflow Data Bank from the mined raw fragments.
-//
-// Reads:
-//   config/workflow-design/data-bank/raw/systems/<sys>.json   (DataBankOperation[])
-//   config/workflow-design/data-bank/raw/workflows/<wf>.json  (WorkflowDataBank)
-//   config/workflow-design/data-bank/raw/<wf>.json            (combined { workflow, systemOps } — the pilot shape)
-// Writes (assembled, deduped):
-//   config/workflow-design/data-bank/systems/<sys>.json       (SystemCatalog)
-//   config/workflow-design/data-bank/workflows/<wf>.json      (WorkflowDataBank)
-//   config/workflow-design/data-bank/index.json               (DataBank — the palette loads this)
-//
-// Pure `buildDataBankFromRaw(...)` is exported for tests; `main()` does the I/O.
-// Run with: `npm run data-bank:build`
-
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -25,7 +11,6 @@ import { isMainModule } from "../main-module.js";
 
 const DATA_BANK_DIR = "config/workflow-design/data-bank";
 
-/** Display order (anything unlisted sorts after, then alpha); control flow last. */
 const SYSTEM_ORDER = [
   "ucpath",
   "kuali",
@@ -53,13 +38,10 @@ const SYSTEM_LABELS: Record<string, string> = {
 };
 
 export interface RawFragments {
-  /** Flat pool of every system palette op (from raw/systems/*.json + any combined). */
   systemOps: DataBankOperation[];
-  /** Every workflow's sequence (from raw/workflows/*.json + any combined). */
   workflows: WorkflowDataBank[];
 }
 
-/** Assemble + diagnose. Pure given the parsed fragments + a timestamp. */
 export function buildDataBankFromRaw(
   raw: RawFragments,
   generatedAt: string,
@@ -85,7 +67,6 @@ function listJson(dir: string): string[] {
     .map((f) => join(dir, f));
 }
 
-/** Gather every raw fragment from disk into the flat pools the assembler wants. */
 function collectRawFragments(root: string): RawFragments {
   const rawDir = join(root, DATA_BANK_DIR, "raw");
   const systemOps: DataBankOperation[] = [];
@@ -103,7 +84,6 @@ function collectRawFragments(root: string): RawFragments {
     else console.warn(`[data-bank] ${file}: expected WorkflowDataBank, skipping`);
   }
 
-  // Combined fragments at raw/<wf>.json (the pilot shape: { workflow, systemOps }).
   for (const file of listJson(rawDir)) {
     const obj = readJson(file) as { workflow?: WorkflowDataBank; systemOps?: DataBankOperation[] };
     if (obj?.workflow && Array.isArray(obj.workflow.steps)) workflows.push(obj.workflow);

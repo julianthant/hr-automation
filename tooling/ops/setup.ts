@@ -1,21 +1,3 @@
-// First-use environment validation wizard.
-//
-// Runs a fixed sequence of checks to verify the operator's workstation can run
-// any workflow. Each check prints one of [ok] / [warn] / [fail] with a fix
-// suggestion. Exit 0 if all pass (or only warnings); exit 1 if any fail.
-//
-// Usage:
-//   npm run setup
-//
-// Design notes:
-//   * Never log env-var VALUES — only existence. `.env` is secrets.
-//   * Keep each check small + synchronous (or await a quick process) so the
-//     wizard finishes in a few seconds.
-//   * macOS notification capability (`osascript`) is warn-only on non-darwin so
-//     Linux/Windows operators aren't blocked.
-//   * We do NOT use the `log` module here — the wizard output is its own thing,
-//     and the log module would emit colored prefixes we don't want for checks.
-
 import { styleText } from "node:util";
 import {
   existsSync,
@@ -36,17 +18,9 @@ export interface CheckResult {
   name: string;
   status: CheckStatus;
   message: string;
-  /** Suggested remediation. Omitted when status is "ok". */
   fix?: string;
 }
 
-// ─── Individual check helpers (exported for testing) ──────────────────────────
-
-/**
- * Check that a `.env` file exists and contains the two required keys. Never
- * reads or surfaces the values — only existence of the key prefix. Accepts a
- * custom cwd for test isolation.
- */
 export function checkEnvFile(cwd: string = process.cwd()): CheckResult {
   const envPath = path.join(cwd, ".env");
   if (!existsSync(envPath)) {
@@ -60,8 +34,6 @@ export function checkEnvFile(cwd: string = process.cwd()): CheckResult {
   const contents = readFileSync(envPath, "utf-8");
   const required = ["UCPATH_USER_ID", "UCPATH_PASSWORD"];
   const missing = required.filter(
-    // Match key at line start, optionally preceded by whitespace, followed by =.
-    // We don't parse values — just confirm the key line is present.
     (key) => !new RegExp(`^\\s*${key}\\s*=`, "m").test(contents),
   );
   if (missing.length > 0) {
@@ -79,10 +51,6 @@ export function checkEnvFile(cwd: string = process.cwd()): CheckResult {
   };
 }
 
-/**
- * Check Node.js major version ≥ 26. Uses `process.versions.node` rather than
- * shelling out so the check works uniformly across Unix + Windows.
- */
 export function checkNodeVersion(
   versionString: string = process.versions.node,
 ): CheckResult {
@@ -111,11 +79,6 @@ export function checkNodeVersion(
   };
 }
 
-/**
- * Confirm `tsx` is available via node_modules/.bin (which is how all npm
- * scripts in this repo invoke it). Falls back to `which tsx` for direct-cli
- * users. Pure filesystem check — never spawns the tool itself.
- */
 export function checkTsx(cwd: string = process.cwd()): CheckResult {
   const localBin = path.join(
     cwd,
@@ -152,20 +115,6 @@ export function checkTsx(cwd: string = process.cwd()): CheckResult {
   };
 }
 
-/**
- * Probe for Playwright chromium browsers. We don't run `npx playwright
- * install --dry-run` here (too slow + ambiguous); instead we just check the
- * platform's chromium cache directory. If no chromium-* subdir exists, the
- * browsers aren't installed yet.
- *
- * Cache locations:
- *   * darwin: ~/Library/Caches/ms-playwright
- *   * linux:  ~/.cache/ms-playwright
- *   * win32:  %USERPROFILE%/AppData/Local/ms-playwright
- *
- * Env override `PLAYWRIGHT_BROWSERS_PATH` takes precedence (Playwright honors
- * this as the cache root).
- */
 export function checkPlaywrightBrowsers(
   homedir: string = os.homedir(),
   envOverride?: string,
@@ -185,7 +134,6 @@ export function checkPlaywrightBrowsers(
   for (const dir of candidates) {
     if (!existsSync(dir)) continue;
     try {
-      // Require at least one chromium-* subdirectory.
       const has = readdirSync(dir).some((f) => f.startsWith("chromium-"));
       if (has) {
         return {
@@ -204,11 +152,6 @@ export function checkPlaywrightBrowsers(
   };
 }
 
-/**
- * Verify a directory is writable by touching + deleting a temp file. Creates
- * the dir if missing (mkdir recursive). Returns `fail` on any I/O error, since
- * workflows cannot run without tracker + screenshot persistence.
- */
 export function checkDirWritable(
   name: string,
   dir: string,
@@ -234,10 +177,6 @@ export function checkDirWritable(
   }
 }
 
-/**
- * Check macOS notification capability. On non-darwin, emit a warning (not a
- * failure) — tracker notifications are nice-to-have, not required.
- */
 export function checkNotifyCapability(): CheckResult {
   if (process.platform !== "darwin") {
     return {
@@ -267,10 +206,6 @@ export function checkNotifyCapability(): CheckResult {
   }
 }
 
-/**
- * Probe for `jq` on PATH. Used by a handful of operator scripts (diagnostic
- * JSONL greps). Warn-only — workflows don't depend on it.
- */
 export function checkJq(): CheckResult {
   try {
     const which = process.platform === "win32" ? "where" : "which";
@@ -294,10 +229,6 @@ export function checkJq(): CheckResult {
   };
 }
 
-/**
- * Read or create the .env file in `cwd`, set or replace `key=value`.
- * Idempotent. Preserves trailing newline. Never logs the value.
- */
 export function writeEnvVar(cwd: string, key: string, value: string): void {
   const envPath = path.join(cwd, ".env");
   let contents = "";
@@ -315,13 +246,6 @@ export function writeEnvVar(cwd: string, key: string, value: string): void {
   writeFileSync(envPath, contents);
 }
 
-// ─── Orchestration ────────────────────────────────────────────────────────────
-
-/**
- * Run every check in order. Returns the results array so tests can inspect
- * shape without invoking the process-exit wrapper. Callers that want the
- * standard exit behavior should use `setupMain()`.
- */
 export function runAllChecks(cwd: string = process.cwd()): CheckResult[] {
   return [
     checkEnvFile(cwd),
@@ -364,10 +288,6 @@ function renderStatus(s: CheckStatus): string {
   return styleText("red","[fail]");
 }
 
-/**
- * Pretty-print a results array. Returns the exit code (0 if all pass or only
- * warnings, 1 if any fails). Kept pure for testing.
- */
 export function renderResults(results: CheckResult[]): {
   exitCode: number;
   output: string;
@@ -417,7 +337,6 @@ export function setupMain(): number {
   return exitCode;
 }
 
-// Only run when invoked directly (not when imported by tests).
 if (isMainModule(import.meta.url)) {
   process.exit(setupMain());
 }

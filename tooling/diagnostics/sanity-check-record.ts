@@ -44,8 +44,6 @@ async function main(): Promise<void> {
 
   let record: CheckableRecord;
   try {
-    // Flatten one level so nested objects (employee.name) still get scanned by
-    // the LLM pass; rule field-name inference works on the flattened keys.
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     record = flatten(parsed);
   } catch (err) {
@@ -73,7 +71,6 @@ async function main(): Promise<void> {
   if (hasBlockingIssue(issues)) process.exitCode = 3;
 }
 
-/** Flatten a nested object one+ levels deep into `a.b` dotted string keys. */
 function flatten(obj: Record<string, unknown>, prefix = ""): CheckableRecord {
   const out: CheckableRecord = {};
   for (const [k, v] of Object.entries(obj)) {

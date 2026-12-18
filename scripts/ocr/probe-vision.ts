@@ -1,17 +1,3 @@
-/**
- * OCR vision-callability probe — diagnostic, not part of the runtime path.
- *
- * `probe-providers.ts` confirms a key authenticates and lists models. That is
- * NOT the same as "this model is callable on my free tier" — a model can be
- * visible in /v1/models yet 402/403 on the free plan. This probe sends ONE real
- * image OCR request per candidate model (first key of each provider) and reports:
- *   - does the free tier actually run it,
- *   - did it read the text (proves vision works), and
- *   - prompt_tokens (real image-token cost → seeds the TPM buckets).
- *
- * Run:  tsx --env-file=.env scripts/ocr/probe-vision.ts [imagePath]
- * Default image: a dashboard screenshot (contains real UI text to OCR).
- */
 import fs from "node:fs/promises";
 
 const IMAGE_PATH = process.argv[2] ?? ".screenshots/08-ocr-tab.png";

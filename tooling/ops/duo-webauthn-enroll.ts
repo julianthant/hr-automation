@@ -25,7 +25,6 @@ export interface EnrollOptions {
   out: string;
 }
 
-/** Parse CLI argv into enrollment options. Pure — exported for tests. */
 export function parseEnrollArgs(argv: string[]): EnrollOptions {
   const flagValue = (flag: string): string | undefined => {
     const i = argv.indexOf(flag);
@@ -38,12 +37,10 @@ export function parseEnrollArgs(argv: string[]): EnrollOptions {
   };
 }
 
-/** The Duo "Add a device" tile / prompt factor label to target per transport. */
 function deviceTypePattern(transport: DuoWebAuthnTransport): RegExp {
   return transport === "usb" ? /security key/i : /touch id/i;
 }
 
-/** Click the first visible link/button/text matching any pattern. Returns what matched, or undefined. */
 async function clickFirst(page: Page, patterns: RegExp[], timeoutMs = 8_000): Promise<string | undefined> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -73,7 +70,6 @@ interface CdpCredential {
 }
 
 async function setupVirtualAuthenticator(cdp: CDPSession, transport: DuoWebAuthnTransport): Promise<string> {
-  // Clear any dangling authenticator first (one `internal` per environment).
   await cdp.send("WebAuthn.enable").catch(() => {});
   await cdp.send("WebAuthn.disable").catch(() => {});
   await cdp.send("WebAuthn.enable");
@@ -99,7 +95,6 @@ async function setupVirtualAuthenticator(cdp: CDPSession, transport: DuoWebAuthn
   }
 }
 
-/** Poll the authenticator until a credential appears (the registration ceremony completed). */
 async function awaitCreatedCredential(
   cdp: CDPSession,
   authenticatorId: string,
@@ -121,9 +116,6 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
   log.step(`Duo WebAuthn enrollment starting (transport=${opts.transport}, name="${opts.deviceName}")`);
   const { browser, context, page } = await launchBrowser();
   try {
-    // Duo gates the "Add Security key" tile behind
-    // `isExternalCTAP2SecurityKeySupported`, absent in Playwright Chromium —
-    // shim it true before the portal scripts run so the tile is offered.
     if (opts.transport === "usb") {
       await page.addInitScript(ctap2SupportShim).catch(() => {});
     }
@@ -133,14 +125,6 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
     await fillSsoCredentials(page);
     await clickSsoSubmit(page);
 
-    // The enrollment login has no working hands-off credential yet, so the first
-    // Duo must be approved on the phone. Duo's portal prompt defaults to a
-    // platform-auth ("Use Touch ID") screen that does NOT self-send a push — and
-    // its native OS dialog can hide the factor text from the DOM, so the poll
-    // loop's factor-screen auto-push never fires and nothing reaches the phone.
-    // Proactively reveal the method list and send a Duo Push (fire-once) so the
-    // operator only has to tap approve. Best-effort: if the controls aren't found,
-    // the operator can still complete the visible prompt by hand.
     let pushSent = false;
     let revealedOptions = false;
     const pushControl = (): ReturnType<Page["getByRole"]> =>
@@ -158,8 +142,6 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
           return;
         }
         if (!revealedOptions) {
-          // Dismiss a possible native platform-auth dialog that blocks DOM clicks,
-          // then open the full "Other options" method list.
           await page.keyboard.press("Escape").catch(() => {});
           const other = page
             .getByRole("link", { name: /other options|other methods/i })
@@ -168,8 +150,6 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
           if ((await other.count().catch(() => 0)) > 0) {
             await other.click({ timeout: 3_000 }).catch(() => {});
             revealedOptions = true;
-            // Let the list render before the next pass clicks Duo Push — clicking
-            // mid-navigation lands Duo on an /error page.
             await page.waitForTimeout(1_500);
           }
         }
@@ -198,9 +178,7 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
 
     const typeClicked = await clickFirst(page, [deviceTypePattern(opts.transport)]);
     log.step(`Selected device type: ${typeClicked ?? "(not found — select it in the browser window)"}`);
-    // The registration ceremony fires here; the virtual authenticator answers it.
 
-    // Name + confirm (best-effort — Duo finalizes server-side once create() resolves).
     await page.waitForTimeout(2_500);
     const nameField = page
       .getByRole("textbox")
@@ -231,8 +209,6 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
       enrolledAt: new Date().toISOString().slice(0, 10),
     };
 
-    // Merge into any existing credentials (keyed by transport) rather than
-    // overwrite — a machine may hold both a Touch ID and a Security key device.
     let existing: DuoWebAuthnCredential[] = [];
     try {
       existing = parseDuoWebAuthnCredentials(JSON.parse(readFileSync(opts.out, "utf8")));

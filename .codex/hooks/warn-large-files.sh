@@ -1,9 +1,5 @@
 #!/bin/bash
-# Blocks writes to build artifacts, binary files, and dependency directories.
-# Used as a PreToolUse hook for Edit|Write operations.
-# Exit 2 = block the action. Exit 0 = allow.
 
-# Requires jq for JSON parsing. Fail closed if missing
 if ! command -v jq >/dev/null 2>&1; then
   echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"jq is required for file protection hooks but is not installed.\"}}"
   exit 2
@@ -16,7 +12,6 @@ if [ -z "$FILE_PATH" ]; then
   exit 0
 fi
 
-# Block dependency and build directories
 case "$FILE_PATH" in
   node_modules/*|*/node_modules/*)
     REASON="Cannot write into node_modules/. Install dependencies via package manager instead." ;;
@@ -37,7 +32,6 @@ if [ -n "$REASON" ]; then
   exit 2
 fi
 
-# Block binary and archive file extensions
 BASENAME=$(basename "$FILE_PATH")
 case "$BASENAME" in
   *.wasm|*.so|*.dylib|*.dll|*.exe|*.o|*.a)

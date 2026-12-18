@@ -1,15 +1,3 @@
-/**
- * Fan out a live I-9 Check operation from Claude-extracted records
- * (`data/i9/extracted/merged.records.json` or a per-PDF `*.records.json`),
- * skipping the vision OCR pass.
- *
- *   npx tsx --env-file=.env scripts/run-i9-check-from-extracted.ts \
- *     data/i9/extracted/merged.records.json [--workers N]
- *
- * Writes into the live `.tracker/` (same surface the dashboard is watching),
- * enriches via the i9 form-spec roster NAME match, then calls the production
- * `enqueueI9CheckMemberTasks` path so real i9-check daemons claim the work.
- */
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
@@ -77,7 +65,6 @@ function findByPdfPage(
   );
 }
 
-/** Preserve hand-verified merged pairing; do NOT re-run name pairing. */
 function toPreviewRecords(raw: ExtractedRecord[]): I9PreviewRecord[] {
   const previews: I9PreviewRecord[] = raw.map((r) => {
     const links = pageLinks(r.sourcePage);

@@ -1,10 +1,3 @@
-/**
- * Read-only live probe: authenticate to WFD, open People → Timekeeper for a
- * test EID, and print selector counts + an accessibility snapshot excerpt.
- *
- * Usage:
- *   HR_AUTOMATION_DUO_WEBAUTHN=1 tsx --env-file=.env scripts/verify-kronos-people-selectors.ts [eid]
- */
 import { writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
 import { launchBrowser } from "@hr-automation/browser/launch";

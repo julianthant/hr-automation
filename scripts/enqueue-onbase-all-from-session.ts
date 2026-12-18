@@ -1,19 +1,3 @@
-/**
- * Fan out an OnBase import member task for EVERY record of a finished
- * onbase-emergency-contact OCR session — deliberately bypassing the approval
- * gates (`selected` and the normal form-spec eligibility checks) so ALL
- * extracted people become OnBase member runs, each keyed by its extracted
- * UCPath ID + source page split out of the cached combined PDF.
- *
- *   npx tsx --env-file=.env scripts/enqueue-onbase-all-from-session.ts <ocrSessionId> [--dry-run] [--workers N]
- *
- * Members enqueue under the session's EXISTING operation coordinator
- * (parentRunId + `ob-…` root trace prefix) via the production
- * `ensureDaemonsAndEnqueue` path, reusing the canonical
- * `ocr-onbase-<ocrRunId>-r<index>` item ids so earlier failed/cancelled
- * attempts read as retried members, not duplicates. Fail-loud: a record
- * without an OnBase-importable EID aborts the whole fan-out by name.
- */
 import { randomUUID, type UUID } from "node:crypto";
 
 import { ensureDaemonsAndEnqueue } from "@hr-automation/runtime/daemon/client";
@@ -98,8 +82,6 @@ async function main(): Promise<void> {
     ...(pdfOriginalName ? { pdfOriginalName } : {}),
   };
 
-  // Fail loud BEFORE any enqueue: OnBase imports are keyed by UCPath ID, so a
-  // record whose extracted EID isn't importable must abort by name, not skip.
   const unusable = records
     .map((rec, i) => ({ rec, i }))
     .filter(({ rec }) => !/^\d{5,}$/.test(normalizeUcpathEmployeeId(rec.employee?.employeeId ?? "")))

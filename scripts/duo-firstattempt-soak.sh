@@ -1,30 +1,4 @@
 #!/usr/bin/env bash
-#
-# ISS-005 — looped first-attempt Duo WebAuthn soak (repro harness).
-#
-# The hands-off WebAuthn ceremony INTERMITTENTLY fails on the FIRST attempt of a
-# system: "Duo WebAuthn factor not found at the prompt — falling back to manual
-# Duo" → a ~180s manual-Duo timeout (no phone push is ever sent on a WebAuthn
-# prompt) → attempt 2 then recovers hands-off. It is rare and non-deterministic,
-# so a single run almost never reproduces it. This loops `test-login` over ONE
-# system N times — each iteration a FRESH browser, i.e. a fresh FIRST attempt —
-# and tallies how many hit the flake.
-#
-# When an iteration DOES flake, the `selectDuoFactor` diagnostic added for ISS-005
-# ("Duo WebAuthn factor-detection diagnostic — …") records the prompt's actual
-# state at the give-up moment (url + which known screens are visible + the literal
-# link labels present) in that iteration's log — so the cause (label/transport
-# mismatch? screen not rendered? wrong sub-screen?) is finally diagnosable.
-#
-# Usage:  scripts/duo-firstattempt-soak.sh [SYSTEM] [ITERATIONS]
-#   SYSTEM      one of: ucpath crm ukg kuali newkronos servicenow   (default: crm)
-#   ITERATIONS  number of fresh first-attempts                       (default: 10)
-#
-# SERIAL by construction — never parallelize (Duo signCount is global server
-# state; concurrent ceremonies collide). Requires .env creds + the enrolled
-# .auth/duo-webauthn.json (hands-off Duo). Per-iteration logs land under
-# generated/.duo-soak/<timestamp>/ (gitignored).
-#
 set -uo pipefail
 
 SYSTEM="${1:-crm}"

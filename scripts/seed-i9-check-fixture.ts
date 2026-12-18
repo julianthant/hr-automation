@@ -1,20 +1,3 @@
-/**
- * Seed a synthetic "Run I-9 Check" operation into an isolated tracker dir so
- * the separations queue AND the per-person OCR review can be rendered
- * headlessly (see the "Verifying dashboard changes" recipe in the root
- * CLAUDE.md).
- *
- * Emits what production emits (rev. 2026-07-16, real-member-task model): the
- * `separations` operation coordinator row `/api/ocr/prepare` writes for an i9
- * upload, the completed delegated OCR run carrying the enriched records
- * (Section 1↔2 pairing + roster NAME-match seeds, NO UCPath verdicts), then
- * the REAL member fan-out (`enqueueI9CheckMemberTasks`, enqueue stubbed so no
- * daemon spawns — the pre-emit pending rows + provenance logs are the
- * production code path), and finally simulated daemon verdict rows for two
- * members (what `runI9CheckMember` stamps).
- *
- *   npx tsx scripts/seed-i9-check-fixture.ts generated/.dashboard-preview/tracker
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
@@ -36,10 +19,6 @@ const ocrRunId = randomUUID();
 const operationRunId = randomUUID();
 const operationTraceId = buildTraceId({ code: "se", runId: operationRunId, at: new Date() });
 
-// Back the preview with a REAL scanned packet when available so the
-// per-person sections render genuine page images (Sanchez: S2 page 1 + S1
-// page 9 in this scan). Falls back to no file id (image slots error, layout
-// still renders) when the operator data dir is absent.
 const REAL_SCAN = join(process.cwd(), "data", "i9", "Xerox Scan_07102026090215.pdf");
 let pdfFileId: string | undefined;
 if (existsSync(REAL_SCAN)) {
@@ -80,8 +59,6 @@ function rec(over: Partial<I9PreviewRecord>): I9PreviewRecord {
 }
 
 const records: I9PreviewRecord[] = [
-  // The real packet shape: Sanchez's Section 2 is page 1, his Section 1 page 9
-  // — the preview must render BOTH (non-adjacent) pages in one section.
   rec({
     name: privateValue("name:9c12f2d590ae3a2c"),
     lastName: "Sanchez",
@@ -96,7 +73,6 @@ const records: I9PreviewRecord[] = [
     hireDate: "04/25/2016",
     i9SeparationDate: "2/20/2020",
   }),
-  // Adjacent pairing (S2 page 3, S1 page 4), no roster name match.
   rec({
     name: privateValue("name:287220114a395683"),
     lastName: "Mihalik",
@@ -108,7 +84,6 @@ const records: I9PreviewRecord[] = [
     corroboration: "confirmed",
     hireDate: "2/24/2016",
   }),
-  // Name-only searchable (no usable identifiers), roster name-match hit.
   rec({
     name: privateValue("name:923317d9e73ef19d"),
     lastName: "Michels",
@@ -124,8 +99,6 @@ const records: I9PreviewRecord[] = [
     hireDate: "02/10/2016",
     warnings: ["No usable SSN or mm/dd/yyyy date of birth — UCPath will be searched by name only"],
   }),
-  // An orphan Section 2 — employer verified this person, Section 1 missing
-  // (fixture repurposes the page-7 sheet as an orphan).
   rec({
     formKind: "i9 section 2",
     name: privateValue("name:6326f4e7d8d9fb7d"),
@@ -141,7 +114,6 @@ const records: I9PreviewRecord[] = [
       'Section 2 for "' + privateValue("name:6326f4e7d8d9fb7d") + '" is in the packet but its Section 1 page is NOT — this person could not be checked against UCPath. Locate the missing Section 1 page.',
     ],
   }),
-  // An unreadable Section 1 — becomes a display-only failed row.
   rec({
     formKind: "i9 section 1",
     name: "",
@@ -171,7 +143,6 @@ const coordinatorData: Record<string, string> = {
   __traceId: operationTraceId,
 };
 
-// 1. The coordinator row, as prepare emits it (running → OCR preparing).
 emitTrackerRow(
   {
     workflow: "separations",
@@ -185,7 +156,6 @@ emitTrackerRow(
   trackerDir,
 );
 
-// 2. The completed delegated OCR run carrying the enriched records.
 emitTrackerRow(
   {
     workflow: "ocr",
@@ -213,9 +183,6 @@ emitTrackerRow(
   trackerDir,
 );
 
-// 3. The REAL member fan-out — pre-emit pending rows + provenance logs are the
-// production code; only the daemon enqueue itself is stubbed (no daemon in a
-// preview fixture).
 const memberRunIdByItemId = new Map<string, string>();
 const summary = await enqueueI9CheckMemberTasks({
   sessionId,
@@ -241,8 +208,6 @@ const summary = await enqueueI9CheckMemberTasks({
   },
 });
 
-// 4. Simulated daemon verdicts for two members — the data shape
-// `runI9CheckMember` stamps (found + Keep; not-found + Shred).
 function emitVerdict(
   recordIndex: number,
   data: Record<string, string>,
@@ -300,8 +265,6 @@ emitVerdict(1, {
   i9RetentionAction: "Shred",
 });
 
-// 5. The coordinator as the fan-out leaves it — RUNNING; the members-terminal
-// rollup completes it once every member finishes.
 emitTrackerRow(
   {
     workflow: "separations",

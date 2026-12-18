@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Pre-commit guard: this repo is public, so staged changes must not carry operator data.
-// Run with --self-test after editing.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,8 +32,6 @@ export function findViolations({ addedFiles, addedLines, privateTokens }) {
   return [...new Set(violations)];
 }
 
-// Emails and 8-digit IDs that appear in the ignored operator data on this machine.
-// shortcut: rereads ~150 MB of tracker text per commit (~4 s); cache the token set if commits feel slow.
 function readPrivateTokens() {
   const tokens = new Set();
   for (const root of ["data", ".tracker"]) {

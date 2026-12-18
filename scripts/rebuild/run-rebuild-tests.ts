@@ -11,11 +11,6 @@ export type RebuildTestScope =
   | { readonly state: "planned-absent"; readonly root: string; readonly files: readonly [] }
   | { readonly state: "active"; readonly root: string; readonly files: readonly string[] };
 
-/**
- * `tests/rebuild` itself is the activation boundary. Once that directory
- * exists it must contain at least one runnable test under the unit/scenario
- * projects; an empty tree, helper-only tree, or misplaced test is never green.
- */
 export function resolveRebuildTestFiles(testRoot: string): RebuildTestScope {
   if (!existsSync(testRoot)) return { state: "planned-absent", root: testRoot, files: [] };
 

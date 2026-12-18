@@ -1,11 +1,3 @@
-// Prune stale .tracker/ JSONL files and runtime screenshot PNG files.
-// Usage:
-//   npm run clean:tracker                           # default 30 days — cleans both
-//   npm run clean:tracker -- --days 14              # custom age
-//   npm run clean:tracker -- --dir generated/.tests/tracker --days 1
-//   npm run clean:tracker -- --no-screenshots       # tracker only
-//   npm run clean:tracker -- --screenshots-only     # screenshots only
-
 import { parseArgs as parseNodeArgs } from "node:util";
 
 import {
@@ -111,19 +103,12 @@ export async function cleanTrackerMain(argv: string[] = process.argv.slice(2)): 
         `Deleted ${sessionsDeleted} stale sessions file${sessionsDeleted === 1 ? "" : "s"} (older than ${days} day${days === 1 ? "" : "s"}) from ${dir}`,
       );
     }
-    // Daemon process logs (`daemons/<workflow>-<ISO>.log`) accumulate one file
-    // per daemon launch and are not date-rotated — prune them by mtime here.
     const daemonLogsDeleted = cleanOldDaemonLogs(days, dir);
     if (daemonLogsDeleted > 0) {
       log.success(
         `Deleted ${daemonLogsDeleted} stale daemon log${daemonLogsDeleted === 1 ? "" : "s"} (older than ${days} day${days === 1 ? "" : "s"}) from ${dir}/daemons`,
       );
     }
-    // Prune SQLite projection rows in lockstep with JSONL pruning. Use the
-    // shared local-date helper so the cutoff matches `cleanOldTrackerFiles`
-    // and `cleanOldSessionFiles` (both `dateLocal`-based since 2026-04-27).
-    // `.toISOString().slice(0, 10)` would diverge by a day in timezones
-    // west of UTC after local 5pm and prune one extra day's projection rows.
     const cutoffDate = dateLocal(new Date(Date.now() - days * 24 * 3600 * 1000));
     const sqlPrune = pruneStateDb(dir, cutoffDate);
     sqlRowsDeleted =
@@ -145,8 +130,6 @@ export async function cleanTrackerMain(argv: string[] = process.argv.slice(2)): 
           `older than ${days} day${days === 1 ? "" : "s"}`,
       );
     }
-    // Orphan upload-dir sweep runs alongside the tracker prune — same
-    // working-directory assumption, same target.
     const uploadsRemoved = await sweepOrphanUploadDirs(dir);
     if (uploadsRemoved > 0) {
       log.success(
@@ -163,7 +146,6 @@ export async function cleanTrackerMain(argv: string[] = process.argv.slice(2)): 
   return { trackerDeleted, screenshotsDeleted, sessionsDeleted, sqlRowsDeleted };
 }
 
-// Only run when invoked directly (not when imported by tests)
 if (isMainModule(import.meta.url)) {
   cleanTrackerMain()
     .then(() => process.exit(0))

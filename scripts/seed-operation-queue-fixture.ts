@@ -1,19 +1,3 @@
-/**
- * Seed a synthetic OPERATION-QUEUE fixture (separations 3-doc input run) into an
- * isolated tracker dir for headless dashboard verification with `playwright-cli`.
- *
- * Produces ONE real `operation` coordinator row + three `operation-member` children
- * (matching `enqueue-dispatch.ts` multi-input-run shape), plus daemon session
- * lifecycle events attributed to the coordinator's workflow instance.
- *
- * Usage:
- *   tsx scripts/seed-operation-queue-fixture.ts [trackerDir]
- *   (default: generated/.dashboard-preview/tracker — gitignored)
- *
- * Then:
- *   npm run build:dashboard
- *   HRAUTO_TRACKER_DIR=generated/.dashboard-preview/tracker npm run dashboard:prod -- --port 3939
- */
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { buildTraceId, tracePrefix } from "@hr-automation/domain/queue-trace-id";
@@ -74,7 +58,6 @@ function memberData(docId: string, memberRunId: string, status: "pending" | "run
   };
 }
 
-// ── Coordinator row (real operation anchor — NOT a synthetic batch) ────────
 emitTrackerRow(
   {
     workflow: WORKFLOW,
@@ -83,12 +66,6 @@ emitTrackerRow(
     runId: operationCoordinatorRunId,
     status: "running",
     data: {
-      // Mirror enqueue-dispatch.ts `coordinatorData` exactly: an operation
-      // coordinator row carries NO `data.instance` (the daemon runs the member
-      // items, each of which carries the real instance). Stamping instance here
-      // would let `resolveInstanceForRun` resolve directly and skip the
-      // child-entry supplement, which is what surfaces member item_start events
-      // on the coordinator timeline.
       archetype: "operation",
       queueRowKind: "person",
       __id: coordinatorItemId,
@@ -99,7 +76,6 @@ emitTrackerRow(
   dir,
 );
 
-// ── Member rows (operation-member, shared parentRunId) ─────────────────────
 DOC_IDS.forEach((docId, index) => {
   const runId = memberRunIds[index]!;
   const status = index === 0 ? "running" : "pending";
@@ -119,7 +95,6 @@ DOC_IDS.forEach((docId, index) => {
   );
 });
 
-// ── Session lifecycle (batch-scope — no runId; coordinator aggregates these) ─
 emitWorkflowStart(INSTANCE, dir);
 emitSessionCreate(INSTANCE, SESSION_ID, dir);
 
@@ -163,7 +138,6 @@ for (const sys of systems) {
 emitIdleSignal(INSTANCE, dir, "ucpath", "touch");
 emitDaemonPhase(INSTANCE, "idle", dir);
 
-// Per-item direct event on the in-flight member (NOT batch-scope).
 emitItemStart(
   INSTANCE,
   DOC_IDS[0]!,
@@ -172,7 +146,6 @@ emitItemStart(
   buildTraceId({ code: "se", runId: memberRunIds[0]!, at: baseAt, rootPrefix: sharedTracePrefix }),
 );
 
-// ── Sparse per-run logs ──────────────────────────────────────────────────────
 appendLogEntry(
   {
     workflow: WORKFLOW,
@@ -197,7 +170,6 @@ appendLogEntry(
   dir,
 );
 
-// eslint-disable-next-line no-console
 console.log(
   `[seed-operation-queue-fixture] seeded → ${dir}\n` +
     `  coordinator: ${coordinatorItemId} runId=${operationCoordinatorRunId.slice(0, 8)}… trace=${coordinatorTraceId}\n` +

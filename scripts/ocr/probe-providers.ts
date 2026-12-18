@@ -1,14 +1,3 @@
-/**
- * OCR provider key probe — diagnostic, not part of the runtime path.
- *
- * Hits each configured provider with each key found in the environment and
- * reports: (a) is the key valid/live, (b) which models the key can see, and
- * (c) whether the provider is usable for vision OCR at all. Never logs key
- * material — only a masked fingerprint and the provider/index.
- *
- * Run:  tsx --env-file=.env scripts/ocr/probe-providers.ts
- */
-
 type Capability = "vision-ocr" | "traditional-ocr" | "text-only" | "non-ocr";
 
 interface KeyResult {
@@ -40,7 +29,6 @@ function readKeys(prefix: string, max = 8): string[] {
   return out;
 }
 
-/** Last 4 chars only — enough to disambiguate keys without exposing them. */
 function fingerprint(key: string): string {
   return key.length <= 4 ? "****" : `…${key.slice(-4)}`;
 }
@@ -55,7 +43,6 @@ async function timedFetch(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-/** Generic OpenAI-compatible GET /v1/models probe. */
 async function probeOpenAIModels(
   key: string,
   modelsUrl: string,
@@ -82,8 +69,6 @@ function openAiModelIds(data: unknown): string[] {
   return arr.map((m) => m.id ?? "").filter(Boolean).sort();
 }
 
-// ─── Per-provider probes ─────────────────────────────────────
-
 async function probeGemini(key: string) {
   try {
     const resp = await timedFetch(
@@ -108,7 +93,6 @@ async function probeGemini(key: string) {
 }
 
 async function probeOpenRouter(key: string) {
-  // /api/v1/key validates the key AND returns usage + limits (the usage-tracking signal).
   try {
     const resp = await timedFetch("https://openrouter.ai/api/v1/key", {
       headers: { Authorization: `Bearer ${key}` },
@@ -129,7 +113,6 @@ async function probeOpenRouter(key: string) {
 }
 
 async function probeOcrSpace(key: string) {
-  // Tiny 1x1 PNG (transparent). Validates the key; "no text found" still means the key is LIVE.
   const onePxPng =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
   try {
@@ -151,8 +134,6 @@ async function probeOcrSpace(key: string) {
     return { ok: false, status: "error" as const, note: err instanceof Error ? err.message : String(err) };
   }
 }
-
-// ─── Provider registry ───────────────────────────────────────
 
 interface ProviderSpec {
   provider: string;
@@ -234,7 +215,6 @@ const PROVIDERS: ProviderSpec[] = [
   },
 ];
 
-// Non-OCR services, classified without a live probe.
 const NON_OCR = [{ provider: "zep", prefix: "ZEP_API_KEY", note: "Memory/context service — NOT an OCR provider." }];
 
 async function main() {
@@ -290,7 +270,6 @@ async function main() {
     console.log(`▌ ${n.provider.toUpperCase()}  [⛔ NON-OCR]  ${keys.length} key(s) present — ${n.note}`);
   }
 
-  // Machine-readable summary for follow-up tooling.
   const summary = reports.map((r) => ({
     provider: r.provider,
     capability: r.capability,

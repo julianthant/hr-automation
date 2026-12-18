@@ -1,26 +1,3 @@
-/**
- * Seed two synthetic DELEGATED OCR prep rows (one oath, one emergency-contact)
- * carrying a LOW-CONFIDENCE LLM-disambiguated record into an isolated tracker
- * dir, for headless dashboard verification of the OCR warnings/matchConfidence
- * badge fix with `playwright-cli`.
- *
- * Mirrors the real shape `runOcrOrchestrator`'s `writeTracker` stamps for a
- * delegated (parentRunId-carrying) OCR prep row awaiting approval — see
- * `src/workflows/ocr/orchestrator.ts` — trimmed to only the fields the
- * dashboard's OcrReviewPane / OathRecordView / EcRecordView actually read.
- *
- * Usage:
- *   tsx scripts/seed-ocr-warnings-fixture.ts [trackerDir]
- *   (default: generated/.dashboard-preview/tracker — gitignored)
- *
- * Then:
- *   npm run build:dashboard
- *   HRAUTO_TRACKER_DIR=generated/.dashboard-preview/tracker npm run dashboard:prod -- --port 3943
- *   playwright-cli -s=ocrw open "http://localhost:3943/?wf=ocr&id=oath-warn-fixture"
- *   playwright-cli -s=ocrw open "http://localhost:3943/?wf=ocr&id=ec-warn-fixture"
- *   (click the "Preview" tab — the OCR row's Preview tab is available
- *   whenever `data.mode === "prepare"`, independent of `?id=`.)
- */
 import { privateValue } from "@hr-automation/platform/private-data";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -33,11 +10,6 @@ mkdirSync(rowsDir(dir), { recursive: true });
 
 const baseAt = new Date();
 
-// A fake parent (operation coordinator) run id — never resolved to a real
-// row. Only its presence matters: `OcrReviewPane`'s `isDelegation` gate reads
-// `entry.parentRunId` directly, so this alone routes the row through the
-// EDITABLE `OathRecordView`/`EcRecordView` cards (not the read-only
-// `VerifyRecordView` projection a standalone run would use).
 const fakeParentRunId = randomUUID();
 
 function oathRow(): void {
@@ -92,7 +64,6 @@ function oathRow(): void {
     },
     dir,
   );
-  // eslint-disable-next-line no-console
   console.log(`[seed-ocr-warnings-fixture] oath row → id=${id} runId=${runId.slice(0, 8)}… trace=${traceId}`);
 }
 
@@ -147,15 +118,9 @@ function ecRow(): void {
     },
     dir,
   );
-  // eslint-disable-next-line no-console
   console.log(`[seed-ocr-warnings-fixture] EC row → id=${id} runId=${runId.slice(0, 8)}… trace=${traceId}`);
 }
 
-/**
- * Standalone oath row (NO parentRunId, terminal `done`): renders the
- * READ-ONLY `VerifyRecordView` projection via `toReadonlyVerifyRecord` — the
- * post-hoc audit path where `matchConfidence` must also surface.
- */
 function standaloneOathRow(): void {
   const runId = randomUUID();
   const id = "oath-standalone-fixture";
@@ -204,7 +169,6 @@ function standaloneOathRow(): void {
     },
     dir,
   );
-  // eslint-disable-next-line no-console
   console.log(`[seed-ocr-warnings-fixture] standalone oath row → id=${id} runId=${runId.slice(0, 8)}…`);
 }
 
@@ -212,5 +176,4 @@ oathRow();
 ecRow();
 standaloneOathRow();
 
-// eslint-disable-next-line no-console
 console.log(`[seed-ocr-warnings-fixture] seeded → ${dir}`);

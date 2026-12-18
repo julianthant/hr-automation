@@ -1,23 +1,3 @@
-/**
- * Read-only live collector: UCPath employment status + latest termination date,
- * built for the I-9 shred audit (operator criterion confirmed 2026-08-05).
- *
- * Per person: resolve the Empl ID behind an identity gate (prefer 2-of-3 of
- * name / DOB / ID), open Person Org Summary via the shared person-lookup
- * engine (View All handled inside `searchByName`/`searchByEid`), and report
- * every employment-instance row's HR status + termination date. Verdicts are
- * NOT issued here — the orchestrator applies the shred rule to the findings.
- *
- * Mutates NOTHING: HR-Tasks Search/Match + Person Org Summary reads only.
- *
- * Usage:
- *   HR_AUTOMATION_DUO_WEBAUTHN=1 npx tsx --env-file=.env \
- *     scripts/collect-ucpath-employment-status.ts <input.json> <output.json>
- *
- * Input JSON: [{ key, name, firstName, lastName, dob?, firstDay? }]
- *   - name: display name, "Last, First M" or "First Last" (buildLastFirstSearchNames handles both)
- *   - dob / firstDay: MM/DD/YYYY when known (S1 gives dob; S2 gives firstDay)
- */
 import { readFileSync, writeFileSync } from "fs";
 import { UCPATH_SMART_HR_URL } from "@hr-automation/services/config";
 import { launchBrowser } from "@hr-automation/browser/launch";
@@ -58,9 +38,7 @@ interface PersonFinding {
   searchMatchEmplIds: string[];
   nameLookupCandidateEids: string[];
   hireDateGate: HireDateLookupOutcome | null;
-  /** EID contradiction between the DOB factor and the hire-date factor — blocks resolution. */
   conflict: string;
-  /** Search/Match infrastructure failure — the DOB factor is MISSING, not contradicted. */
   searchMatchError: string;
   rows: InstanceRow[];
   anyActive: boolean | null;
@@ -80,7 +58,6 @@ function parseUsDate(value: string): Date | null {
   return date.getMonth() === m - 1 && date.getDate() === d ? date : null;
 }
 
-/** Mirrors outcome.ts isInactiveResult: term date present OR inactive-ish hrStatus. */
 function rowIsInactive(row: InstanceRow): boolean {
   const term = row.terminationDate.trim();
   const hasTermDate = term.length > 0 && term !== "Active";
@@ -109,32 +86,22 @@ async function checkPerson(
   page: import("playwright").Page,
   person: PersonInput,
 ): Promise<Omit<PersonFinding, "attempts">> {
-  // Identity factor 2a FIRST: DOB via HR-Tasks Search/Match (name+DOB; SSN never
-  // supplied) — same step order as i9-check's person-match → person-lookup.
   let searchMatchEmplIds: string[] = [];
   let searchMatchError = "";
   if (person.dob && person.firstName && person.lastName) {
     try {
       const match = await searchPerson(page, "", person.firstName, person.lastName, person.dob);
-      // Search/Match's selective rules key on DOB with FUZZY first names and
-      // IGNORE the last name entirely (proven live 2026-08-06: "name:0400776a43051632"
-      // → Cameron CLARK; "name:139228d13df7b5ea" → Joshua ARCIA). A returned match only
-      // counts when its surname actually matches the person we searched.
       const surname = person.lastName.trim().toLowerCase();
       searchMatchEmplIds = (match.matches ?? [])
         .filter((m) => (m.lastName ?? "").trim().toLowerCase() === surname)
         .map((m) => m.emplId)
         .filter(Boolean);
     } catch (err) {
-      // Recorded loudly on the finding as a MISSING factor (never as "no match");
-      // it does not veto resolution via the remaining factors.
       searchMatchError = String(err);
     }
   }
   const dobEid = searchMatchEmplIds.length === 1 ? searchMatchEmplIds[0] : "";
 
-  // Person Org name lookup — always; harvests every visible instance row.
-  // keepNonHdh: retention applies to every department.
   const lookup = await lookupPersonInUcpath(
     page,
     { kind: "by-name", name: person.name },
@@ -143,7 +110,6 @@ async function checkPerson(
   const nameRows = lookup.results.map(toInstanceRow);
   const candidateEids = Array.from(new Set(nameRows.map((r) => r.emplId).filter(Boolean)));
 
-  // Identity factor 2b: S2 first-day vs UCPath Last Hire (±7d, i9-check gate).
   const hireDateGate: HireDateLookupOutcome | null = person.firstDay
     ? selectPersonLookupByHireDate(
         person.firstDay,
@@ -174,7 +140,6 @@ async function checkPerson(
     resolvedEmplId = hireEid;
     identityFactors.push("name", "hire-date");
   } else if (!conflict && candidateEids.length === 1) {
-    // Name-only single candidate — 1 factor; the orchestrator must flag, never auto-shred.
     resolvedEmplId = candidateEids[0];
     identityFactors.push("name");
   }
@@ -216,8 +181,6 @@ async function checkPerson(
     };
   }
 
-  // Instance rows for the resolved EID; if the name search never surfaced this
-  // EID (Search/Match hit under a different name rendering), read it by EID.
   let rows = nameRows.filter((r) => r.emplId === resolvedEmplId);
   if (rows.length === 0) {
     const byEid = await lookupPersonInUcpath(page, { kind: "by-eid", emplId: resolvedEmplId }, {
@@ -247,7 +210,6 @@ async function checkPerson(
     .map((r) => ({ raw: r.terminationDate, parsed: parseUsDate(r.terminationDate) }))
     .filter((d) => d.parsed !== null) as Array<{ raw: string; parsed: Date }>;
   if (termDates.length === 0) {
-    // Every row inactive but no parseable termination date — never shred on this.
     return {
       ...base,
       rows,
@@ -287,23 +249,15 @@ async function main() {
   const { browser, page } = await launchBrowser({ headless: true });
   const findings: PersonFinding[] = [];
   try {
-    // Same-operation retry for transient Duo/SSO flakes (kernel logins get 3
-    // attempts; ISS-005 first-attempt flake recovers on retry).
     let ok = false;
     for (let attempt = 1; attempt <= 4 && !ok; attempt++) {
       try {
         if (attempt > 1) {
-          // A timed-out attempt can strand the page on a bare app-domain URL
-          // that fools the warm-page reuse check into "already_logged_in" with
-          // NO session cookies (proven this run: every later navigation bounced
-          // to disco.php). Clear cookies so the retry runs a REAL login.
           await page.context().clearCookies();
           await page.goto("about:blank");
         }
         ok = await loginToUCPath(page);
         if (ok) {
-          // Verify the session actually holds: a bounce to SSO discovery is the
-          // signature of a false "already_logged_in".
           await page.goto(UCPATH_SMART_HR_URL, { waitUntil: "domcontentloaded", timeout: 60_000 });
           await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
           if (/disco\.php|SSOService|Shibboleth|\bsso\b/i.test(page.url())) {
@@ -321,9 +275,6 @@ async function main() {
     }
     if (!ok) throw new Error("UCPath authentication failed after 4 attempts");
 
-    // Worker pool: ONE login, N tabs in the same authenticated context — the
-    // same shared-context pattern the production person-lookup pool uses. The
-    // Duo ceremony itself must stay single-flight; tabs after auth are safe.
     const workerCount = Math.max(1, Math.min(4, Number(process.env.SHRED_AUDIT_WORKERS ?? "3")));
     const context = page.context();
     const workerPages = [page];
@@ -349,17 +300,13 @@ async function main() {
         if (i >= people.length) return;
         const person = people[i];
         let finding: PersonFinding | null = null;
-        // Re-run every negative once (2026-08-04 lesson) before recording it.
         for (let attempt = 1; attempt <= 2; attempt++) {
           try {
             const result = await checkPerson(wpage, person);
             finding = { ...result, attempts: attempt };
-            // Retry negatives once, and retry when the DOB factor errored
-            // (transient HR-Tasks flake) so the second pass can restore it.
             if (result.status !== "not-found" && !result.searchMatchError) break;
           } catch (err) {
             if (finding) {
-              // A completed earlier attempt beats a crashed retry.
               finding = { ...finding, attempts: attempt, error: `retry attempt ${attempt} threw: ${String(err)}` };
               break;
             }

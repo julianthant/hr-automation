@@ -1,4 +1,3 @@
-/** Verify effective date is set after addPayRule (batch + single). */
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {

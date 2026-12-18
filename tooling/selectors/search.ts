@@ -1,11 +1,4 @@
 import { isMainModule } from "../main-module.js";
-//
-// CLI fuzzy search across every system's SELECTORS.md and LESSONS.md.
-//
-// Usage:
-//   npm run selector:search "<intent>"
-//
-// Prints top 10 ranked matches with file:line refs.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";

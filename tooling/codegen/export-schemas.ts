@@ -1,9 +1,3 @@
-// Export each workflow's Zod input schema as a JSON Schema file in
-// `generated/schemas/`.
-//
-// Usage:
-//   npm run schemas:export
-//
 import { toJSONSchema } from "zod/v4";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -25,33 +19,17 @@ import { PersonLookupItemSchema } from "@hr-automation/contracts/inputs/person-l
 import "@hr-automation/workflows/process-eid";
 import { ProcessEidInputSchema } from "@hr-automation/contracts/inputs/process-eid";
 import * as separations from "@hr-automation/workflows/separations";
-// separations/index.ts only re-exports helpers, not the schema itself — pull
-// the schema from the underlying module directly.
 import { SeparationDataSchema } from "@hr-automation/workflows/separations/schema";
 import "@hr-automation/workflows/work-study";
 import { WorkStudyInputSchema } from "@hr-automation/contracts/inputs/work-study";
 
-// Side-effect import kept for symmetry with other workflows (registers the
-// separations workflow via `defineWorkflow`).
 void separations;
 
-/**
- * One entry per workflow. Each entry names the on-disk workflow ID (used for
- * the output filename) and the Zod schema to convert.
- *
- * The workflow name matches the registry key (e.g. `"kronos-reports"` for the
- * old-kronos-reports directory — same mismatch that exists in the kernel
- * registration).
- */
 interface SchemaEntry {
   workflowName: string;
-  // Zod v4 schemas are typed strictly; toJSONSchema accepts `ZodType<unknown>`.
-  // Using `unknown` at the entry level avoids propagating TData generics.
   schema: Parameters<typeof toJSONSchema>[0];
 }
 
-// Avoid literal `as any` — cast lives in one place so any future breakage is
-// localized + greppable.
 type AnySchema = SchemaEntry["schema"];
 
 const SCHEMA_REGISTRY: SchemaEntry[] = [
@@ -74,22 +52,11 @@ export interface ExportResult {
   outputPath: string;
 }
 
-/**
- * Convert each Zod schema to JSON Schema and write to `<outDir>/<name>.schema.json`.
- *
- * Exported so tests can point it at a tmp dir without touching the real
- * `generated/schemas/` directory.
- */
 export function exportSchemas(outDir: string): ExportResult[] {
   mkdirSync(outDir, { recursive: true });
 
   const results: ExportResult[] = [];
   for (const entry of SCHEMA_REGISTRY) {
-    // unrepresentable: "any" lets schemas with `.transform()` (e.g.
-    // emergency-contact's same-address-when-null) export cleanly — the
-    // transform output becomes a permissive `{}` in the JSON Schema, which
-    // matches our intent (the transform is post-parse semantics, not a
-    // structural constraint).
     const jsonSchema = toJSONSchema(entry.schema, { unrepresentable: "any" });
     const outputPath = path.join(outDir, `${entry.workflowName}.schema.json`);
     writeFileSync(outputPath, JSON.stringify(jsonSchema, null, 2) + "\n", "utf-8");
@@ -98,8 +65,6 @@ export function exportSchemas(outDir: string): ExportResult[] {
   return results;
 }
 
-// CLI entry point — skipped when the file is imported (tests only import the
-// exported `exportSchemas` function).
 if (isMainModule(import.meta.url)) {
   const outDir = path.resolve(process.cwd(), "generated", "schemas");
   const results = exportSchemas(outDir);

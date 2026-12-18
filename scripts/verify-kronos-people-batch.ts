@@ -1,14 +1,3 @@
-/**
- * Batch probe: multiple EIDs in one browser session (daemon-like reuse).
- * Mirrors the kronos-pay-rule workflow's navigation EXACTLY — home reset →
- * search → select → Go To → People → identity verify — and ASSERTS the People
- * editor actually switched to each employee (no add/save). This is the guard
- * for the 2026-07-02 "redoes the old one" bug: the previous probe only checked
- * clickGoToPeople's boolean + URL, both of which the buggy false-positive
- * satisfied while the editor still showed the previous person.
- *
- * Usage: HR_AUTOMATION_DUO_WEBAUTHN=1 npx tsx --env-file=.env scripts/verify-kronos-people-batch.ts eid1 eid2
- */
 import type { Page } from "playwright";
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToNewKronos } from "@hr-automation/systems/auth/login";

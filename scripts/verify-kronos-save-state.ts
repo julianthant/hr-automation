@@ -1,13 +1,3 @@
-/**
- * Read-only live probe: authenticate to WFD, open People for a test EID, and
- * report the Save button's state with NO pending edits — the contract
- * `savePersonRecord`'s post-save readback relies on (a committed save returns
- * the editor to this no-pending-edits state, so the Save button must read
- * disabled/inactive here). Makes NO edits and clicks nothing in the editor.
- *
- * Usage:
- *   HR_AUTOMATION_DUO_WEBAUTHN=1 tsx --env-file=.env scripts/verify-kronos-save-state.ts [eid]
- */
 import { launchBrowser } from "@hr-automation/browser/launch";
 import { loginToNewKronos } from "@hr-automation/systems/auth/login";
 import {

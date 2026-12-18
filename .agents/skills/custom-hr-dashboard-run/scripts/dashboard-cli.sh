@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# dashboard-cli.sh — Rapid CLI helper for hr-automation dashboard API (:3838)
 set -euo pipefail
 
 BASE_URL="${HRAUTO_DASHBOARD_URL:-http://localhost:3838}"
@@ -53,7 +52,6 @@ cmd_enqueue() {
   local token
   token=$(get_token)
 
-  # Build JSON payload using python to avoid escaping bugs
   local payload
   payload=$(python3 -c "
 import sys, json
