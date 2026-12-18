@@ -158,7 +158,7 @@ Avoid new catch-all names such as `helpers.ts` or `misc.ts`. Prefer a **verb or 
 
 The default projects isolate test files in separate forks. Only the serial project runs daemon contention and timing-sensitive cases. Keep file selection on each project because inherited include arrays concatenate. The live configuration stays separate. The [coverage inventory](../../docs/rebuild/guard-inventory.json) pins the rebuild exclusions independently of the Vitest configuration. Preserve the recorded hashes when updating the guards.
 
-The test lint ratchet compares diagnostic identity, columns and a hash of the source line with the frozen baseline. Moving a line is safe. Editing a line that owns a diagnostic requires resolving the finding. Keep type-negative cases on the public signature with `expectTypeOf` and exercise runtime rejection independently. The scripts that seed synthetic fixtures write their CLI results to the console. They do not require a lint directive.
+Run `npm run lint:tests` and `npm run lint:legacy-tests-ratchet`. CI requires zero errors and warnings across `tests/`. The ratchet separately compares diagnostic identity, columns and a hash of the source line with the frozen baseline. Keep the historical records intact. Keep type-negative cases on the public signature with `expectTypeOf` and exercise runtime rejection independently. The scripts that seed synthetic fixtures write their CLI results to the console. They do not require a lint directive.
 
 ## Node 26 Conventions
 

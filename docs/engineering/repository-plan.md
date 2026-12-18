@@ -8,7 +8,7 @@ This table tracks work on the development branches. It does not describe what a 
 
 | Area | In place | Still open |
 | --- | --- | --- |
-| 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. | The private-path hook protects the extension. The [dashboard type gate](#step-11f-dashboard-indexed-access) is active. Legacy test lint remains for 11G. |
+| 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. The [dashboard type gate](#step-11f-dashboard-indexed-access) and [test lint gate](#step-11g-test-lint) are active. | The private-path hook protects the extension pending a separate decision. |
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
@@ -27,6 +27,7 @@ This table tracks work on the development branches. It does not describe what a 
 - [x] Step 11D moved the final 37 calls into navigation, event handlers, browser resources and component lifecycles. See [dashboard lifecycles](#step-11d-dashboard-lifecycles).
 - [x] Step 11E replaced the selector and type directives, preserved the generated dashboard CSS and moved operating constraints into guides and tests.
 - [x] Step 11F resolved the dashboard project’s indexed access diagnostics and enabled the check in its local configuration.
+- [x] Step 11G cleared the legacy test lint findings and added a zero-warning test gate alongside the frozen ratchet. See the [Step 11 checkpoint](#end-of-step-11-verification).
 - [ ] Resolve the [protected extension](#step-11e-source-comments-and-directives) separately under the private-data policy.
 
 Check with `npm run check:architecture`, `npm run typecheck:all`, `npm run test:architecture`, `npm test`, the test lint check, the dashboard build and the isolated browser test. Use synthetic records. Never start live workflows to validate repository cleanup.
@@ -163,7 +164,36 @@ TypeScript 5.9.3 reported 406 diagnostics in 58 files at `aa59c285`, seven more 
 
 On Windows with Node 26.1.0, the explicit compiler check and `npm run typecheck:dashboard` both passed. The 55 focused Vitest files passed 570 tests, including 14 new cases covering [attempts and status keys](../../tests/unit/dashboard/run-selection.test.ts), [source proof](../../tests/unit/dashboard/ocr-preview-gate.test.ts), [step order](../../tests/unit/dashboard/workflow-graph/step-order.test.ts) and [demo references](../../tests/unit/dashboard/rebuild-demo-missing-entries.test.ts). The selection included merged reads, subscriptions, queue ordering, log merging, upload ownership, editor graphs, demo launch and archive behavior, shared parsers and synthetic Vite import rejection. Three additional source-policy cases passed for effects, the frontend map and browser boundaries. Changed-file ESLint passed on 66 TS and TSX files across the commit groups. The staged private-data and architecture guards passed. Application-owned `useEffect` remains at zero. The protected extension and private-data hook are unchanged.
 
-Step 11G owns legacy test lint. Defer full test and architecture suites, repository-wide types and lint, the full ratchet, builds, general integration and desktop verification until after 11G. Guide and lesson consolidation remains with Step 12. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root.
+Step 11F handed legacy test lint and the combined verification checkpoint to [Step 11G](#step-11g-test-lint).
+
+### Step 11G test lint
+
+At `1735f5ec`, `npm run lint:tests -- --format json --output-file <temporary-file>` checked 583 files and found 1,240 errors across 144 files with zero warnings. The [Task 10J count](workspaces.md#task-10j-verification) came from an earlier checkout. The [frozen baseline](../../config/rebuild/legacy-test-lint.json) still records 1,344 errors and two warnings across 514 files. All three counts describe different revisions.
+
+| Risk | ESLint rules and starting counts | Errors before → after |
+| --- | --- | ---: |
+| Redundant assertions | `no-unnecessary-type-assertion` 550 | 550 → 0 |
+| Unchecked fixtures and responses | `no-explicit-any` 129, `no-unsafe-member-access` 264, `no-unsafe-assignment` 101, `no-unsafe-return` 77, `no-unsafe-argument` 61, `no-unsafe-call` 20 | 652 → 0 |
+| Async ownership and callbacks | `unbound-method` 5, `prefer-promise-reject-errors` 2, `no-floating-promises` 2, `await-thenable` 1 | 10 → 0 |
+| Diagnostic text | `no-base-to-string` 8, `restrict-template-expressions` 2 | 10 → 0 |
+| Unused or misleading state | `no-unused-vars` 13, `no-useless-assignment` 2, `prefer-const` 2, `no-this-alias` 1 | 18 → 0 |
+
+[Test readers](../../tests/_utils/observed-events.ts) validate emitted JSONL and event batches before accessing fields. The tests still supply the expected names, IDs, states and errors independently. OCR callbacks use the tracker and preview types. Partial Playwright mocks exercise local behavior, including dismissal before both comment fields are filled. The topic tests await teardown. The SharePoint test waits for the injected workflow callback and registers cleanup before dispatch.
+
+[CI](../../.github/workflows/test.yml) runs `npm run lint:tests` with a zero-warning limit and retains the [fingerprint ratchet](../../scripts/rebuild/legacy-test-lint-ratchet.ts). The [gate test](../../tests/unit/architecture/gate-coverage.test.ts) checks both commands. The direct check rejects even a restored historical violation. ESLint configuration, frozen fingerprints, coverage budgets, application code, the private-data guard and the protected extension are unchanged.
+
+Focused checks included 111 tests around assertion removal, 223 around browser mocks and dashboard behavior, and 216 around OCR and workflows. The tracker and runtime run passed 360 cases before reporting a duplicate import in the daemon suite. After correction, all 88 cases in the six affected suites passed. The final scoped type, ESLint and gate checks passed. Counts overlap across retries.
+
+#### End of Step 11 verification
+
+The Windows checkpoint on Node 26.1.0 used code revision `46824ad1` for Steps 11A through 11G. `npm test` passed 5,087 unit tests in 544 files and 34 serial tests in 13 files. The subsequent standalone architecture run passed 191 tests in 33 files. Both configured type projects passed. The dashboard still enables `noUncheckedIndexedAccess` and the Step 11A scan found zero application-owned `useEffect` calls.
+
+- **Lint and safeguards** passed on source and all 584 test files with zero errors and zero warnings. The legacy ratchet reported 1,346 removed diagnostics and zero new or replaced fingerprints. Both staged and working-tree architecture checks passed against `1735f5ec`. The private-data guard and its self-test passed. Each local commit also ran the staged hooks.
+- **Browser behavior** passed with 250 synthetic rows in the [integrated check](../../windows/check-dashboard.mjs). The 2,500-row queue kept 20 rows mounted after scrolling. The [lifecycle check](../../windows/check-dashboard-lifecycles.mjs) covered the editor, demo, keyboard focus, scrolling, OCR review and failed preview gating at 1366 × 768 dark and 1024 × 720 light.
+- **Builds and imports** passed for the dashboard, desktop server, worker and Windows host. CLI help ran without an environment file. The source and bundled workers validated all 15 workflow registrations.
+- **Fresh relocation** used new app and Chromium staging folders and a separate synthetic Windows home. The relocated worker validated the same 15 imports. Migration, rollback, isolated settings, missing dependency rejection and offline ephemeral and persistent Chromium checks passed. The dashboard returned to Live 135 ms after tray restore. All 254 app files and 308 browser files stayed unchanged.
+
+Step 12 owns instruction and lesson cleanup. Keep the 36 dependency findings and the installer fixture’s Windows path limit from [Task 10J](workspaces.md#task-10j-verification) open for separate review. Verification used synthetic records and offline browser fixtures. It excluded live workflows, real credentials, operator migration, installation, signing and distribution. Step 18 owns prebuilt distribution.
 
 ## 2. Replace the instruction tree and retire lessons
 
