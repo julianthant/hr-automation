@@ -1,22 +1,5 @@
-/**
- * DEV-ONLY — the EXECUTOR half of the wire contract: what workers exist, and
- * what happens when you ask for more of them.
- *
- * The Session Panel's `+` starts N workers for one workflow. There is no
- * capacity gate on that ask: pick a workflow, pick a count, start them.
- *
- * Workers own concrete browser sessions. The Session Card renders those as
- * health tiles, not lane or per-system capacity counters; a workflow declares
- * any step that must start in a new browser session.
- */
-
 import { DEMO_WORKFLOWS, DEMO_WORKFLOW_LIST, type DemoWorkflowId, type SystemKey } from "./demo-wire";
 
-// ---------------------------------------------------------------------------
-// What a worker IS, as the Session Panel renders it
-// ---------------------------------------------------------------------------
-
-/** `unknown` = never probed. It must NOT read as healthy — that is a live bug today. */
 export type BrowserHealth = "healthy" | "refreshing" | "unhealthy" | "failed" | "paused" | "unknown";
 export type SessionPhase = "authenticating" | "running" | "idle" | "keepalive" | "complete" | "failed";
 
@@ -27,12 +10,6 @@ export interface DemoBrowser {
   url: string;
 }
 
-/**
- * Why this executor is not progressing. Named lease + holder turns "nothing is
- * happening" into something you can act on. This is NOT used to refuse spawn —
- * a second worker may open its own UCPath window even while another worker
- * already holds one.
- */
 export interface DemoLeaseWait {
   system: string;
   sinceSec: number;
@@ -44,18 +21,14 @@ export interface DemoSession {
   id: string;
   workflow: string;
   phase: SessionPhase;
-  /** shown only while an item is in flight — a retained trace id on an idle card reads as stale */
   traceId?: string;
   step?: string;
   subline: string;
   elapsedSec: number;
   browsers: DemoBrowser[];
-  /** items waiting in the shared queue for this workflow */
   queued?: number;
-  /** micro pipeline — one dot per step of the item in flight */
   steps?: { label: string; state: "done" | "current" | "pending" }[];
   crashed?: boolean;
-  /** present when the executor is alive and NOT progressing */
   waiting?: DemoLeaseWait;
 }
 
@@ -84,8 +57,6 @@ export const DEMO_SESSIONS: DemoSession[] = [
     ],
   },
   {
-    // Own UCPath browser — Separations holding a UCPath window elsewhere does
-    // not block this worker. Distinct browser sessions = distinct UCPath windows.
     id: "s-i9",
     workflow: "I-9 Check",
     phase: "running",
@@ -134,26 +105,16 @@ export const DEMO_SESSIONS: DemoSession[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Live-worker count — informational, never a spawn gate
-// ---------------------------------------------------------------------------
-
 export function liveWorkerCount(sessions: DemoSession[]): number {
   return sessions.filter((session) => !session.crashed).length;
 }
 
 export const DEMO_LIVE_WORKERS = liveWorkerCount(DEMO_SESSIONS);
 
-// ---------------------------------------------------------------------------
-// Spawn — workflow + count. No capacity refusals.
-// ---------------------------------------------------------------------------
-
 export interface WorkerSpawnOutcome {
-  /** 1-based, so the vector reads "worker 3 of 5" without arithmetic */
   index: number;
   state: "started";
   instance: string;
-  /** the systems this worker will open browsers for */
   claimed: string[];
 }
 
@@ -166,18 +127,8 @@ export interface WorkerSpawnResult {
   headline: string;
 }
 
-/**
- * Soft UI bound for the stepper only — not a machine or lease ceiling.
- * The dialog does not refuse past this; it just stops counting up.
- */
 export const MAX_WORKER_SPAWN = 20;
 
-/**
- * Start `count` workers for `workflowId`. Every requested worker starts.
- *
- * There is no system-lease walk and no executor-pool gate. UCPath's per-worker
- * cap of 1 is satisfied by giving each new worker its own browser session.
- */
 export function planWorkerSpawn(
   workflowId: DemoWorkflowId,
   count: number,
@@ -208,5 +159,4 @@ export function planWorkerSpawn(
   };
 }
 
-/** every workflow a worker can be started for, in the rail's own order */
 export const WORKER_SPAWN_WORKFLOWS = DEMO_WORKFLOW_LIST;

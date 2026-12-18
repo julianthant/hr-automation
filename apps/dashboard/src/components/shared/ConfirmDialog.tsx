@@ -17,18 +17,11 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: "default" | "destructive";
-  /** Optional icon beside the title (e.g. a Trash2). */
   icon?: ReactNode;
-  /** Disables the confirm button + keeps the dialog open while an action runs. */
   pending?: boolean;
   onConfirm: () => void;
 }
 
-/**
- * On-theme replacement for `window.confirm` — a focus-trapped, Esc-cancellable
- * dialog built on `ui/dialog.tsx`. Used for destructive bulk actions so the
- * confirm step matches the dark UI instead of breaking out to OS chrome.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,

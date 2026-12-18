@@ -25,21 +25,11 @@ import { useElapsed, formatDuration } from "@/components/hooks/useElapsed";
 import { QueueRowCard } from "./QueueRowCard";
 import { statusKeyForEntry } from "@/components/shared/status-styles";
 import { resolveQueueRowStatus, isDryRunEntry } from "@hr-automation/domain/queue-row-status";
-// Side-effect import: registers each workflow's status extensions into the
-// queue-row-status registry for the client bundle (defineWorkflow doesn't run
-// here). Keep this even though no symbol is used directly.
 import "@hr-automation/domain/queue-row-status-index";
 import type {
   WorkflowActionDescriptor,
   WorkflowRunProjection,
 } from "@hr-automation/domain/workflow-runtime/types";
-
-// Bento-card row. Each entry is a tonal `bg-card` panel with rounded
-// corners, an internal divider splitting the header zone (name + status
-// badge + optional live log) from the footer zone (time, run #, EID,
-// duration, inline ops). Hover lifts with a soft shadow + border glow;
-// selection uses ring-2 ring-primary instead of a bg shift so it pops
-// against neighbouring cards.
 
 interface StatusConfig {
   badge: string;
@@ -71,9 +61,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-destructive",
     label: "Failed",
   },
-  // Distinct from generic `failed` — surfaced via `step === "cancelled"`.
-  // Renders amber (matches the warning/cancel intent) so the user can tell at
-  // a glance which failures are intentional cancellations vs unintended bugs.
   cancelled: {
     badge: "bg-warning/12 text-warning border border-warning/40",
     icon: Ban,
@@ -95,7 +82,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-muted-foreground",
     label: "Skipped",
   },
-  /** Delegated OCR only (`parentRunId`) — trackers use `status: done` + `awaiting-approval`. */
   needsReview: {
     badge: "bg-info/12 text-info border border-info/35",
     icon: ClipboardList,
@@ -103,7 +89,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-info",
     label: "awaiting review",
   },
-  /** Person Lookup — UCPath had no matching row (tracker status is still `done`). */
   notFound: {
     badge: "bg-secondary/90 text-muted-foreground border border-border/80",
     icon: SearchX,
@@ -111,7 +96,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-muted-foreground",
     label: "Not found",
   },
-  /** Process EID — exact roster transaction resolved to an assigned EID. */
   eidFound: {
     badge: "bg-success/12 text-success border border-success/30",
     icon: CheckCircle2,
@@ -119,7 +103,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-success",
     label: "Found",
   },
-  /** Process EID — transaction exists, but UCPath has not assigned an EID. */
   eidPending: {
     badge: "bg-warning/12 text-warning border border-warning/30",
     icon: Clock,
@@ -127,8 +110,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-warning",
     label: "Pending",
   },
-  /** Separations — identity-check resolved a DIFFERENT EID and paused for the
-   *  operator to pick which person to separate (action required → amber). */
   awaitingApproval: {
     badge: "bg-warning/12 text-warning border border-warning/40",
     icon: UserRoundSearch,
@@ -136,7 +117,6 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
     iconColor: "text-warning",
     label: "Awaiting Approval",
   },
-  /** Separations — operator dismissed the EID-approval review (neutral terminal). */
   dismissed: {
     badge: "bg-secondary/90 text-muted-foreground border border-border/80",
     icon: UserRoundX,
@@ -146,17 +126,7 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
   },
 };
 
-/**
- * Universal status resolution. The `cancelled` override (failed + step
- * "cancelled") and the five base statuses live here because they apply to every
- * workflow. Workflow-specific *derived* statuses (person-lookup `notFound`, OCR
- * `needsReview`) arrive pre-resolved as `derivedStatus` from
- * `resolveQueueRowStatus` — this component never names a workflow.
- */
 function resolveStatusConfig(entry: TrackerEntry, derivedStatus: string | null): StatusConfig {
-  // `statusKeyForEntry` applies the shared failed+cancelled override (→ amber
-  // Cancelled) used by every status surface. A derived status (notFound /
-  // needsReview) still wins over a non-cancelled base status.
   const baseKey = statusKeyForEntry(entry);
   if (baseKey === "cancelled") {
     return STATUS_CONFIG.cancelled;
@@ -174,26 +144,11 @@ interface EntryItemProps {
   subtitle?: string;
   statusLabel?: string;
   actions?: WorkflowActionDescriptor[];
-  /** Per-entry base-name labels from `buildDisplayNameMap`. */
   displayNames?: Map<string, string>;
   selected: boolean;
-  /**
-   * Selection-ring strength forwarded to {@link QueueRowCard}. Defaults to the
-   * bright `"primary"` ring for top-level rows; pass `"muted"` for member rows
-   * nested inside a coordinator card so the selection ring reads as subordinate
-   * to the parent's and is never clipped (see QueueRowCard).
-   */
   selectionTone?: "primary" | "muted";
-  /**
-   * Stable selection callback — receives `entry.id`. EntryItem composes the
-   * call internally so parents can pass a useCallback-stable handler without
-   * minting a fresh inline closure per row each render. Pairs with the
-   * `React.memo` wrapper below to avoid re-rendering 50+ rows on every SSE tick.
-   */
   onSelect: (id: string) => void;
-  /** The tracker date this entry belongs to — passed to DeleteButton. */
   date?: string;
-  /** Called after a successful hard-delete so the parent can remove the row. */
   onDelete?: (id: string) => void;
 }
 
@@ -212,16 +167,6 @@ function EntryItemImpl({
   onDelete,
 }: EntryItemProps) {
   const resolvedName = resolveEntryName(entry, displayNames);
-  // `step === "cancelled"` overrides the generic `failed` status so the row
-  // renders amber/Ban instead of red/AlertTriangle. The data model is still
-  // `status: "failed"` (one tracker enum, no schema change) — `step` is the
-  // discriminator. Kernel writes step="cancelled" via Stepper.step's pre-emit
-  // when the daemon's cancel flag is set; cancel-queued's handler does the
-  // same on a queued item.
-  // Workflow-specific status — resolved generically. `derivedStatus`
-  // (notFound / needsReview) replaces the base badge; `secondaryTag` (A/IA)
-  // renders alongside it. EntryItem stays workflow-agnostic: the per-workflow
-  // rules live in each workflow's `statusExtensions` declaration.
   const derivedStatus = resolveQueueRowStatus(entry, { isDone: false }).derivedStatus;
   const isOcrDelegatedNeedsReview = derivedStatus === "needsReview";
   const isDaemonRunning = entry.status === "running";
@@ -246,15 +191,8 @@ function EntryItemImpl({
     ? formatEntryTime(entry.firstLogTs || entry.timestamp)
     : "";
 
-  // Run-mode preset chip — present only when the row was started with a
-  // non-default preset via the InputRunPanel gear menu. Read from the kernel-
-  // stamped `data.__preset` (set at runOneItem startup).
   const presetId = typeof entry.data?.__preset === "string" ? entry.data.__preset : undefined;
 
-  // Cross-workflow DRY RUN chip — true for ANY row whose run was started in
-  // dry-run mode (`data.dryRun`, stamped by onboarding / oath-signature /
-  // emergency-contact / oath-upload / OCR). Row-level concern, resolved by the
-  // shared `isDryRunEntry` predicate — not a per-workflow `secondaryTag`.
   const isDryRun = isDryRunEntry(entry);
   const footerSecondaryId = projection?.subtitle ?? subtitle ?? resolveEntryId(entry);
   const liveMessage = resolveQueueRowLiveMessage(entry);
@@ -283,7 +221,6 @@ function EntryItemImpl({
             onSelect(entry.id);
           }
         },
-        // Subtle running-state border tint, layered over the card chrome.
         className: cn(isDaemonRunning && "border-primary/30"),
       }}
       footer={{
@@ -291,8 +228,6 @@ function EntryItemImpl({
         runNumber,
         secondaryId: footerSecondaryId,
         suppressIdWhenEquals: name,
-        // needsReview is awaiting-approval (status "running" but not actively
-        // running) — show its frozen duration, not a live elapsed timer.
         elapsed: isDaemonRunning && !isOcrDelegatedNeedsReview ? elapsed : null,
         duration: isDone || isFailed || isOcrDelegatedNeedsReview ? duration : null,
         rowAction: {
@@ -307,7 +242,6 @@ function EntryItemImpl({
         },
       }}
     >
-      {/* Header zone — name + status badge, optional live log inside */}
       <div className="px-3.5 py-2.5">
         <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -372,20 +306,6 @@ function EntryItemImpl({
   );
 }
 
-/**
- * Memoized export. Queue rows re-render on every SSE tick (1–5 Hz) when the
- * parent entries array shifts; without memoization that's 50+ subtree
- * re-renders per second. The custom comparator hand-checks the fields
- * EntryItem actually reads from `entry` (status, step, timestamps, runId,
- * runOrdinal, parentRunId, error, last-log fields, data ref) plus the three
- * other props. Returning `true` skips the render.
- *
- * Note: `data` is compared by reference. The tracker pipeline merges patches
- * into a fresh object via `{...prev, ...patch}` (see ctx.updateData), so a
- * new reference reliably signals a real change. If a producer ever mutates
- * `data` in place this will become stale — that would be a bug at the
- * source, not here.
- */
 export const EntryItem = memo(EntryItemImpl, (prev, next) => {
   if (prev.selected !== next.selected) return false;
   if (prev.selectionTone !== next.selectionTone) return false;

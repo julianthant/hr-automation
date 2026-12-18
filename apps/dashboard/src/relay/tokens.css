@@ -1,11 +1,6 @@
-/* Ported from legacy hr-automation@793abe1f8265f3213ffe8a80d6cfd9860a32a1dc,
-   src/dashboard/components/dev/rebuild-demo/ds/tokens.css */
-/* REBUILD DASHBOARD — DESIGN TOKENS
-   The single source of every color, size, radius, shadow, focus ring and */
-
 :root {
-  --ds-sidebar-width: 232px; /* Settings sidebar and workflow rail: one width, never shrinks */
-  --ds-layer-bar: 20; /* Sessions bar < floating assistant < drawer 30 < dialog and scrim 40 < menu 45 < toast 50 < tooltip 60 */
+  --ds-sidebar-width: 232px;
+  --ds-layer-bar: 20;
   --ds-layer-assistant: 25;
   --ds-layer-menu: 45;
   --ds-layer-tooltip: 60;
@@ -14,96 +9,74 @@
   --ds-layer-toast-card: 1000;
   --ds-sheet-contrast-light: #ffffff;
   --ds-sheet-contrast-dark: #171717;
-  /* Desktop canvas; smaller browser windows scroll this geometry. */
   --ds-w-desktop-min: 1024px;
   --ds-h-desktop-min: 720px;
-  /* SURFACE — the elevation ladder, darkest (page) to lightest (raised).
-   Depth in this product comes from surface + hairline border, never from */
-  /* Pickers, soft buttons and fields: Codex steps measured on a card (dark: fill +6, edge +22, hover one step up), as foreground overlays so they hold on any surface. */
-  --ds-soft-bg: color-mix(in srgb, var(--ds-fg) 5%, transparent); /* borderless soft buttons: +10 on a dark panel, hover +16 */
+  --ds-soft-bg: color-mix(in srgb, var(--ds-fg) 5%, transparent);
   --ds-soft-bg-hover: color-mix(in srgb, var(--ds-fg) 8%, transparent);
   --ds-soft-border: color-mix(in srgb, var(--ds-fg) 9%, transparent);
-  --ds-picker-bg: color-mix(in srgb, var(--ds-fg) 3%, transparent); /* pickers and bordered buttons: the Codex +6 */
+  --ds-picker-bg: color-mix(in srgb, var(--ds-fg) 3%, transparent);
   --ds-picker-bg-hover: color-mix(in srgb, var(--ds-fg) 6%, transparent);
-  --ds-field-focus-edge: color-mix(in srgb, var(--ds-fg) 55%, transparent); /* text fields: no ring, the edge steps up */
-  --ds-surface-page: var(--ui-canvas); /* app background, behind everything */
-  --ds-surface-1: var(--ui-panel); /* panels, cards, bars — the default plane */
-  --ds-surface-2: var(--ui-table); /* inset wells, table headers, code blocks */
-  --ds-surface-3: var(--ui-hover); /* hover / pressed / selected fill */
-  --ds-surface-overlay: var(--ui-field); /* dialogs, drawers, menus, tooltips */
+  --ds-field-focus-edge: color-mix(in srgb, var(--ds-fg) 55%, transparent);
+  --ds-surface-page: var(--ui-canvas);
+  --ds-surface-1: var(--ui-panel);
+  --ds-surface-2: var(--ui-table);
+  --ds-surface-3: var(--ui-hover);
+  --ds-surface-overlay: var(--ui-field);
   --ds-surface-scrim: color-mix(in srgb, hsl(0 0% 0%) 66%, transparent);
-  --ds-dialog-bg: var(--ds-surface-overlay); /* every dialog card: a step lighter than the page */
-  --ds-dialog-field-bg: var(--ds-dialog-bg); /* a text field inside a dialog, close to the card */
-  --ds-button-off-bg: color-mix(in srgb, var(--ds-fg) 40%, var(--ds-dialog-bg)); /* a dialog's confirm while there is nothing to save */
+  --ds-dialog-bg: var(--ds-surface-overlay);
+  --ds-dialog-field-bg: var(--ds-dialog-bg);
+  --ds-button-off-bg: color-mix(in srgb, var(--ds-fg) 40%, var(--ds-dialog-bg));
   --ds-button-off-fg: var(--ds-dialog-bg);
-  /* SELECTION — one shade off the card it sits on, and no more. It mixes toward
-   the FOREGROUND rather than the accent, which keeps it hueless on either */
   --ds-surface-selected: color-mix(in srgb, var(--ds-fg) 8%, var(--ds-surface-1));
   --ds-surface-disabled: color-mix(in srgb, var(--muted) 60%, transparent);
 
-  /* THE RECESSED PLANE — the ONE treatment for "this sits back from the card".
-   TWO SHAPES ON ONE PLANE: */
   --ds-recess-bg: var(--ds-surface-2);
   --ds-recess-fg: var(--ds-fg-secondary);
   --ds-recess-fg-quiet: var(--ds-fg-muted);
   --ds-recess-border: var(--ds-border);
 
-  /* THE PAPER PLANE — the ONE place in this product that is not a UI surface.
-   A scanned page rendered inside the capture viewer is a DOCUMENT: ink on */
   --ds-paper-bg: oklch(0.97 0.006 85);
   --ds-paper-fg: oklch(0.22 0.008 85);
   --ds-paper-fg-quiet: oklch(0.46 0.008 85);
   --ds-paper-rule: oklch(0.82 0.008 85);
 
-  /* BORDER — one hairline weight for structure; strength carries meaning. */
   --ds-border-subtle: color-mix(in srgb, var(--border) 55%, transparent);
-  --ds-border: var(--border); /* the default 1px separator */
-  --ds-border-strong: var(--input); /* input outlines, resting controls */
+  --ds-border: var(--border);
+  --ds-border-strong: var(--input);
   --ds-border-loud: color-mix(in srgb, var(--foreground) 22%, transparent);
-  /* The outline that IDENTIFIES a control (input, select, checkbox, switch).
-   WCAG 1.4.11 wants 3:1 for that; a decorative separator does not need it, */
   --ds-control-border: color-mix(in srgb, var(--foreground) 38%, transparent);
-  --ds-border-w: 1px; /* structure */
-  --ds-border-w-emphasis: 2px; /* selection, active tab underline */
-  --ds-border-w-rail: 3px; /* the left rail marker on nav/attention rows */
+  --ds-border-w: 1px;
+  --ds-border-w-emphasis: 2px;
+  --ds-border-w-rail: 3px;
 
-  /* FOREGROUND — four steps of text emphasis. If you need a fifth, you are
-   saying too much in one place. */
-  --ds-fg: var(--foreground); /* primary text, values, names */
-  --ds-fg-secondary: var(--secondary-foreground); /* supporting text */
-  --ds-fg-muted: var(--muted-foreground); /* labels, meta, units */
+  --ds-fg: var(--foreground);
+  --ds-fg-secondary: var(--secondary-foreground);
+  --ds-fg-muted: var(--muted-foreground);
   --ds-fg-faint: var(--muted-foreground);
-  --ds-fg-inverse: var(--primary-foreground); /* on a solid accent fill */
+  --ds-fg-inverse: var(--primary-foreground);
   --ds-fg-link: var(--info);
 
-  /* CONTROL — buttons, inputs, toggles. `accent` is the product's near-white
-   primary; `danger` is the only chromatic action color. */
   --ds-control-bg: var(--secondary);
   --ds-control-bg-hover: var(--accent);
   --ds-control-bg-active: color-mix(in srgb, var(--accent) 70%, var(--background));
   --ds-control-fg: var(--foreground);
 
-  --ds-accent: var(--ui-info); /* the one blue: main action and selection */
-  --ds-accent-mark: var(--primary); /* the raw swatch — bars, dots, fills */
+  --ds-accent: var(--ui-info);
+  --ds-accent-mark: var(--primary);
   --ds-accent-fg: var(--ui-canvas);
   --ds-accent-hover: color-mix(in srgb, var(--ui-info) 88%, var(--ui-primary));
   --ds-accent-quiet: color-mix(in srgb, var(--ui-info) 12%, transparent);
 
-  /* BRAND — the launch CTA (`Start run`) is a primary: the same blue and hover. */
   --ds-brand-solid-bg: var(--ds-accent);
   --ds-brand-solid-fg: var(--ds-accent-fg);
   --ds-brand-solid-hover: var(--ds-accent-hover);
 
-  --ds-danger: var(--destructive); /* danger as TEXT */
-  --ds-danger-solid: var(--destructive); /* danger as a solid FILL */
-  --ds-danger-fg: hsl(0 65% 8%); /* dark ink on the dark theme's bright red */
+  --ds-danger: var(--destructive);
+  --ds-danger-solid: var(--destructive);
+  --ds-danger-fg: hsl(0 65% 8%);
   --ds-danger-quiet: color-mix(in srgb, var(--destructive) 12%, transparent);
   --ds-danger-border: color-mix(in srgb, var(--destructive) 45%, transparent);
 
-  /* STATUS — the eight load-bearing queue statuses.
-   Color is never the only signal. Each status also owns a distinct ICON, */
-
-  /* 1 — Waiting on you (LOUD: solid fill, dark ink) */
   --ds-status-waiting-fg: var(--warning);
   --ds-status-waiting-mark: var(--warning);
   --ds-status-waiting-bg: color-mix(in srgb, var(--warning) 14%, transparent);
@@ -111,7 +84,6 @@
   --ds-status-waiting-solid-bg: var(--warning);
   --ds-status-waiting-solid-fg: hsl(38 62% 8%);
 
-  /* 2 — Failed (LOUD: solid fill, dark ink) */
   --ds-status-failed-fg: var(--destructive);
   --ds-status-failed-mark: var(--destructive);
   --ds-status-failed-bg: color-mix(in srgb, var(--destructive) 14%, transparent);
@@ -119,33 +91,26 @@
   --ds-status-failed-solid-bg: var(--destructive);
   --ds-status-failed-solid-fg: var(--ds-danger-fg);
 
-  /* 3 — Write parked (tint + a DASHED border no other status uses) */
   --ds-status-parked-fg: var(--warning);
   --ds-status-parked-mark: var(--warning);
   --ds-status-parked-bg: color-mix(in srgb, var(--warning) 13%, transparent);
   --ds-status-parked-border: color-mix(in srgb, var(--warning) 60%, transparent);
 
-  /* 4 — Done with warnings (amber icon, muted label — FYI, not a demand) */
   --ds-status-done-warnings-fg: var(--warning);
   --ds-status-done-warnings-mark: var(--warning);
   --ds-status-done-warnings-bg: color-mix(in srgb, var(--warning) 9%, transparent);
   --ds-status-done-warnings-border: color-mix(in srgb, var(--warning) 30%, transparent);
 
-  /* 5 — Running (NEUTRAL: the only status whose icon moves, and the only
-   differentiator it needs. It is the most common status on screen, so a */
   --ds-status-running-fg: var(--ds-fg-muted);
   --ds-status-running-mark: var(--ds-fg-muted);
   --ds-status-running-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
   --ds-status-running-border: color-mix(in srgb, var(--foreground) 18%, transparent);
 
-  /* 6 — Queued (outline only: no fill = nothing has happened yet) */
   --ds-status-queued-fg: var(--ds-fg-muted);
   --ds-status-queued-mark: var(--ds-fg-muted);
   --ds-status-queued-bg: transparent;
   --ds-status-queued-border: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
 
-  /* 7 — Cancelled (solid gray pill like Done; NOT amber, NOT red —
-         a deliberate stop is neither a warning nor a failure) */
   --ds-status-cancelled-fg: var(--ds-fg-muted);
   --ds-status-cancelled-mark: var(--ds-fg-muted);
   --ds-status-cancelled-bg: color-mix(in srgb, var(--ds-fg-muted) 14%, transparent);
@@ -153,9 +118,6 @@
   --ds-status-cancelled-solid-bg: #737373;
   --ds-status-cancelled-solid-fg: #fafafa;
 
-  /* 8 — Verified done (ghost: green icon, muted label, no chrome at all) */
-  /* 8 — Done (solid green fill, dark ink — same shape as Waiting on you /
-          Failed, quieter hue. The word belongs in a filled pill.) */
   --ds-status-verified-done-fg: var(--success);
   --ds-status-verified-done-mark: var(--success);
   --ds-status-verified-done-bg: color-mix(in srgb, var(--success) 14%, transparent);
@@ -163,12 +125,10 @@
   --ds-status-verified-done-solid-bg: var(--success);
   --ds-status-verified-done-solid-fg: hsl(152 55% 8%);
 
-  /* Neutral/informational accents reused by Banner, Chip and the log surfaces */
   --ds-info-fg: var(--info);
   --ds-info-mark: var(--info);
   --ds-info-bg: color-mix(in srgb, var(--info) 12%, transparent);
   --ds-info-border: color-mix(in srgb, var(--info) 40%, transparent);
-  /* Solid info fill — the product-level launch CTA (queue `Start a run`). Info blue is the interactive hue on Graphite Warm; amber `--ds-accent-mark` stays */
   --ds-info-solid-bg: var(--info);
   --ds-info-solid-fg: var(--info-foreground);
   --ds-info-solid-hover: color-mix(in srgb, var(--info) 88%, hsl(0 0% 100%));
@@ -177,15 +137,11 @@
   --ds-success-bg: color-mix(in srgb, var(--success) 12%, transparent);
   --ds-success-border: color-mix(in srgb, var(--success) 38%, transparent);
 
-  /* REHEARSAL — a run that read every system and wrote to none.
-   The one hue no status owns, because a rehearsal is not a status: a dry run */
   --ds-rehearsal-fg: var(--ds-fg-muted);
   --ds-rehearsal-mark: var(--ds-fg-muted);
   --ds-rehearsal-bg: transparent;
   --ds-rehearsal-border: transparent;
 
-  /* DIRECTION — which way a value moved. ONE axis, TWO tones.
-   This is a deliberate, narrow exception to the "one accent + four semantic */
   --ds-read-fg: #38bdf8;
   --ds-read-mark: #38bdf8;
   --ds-read-bg: color-mix(in srgb, #38bdf8 12%, transparent);
@@ -195,25 +151,23 @@
   --ds-write-bg: color-mix(in srgb, #a78bfa 14%, transparent);
   --ds-write-border: color-mix(in srgb, #a78bfa 40%, transparent);
 
-  /* TYPE — a seven-step scale. Half-pixel drift is what makes twenty
-   surfaces look like twenty products. These are the only sizes. */
   --ds-font-sans: var(--font-sans);
   --ds-font-mono: var(--font-data);
   --ds-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  --ds-text-micro: 10px; /* count badges, kbd, uppercase group labels */
+  --ds-text-micro: 10px;
   --ds-lh-micro: 13px;
-  --ds-text-meta: 11px; /* timestamps, trace ids, footers, chips */
+  --ds-text-meta: 11px;
   --ds-lh-meta: 15px;
-  --ds-text-body: 12px; /* the dense default — table cells, log lines */
+  --ds-text-body: 12px;
   --ds-lh-body: 16px;
-  --ds-text-ui: 13px; /* control labels, row titles, nav — the UI default */
+  --ds-text-ui: 13px;
   --ds-lh-ui: 18px;
-  --ds-text-title: 14px; /* panel + card titles */
+  --ds-text-title: 14px;
   --ds-lh-title: 20px;
-  --ds-text-section: 16px; /* dialog titles, page section heads */
+  --ds-text-section: 16px;
   --ds-lh-section: 22px;
-  --ds-text-display: 20px; /* the one big number on a summary surface */
+  --ds-text-display: 20px;
   --ds-lh-display: 26px;
   --ds-text-body-page: var(--ds-text-display);
   --ds-lh-body-page: var(--ds-lh-display);
@@ -231,18 +185,17 @@
   --ds-size-body-choice: 16px;
   --ds-space-body-copy-gap: var(--ds-row-gap);
   --ds-radius-body-control: 8px;
-  /* ROWS — the one default size for card rows and data-table rows. Two-line row 60px, one-line 52px, table head 32px. */
   --ds-row-pad-x: 16px;
-  --ds-row-pad-y: 11px; /* a row with a grey line */
-  --ds-row-pad-y-1: 8px; /* a one-line row */
+  --ds-row-pad-y: 11px;
+  --ds-row-pad-y-1: 8px;
   --ds-row-h-1: 44px;
   --ds-row-h-2: 60px;
-  --ds-menu-fg: color-mix(in srgb, var(--ui-primary) 90%, #fff); /* menu item text: a touch dimmer than primary */
-  --ds-fg-list: color-mix(in srgb, var(--ui-primary) 85%, var(--ui-canvas)); /* sidebar and list text, a step under primary (Codex rows 196 on 19) */
-  --ds-sidebar-fg: color-mix(in srgb, var(--ui-primary) 85%, var(--ui-canvas)); /* sidebar text: workflow rail rows, notification titles (Codex 197) */
-  --ds-sidebar-grey: #6e6e6e; /* sidebar grey: group headings, previews, tags, row icons; AA on the light rail */
-  --ds-card-bg: var(--ui-panel); /* light: the page fill, the card is drawn by its border */
-  --ds-menu-item-h: 28px; /* one-line menu item; a two-line item grows to fit */
+  --ds-menu-fg: color-mix(in srgb, var(--ui-primary) 90%, #fff);
+  --ds-fg-list: color-mix(in srgb, var(--ui-primary) 85%, var(--ui-canvas));
+  --ds-sidebar-fg: color-mix(in srgb, var(--ui-primary) 85%, var(--ui-canvas));
+  --ds-sidebar-grey: #6e6e6e;
+  --ds-card-bg: var(--ui-panel);
+  --ds-menu-item-h: 28px;
   --ds-row-head-h: 32px;
   --ds-row-heading: 16px;
   --ds-row-heading-lh: 22px;
@@ -253,7 +206,7 @@
   --ds-row-gap: 2px;
   --ds-row-radius: 16px;
   --ds-row-control-h: 28px;
-  --ds-toolbar-control-h: 32px; /* a search field; the filter dropdowns beside it stay 28px */
+  --ds-toolbar-control-h: 32px;
   --ds-radius-body-group: var(--ds-row-radius);
   --ds-radius-body-dialog: 16px;
   --ds-w-body-switch: 40px;
@@ -262,11 +215,9 @@
   --ds-body-switch-thumb-off-x: 2px;
   --ds-body-switch-thumb-on-x: 18px;
 
-  --ds-tracking-caps: 0; /* group labels carry no tracking */
-  --ds-tracking-tight: -0.006em; /* section/display sizes only */
+  --ds-tracking-caps: 0;
+  --ds-tracking-tight: -0.006em;
 
-  /* SPACE — an 8px rhythm with 2/4/6 available for dense interiors.
-   Gaps inside a control: hair/tight. Between controls: snug/base. */
   --ds-space-hair: 2px;
   --ds-space-tight: 4px;
   --ds-space-snug: 6px;
@@ -323,63 +274,37 @@
   --ds-space-body-toolbar-inline: 8px;
   --ds-text-body-caption: 13px;
   --ds-lh-body-caption: 18px;
-  /* THE SHELL'S LEFT AND RIGHT EDGE — Top Bar, Queue Toolbar, and the panel
-   region all hang off this one inset, so the three bands' content starts on */
   --ds-shell-inset: var(--ds-space-cozy);
 
-  /* SIZE — control + chrome heights. A dense operations tool lives or dies
-   on consistent row rhythm; these are the only heights. */
-  --ds-h-xs: 20px; /* inline chips, count badges */
-  --ds-h-sm: 24px; /* toolbar icon buttons, table row controls */
-  --ds-h-md: 28px; /* the default control height */
-  --ds-h-lg: 32px; /* primary dialog actions, search fields */
-  --ds-h-row: 32px; /* one queue/table row */
-  --ds-h-bar: 36px; /* status bar, panel toolbar */
+  --ds-h-xs: 20px;
+  --ds-h-sm: 24px;
+  --ds-h-md: 28px;
+  --ds-h-lg: 32px;
+  --ds-h-row: 32px;
+  --ds-h-bar: 36px;
   --ds-w-switch: 40px;
   --ds-h-switch: 24px;
   --ds-switch-thumb-off-x: 2px;
   --ds-switch-thumb-on-x: 18px;
   --ds-size-switch-thumb: 18px;
-  /* EVERY control in the queue's action bar is this tall — the launcher, the
-   run starter, the eight status pills, the two composites' container, the */
   --ds-h-toolbar: var(--ds-h-lg);
-  --ds-h-topbar: 44px; /* the app top bar */
-  /* The Session Card's micro step pipeline. It is a RESERVED band, not a
-   measured one: every card gives the bar the same slot whether or not it */
+  --ds-h-topbar: 44px;
   --ds-h-micro-pipeline: 8px;
-  /* The run timeline's track. 10px, not 8: a not-yet-reached segment is drawn
-   as an OUTLINE with a transparent fill, and at 8px a 1px outline top and */
   --ds-h-timeline-bar: 10px;
-  /* The evidence lightbox's capture STAGE. Tall enough that a letter page,
-   fitted contain-style into the column, reads as the subject — not a stamp */
   --ds-h-capture-box: 58vh;
   --ds-w-operation-capture: 460px;
   --ds-w-operation-time: 64px;
   --ds-w-operation-label: 120px;
-  /* the thumbnail strip along the capture column's bottom — tall enough that
-     a page facsimile reads as a preview, not a labelled chip with a camera */
   --ds-h-capture-thumb: 72px;
-  /* The source-page stage when Review stacks below its extracted fields. At
-   the side-by-side rung the grid gives it the full remaining panel height; */
   --ds-h-review-page-min: 420px;
 
-  /* the Run Modal's spreadsheet arm: tall enough to read as the stage's one
-     act, short enough that the dialog does not outgrow a 1024x768 viewport */
   --ds-h-dialog-dropzone: 208px;
 
-  /* ONE MEMBER LINE, and the two wells built out of it.
-   The well is a WHOLE NUMBER OF LINES, always: a partially painted row is */
   --ds-h-member-line: 28px;
   --ds-h-member-well: calc(5 * var(--ds-h-member-line) + 4 * var(--ds-border-w));
   --ds-h-member-well-open: calc(20 * var(--ds-h-member-line) + 19 * var(--ds-border-w));
-  /* NO TOKEN FOR THE DECISION NOTICE'S BAND. The notice hangs off its panel's
-   bottom-LEFT and the toast stack off the viewport's bottom-right, so the two */
-  /* The two FIXED columns of a member line, in the well and in the drill-in.
-   They are fixed so the names down the left and the EIDs down the right land */
   --ds-w-member-detail: 104px;
   --ds-w-member-eid: 64px;
-  /* The ARCHIVE's fixed columns. They are tokens rather than literals in a
-   `<colgroup>` because the bump SECTION HEADER lays its own facts on the same */
   --ds-w-archive-status: 132px;
   --ds-w-archive-trace: 148px;
   --ds-w-archive-search: 280px;
@@ -387,136 +312,81 @@
   --ds-h-archive-choice: 160px;
   --ds-archive-current-bg: color-mix(in srgb, var(--ds-accent-mark) 8%, var(--ds-surface-1));
   --ds-archive-current-border: color-mix(in srgb, var(--ds-accent-mark) 24%, var(--ds-border));
-  /* Wide enough for `Jul 20, 9:02 AM` plus cell padding — narrower cuts the
-     meridian to `A…` and makes a 24h-looking bulk clock read as a second format. */
   --ds-w-archive-when: 152px;
-  /* `RAN FOR` (caps) + sort glyph + count badge — 76 forced the header onto two
-     lines. */
   --ds-w-archive-duration: 104px;
-  /* The sweep head's own height, and it is DECLARED rather than left to its
-   content because the archive table is windowed: the spacer rows that stand */
   --ds-h-archive-sweep: 52px;
-  /* The bump header is six real `<td>`s on the `<colgroup>` above, so it has
-     no widths of its own to keep in sync with the tracks it names. */
-  /* A queue row's HANGING INDENT — the leading column its status tick sits in,
-   and the left edge every line under the title aligns to. It is a real grid */
   --ds-w-row-indent: 18px;
-  /* Declared width cap for queue redirect chips. No consumer reads it today:
-   chips fill and wrap in the band instead of truncating at half the title */
   --ds-w-row-link-max: calc(50% - var(--ds-w-row-indent) / 2 - var(--ds-space-cozy));
-  --ds-w-rail: 280px; /* the workflow rail */
-  /* The queue and the run's CONTEXT RAIL are equal resting side panels. 376px
-   leaves the centre log panel as the largest column at every three-panel */
+  --ds-w-rail: 280px;
   --ds-w-side-panel: 376px;
-  --ds-w-queue-column: 360px; /* the smallest width where a running card's footer (clock, #n, run id, 1h 59m 59s, pause, cancel) fits one line; 336px below 1100px */
+  --ds-w-queue-column: 360px;
   --ds-w-context-rail: var(--ds-w-side-panel);
-  /* The rail while the Data surface is being EDITED in it. 376px reads a
-   ledger fine but is tight to type a date into once the row carries a label, */
   --ds-w-context-rail-wide: 520px;
   --ds-w-context-spine: 34px;
-  /* THE READING MEASURE of a reference surface. The workflow explorer and the
-   UI catalog are read, not operated: their content is a rail of node ids */
   --ds-w-explorer-measure: 1120px;
-  /* Popover widths. A popover explains ONE thing; if it needs to be wider than
-     `lg` it is a Dialog or a panel section, not a popover. */
   --ds-w-popover-sm: 240px;
   --ds-w-popover-md: 300px;
   --ds-w-popover-lg: 380px;
-  /* A context menu's FLOOR. It holds verbs, so it is narrow — but it must not
-   be narrower than its own longest verb or the menu re-flows around whichever */
   --ds-w-menu: 216px;
-  --ds-worker-card-bg: color-mix(in srgb, var(--ds-fg) 3%, var(--ui-panel)); /* a worker card is its own surface one step above the Sessions panel, with no edge */
-  --ds-worker-chip-bg: color-mix(in srgb, var(--ds-fg) 6%, var(--ui-panel)); /* its system chips sit one step further */
-  --ds-w-session-card: 290px; /* one worker card in the Session Panel drawer */
-  /* One cell of a wrapping CHIP ROW. Chips carry facts of wildly different
-   lengths, so a plain `flex-wrap` leaves every line ending somewhere else and */
+  --ds-worker-card-bg: color-mix(in srgb, var(--ds-fg) 3%, var(--ui-panel));
+  --ds-worker-chip-bg: color-mix(in srgb, var(--ds-fg) 6%, var(--ui-panel));
+  --ds-w-session-card: 290px;
   --ds-w-chip-cell: 148px;
-  /* The same idea at the density a Session Card runs at: `ucpath 1/1` is a
-   third the width of a queue fact, and a 148px track would leave one chip a */
   --ds-w-capacity-cell: 76px;
-  /* THE SHAPE OF A PAGE. US Letter is 612 × 792 pt — measured from the real
-   packet the OCR fixtures are built on (`data/documents/single-oath.pdf`), */
   --ds-aspect-page: 612 / 792;
-  /* The evidence list thumbnail SLOT. Fixed width + fixed height so every
-   row's label starts on the same x — a portrait page and a landscape */
   --ds-h-evidence-thumb: 44px;
   --ds-w-evidence-thumb: 72px;
-  /* ONE EVIDENCE ROW, and the well built out of it — the same construction as
-   the member well, and for the same reason: a list that CLIPS must clip on a */
   --ds-h-evidence-row: calc(var(--ds-h-evidence-thumb) + 2 * var(--ds-space-snug));
   --ds-h-evidence-well: calc(4 * var(--ds-h-evidence-row) + 3 * var(--ds-border-w));
 
-  /* RADIUS — derived from the product's --radius (8px) so the shipped corner
-   language has one source. */
   --ds-radius-xs: 3px;
-  --ds-radius-sm: calc(var(--radius) - 4px); /* 4px — chips, badges */
-  --ds-radius-md: calc(var(--radius) - 2px); /* 6px — buttons, inputs, rows */
-  --ds-radius-lg: var(--radius); /* 8px — cards, panels */
-  --ds-radius-xl: calc(var(--radius) + 4px); /* 12px — dialogs, drawers */
+  --ds-radius-sm: calc(var(--radius) - 4px);
+  --ds-radius-md: calc(var(--radius) - 2px);
+  --ds-radius-lg: var(--radius);
+  --ds-radius-xl: calc(var(--radius) + 4px);
   --ds-radius-search: calc(var(--radius) + 4px);
-  --ds-radius-dialog: 20px; /* every dialog: soft card, no border */
+  --ds-radius-dialog: 20px;
   --ds-dialog-title-size: 20px;
   --ds-dialog-title-lh: 28px;
-  --ds-dialog-pad: var(--ds-space-section); /* 24px: header, body and footer inset */
-  --ds-dialog-header-pb: var(--ds-space-cozy); /* header, body and footer gaps; the small dialog narrows them */
+  --ds-dialog-pad: var(--ds-space-section);
+  --ds-dialog-header-pb: var(--ds-space-cozy);
   --ds-dialog-body-pt: var(--ds-space-cozy);
   --ds-dialog-body-pb: var(--ds-space-cozy);
   --ds-dialog-footer-pt: var(--ds-space-cozy);
   --ds-dialog-footer-gap: var(--ds-space-base);
   --ds-radius-pill: 9999px;
 
-  /* ELEVATION — three steps, and only floating things get them.
-   0 = flat (border only). Most of this UI is elevation 0. */
   --ds-elev-1: 0 1px 2px hsl(0 0% 0% / 0.35);
   --ds-elev-2:
     0 4px 12px -2px hsl(0 0% 0% / 0.45), 0 1px 3px hsl(0 0% 0% / 0.32);
   --ds-elev-3:
     0 16px 40px -8px hsl(0 0% 0% / 0.62), 0 2px 8px -2px hsl(0 0% 0% / 0.45);
 
-  /* FOCUS — one ring, everywhere, always visible. A 2px outline (not a
-   box-shadow ring) so it survives forced-colors and follows the radius. */
-  /* THE RING — one ink for "the system is pointing at this".
-   Focus and selection are the same statement at two volumes, so they read */
   --ds-ring: color-mix(in srgb, var(--foreground) 46%, transparent);
   --ds-focus-ring: var(--ui-info);
   --ds-focus-ring-w: 2px;
   --ds-focus-ring-offset: 1px;
 
-  /* MOTION — one language, expressed as tokens so no surface invents its own.
-   Motion here is functional only: it answers *where did this come from*, */
+  --ds-dur-1: 90ms;
+  --ds-dur-2: 140ms;
+  --ds-dur-3: 200ms;
+  --ds-dur-4: 260ms;
 
-  /* The raw ladder. Kept because a handful of colour/opacity transitions want
-     a duration that is not one of the two semantic ones. */
-  --ds-dur-1: 90ms; /* press feedback, hover tint */
-  --ds-dur-2: 140ms; /* the default — color/opacity changes */
-  --ds-dur-3: 200ms; /* a slower settle */
-  --ds-dur-4: 260ms; /* the scrim behind a drawer */
-
-  /* THE HOUSE PAIR — the two durations every arrival and every dismissal in
-   the product reads, and the reason the whole thing feels like one system. */
   --ds-dur-enter: 150ms;
   --ds-dur-exit: 90ms;
 
-  /* A SPATIAL change — a panel taking a different shape, the context rail
-   collapsing, the queue narrowing on a drill-in. Longer than an overlay */
   --ds-dur-move: 220ms;
 
-  /* HOW FAR anything travels, ever. In a dense console motion is a nudge that
-   names a direction, not a journey: past ~8px the eye starts chasing the */
-  --ds-travel-sm: 4px; /* a popover leaving its trigger */
-  --ds-travel-md: 8px; /* a dialog, a toast, a record arriving */
+  --ds-travel-sm: 4px;
+  --ds-travel-md: 8px;
 
-  /* The ONE scale value. A surface arrives from 97%, never from 90% — a large
-     zoom on a 1100px dialog reads as a bounce, and nothing here bounces. */
   --ds-scale-enter: 0.97;
 
-  --ds-ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving */
-  --ds-ease-in: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
-  --ds-ease-standard: cubic-bezier(0.45, 0, 0.55, 1); /* things moving in place */
+  --ds-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ds-ease-standard: cubic-bezier(0.45, 0, 0.55, 1);
 }
 
-/* THEME SWAP — a cut, not a transition
-   A palette change is not motion: colour is neither transform nor opacity, */
 :root[data-demo-theme-switching] {
   --ds-dur-1: 0ms;
   --ds-dur-2: 0ms;
@@ -527,24 +397,17 @@
   --ds-dur-move: 0ms;
 }
 
-/* THEME · DARK — "Graphite Warm"
-   Warm near-black. Depth comes from the surface ladder plus a white-alpha */
 [data-demo-theme="dark"],
 :root[data-demo-theme="dark"],
 body[data-demo-theme="dark"] {
   color-scheme: dark;
 
-  /* --- the product's own semantic tokens ------------------------------- */
   --background: #0f0f11;
   --foreground: #e3e4e6;
   --card: #18181b;
   --card-foreground: #e3e4e6;
-  /* a hair above the card so an overlay reads as floating even before its
-     shadow lands — the scrim alone cannot separate a drawer from a panel */
   --popover: #18181b;
   --popover-foreground: #e3e4e6;
-  /* THE ACCENT IS NOT THE ACTION. Graphite Warm's accent is amber (#f5a623),
-   which is the SAME hue family as `warning` — so filling every primary button */
   --primary: #fafafa;
   --primary-foreground: #09090b;
   --secondary: #1f1f23;
@@ -553,8 +416,6 @@ body[data-demo-theme="dark"] {
   --muted-foreground: #95959b;
   --accent: #222226;
   --accent-foreground: #e3e4e6;
-  /* var(--ui-danger) is the swatch; as TEXT it drops to 3.96:1 on the raised surface,
-   so the token every `text-destructive` reads is the lifted red and the */
   --destructive: var(--ui-danger);
   --destructive-foreground: #2a0806;
   --info: var(--ui-info);
@@ -570,7 +431,6 @@ body[data-demo-theme="dark"] {
   --ds-settings-canvas: #0f0f11;
   --ds-settings-sidebar: #0f0f11;
 
-  /* Shared content-body surfaces. The app shell keeps its own palette. */
   --ds-body-surface-page: #0f0f11;
   --ds-body-surface-group: #18181b;
   --ds-body-surface-control: #1f1f23;
@@ -583,19 +443,16 @@ body[data-demo-theme="dark"] {
   --ds-body-fg-secondary: #b0b1b6;
   --ds-body-fg-muted: #95959b;
 
-  /* The categorical log accents sit at a neutral ramp: hue-per-category painted
-   on top of four status hues made the noisiest surface in the product. Reads */
-  --log-teal: #fafafa; /* a WRITE — the load-bearing direction */
-  --log-cyan: #d4d4d8; /* a READ */
-  --log-slate: #a1a1aa; /* navigation, search, inert chrome */
-  --log-parked: var(--ui-warning); /* unconfirmed / parked — warning, not a category */
+  --log-teal: #fafafa;
+  --log-cyan: #d4d4d8;
+  --log-slate: #a1a1aa;
+  --log-parked: var(--ui-warning);
   --chart-1: #fafafa;
   --chart-2: #a1a1aa;
   --chart-3: var(--ui-info);
   --chart-4: var(--ui-positive);
   --chart-5: var(--ui-warning);
 
-  /* --- surface ---------------------------------------------------------- */
   --ds-surface-page: var(--ui-canvas);
   --ds-surface-1: var(--ui-panel);
   --ds-surface-2: var(--ui-table);
@@ -606,18 +463,15 @@ body[data-demo-theme="dark"] {
   --ds-dialog-field-bg: #222224;
   --ds-button-off-bg: #6e6f70;
   --ds-button-off-fg: #202022;
-  /* Body-only lift — see :root. Footer stays on --ds-recess-bg. */
   --ds-surface-selected: color-mix(in srgb, var(--ds-fg) 8%, var(--ds-surface-1));
   --ds-surface-disabled: color-mix(in srgb, var(--muted) 60%, transparent);
 
-  /* --- border ----------------------------------------------------------- */
   --ds-border-subtle: rgba(255, 255, 255, 0.05);
   --ds-border: rgba(255, 255, 255, 0.08);
   --ds-border-strong: rgba(255, 255, 255, 0.16);
   --ds-border-loud: rgba(255, 255, 255, 0.28);
-  --ds-control-border: rgba(255, 255, 255, 0.38); /* 3.6:1 on the card plane */
+  --ds-control-border: rgba(255, 255, 255, 0.38);
 
-  /* --- foreground ------------------------------------------------------- */
   --ds-fg: var(--foreground);
   --ds-fg-secondary: var(--secondary-foreground);
   --ds-fg-muted: var(--muted-foreground);
@@ -625,13 +479,12 @@ body[data-demo-theme="dark"] {
   --ds-fg-inverse: var(--primary-foreground);
   --ds-fg-link: var(--info);
 
-  /* --- control + accent ------------------------------------------------- */
   --ds-control-bg: var(--secondary);
   --ds-control-bg-hover: var(--accent);
   --ds-control-bg-active: color-mix(in srgb, var(--accent) 70%, var(--background));
   --ds-control-fg: var(--foreground);
 
-  --ds-accent-mark: #f5a623; /* the identity note — a mark, never a verb */
+  --ds-accent-mark: #f5a623;
 
   --ds-danger: var(--ui-danger);
   --ds-danger-solid: var(--ui-danger);
@@ -639,7 +492,6 @@ body[data-demo-theme="dark"] {
   --ds-danger-quiet: color-mix(in srgb, var(--ui-danger) 12%, transparent);
   --ds-danger-border: color-mix(in srgb, var(--ui-danger) 45%, transparent);
 
-  /* --- status ----------------------------------------------------------- */
   --ds-status-waiting-fg: var(--ui-warning);
   --ds-status-waiting-mark: var(--ui-warning);
   --ds-status-waiting-bg: color-mix(in srgb, var(--ui-warning) 14%, transparent);
@@ -700,15 +552,11 @@ body[data-demo-theme="dark"] {
   --ds-success-bg: color-mix(in srgb, var(--ui-positive) 12%, transparent);
   --ds-success-border: color-mix(in srgb, var(--ui-positive) 38%, transparent);
 
-  /* Rehearsal. #a78bfa measures 6.5:1 as text on this theme's card plane
-   (#18181b), so the swatch and the text step are one value here — the same */
   --ds-rehearsal-fg: var(--ds-fg-muted);
   --ds-rehearsal-mark: var(--ds-fg-muted);
   --ds-rehearsal-bg: transparent;
   --ds-rehearsal-border: transparent;
 
-  /* --- direction (read / write) ------------------------------------------
-   Measured on the card plane (#18181b): read text 8.1:1, write text 10.0:1, */
   --ds-read-fg: #38bdf8;
   --ds-read-mark: #38bdf8;
   --ds-read-bg: color-mix(in srgb, #38bdf8 12%, transparent);
@@ -718,9 +566,6 @@ body[data-demo-theme="dark"] {
   --ds-write-bg: color-mix(in srgb, #a78bfa 14%, transparent);
   --ds-write-border: color-mix(in srgb, #a78bfa 40%, transparent);
 
-  /* --- focus + elevation ------------------------------------------------ */
-  /* 4.6:1 on the card plane (#18181b), 3.9:1 on the raised one (#27272a) —
-     both clear WCAG 2.2's 3:1 focus-appearance floor with headroom. */
   --ds-ring: rgba(255, 255, 255, 0.46);
   --ds-elev-1: 0 1px 2px hsl(0 0% 0% / 0.35);
   --ds-elev-2:
@@ -729,22 +574,17 @@ body[data-demo-theme="dark"] {
     0 16px 40px -8px hsl(0 0% 0% / 0.62), 0 2px 8px -2px hsl(0 0% 0% / 0.45);
 }
 
-/* THEME · LIGHT — "Paper Ink"
-   A tinted page with white cards, so a panel reads as a sheet lying on a desk */
 [data-demo-theme="light"],
 :root[data-demo-theme="light"],
 body[data-demo-theme="light"] {
   color-scheme: light;
 
-  /* --- the product's own semantic tokens ------------------------------- */
   --background: #f9f9f9;
   --foreground: #1b1b1b;
   --card: #f9f9f9;
   --card-foreground: #1b1b1b;
   --popover: #ffffff;
   --popover-foreground: #1b1b1b;
-  /* the swatch is #4f46e5; text uses the step down so it clears 4.5:1 on the
-     accent tint as well as on paper (`--ds-accent-mark` keeps the swatch) */
   --primary: #4338ca;
   --primary-foreground: #ffffff;
   --secondary: #ffffff;
@@ -755,9 +595,9 @@ body[data-demo-theme="light"] {
   --accent-foreground: #1b1b1b;
   --destructive: var(--ui-danger);
   --destructive-foreground: #ffffff;
-  --info: var(--ui-info); /* swatch var(--ui-info) — 2.8:1 as text, so text steps down */
+  --info: var(--ui-info);
   --info-foreground: #ffffff;
-  --success: var(--ui-positive); /* swatch var(--ui-positive) — 3.8:1 as text, so text steps down */
+  --success: var(--ui-positive);
   --success-foreground: #ffffff;
   --warning: var(--ui-warning);
   --warning-foreground: #ffffff;
@@ -780,17 +620,16 @@ body[data-demo-theme="light"] {
   --ds-body-fg-secondary: #4d4d4d;
   --ds-body-fg-muted: #666666;
 
-  --log-teal: #0b0f19; /* a WRITE */
-  --log-cyan: #334155; /* a READ */
-  --log-slate: #475569; /* navigation, search, inert chrome */
-  --log-parked: var(--ui-warning); /* unconfirmed / parked */
+  --log-teal: #0b0f19;
+  --log-cyan: #334155;
+  --log-slate: #475569;
+  --log-parked: var(--ui-warning);
   --chart-1: #0b0f19;
   --chart-2: #475569;
   --chart-3: var(--ui-info);
   --chart-4: var(--ui-positive);
   --chart-5: var(--ui-warning);
 
-  /* --- surface ---------------------------------------------------------- */
   --ds-surface-page: var(--ui-canvas);
   --ds-surface-1: var(--ui-panel);
   --ds-surface-2: var(--ui-table);
@@ -801,19 +640,16 @@ body[data-demo-theme="light"] {
   --ds-dialog-field-bg: #ffffff;
   --ds-button-off-bg: #e4e4e6;
   --ds-button-off-fg: #a1a1a6;
-  /* Paper needs a hair more mix than Graphite Warm's 4% for the same read. */
   --ds-surface-selected: color-mix(in srgb, var(--ds-fg) 8%, var(--ds-surface-1));
   --ds-surface-disabled: color-mix(in srgb, var(--muted) 70%, transparent);
 
-  /* --- border ----------------------------------------------------------- */
   --ds-border-subtle: #eeeeee;
   --ds-border: #e6e6e6;
   --ds-border-strong: #d4d4d4;
   --ds-border-loud: #b8b8b8;
   --ds-field-focus-edge: color-mix(in srgb, var(--ds-fg) 72%, transparent);
-  --ds-control-border: #8a8a8a; /* 3.6:1 on white, 3.4:1 on the page */
+  --ds-control-border: #8a8a8a;
 
-  /* --- foreground ------------------------------------------------------- */
   --ds-fg: var(--foreground);
   --ds-fg-secondary: var(--secondary-foreground);
   --ds-fg-muted: var(--muted-foreground);
@@ -821,7 +657,6 @@ body[data-demo-theme="light"] {
   --ds-fg-inverse: var(--primary-foreground);
   --ds-fg-link: var(--info);
 
-  /* --- control + accent ------------------------------------------------- */
   --ds-control-bg: var(--secondary);
   --ds-control-bg-hover: var(--accent);
   --ds-control-bg-active: color-mix(in srgb, var(--accent) 70%, #d5dbe4);
@@ -835,9 +670,6 @@ body[data-demo-theme="light"] {
   --ds-danger-quiet: color-mix(in srgb, var(--ui-danger) 10%, transparent);
   --ds-danger-border: color-mix(in srgb, var(--ui-danger) 40%, transparent);
 
-  /* --- status ----------------------------------------------------------- */
-  /* The amber family sits on an OPAQUE warm tint rather than an alpha wash:
-   on paper a 14% amber over white reads as dirty grey, and the measured */
   --ds-status-waiting-fg: var(--ui-warning);
   --ds-status-waiting-mark: var(--ui-warning);
   --ds-status-waiting-bg: #fffaeb;
@@ -898,15 +730,11 @@ body[data-demo-theme="light"] {
   --ds-success-bg: color-mix(in srgb, var(--ui-positive) 12%, transparent);
   --ds-success-border: color-mix(in srgb, var(--ui-positive) 38%, transparent);
 
-  /* Rehearsal. This is the theme the `-fg` / `-mark` split exists for:
-   violet-600 (#7c3aed) is 5.5:1 on white as a mark but the chip's ink is read */
   --ds-rehearsal-fg: var(--ds-fg-muted);
   --ds-rehearsal-mark: var(--ds-fg-muted);
   --ds-rehearsal-bg: transparent;
   --ds-rehearsal-border: transparent;
 
-  /* --- direction (read / write) ------------------------------------------
-   This is the theme the `-fg` / `-mark` split exists for. Sky-600 (#0284c7) */
   --ds-read-fg: #075985;
   --ds-read-mark: #0284c7;
   --ds-read-bg: color-mix(in srgb, #0284c7 10%, transparent);
@@ -916,21 +744,13 @@ body[data-demo-theme="light"] {
   --ds-write-bg: color-mix(in srgb, #9333ea 10%, transparent);
   --ds-write-border: color-mix(in srgb, #6b21a8 34%, transparent);
 
-  /* --- focus + elevation ------------------------------------------------ */
-  /* 4.2:1 on white, 3.9:1 on the tinted page — the same statement as the dark
-     theme's ring at the same volume, re-picked rather than inverted. */
   --ds-ring: #737d8f;
-  /* White on white cannot be separated by a hairline alone, so this is the one
-     theme where a resting card is allowed a shadow. */
   --ds-elev-1: 0 1px 3px rgba(16, 24, 40, 0.1);
   --ds-elev-2:
     0 4px 12px -2px rgba(16, 24, 40, 0.12), 0 1px 3px rgba(16, 24, 40, 0.08);
   --ds-elev-3:
     0 16px 40px -8px rgba(16, 24, 40, 0.18), 0 2px 8px -2px rgba(16, 24, 40, 0.1);
 }
-
-/* HELPER CLASSES
-   Only for the handful of things Tailwind expresses awkwardly or ambiguously */
 
 .ds-text-micro {
   font-size: var(--ds-text-micro);
@@ -970,7 +790,6 @@ body[data-demo-theme="light"] {
   letter-spacing: var(--ds-tracking-tight);
   font-weight: 400;
 }
-/* Sentence-case group label — group headers, table column heads, tile captions. */
 .ds-text-group-label {
   font-size: 11px;
   line-height: 16px;

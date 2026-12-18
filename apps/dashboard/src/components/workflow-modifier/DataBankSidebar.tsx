@@ -6,17 +6,10 @@ import { DataBankOpDialog } from "./graph/DataBankOpDialog.js";
 
 interface DataBankSidebarProps {
   bank: DataBank | null;
-  /** Place a customized op as a standalone action node on the canvas. */
   onAddOp: (op: DataBankOperation) => void;
-  /** Add an annotation node (note / group). */
   onAddAnnotation: (kind: AnnotateKind) => void;
 }
 
-/**
- * Permanent right-rail Data Bank — the searchable catalog of every real automation
- * primitive. Op rows are draggable onto step lanes / the canvas; clicking opens a
- * detail dialog for explanation + customization before placement.
- */
 export function DataBankSidebar({ bank, onAddOp, onAddAnnotation }: DataBankSidebarProps): JSX.Element {
   const [dialogOp, setDialogOp] = useState<DataBankOperation | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);

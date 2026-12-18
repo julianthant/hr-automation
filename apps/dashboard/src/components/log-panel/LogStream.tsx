@@ -27,70 +27,27 @@ interface LogStreamProps {
   logs: CollapsedLogEntry[];
   events?: RunEvent[];
   loading: boolean;
-  /** Rendered in place of the log list when the Screenshots surface is active. */
   screenshotsSlot?: ReactNode;
-  /**
-   * Rendered in place of the log list when the Edit Data surface is active.
-   * The surface only appears in the bar when this slot is provided
-   * (see editDataAvailable below).
-   */
   editDataSlot?: ReactNode;
-  /** Whether the workflow has any editable fields — gates the Edit Data surface. */
   editDataAvailable?: boolean;
-  /** Rendered in place of the log list when the View Data surface is active. */
   viewDataSlot?: ReactNode;
-  /** Whether this run recorded ≥1 data point — gates the View Data surface. */
   viewDataAvailable?: boolean;
-  /** Rendered in place of the log list when the Preview surface is active. */
   previewSlot?: LazySlot;
-  /**
-   * Sticky-style chrome directly under the surface bar when Preview is active
-   * (e.g. OCR prep filename + actions). Scrollable preview content stays in
-   * {@link previewSlot} below.
-   */
   previewHeaderSlot?: LazySlot;
-  /** Whether this row has a previewable payload — gates the Preview surface. */
   previewAvailable?: boolean;
   wrapPreview?: (children: ReactNode) => ReactNode;
-  /** Compact controls for run history and row actions, rendered in the footer. */
   runControlsSlot?: ReactNode;
-  /** Trace id chip in the footer (`data.__traceId`, e.g. `ec-150044-a3f1`). */
   footerRunLabel?: string;
-  /** Run-level failure banner (reason + Retry), rendered under the surface bar when the run failed. */
   failureBanner?: ReactNode;
-  /**
-   * Optional per-log source label (e.g. "OCR" / "Operation" / "Member") shown
-   * as a small prefix badge before the message. Used by the operation
-   * coordinator panel, whose stream merges three lifecycle sources; returns
-   * undefined for an unlabeled line. Non-log (event) lines never get a label.
-   */
   sourceLabelOf?: (entry: CollapsedLogEntry) => string | undefined;
-  /** Default-active when first mounted — used to deep-link into Preview from another row. */
   initialTab?: string;
-  /**
-   * Maximize state lifted to parent so LogPanel can hide the detail header
-   * + step pipeline when the operator wants the tab content fullscreen.
-   */
   maximized?: boolean;
   onToggleMaximize?: () => void;
 }
 
-// ---------------------------------------------------------------------------
-// Filter taxonomy — two orthogonal axes:
-//
-//   SURFACE  = which content pane is shown (different data sources), rendered
-//              as a segmented control: Logs · Screenshots · Preview · Edit Data
-//   CATEGORY = which lens on the Logs stream (subsets of the SAME stream),
-//              rendered as an `All ▾` dropdown that appears only under Logs:
-//              All · Errors · Fill · Navigate · Extract · Debug · Events
-//
-// Events is a category (a lens on the timestamped stream), not a surface.
-// ---------------------------------------------------------------------------
-
 type Surface = "logs" | "screenshots" | "preview" | "view-data" | "edit-data";
 type Category = "all" | "errors" | "fill" | "navigate" | "extract" | "debug" | "events";
 
-/** Exported for testing surface-bar completeness assertions only. */
 export const SURFACES: readonly { key: Surface; label: string; icon: LucideIcon }[] = [
   { key: "logs", label: "Logs", icon: ScrollText },
   { key: "screenshots", label: "Screenshots", icon: ImageIcon },
@@ -99,7 +56,6 @@ export const SURFACES: readonly { key: Surface; label: string; icon: LucideIcon 
   { key: "edit-data", label: "Edit Data", icon: SquarePen },
 ];
 
-/** `categories` are the log levels a filter matches; `dot` is its accent token. */
 const CATEGORIES: { key: Category; label: string; categories: LogCategory[]; dot: string }[] = [
   { key: "all", label: "All", categories: [], dot: "bg-muted-foreground" },
   { key: "errors", label: "Errors", categories: ["error"], dot: "bg-destructive" },
@@ -112,11 +68,6 @@ const CATEGORIES: { key: Category; label: string; categories: LogCategory[]; dot
 
 const CATEGORY_KEYS = new Set<string>(CATEGORIES.map((c) => c.key));
 
-/**
- * Map the parent's `initialTab` deep-link onto the (surface, category) pair.
- * Accepts both surface keys (preview/screenshots/edit-data) and category keys
- * (all/errors/…/events) so existing deep-links keep working.
- */
 export function parseInitialTab(tab: string | undefined): { surface: Surface; category: Category } {
   if (tab === "screenshots" || tab === "preview" || tab === "view-data" || tab === "edit-data") {
     return { surface: tab, category: "all" };
@@ -173,7 +124,6 @@ function displayItemTimestamp(item: DisplayItem): string {
   return item.entry.timestamp ?? (typeof item.entry.ts === "number" ? new Date(item.entry.ts).toISOString() : "");
 }
 
-/** Searchable text for the "Filter logs" box — the message for logs, the salient fields for events. */
 function displayItemText(item: DisplayItem): string {
   if (item.kind === "log") return item.entry.message ?? "";
   const e = item.entry;
@@ -184,28 +134,6 @@ function displayItemText(item: DisplayItem): string {
 
 export function mergeDisplayItems(logs: CollapsedLogEntry[], events: RunEvent[]): DisplayItem[] {
   const logItems = logs.map((entry) => ({ kind: "log" as const, entry }));
-  // Drop `step_change` events from the merged "all" view: every `ctx.step`
-  // transition already shows here as the richer `Phase: X` / `Phase done: X`
-  // log line (level "step"), so rendering the bare `step_change` event line
-  // too would double up each transition. The events still flow to session
-  // state (they drive the session card's `currentStep`) and remain visible in
-  // the dedicated Events category, which renders `events` directly and bypasses
-  // this merge. This is the render-time replacement for the old emit-time
-  // dedup that used to suppress the event entirely (and broke `currentStep`).
-  //
-  // Drop `daemon_phase` events too: they fire on a ~1–2s heartbeat (one per
-  // daemon lifecycle tick) and carry no per-run detail. 102 daemon_phase events
-  // vs 67 item_start events in a typical session means they are the single
-  // noisiest non-step event class. They remain visible in the Events category
-  // and continue to drive session-card daemonPhase state — only the merged
-  // Logs/"all" view suppresses them to reduce noise.
-  //
-  // Drop `idle_signal` too: it is a daemon-level keep-warm heartbeat (the
-  // per-system idle-refresh ring touches ucpath/i9/kronos pages so the SSO
-  // session never expires while the daemon waits for work). It carries no
-  // per-run activity and, firing once per system per cycle, dominates the
-  // merged timeline (it was the bulk of the wall of lines operators saw). It
-  // stays in the dedicated Events category for debugging.
   const MERGE_DROPPED_EVENTS = new Set<string>(["step_change", "daemon_phase", "idle_signal"]);
   const eventItems = events
     .filter((entry) => !MERGE_DROPPED_EVENTS.has(entry.type))
@@ -250,12 +178,6 @@ export function LogStream({
 }: LogStreamProps) {
   const [filter, setFilter] = useState<LogFilter>(() => ({ ...parseInitialTab(initialTab), initialTab }));
   const { category, surface } = filter;
-  // When parent flips initialTab to an EXPLICIT deep-link (e.g. opening OCR
-  // review → "preview"), adopt that surface. Clearing the deep-link
-  // (`undefined`) must NOT yank the operator back to Logs — that was firing
-  // when reviewingPrepId briefly cleared during Preview actions (Select all /
-  // Unselect all re-selecting the same queue row) and felt like the buttons
-  // themselves switched tabs.
   const [autoScroll, setAutoScroll] = useState(true);
   const [filterText, setFilterText] = useState("");
   const [searching, setSearching] = useState(false);
@@ -268,8 +190,6 @@ export function LogStream({
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevLenRef = useRef(0);
 
-  // Surfaces visible in the bar: Edit Data / View Data / Preview only when the
-  // row opts in.
   const visibleSurfaces = useMemo(
     () =>
       SURFACES.filter(
@@ -281,9 +201,6 @@ export function LogStream({
     [editDataAvailable, previewAvailable, viewDataAvailable],
   );
 
-  // If the active surface stops being available (e.g. previewAvailable flips
-  // false while Preview is open), fall back to Logs so the panel never strands
-  // on a hidden surface.
   const nextFilter = resolveLogFilter(filter, initialTab, visibleSurfaces);
   if (nextFilter !== filter) setFilter(nextFilter);
 
@@ -309,8 +226,6 @@ export function LogStream({
       .map((l) => ({ kind: "log" as const, entry: l }));
   }, [isLogs, category, nonDebugLogs, debugLogs, events]);
 
-  // Free-text filter on top of the category lens — case-insensitive substring
-  // over each line's message (logs) / salient fields (events).
   const visible = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     if (!q) return displayed;
@@ -405,7 +320,6 @@ export function LogStream({
       {!maximized && summarySlot}
       {failureBanner && <div className="shrink-0 border-b border-border px-4 py-2.5">{failureBanner}</div>}
 
-      {/* Preview: optional header chrome + scroll body (two-column content lives in previewSlot). */}
       {previewVisible && wrapPreview(
         <>
           {previewHeader ? (
@@ -423,7 +337,6 @@ export function LogStream({
         </>
       )}
 
-      {/* Screenshots slot — shown when Screenshots surface is active */}
       {surface === "screenshots" && (
         <div className="flex-1 overflow-y-auto border-b border-border">
           {screenshotsSlot ?? (
@@ -434,7 +347,6 @@ export function LogStream({
         </div>
       )}
 
-      {/* View Data slot — shown when View Data surface is active and the run has data points */}
       {surface === "view-data" && (
         <div className="flex flex-1 overflow-y-auto border-b border-border">
           {viewDataSlot ?? (
@@ -445,7 +357,6 @@ export function LogStream({
         </div>
       )}
 
-      {/* Edit Data slot — shown when Edit Data surface is active and the workflow opts in */}
       {surface === "edit-data" && (
         <div className="flex flex-1 overflow-y-auto border-b border-border">
           {editDataSlot ?? (
@@ -456,7 +367,6 @@ export function LogStream({
         </div>
       )}
 
-      {/* Log lines — hidden when a non-log surface owns the pane */}
       <div
         ref={attachLog}
         className={cn("flex-1 overflow-y-auto border-b border-border py-3", !isLogs && "hidden")}

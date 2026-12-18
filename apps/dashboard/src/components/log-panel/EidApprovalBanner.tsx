@@ -4,21 +4,6 @@ import { toast } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import type { TrackerEntry } from "@/components/shared/types";
 
-/**
- * Identity-approval review banner — shown at the top of the LogPanel when ANY
- * identity-resolving run PAUSED because it resolved a DIFFERENT valid person
- * than the one on the input record (`data.eidApproval === "pending"`). The
- * operator picks which identity to proceed with: the EID on the input record
- * (original), the resolved/matched EID (proposed), or a manually-entered one —
- * each re-queues the item as a fresh, gate-skipping run via
- * POST /api/eid-approval/approve. "Dismiss" stamps the row dismissed (no
- * re-queue) via POST /api/eid-approval/dismiss. Workflow-agnostic — separations
- * (Kuali-form EID vs name search) and onboarding (CRM record vs UCPath
- * person-search match) both use it; the `workflow` prop rides both requests.
- *
- * The banner disappears on the next SSE update: an approve re-run supersedes the
- * paused row, and a dismiss flips `eidApproval` to `"dismissed"`.
- */
 interface EidApprovalBannerProps {
   entry: TrackerEntry;
   workflow: string;
@@ -38,8 +23,6 @@ export function candidateDetail(dept?: string, title?: string): string {
   return [title, dept].filter((s) => s && s.trim().length > 0).join(" · ");
 }
 
-/** True when `s` is a valid 8-digit EID (`/^\d{8}$/`). Used to gate the
- *  "Use this EID" button — any candidate EID that doesn't match is disabled. */
 export function isValidEid(s: string): boolean {
   return /^\d{8}$/.test(s);
 }
@@ -84,11 +67,6 @@ export function EidApprovalBanner({ entry, workflow, date }: EidApprovalBannerPr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      // Fail loud: this is the wrong-person EID re-queue (the highest-stakes
-      // separations gate). A malformed/unparseable 2xx body must NOT read as
-      // success — require an explicit `ok: true`, and treat a parse failure as a
-      // hard error, so the operator never believes the corrected identity was
-      // accepted when it may not have been.
       let json: { ok?: boolean; error?: string } | null = null;
       try {
         json = (await res.json()) as { ok?: boolean; error?: string };
@@ -118,10 +96,6 @@ export function EidApprovalBanner({ entry, workflow, date }: EidApprovalBannerPr
     post("/api/eid-approval/dismiss", { workflow, id, runId, date }, "dismiss",
       "Dismissed — fix the input record, then re-run");
 
-  // Onboarding only: the operator reviewed the proposed UCPath match and it is
-  // NOT this hire — re-queue as a NEW hire carrying the reviewed EID
-  // (prefilledData.notMatchEids). Dismiss alone re-pauses on the same fuzzy
-  // DOB-keyed Search/Match hit.
   const notThisPersonSupported = workflow === "onboarding" && isValidEid(proposedEid);
   const notThisPerson = () =>
     post("/api/eid-approval/not-this-person", { workflow, id, runId, eid: proposedEid, date }, "not-this-person",
@@ -147,7 +121,6 @@ export function EidApprovalBanner({ entry, workflow, date }: EidApprovalBannerPr
         </div>
       </div>
 
-      {/* Candidate cards */}
       <div className="mt-3 grid gap-2 sm:grid-cols-2" aria-live="polite">
         {candidates.map((c) => {
           const busyKey = `approve:${c.kind}`;
@@ -188,7 +161,6 @@ export function EidApprovalBanner({ entry, workflow, date }: EidApprovalBannerPr
         })}
       </div>
 
-      {/* Manual entry + dismiss */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <label htmlFor="eid-approval-manual" className="text-[12px] text-muted-foreground">
           Or enter a different EID:

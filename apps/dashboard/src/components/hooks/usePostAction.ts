@@ -47,11 +47,6 @@ export function usePostAction<TBody = Record<string, unknown>>(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
       });
-      // Fail loud: every bulk-action route responds with an explicit `ok`
-      // flag, so a malformed/unparseable 2xx body must NOT read as success —
-      // a parse failure or a stray `{}` would otherwise act on / purge every
-      // targeted row as "success, 0 errors" with the real per-item outcome
-      // unknown.
       let body: TBody | undefined;
       try {
         body = (await res.json()) as TBody;
@@ -65,7 +60,6 @@ export function usePostAction<TBody = Record<string, unknown>>(
         toast.error(errToast.message, { id: toastId, description: errToast.description });
         return { ok: false, body, error: msg, status: res.status };
       }
-      // bodyOk (checked above) guarantees `body` is a well-formed TBody here.
       const okBody = body as TBody;
       const formatter =
         toasts.partial && toasts.isPartial?.(okBody) ? toasts.partial : toasts.success;

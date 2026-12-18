@@ -7,8 +7,6 @@ export interface ToastOptions {
   action?: { label: string; onClick: () => void };
 }
 
-// Stable across workflow changes so loading messages resolve even after the
-// action button unmounts. Base UI updates an existing id in place.
 export const toastManager = Toast.createToastManager();
 export const TOAST_DURATION = {
   success: 3000, info: 3000, message: 3000, warning: 3000, error: 12000, loading: 0,
@@ -20,7 +18,6 @@ function show(type: keyof typeof TOAST_DURATION) {
   return (title: string, options: ToastOptions = {}) => {
     const duration = options.duration ?? TOAST_DURATION[type];
     const id = String(options.id ?? ("toast-" + ++nextId));
-    // Independent pending actions can have identical titles but distinct ids.
     const dedupe = options.id === undefined && type !== "loading";
     if (dedupe) {
       const previous = byTitle.get(title);

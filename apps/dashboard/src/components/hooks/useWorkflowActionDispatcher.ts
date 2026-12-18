@@ -37,12 +37,6 @@ export interface BuildWorkflowActionRequestArgs {
   parentItemId?: string;
   formType?: string;
   reason?: string;
-  /**
-   * Current row status — forwarded to `/api/cancel-queued` so the backend
-   * routes a running-row cancel through `buildCancelRunningHandler` instead
-   * of the queued path (which 409s when a daemon already claimed the row).
-   * Contract 5: one cancel route, status discriminates the handler.
-   */
   status?: "pending" | "running";
 }
 
@@ -137,11 +131,6 @@ export function buildWorkflowActionRequest({
     };
   }
 
-  // Contract 5: there is one cancel mechanism now. The legacy `force-stop`
-  // transport routed to `/api/task/force-stop` which set the same cancel
-  // flag as `/api/cancel-queued` plus navigated the page to about:blank;
-  // the AbortSignal-based unified cancel makes both fast, so the transport
-  // collapses into one route.
   return {
     path: "/api/cancel-queued",
     body: compact({
@@ -206,11 +195,6 @@ export async function postWorkflowActionRequest<TBody = Record<string, unknown>>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request.body),
     });
-    // Fail loud: every action route responds with an explicit `ok` flag, so a
-    // malformed/unparseable 2xx body must NOT read as success — require
-    // `ok === true` and treat a parse failure as a hard error (never fall
-    // back to `res.ok`), so bulk retry/delete/cancel never acts on every
-    // targeted row when the real per-item outcome is unknown.
     let body: TBody | undefined;
     try {
       body = (await res.json()) as TBody;

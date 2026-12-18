@@ -8,24 +8,10 @@ interface StatPillsProps {
   onFilter: (status: string | null) => void;
 }
 
-/**
- * Status filter strip — operates as both a queue summary AND the queue's
- * status filter (clicking a pill filters; clicking the active pill clears).
- *
- * Designed to live INSIDE the QueuePanel's unified header — no own
- * border-b, no own background, no own outer padding. The QueuePanel
- * supplies the surrounding chrome so search + stats read as one cohesive
- * "filter rail" instead of two stacked components separated by a divider.
- *
- * Each pill uses semantic tint + colored text on the active state; counts
- * lead, label trails (mono digit gets the eye first, label confirms).
- */
 const STATS = [
   { key: "done",      label: "Done",      color: "text-success",     tint: "bg-success/12",     ring: "ring-success/40" },
   { key: "running",   label: "Active",    color: "text-primary",     tint: "bg-primary/15",     ring: "ring-primary/40" },
   { key: "failed",    label: "Failed",    color: "text-destructive", tint: "bg-destructive/12", ring: "ring-destructive/40" },
-  // Cancelled (failed + step=cancelled) is its own bucket so "Failed" stays
-  // genuine failures (E2E-009). Warning tone matches the row badge.
   { key: "cancelled", label: "Cancelled", color: "text-warning",     tint: "bg-warning/12",     ring: "ring-warning/40" },
   { key: "pending",   label: "Queued",     color: "text-warning",     tint: "bg-warning/12",     ring: "ring-warning/40" },
 ] as const;

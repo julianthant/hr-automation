@@ -26,27 +26,6 @@ import type { DemoActionHandler } from "./DemoActions";
 import { hasRefusalCode, type DemoCommandResult, type DemoCommandSettling } from "./demo-commands";
 import { fenceCleared, fenceClearsAt, writeFenceFor } from "./demo-flows-wire";
 
-/**
- * DEV-ONLY — the two typed exits from `Write parked` (row-model D20, doc 09
- * §4.1), finished.
- *
- * `Write parked` means one thing: a write was attempted and we cannot tell
- * whether it landed. There is no Resume and no Retry — resuming an unknown
- * write is how a person gets terminated twice. There are exactly two answers,
- * and both are the operator reporting what they SAW:
- *
- *  - **Confirmed present** — with PROOF, parsed by the same schema the run's
- *    own completion would have used, plus an operator-attestation arm for the
- *    case where the confirmation page cannot be shown.
- *  - **Confirmed absent** — with a written evidence note, and only after the
- *    settle fence: one look is an observation, not authority.
- *
- * Both bind the DOUBLE FENCE: the same subject key and the same intent
- * generation as the parked write. Fail either and the server refuses outright —
- * the refusal is a `danger` toast, which never auto-dismisses, because "nothing
- * was recorded" is exactly the message an operator must not miss.
- */
-
 type Arm = "present" | "absent";
 
 const OBSERVATION_OPTIONS = [
@@ -122,8 +101,6 @@ export function ParkResolveDialog({
       onClose();
       return;
     }
-    // Refused. Keep the dialog, keep every value the operator typed, and say
-    // in as many words that nothing was recorded.
     setRefusal(result);
     toast({
       tone: "danger",
@@ -295,11 +272,6 @@ export function ParkResolveDialog({
   );
 }
 
-/**
- * The description/error line for a control group that is not a single input
- * (a radio set), where `Field`'s single-control aria wiring does not apply.
- * An error REPLACES the note, so there is never a choice about which to believe.
- */
 function FieldNote({ error, note }: { error?: string | null; note: string }) {
   if (error) {
     return (
@@ -311,7 +283,6 @@ function FieldNote({ error, note }: { error?: string | null; note: string }) {
   return <p className={cn(dsText.meta, "text-[color:var(--ds-fg-muted)]")}>{note}</p>;
 }
 
-/** the served facts a resolution binds to — shown, not assumed */
 function FenceFacts({ row, tick }: { row: DemoRow; tick: number }) {
   const fence = writeFenceFor(row);
   if (!fence) return null;
@@ -328,15 +299,7 @@ function FenceFacts({ row, tick }: { row: DemoRow; tick: number }) {
   );
 }
 
-/**
- * Requeue-while-settling. The row is neither finished nor failed: an absence
- * observation was accepted and the system put the row back into work to earn
- * the second one. Showing it as anything terminal would be a lie in the one
- * place a lie is most expensive.
- */
 export function SettlingPanel({ settling, tick }: { settling: DemoCommandSettling; tick: number }) {
-  // How long the row has been settling, driven by the shell's heartbeat — the
-  // same tick every other elapsed value in the demo is derived from.
   const waited = fmtElapsed(tick);
   return (
     <Banner

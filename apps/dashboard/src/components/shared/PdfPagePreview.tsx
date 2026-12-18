@@ -3,24 +3,15 @@ import { FileX, Loader2, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface PdfPagePreviewProps {
-  /** Workflow name forwarded to the `/api/prep/pdf-page` query. */
   workflow: string;
   parentRunId: string;
-  /** 1-indexed page number. */
   page: number;
   fileId?: string;
   className?: string;
   onStatusChange?: (page: number, status: "loading" | "ok" | "error") => void;
-  /**
-   * Bypass the near-viewport deferral and fetch immediately. Set by the
-   * operator's explicit "Load all pages" action in the OCR review — the
-   * approval gate requires every source page to have rendered, and scrolling
-   * a 30+ page pile by hand to satisfy it is busywork.
-   */
   eagerLoad?: boolean;
 }
 
-// Pre-render N pages above + below the viewport so scrolling feels instant.
 const VIEWPORT_PRELOAD_MARGIN_PX = 800;
 const VIEWPORT_PRELOAD_MARGIN = `${VIEWPORT_PRELOAD_MARGIN_PX}px`;
 
@@ -49,16 +40,6 @@ export function resolveDashboardApiSrc(path: string, locationLike?: LocationLike
   return `${protocol}//${hostname}:3838${path}`;
 }
 
-/**
- * <img> wrapper that pulls a single PDF page render from the
- * `/api/prep/pdf-page` endpoint. Three states (always visible — no
- * silent loading/error). White background so the actual page render
- * (typically dark text on white paper) is clearly distinguishable
- * from the dark dashboard chrome around it.
- *
- * The parentRunId already changes per OCR run so caching is naturally
- * scoped per upload — no extra cache-buster needed.
- */
 export function PdfPagePreview(props: PdfPagePreviewProps) {
   const { workflow, parentRunId, page, fileId } = props;
   const srcPath = fileId

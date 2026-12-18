@@ -10,26 +10,12 @@ export interface MediaLightboxProps<T> {
   onClose: () => void;
   renderItem: (item: T, index: number) => ReactNode;
   renderCaption?: (item: T, index: number) => ReactNode;
-  /**
-   * When provided (and there are 2+ items), shows a macOS-Preview-style vertical
-   * thumbnail rail on the left — one small preview per item, the current one
-   * highlighted, click to jump.
-   */
   renderThumbnail?: (item: T, index: number) => ReactNode;
-  /** When false, render nothing. */
   open?: boolean;
   wrapNavigation?: boolean;
   preventDefaultOnKeys?: boolean;
   enableHomeEnd?: boolean;
-  /**
-   * Accessible name for the dialog overlay (screen readers announce it on
-   * open). Defaults to "Media viewer".
-   */
   ariaLabel?: string;
-  /**
-   * The noun used in nav-control labels ("Previous screenshot" / "Previous
-   * photo"). Defaults to "screenshot" (the Screenshots-tab consumer).
-   */
   mediaNoun?: string;
 }
 
@@ -112,11 +98,6 @@ export function MediaLightbox<T>({
   );
 }
 
-/**
- * macOS-Preview-style vertical thumbnail rail. One small preview per item,
- * scrollable, the active item highlighted with a ring; clicking jumps to it.
- * The active thumbnail auto-scrolls into view as the operator pages through.
- */
 function ThumbnailRail<T>({
   items,
   index,
@@ -187,9 +168,6 @@ function ScreenshotOverlay({
       data-state="open"
       aria-modal="true"
       aria-label={ariaLabel}
-      // pointer-events-auto: when opened from inside a Radix modal dialog, Radix
-      // sets `pointer-events: none` on <body>, which this body-portaled overlay
-      // would otherwise inherit — swallowing every click. Re-enable it here.
       className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 pointer-events-auto"
       onClick={onClose}
     >
@@ -226,7 +204,6 @@ function ScreenshotLightboxShell({
       className="flex max-h-[92vh] max-w-[92vw] flex-col gap-3 rounded-lg border border-border bg-card p-3 shadow-2xl"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Top chrome bar — caption + Close live on the panel, never over the image. */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 truncate text-[11px] font-mono text-muted-foreground">
           {caption}
@@ -239,8 +216,6 @@ function ScreenshotLightboxShell({
           Close
         </button>
       </div>
-      {/* Body — optional thumbnail rail on the left (Preview.app style), then
-          nav arrows in side gutters beside the image, never on it. */}
       <div className="flex min-h-0 items-stretch justify-center gap-3">
         {sidebar}
         <div className="flex min-h-0 items-center justify-center gap-2">

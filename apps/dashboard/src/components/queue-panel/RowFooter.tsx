@@ -7,55 +7,26 @@ import { DeleteButton } from "@/components/shared/DeleteButton";
 import type { TrackerEntry } from "@/components/shared/types";
 import type { WorkflowActionDescriptor } from "@hr-automation/domain/workflow-runtime/types";
 
-/** Standard single-row action target. Footer buttons self-hide per descriptor. */
 export interface RowFooterRowAction {
   workflow: string;
   id: string;
   runId?: string;
   date?: string;
   actions?: WorkflowActionDescriptor[];
-  /** The row's tracker entry — lets cancel detect OCR-prep + read row status. */
   entry?: TrackerEntry;
-  /** Display subject for action toasts (falls back to id). */
   subject?: string;
   onDelete?: (id: string) => void;
 }
 
-/**
- * The ONE footer shared by every queue row, rendered inside {@link QueueRowCard}
- * so single / preview / batch can't drift. Owns the uniform footer contract:
- *
- *   time · #run · id · ⟨spacer⟩ · elapsed|duration · retry · delete
- *
- * The action cluster lives HERE. A flat row passes `rowAction`; a batch card
- * passes a custom `actions` cluster (bulk) which overrides `rowAction`. Either
- * way the slot + layout are identical. Timing is one muted value — `elapsed`
- * (running) else `duration` (terminal); status is conveyed by the badge, never
- * the timer color.
- *
- * Flat-row buttons follow one schema, status-gated by the kernel projection
- * (`rowActionEnabledForStatus`). Each button self-hides on its descriptor's
- * `enabled` flag, so the visible cluster is purely status-driven:
- *   running → ×  ·  queued → ▲ ×  ·  done/failed → ↻ 🗑
- */
 export interface RowFooterProps {
   time: string;
   runNumber: number;
-  /** Footer secondary id (EID / trace id). */
   secondaryId?: string;
-  /** Hide `secondaryId` when it equals this (e.g. the row title). */
   suppressIdWhenEquals?: string;
   elapsed?: string | null;
   duration?: string | null;
-  /**
-   * Props spread onto the meta region (time/#run/id/timing). Group cards pass
-   * their drill-in handlers here so the footer meta is clickable; flat rows
-   * omit it and let clicks bubble to the card's own `onSelect`.
-   */
   metaProps?: HTMLAttributes<HTMLDivElement>;
-  /** Standard single retry+delete cluster. Used when `actions` is not given. */
   rowAction?: RowFooterRowAction;
-  /** Custom action cluster (batch bulk) — overrides `rowAction`. */
   actions?: ReactNode;
 }
 
@@ -71,10 +42,6 @@ export function RowFooter({
   actions,
 }: RowFooterProps) {
   const showId = secondaryId && secondaryId !== suppressIdWhenEquals;
-  // One status-gated schema: bump · retry · cancel · delete, ordered. Every
-  // button self-hides when its kernel descriptor is disabled, so the visible
-  // set is decided entirely by the projection's per-status `enabled` flags —
-  // never a client-side `isRunning/isPending/isDone` branch.
   const actionCluster =
     actions ??
     (rowAction ? (

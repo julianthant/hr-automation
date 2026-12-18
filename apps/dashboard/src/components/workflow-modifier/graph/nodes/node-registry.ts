@@ -1,8 +1,3 @@
-// Module-constant nodeTypes registry. MUST stay a stable reference (defined once
-// at module scope, never recreated per render) — React Flow re-mounts every node
-// if nodeTypes identity changes, which both kills perf and warns. Design-intent
-// node kinds (custom / note / group) register here in Phase 3.
-
 import type { NodeTypes } from "@xyflow/react";
 import { RowNode } from "./RowNode.js";
 import { StepNode } from "./StepNode.js";

@@ -31,11 +31,6 @@ const ICON_MAP: Record<LogCategory, { icon: typeof Check; color: string }> = {
 type LogLineProps = {
   isCurrent: boolean;
   onCopy: (text: string) => void;
-  /**
-   * Optional source-stream label (e.g. "OCR" / "Operation" / "Member"),
-   * rendered as a small prefix badge. Only used by the operation coordinator
-   * panel's merged timeline; absent for ordinary single-source rows.
-   */
   sourceLabel?: string;
 } & (
   | { kind: "log"; entry: CollapsedLogEntry }
@@ -123,16 +118,8 @@ const EVENT_VISUAL: Record<RunEvent["type"], { icon: LucideIcon; colorClass: str
   daemon_phase:       { icon: Activity,   colorClass: "text-log-slate" },
 };
 
-// Fallback for any event type the backend ships before the frontend registers
-// it — must not crash the LogPanel. Backend session-event types are a moving
-// target, and a runtime undefined-lookup unmounts the whole tree because
-// EventLine has no error boundary above it.
 const UNKNOWN_EVENT_VISUAL: { icon: LucideIcon; colorClass: string } = { icon: Dot, colorClass: "text-muted-foreground" };
 
-// Humanized labels so the Events timeline reads as a lifecycle narrative
-// ("Browser launched", "Authenticated") instead of raw snake_case event names.
-// Anything not mapped falls back to its de-underscored type, so a new backend
-// event still renders readably without a code change.
 const EVENT_LABEL: Partial<Record<RunEvent["type"], string>> = {
   workflow_start: "Workflow started",
   workflow_end: "Workflow ended",
@@ -161,9 +148,6 @@ function humanizeEventType(type: RunEvent["type"]): string {
 function EventLine({ event }: { event: RunEvent }) {
   const v = EVENT_VISUAL[event.type] ?? UNKNOWN_EVENT_VISUAL;
   const Icon = v.icon;
-  // Match LogLine's timestamp format + column geometry so Events + regular
-  // log lines line up vertically in the stream (same px-6, min-w-[72px],
-  // 14px icon, gap-3.5, font-mono text-[13px]).
   const eventDate = resolveRunEventTimestamp(event);
   const time = Number.isNaN(eventDate.getTime())
     ? "—"
@@ -172,11 +156,6 @@ function EventLine({ event }: { event: RunEvent }) {
         minute: "2-digit",
         second: "2-digit",
       });
-  // Workflow/session lifecycle events carry no system/step — their useful
-  // context is WHICH daemon instance fired them ("Separation 1"). So
-  // `workflowInstance` is the final detail fallback, which is what hooks up
-  // the "which workflow started" line (workflow_start → "Workflow started
-  // Separation 1") that was previously rendering bare.
   const detail =
     event.system ??
     event.step ??

@@ -1,4 +1,3 @@
-// Relay's Base UI viewport, with the shared HR Automation notification manager.
 import { Toast as Primitive } from "@base-ui/react/toast";
 import { toastManager } from "../lib/notify";
 import { Toast, ToastContent, ToastDescription, ToastIcon, ToastTitle, ToastViewport } from "./base-toast";

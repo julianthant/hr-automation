@@ -7,12 +7,9 @@ import { usePostAction } from "@/components/hooks/usePostAction";
 
 interface RetryAllButtonProps {
   workflow: string;
-  /** Entries in the current queue scope (any status). Resolved prep rows are omitted upstream. */
   ids: string[];
   items?: Array<{ id: string; runId?: string }>;
-  /** Tracker date selected in the dashboard. */
   date?: string;
-  /** When set (batch queue mode), retries are stamped with this batch parent id. */
   parentRunId?: string;
 }
 

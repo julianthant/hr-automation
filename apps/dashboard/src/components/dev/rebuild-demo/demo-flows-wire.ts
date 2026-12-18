@@ -1,36 +1,7 @@
-/**
- * DEV-ONLY — the WIRE SHAPES for the operator flows the demo was missing:
- * notifications, search, the parked-write fence, and the editable checkpoint.
- *
- * Same contract as `demo-wire.ts`: a fixture authors FACTS (instants, keys,
- * policy numbers) and the functions here play the mock server. Nothing renders
- * that a real backend could not serve —
- *
- *  - notifications are durable records (`docs/rebuild/03-tracker-dashboard.md`
- *    §10.4 / demo-feature-plan §1.6) with read/unread + snooze and Ping-vs-Inbox
- *    routing. A ping is a DELIVERY, never the record: a failed desktop delivery
- *    still leaves an unread inbox item, which is why `desktopDelivered` is a
- *    field and not an assumption.
- *  - search is fail-loud: a lookup that could not run renders an ERROR, never
- *    "no matches". Those two answers mean opposite things.
- *  - the write fence is doc 09 §4/§4.1: an unknown write resolves ONLY by
- *    confirmed-present (proof parsed through the completion proof schema, incl.
- *    the operator-attestation arm) or confirmed-absent (evidence note + the
- *    settle fence). Both bind the same subject key and the same intent
- *    generation — that pair is the "double fence".
- *  - the checkpoint is doc 06 §6: per-step outputs with a GENERATION token, an
- *    allowlist of editable paths, and a freshness limit owned by the node that
- *    would consume the value.
- */
-
 import { agoSeconds, at, DEMO_NOW_MS, DEMO_OPERATOR, fmtElapsed, plusSeconds, secondsSince } from "./demo-wire";
 import type { DemoDataPoint, DemoRow } from "./demo-data";
 import { effectiveStatus } from "./demo-data";
 import { ALL_DEMO_ROWS, dayOfRow } from "./demo-days";
-
-// ===========================================================================
-// 1. Notifications
-// ===========================================================================
 
 export type DemoNotificationTrigger =
   | "run-failed"
@@ -41,11 +12,6 @@ export type DemoNotificationTrigger =
   | "verified-done"
   | "backfill-failed";
 
-/**
- * Ratified routing (§10.4): everything that means a human is blocking, or that
- * the system itself is unwell, PINGS. Only "it finished cleanly" is inbox-only.
- * Pings are silent — loud is the queue's job, not the operating system's.
- */
 export type DemoNotificationDelivery = "ping" | "inbox";
 
 export const NOTIFICATION_ROUTING: Record<DemoNotificationTrigger, DemoNotificationDelivery> = {
@@ -71,40 +37,26 @@ export const NOTIFICATION_TRIGGER_LABEL: Record<DemoNotificationTrigger, string>
 export type DemoNotificationSeverity = "critical" | "attention" | "info";
 
 export interface DemoNotificationLink {
-  /** the Workflow Panel entry to switch to */
   workflow: string;
-  /** the row to select once there */
   runId: string;
   label: string;
 }
 
 export interface DemoNotification {
   notificationId: string;
-  /** repeat deliveries of the same fact collapse onto this key */
   dedupeKey: string;
   trigger: DemoNotificationTrigger;
   severity: DemoNotificationSeverity;
   title: string;
   body: string;
-  /** how many times this dedupe key has fired — >1 renders "N more like this" */
   count: number;
   firstSeenAt: string;
   lastSeenAt: string;
   read: boolean;
-  /** actor-keyed from day one, even with one operator (the D75 seam) */
   actor: string;
   link?: DemoNotificationLink;
-  /**
-   * Whether the OS delivery succeeded. `false` is the load-bearing case: the
-   * desktop notification never appeared and the record is STILL here unread.
-   */
   desktopDelivered: boolean;
-  /** backfill-failed only — the window that could not be reconstructed */
   gap?: { from: string; to: string; code: string; reason: string };
-  /**
-   * A push that arrives on the demo clock rather than at page load, so the ping
-   * delivery itself is observable instead of only its inbox record.
-   */
   arrivesAtTick?: number;
 }
 
@@ -112,11 +64,6 @@ export function deliveryOf(n: DemoNotification): DemoNotificationDelivery {
   return NOTIFICATION_ROUTING[n.trigger];
 }
 
-/**
- * The inbox. One record per trigger class, plus the two that make the model
- * honest: a dedupe count above one, and a delivery that failed at the OS but
- * survived here.
- */
 export const DEMO_NOTIFICATIONS: DemoNotification[] = [
   {
     notificationId: "n-park-rosa",
@@ -145,8 +92,6 @@ export const DEMO_NOTIFICATIONS: DemoNotification[] = [
     lastSeenAt: at("14:08:12"),
     read: false,
     actor: DEMO_OPERATOR,
-    // The OS delivery FAILED here. The record is what matters; the desktop
-    // toast is a convenience. This is why a notification is durable first.
     desktopDelivered: false,
     link: { workflow: "OCR", runId: "ocr-summer", label: "Open the review" },
   },
@@ -179,7 +124,6 @@ export const DEMO_NOTIFICATIONS: DemoNotification[] = [
     actor: DEMO_OPERATOR,
     desktopDelivered: true,
     link: { workflow: "OnBase", runId: "ob-packet", label: "Open the newest failure" },
-    // arrives live, 3 seconds after load — the PING, not just its record
     arrivesAtTick: 3,
   },
   {
@@ -233,7 +177,6 @@ export const DEMO_NOTIFICATIONS: DemoNotification[] = [
   },
 ];
 
-/** the filter chips over the inbox — every one of them is a real field */
 export const NOTIFICATION_FILTERS = [
   { key: "all", label: "All" },
   { key: "unread", label: "Unread" },
@@ -244,12 +187,10 @@ export const NOTIFICATION_FILTERS = [
 
 export type NotificationFilterKey = (typeof NOTIFICATION_FILTERS)[number]["key"];
 
-/** how long ago a notification last fired, against the ticking demo clock */
 export function notificationAge(n: DemoNotification, tick = 0): string {
   return fmtElapsed(secondsSince(n.lastSeenAt, tick));
 }
 
-/** a snooze is an instant, not a boolean — it expires on its own */
 export function snoozeUntil(minutes: number, tick = 0): string {
   return plusSeconds(agoSeconds(-tick), minutes * 60);
 }
@@ -263,10 +204,6 @@ export function snoozeRemaining(until: string, tick = 0): string {
   return fmtElapsed(Math.max(0, Math.round((Date.parse(until) - (DEMO_NOW_MS + tick * 1000)) / 1000)));
 }
 
-// ===========================================================================
-// 2. Search — fail-loud
-// ===========================================================================
-
 export interface DemoSearchHit {
   rowId: string;
   title: string;
@@ -275,7 +212,6 @@ export interface DemoSearchHit {
   trace: string;
   day: string;
   status: ReturnType<typeof effectiveStatus>;
-  /** WHICH field matched, and what it held — never just "it matched" */
   matchedField: string;
   matchedValue: string;
 }
@@ -291,7 +227,6 @@ export type DemoSearchOutcome =
   | { state: "empty"; query: string; scan: DemoSearchScan }
   | { state: "failed"; query: string; code: string; headline: string; detail: string };
 
-/** clickable starters, so every search state is reachable without guessing */
 export const SEARCH_EXAMPLES: { label: string; query: string; note: string }[] = [
   { label: "Rosa", query: "Rosa", note: "a person, by name" },
   { label: "10633092", query: "10633092", note: "an EID" },
@@ -318,18 +253,10 @@ function searchableFields(row: DemoRow): SearchField[] {
   ];
 }
 
-/**
- * The mock search service. Two things it deliberately does NOT do:
- *  - it never returns "no matches" when the lookup could not run, and
- *  - it never silently narrows the corpus. `scan` says exactly what was read.
- */
 export function searchDemoRows(rawQuery: string): DemoSearchOutcome {
   const query = rawQuery.trim();
   if (query.length === 0) return { state: "idle" };
 
-  // An email resolves through the CRM identity index, not the tracker's own
-  // rows. That index is down — so this is a FAILED lookup, and saying "no
-  // matches" here would be a lie that reads as "this person has no runs".
   if (query.includes("@")) {
     return {
       state: "failed",
@@ -360,40 +287,22 @@ export function searchDemoRows(rawQuery: string): DemoSearchOutcome {
   }
   const scan: DemoSearchScan = { rows: rows.length, days: 3 };
   if (hits.length === 0) return { state: "empty", query, scan };
-  // newest day first, then by trace so the order is stable between renders
   hits.sort((a, b) => (a.day === b.day ? a.trace.localeCompare(b.trace) : b.day.localeCompare(a.day)));
   return { state: "results", query, hits: hits.slice(0, 40), scan };
 }
 
-// ===========================================================================
-// 3. The write fence — what a parked resolution must bind
-// ===========================================================================
-
 export interface DemoWriteFence {
-  /** the instant the write was fenced (submit posted) */
   fencedAt: string;
-  /** the intent generation a resolution must carry — half of the double fence */
   intentGeneration: number;
-  /** the subject key a resolution must bind — the other half */
   subjectEid: string;
   subjectName: string;
-  /** doc 09 §4: the earliest an absence observation may COUNT */
   minSinceFenceMin: number;
-  /** the gap two counted observations must be separated by */
   minBetweenReadsMin: number;
   requiredObservations: number;
-  /** what a present-proof must look like, and one real example */
   proofPattern: RegExp;
   proofLabel: string;
   proofExample: string;
-  /** the system to look in, named so the operator knows where to go */
   system: string;
-  /**
-   * The records a person search returns for this subject. The operator picks
-   * the one they actually opened — which is how the subject-key half of the
-   * fence gets something to check. Near-duplicate people are the normal case
-   * in UCPath, not an invented hazard.
-   */
   candidates: { eid: string; label: string }[];
 }
 
@@ -418,7 +327,6 @@ export function writeFenceFor(row: DemoRow): DemoWriteFence | null {
   };
 }
 
-/** when the first absence observation is allowed to count */
 export function fenceClearsAt(fence: DemoWriteFence): string {
   return plusSeconds(fence.fencedAt, fence.minSinceFenceMin * 60);
 }
@@ -427,78 +335,32 @@ export function fenceCleared(fence: DemoWriteFence, tick = 0): boolean {
   return secondsSince(fence.fencedAt, tick) >= fence.minSinceFenceMin * 60;
 }
 
-// ===========================================================================
-// 4. The editable checkpoint — generation, allowlist, freshness
-// ===========================================================================
-
 export interface DemoCheckpoint {
   runId: string;
-  /** the generation the surface the operator is holding was captured at */
   heldGeneration: number;
-  /** what the server holds NOW — different means a save comes back `conflict` */
   serverGeneration: number;
   capturedAt: string;
-  /** the node that would CONSUME these values decides how old they may be */
   maxAgeMin: number;
   consumingNode: string;
-  /** the values the server now holds, for the fields that moved */
   freshValues: Record<string, string>;
-  /** why the checkpoint moved — a conflict with no reason is unactionable */
   movedBecause?: string;
-  /**
-   * Fields an OPERATOR corrected and the server APPLIED, keyed by field label.
-   * Kept apart from `freshValues` because they answer different questions: a
-   * fresh value is "the source system moved underneath you", a corrected value
-   * is "you changed this and it landed". Rendering one as the other would have
-   * the surface tell the operator their own correction was somebody else's.
-   */
   correctedValues: Record<string, string>;
 }
 
-/**
- * One applied correction patch, as the server holds it after a save.
- *
- * `observed` is the machine-read value each correction REPLACED. It is kept for
- * the same reason `RecordCorrectionWire.from` is kept on the review surface: a
- * correction never overwrites what was read, it sits beside it, and the receipt
- * prints both.
- */
 export interface DemoAppliedCorrections {
   generation: number;
   values: Record<string, string>;
   observed: Record<string, string>;
-  /**
-   * A demo INSTANT (`<date>T<hh:mm:ss>`), never a formatted clock — it becomes
-   * the checkpoint's `capturedAt`, which `checkpointAge` and `fmtClock` parse
-   * and throw on. Handing them a display string takes the surface down.
-   */
   savedAt: string;
   savedBy: string;
 }
 
-/**
- * The applied-correction store — the demo's stand-in for the checkpoint table.
- *
- * It exists because a save that shows "Checkpoint saved" and changes nothing is
- * success styling on something that did not happen, which is the one thing this
- * product's rules forbid outright. A save now MOVES the world: the field's base
- * value becomes the corrected one, the generation advances, and the surface
- * adopts the generation the server returned rather than guessing the next one.
- */
 const APPLIED_CORRECTIONS = new Map<string, DemoAppliedCorrections>();
 
 export function appliedCorrectionsFor(runId: string): DemoAppliedCorrections | undefined {
   return APPLIED_CORRECTIONS.get(runId);
 }
 
-/**
- * Apply a patch and return the checkpoint's NEW generation.
- *
- * The generation is the server's to mint — the client adopts what comes back
- * and never re-derives it, because a client that computes `held + 1` is a
- * client that silently disagrees with the server the first time anything else
- * touches the checkpoint.
- */
 export function applyCheckpointCorrection(
   row: DemoRow,
   values: Record<string, string>,
@@ -524,7 +386,6 @@ export function applyCheckpointCorrection(
   return applied;
 }
 
-/** tests only — the store is module state, so a test that writes must clear */
 export function resetAppliedCorrections(): void {
   APPLIED_CORRECTIONS.clear();
 }
@@ -543,13 +404,6 @@ const CONSUMING_NODE: Partial<Record<string, string>> = {
   "emergency-contact": "Contact form",
 };
 
-/**
- * The CAS-stale specimen. `onb-jordan`'s CRM record was corrected AFTER the run
- * finished, so the server's checkpoint moved from generation 4 to 5 while the
- * operator's tab still holds 4. Any save from that tab must be REFUSED and the
- * operator's patch re-offered against the fresh value — never merged blind and
- * never silently dropped.
- */
 const STALE_CHECKPOINTS: Record<string, { server: number; fresh: Record<string, string>; because: string }> = {
   "onb-jordan": {
     server: 5,
@@ -563,9 +417,6 @@ export function checkpointFor(row: DemoRow): DemoCheckpoint {
   const maxAgeMin = CHECKPOINT_MAX_AGE_MIN[row.workflow.id] ?? 60;
   const consumingNode = CONSUMING_NODE[row.workflow.id] ?? "the next write";
 
-  // An applied correction SUPERSEDES the stale-checkpoint fixture: the operator
-  // has since saved against the server's own generation, so the two are back in
-  // agreement and there is no conflict left to re-offer.
   const applied = APPLIED_CORRECTIONS.get(row.runId);
   if (applied) {
     return {
@@ -594,16 +445,6 @@ export function checkpointFor(row: DemoRow): DemoCheckpoint {
   };
 }
 
-/**
- * The value the SERVER holds for one field at the generation the surface is on
- * — an operator's applied correction first, then a value the source system
- * moved, then what the run observed.
- *
- * It is a function rather than a lookup because three things can be true about
- * one field and only one of them may be shown as "the value"; the other two are
- * kept beside it (`correctedValues` keeps the observed reading, `freshValues`
- * keeps what the run read before the source moved).
- */
 export function checkpointBaseValue(cp: DemoCheckpoint, point: DemoDataPoint, held: number): string {
   const corrected = cp.correctedValues[point.field];
   if (corrected !== undefined) return corrected;
@@ -615,13 +456,10 @@ export function checkpointIsStale(cp: DemoCheckpoint): boolean {
   return cp.serverGeneration !== cp.heldGeneration;
 }
 
-// ---- freshness -------------------------------------------------------------
-
 export interface DemoFreshness {
   ageMin: number;
   maxAgeMin: number;
   consumingNode: string;
-  /** older than the consuming node accepts — a run from this data needs a call */
   stale: boolean;
 }
 
@@ -634,22 +472,8 @@ export function checkpointAge(cp: DemoCheckpoint, tick = 0): string {
   return fmtElapsed(secondsSince(cp.capturedAt, tick));
 }
 
-// ---- the edit allowlist ----------------------------------------------------
-
-/**
- * `tag` is the one-word WHY that fits in a dense row; `reason` is the sentence
- * behind it. Both are shown — the tag in the row, the sentence in the row's
- * title and in the surface banner — so the explanation never lives only in a
- * tooltip.
- */
 export type DemoEditLock = { editable: true } | { editable: false; tag: string; reason: string };
 
-/**
- * Identity, input, idempotency, proof and provenance are STRUCTURALLY
- * read-only — not "disabled for now". Editing any of them would change which
- * person or which transaction a value belongs to, which is the one thing a
- * correction may never do.
- */
 const STRUCTURAL_READONLY: { test: RegExp; tag: string; why: string }[] = [
   { test: /transaction number|confirmation/i, tag: "proof", why: "a confirmation number is proof, not a value you may set" },
   { test: /\(input\)/i, tag: "input", why: "the run's input is immutable — start a new run to change it" },
@@ -657,11 +481,6 @@ const STRUCTURAL_READONLY: { test: RegExp; tag: string; why: string }[] = [
   { test: /profile$/i, tag: "provenance", why: "an external record id is provenance, not an editable field" },
 ];
 
-/**
- * The ONE place a data point's editability is decided. Rules by run state, then
- * by field class — and both reasons are shown, because a greyed-out box with no
- * explanation is how an operator learns to distrust the screen.
- */
 export function editPolicyFor(row: DemoRow, point: DemoDataPoint): DemoEditLock {
   if (point.dir === "write") {
     return {
@@ -697,21 +516,6 @@ export function editPolicyFor(row: DemoRow, point: DemoDataPoint): DemoEditLock 
   return { editable: true };
 }
 
-/**
- * WHY the ledger cannot be typed into right now — or an empty string when it
- * can be, which is most of the time.
- *
- * The default case used to return *"Writes are shown here, never edited — they
- * are a record of what happened."* That is a rule of the product, true of every
- * run in it, printed under every ledger: it taught nobody anything they could
- * not read off the rows (a locked value draws with a lock and no box) and it
- * put a sentence of prose on a 348px surface that is short of room. It lives in
- * the section's ⓘ now.
- *
- * What survives is only what a field's SHAPE cannot say: that this run's own
- * state is what is holding the values, and therefore that the lock will lift.
- * An empty string means there is nothing to say, and the caller renders nothing.
- */
 export function editPolicySummary(row: DemoRow): string {
   const status = effectiveStatus(row);
   if (status === "running" || status === "queued") return "Locked while the run owns the checkpoint";

@@ -13,19 +13,6 @@ import { CircleAlert, Info, ShieldAlert, TriangleAlert, CheckCircle2 } from "luc
 import { cn } from "@/lib/utils";
 import { dsElev, dsFocus, dsIcon, dsMotion, dsRadius, dsText } from "./tokens";
 
-/**
- * DEV-ONLY — containers, structure and navigation for the rebuild demo.
- *
- * The layout rule of this product: DEPTH COMES FROM SURFACE + HAIRLINE, not
- * from shadow. A Panel sits on the page; a Card sits in a Panel; a well sits
- * in a Card. Anything with a shadow is FLOATING (menu, dialog, drawer, toast)
- * — if it is not floating and it has a shadow, that is a bug.
- */
-
-/* =========================================================================
- * Panel — the primary region container (queue, log, settings, inbox…)
- * ====================================================================== */
-
 export function Panel({
   className,
   children,
@@ -46,10 +33,6 @@ export function Panel({
   );
 }
 
-/**
- * A panel's header. `title` is the only required part; `meta` is the quiet
- * right-hand slot for counts and timestamps, `actions` for controls.
- */
 export function PanelHeader({
   title,
   subtitle,
@@ -99,13 +82,11 @@ export function PanelHeader({
   );
 }
 
-/** A secondary bar under a PanelHeader: filters, search, view switches. */
 export function PanelToolbar({
   label,
   className,
   children,
 }: {
-  /** accessible name — a toolbar without one is a mystery to a screen reader */
   label: string;
   className?: string;
   children: ReactNode;
@@ -125,7 +106,6 @@ export function PanelToolbar({
   );
 }
 
-/** The scrolling region of a Panel. Exactly one per Panel. */
 export function PanelBody({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>{children}</div>;
 }
@@ -135,10 +115,6 @@ export function PanelFooter({ className, children }: { className?: string; child
     <footer
       className={cn(
         "flex shrink-0 items-center gap-[var(--ds-space-base)] border-t px-[var(--ds-space-cozy)] py-[var(--ds-space-base)]",
-        // The recessed plane, the same solid band the queue row's own footer
-        // draws. It was `surface-2` + a full-strength border — a second answer
-        // to "this sits back from the panel" living in a primitive, which is
-        // the worst place for one to live: every consumer inherits it.
         "border-[color:var(--ds-border-subtle)] bg-[var(--ds-recess-bg)]",
         className,
       )}
@@ -148,10 +124,6 @@ export function PanelFooter({ className, children }: { className?: string; child
   );
 }
 
-/* =========================================================================
- * Card — a single object inside a Panel (a run, a session, a receipt)
- * ====================================================================== */
-
 export function Card({
   interactive,
   selected,
@@ -160,10 +132,8 @@ export function Card({
   children,
   ...props
 }: HTMLAttributes<HTMLDivElement> & {
-  /** hover/press affordance — only when the whole card is clickable */
   interactive?: boolean;
   selected?: boolean;
-  /** `attention` draws the left rail in amber; use it for gated rows only */
   tone?: "default" | "attention" | "danger";
 }) {
   return (
@@ -196,27 +166,11 @@ export function CardHeader({ className, children }: { className?: string; childr
   );
 }
 
-/**
- * A card's content.
- *
- * `grow` is what makes a card in a GRID behave. Sibling cards in a grid row all
- * stretch to the tallest one, but a body that does not claim the slack leaves
- * it below itself — so the card's border sits at the row's height while its
- * content stops wherever it happened to end, and `CardFooter` / `CardBase`
- * cannot pin to the bottom because there is nothing pushing them there.
- *
- * It sets `flex-grow`, never `flex-1`: the body absorbs the extra space without
- * having its basis reset, so nothing inside is squeezed to make it fit.
- *
- * Pass it whenever the card is one of several in a row. It costs nothing on a
- * card that stands alone.
- */
 export function CardBody({
   grow,
   className,
   children,
 }: {
-  /** claim the card's leftover height — required for anything to sit on the bottom edge */
   grow?: boolean;
   className?: string;
   children: ReactNode;
@@ -228,87 +182,17 @@ export function CardBody({
   );
 }
 
-/**
- * The card's BASE — whatever must sit on the bottom edge of the row rather than
- * at the end of this card's own content.
- *
- * The defect it exists to kill: a card is a flex column that stretches to its
- * grid row's height, its trailing element is separated by a fixed `mt-*`, and
- * so a card whose description wraps to two lines pushes its button a line lower
- * than the sibling beside it. Every such card was fixing it locally, or not at
- * all — `DemoShell`'s Session Cards got it right inline and nothing else could
- * reuse that.
- *
- * ```tsx
- * <Card>
- *   <CardBody grow className="flex flex-col gap-[var(--ds-space-snug)]">
- *     <p>…description of any length…</p>
- *     <CardBase><Button>See this candidate</Button></CardBase>
- *   </CardBody>
- * </Card>
- * ```
- *
- * **It must sit inside a flex column** (a `CardBody`/card that is
- * `flex flex-col`) — `mt-auto` is a flexbox mechanism and does nothing in a
- * block container. The slack lands ABOVE it, and is left empty on purpose: a
- * card with less to say genuinely has less to say, and padding it out dresses
- * it up as fuller than it is.
- */
 export function CardBase({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("mt-auto flex min-w-0 flex-col", className)}>{children}</div>;
 }
 
-/* =========================================================================
- * CompareGrid / CompareCard — cards that are read ACROSS, not down
- * ====================================================================== */
-
-/**
- * A row of cards the operator compares STRAIGHT ACROSS, sharing one set of row
- * tracks so the nth line of every card sits on the nth baseline.
- *
- * WHY `CardBase` IS NOT ENOUGH, and this is the distinction worth keeping.
- * `CardBase` pins the BOTTOM edge: a card with more to say is taller inside and
- * its trailing control still lands level with its neighbour's. That is right
- * for a grid of cards each describing its own thing. It is NOT enough for cards
- * that are two readings of the SAME thing — two identity candidates, say —
- * because there the operator reads horizontally: name against name, EID against
- * EID, reason against reason. Pin only the bottom and the left card's two-line
- * reason pushes its name, its EID and its reason all one line up from the right
- * card's, so nothing lines up except the button.
- *
- * The mechanism is `grid-template-rows: subgrid`. The PARENT owns the tracks;
- * each card spans `rows` of them and adopts them, so a track is as tall as the
- * tallest cell in it ACROSS every card in the band. A card with nothing to put
- * in a track leaves it empty — which is the point: the empty cell holds the
- * space its neighbour needs, so the rows after it stay level.
- *
- * ```tsx
- * <CompareGrid rows={5} min="16rem">
- *   {people.map((p) => (
- *     <CompareCard key={p.id} rows={5}>
- *       …exactly five children, one per track, in the same order every time…
- *     </CompareCard>
- *   ))}
- * </CompareGrid>
- * ```
- *
- * **N is not two.** The columns are `auto-fit` over a minimum, so three
- * candidates wrap into a second BAND and that band gets its own five tracks —
- * which is correct, because you compare across a row, not down a page.
- *
- * **Every card must render the same number of children in the same order**, one
- * per track; use an empty `<span />` for a fact this card does not have. That
- * is the contract subgrid alignment rests on.
- */
 export function CompareGrid({
   rows,
   min = "15rem",
   className,
   children,
 }: {
-  /** how many tracks each card spans — the number of aligned lines */
   rows: number;
-  /** the narrowest a card may be before the row wraps into a second band */
   min?: string;
   className?: string;
   children: ReactNode;
@@ -319,8 +203,6 @@ export function CompareGrid({
       style={{
         gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${min}), 1fr))`,
         gridAutoRows: "auto",
-        // The tracks the cards subgrid onto. `auto` everywhere: a track is as
-        // tall as the tallest cell across the band, which is the whole point.
         gridTemplateRows: `repeat(${rows}, auto)`,
       }}
     >
@@ -329,7 +211,6 @@ export function CompareGrid({
   );
 }
 
-/** One card in a `CompareGrid`. `rows` must match the grid's. */
 export function CompareCard({
   rows,
   className,
@@ -348,9 +229,6 @@ export function CompareCard({
         "border-[color:var(--ds-border)] bg-[var(--ds-surface-1)]",
         className,
       )}
-      // `subgrid` on the ROW axis only — the card keeps its own single column.
-      // Every card carries identical padding, so the inset each one takes out of
-      // its first and last track is identical and the alignment survives it.
       style={{ gridRow: `span ${rows}`, gridTemplateRows: "subgrid" }}
     >
       {children}
@@ -372,16 +250,11 @@ export function CardFooter({ className, children }: { className?: string; childr
   );
 }
 
-/** An uppercase micro heading above a group of things. Not a `<h*>` substitute. */
 export function SectionLabel({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div className={cn(dsText.caps, "text-[color:var(--ds-fg-muted)]", className)}>{children}</div>
   );
 }
-
-/* =========================================================================
- * Banner / Callout
- * ====================================================================== */
 
 const BANNER_TONE = {
   info: {
@@ -413,12 +286,6 @@ const BANNER_TONE = {
 
 export type DsBannerTone = keyof typeof BANNER_TONE;
 
-/**
- * An in-page message attached to a surface (not a toast — this one stays).
- * `danger` announces as an alert; the rest as status. Keep the title to one
- * line and put the recovery action in `action` — a message with no next step
- * is a message the operator cannot act on.
- */
 export function Banner({
   tone = "info",
   title,
@@ -460,20 +327,6 @@ export function Banner({
   );
 }
 
-/* =========================================================================
- * PageHeader — the bar at the top of a full-page takeover
- * ====================================================================== */
-
-/**
- * The header a full-page view wears when it replaces the dashboard: a way back,
- * what you are looking at, and at most one action.
- *
- * The three takeovers (Archive, Explorer, Activity report) each hand-rolled
- * this, and drifted — two put the back button before the title and one after,
- * the icons were `size-4` in two places and `dsIcon.lg` in the third, and only
- * two of the three marked themselves read-only. Leaving the dashboard should
- * look the same every time you do it.
- */
 export function PageHeader({
   title,
   icon,
@@ -484,9 +337,7 @@ export function PageHeader({
 }: {
   title: ReactNode;
   icon?: ReactNode;
-  /** e.g. a read-only marker — sits with the title, not with the actions */
   badge?: ReactNode;
-  /** the way back to the dashboard, always leftmost */
   back?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -510,30 +361,12 @@ export function PageHeader({
   );
 }
 
-/* =========================================================================
- * MetaLine — the provenance line
- * ====================================================================== */
-
-/**
- * "Where this came from", in one line: ids, codes, clocks, actors, hashes.
- *
- * Every surface in this product ends up printing one — `code X · query "Y" · no
- * corpus was scanned`, `receipt R · generated 2:20 PM · attempt 2`, `header row
- * 4 · fingerprint 503172dd`. They were hand-rolled seven different ways, four of
- * them reaching for a raw `font-mono` (which drops the tabular figures that stop
- * a clock from jittering) instead of `dsText.nums`. One component, one treatment.
- *
- * Segments are joined with the product's ` · ` separator so no call site has to
- * remember it, and `undefined`/`null`/`false` segments drop out — a conditional
- * fact never leaves a dangling dot behind.
- */
 export function MetaLine({
   items,
   tone = "muted",
   className,
 }: {
   items: ReactNode[];
-  /** `faint` for a footer's standing note; `muted` for a fact about this run */
   tone?: "muted" | "faint";
   className?: string;
 }) {
@@ -558,31 +391,8 @@ export function MetaLine({
   );
 }
 
-/* =========================================================================
- * ChipRow — a wrapping row of facts that ends on ONE edge
- * ====================================================================== */
-
-/**
- * A row of chips that WRAPS without going ragged.
- *
- * `flex-wrap` on a set of chips of unequal width leaves each line ending
- * wherever its last chip happened to stop, and the commonest result is one
- * orphan on line two: `wage $18.50/hr` `effective 07/01` `dept 000482` above a
- * lone `txn TXN-0891245`. Four facts then read as three-plus-one instead of as
- * one block of four.
- *
- * A GRID track fixes it at the root: every chip occupies one cell of the same
- * width, so every line ends on the same edge and the wrap is a second row of a
- * table rather than an overflow. `auto-fit` means the track count is whatever
- * the container can hold, so the same row is two columns in a 400px queue and
- * four in a full-width panel with no breakpoint anywhere.
- *
- * Use it for a set of PEER facts. A row that mixes a chip with a sentence or a
- * button is not this — it is a flex row, and the chip is one item in it.
- */
 export function ChipRow({
   children,
-  /** the widest a single cell may be — defaults to `--ds-w-chip-cell` */
   cell,
   className,
 }: {
@@ -600,31 +410,6 @@ export function ChipRow({
   );
 }
 
-/* =========================================================================
- * Refusal — the server said no
- * ====================================================================== */
-
-/**
- * A REFUSAL, which is not the same thing as a failure.
- *
- * A failure is the product breaking; a refusal is the product declining, on
- * purpose, with a rule behind it — a stale contract, an unresolved parked write,
- * a fence that has not cleared. This surface exists in seven places (enqueue
- * rejected, an intake block, a park-resolve fence miss, a search lookup that
- * could not run, a setting the environment owns, a bump that would bury a live
- * run, a notification backfill gap) and was drawn seven different ways.
- *
- * Two things it always does, because they are the whole point:
- *
- *  - **It carries the CODE**, in the standard `MetaLine` position. A refusal the
- *    operator cannot quote is a refusal they cannot get help with.
- *  - **It says what was NOT done.** Pass `outcome` — "nothing was recorded",
- *    "nothing is enqueued". `role="alert"` comes from `Banner`'s danger tone.
- *
- * `ShieldAlert` is deliberately not `TriangleAlert`: the triangle means
- * something broke, the shield means something was refused. Two different
- * questions, two different icons.
- */
 export function Refusal({
   title,
   code,
@@ -635,11 +420,8 @@ export function Refusal({
   children,
 }: {
   title: ReactNode;
-  /** the machine-readable refusal code — required; a refusal without one is a shrug */
   code: string;
-  /** what was NOT done, in the product's own words */
   outcome?: ReactNode;
-  /** extra provenance segments beside the code */
   meta?: ReactNode[];
   action?: ReactNode;
   className?: string;
@@ -661,16 +443,6 @@ export function Refusal({
   );
 }
 
-/* =========================================================================
- * BulletList
- * ====================================================================== */
-
-/**
- * A short list of facts. Five surfaces were rendering these as a column of
- * `<p>· {item}</p>` — a literal middle-dot character, which a screen reader
- * reads aloud and which gives the reader no list semantics at all. Same look,
- * real `<ul>`, the marker drawn rather than spoken.
- */
 export function BulletList({
   items,
   tone = "secondary",
@@ -704,14 +476,6 @@ export function BulletList({
   );
 }
 
-/* =========================================================================
- * EmptyState
- * ====================================================================== */
-
-/**
- * Empty is a STATE, not a blank. Say what would be here, why it is not, and
- * what to do — in that order. No illustrations, no jokes.
- */
 export function EmptyState({
   icon,
   title,
@@ -744,10 +508,6 @@ export function EmptyState({
   );
 }
 
-/* =========================================================================
- * Tabs — roving tabindex, arrow keys, Home/End, correct ARIA wiring
- * ====================================================================== */
-
 interface TabsContextValue {
   value: string;
   setValue: (v: string) => void;
@@ -762,21 +522,6 @@ function useTabsContext(component: string): TabsContextValue {
   return ctx;
 }
 
-/**
- * ```tsx
- * <Tabs value={tab} onValueChange={setTab}>
- *   <TabList label="Run detail">
- *     <Tab value="log">Log</Tab>
- *     <Tab value="data" count={12}>Data</Tab>
- *   </TabList>
- *   <TabPanel value="log">…</TabPanel>
- * </Tabs>
- * ```
- * Arrow keys move between tabs, Home/End jump to the ends, and only the
- * active tab is in the tab order — the WAI-ARIA "manual activation" pattern
- * with automatic selection on arrow, which is what a keyboard-first operator
- * expects.
- */
 export function Tabs({
   value,
   onValueChange,
@@ -801,7 +546,6 @@ export function TabList({
   className,
   children,
 }: {
-  /** accessible name for the tab set */
   label: string;
   className?: string;
   children: ReactNode;
@@ -852,7 +596,6 @@ export function Tab({
   children,
 }: {
   value: string;
-  /** a count beside the label — omit rather than render 0 */
   count?: number;
   icon?: ReactNode;
   disabled?: boolean;
@@ -920,20 +663,6 @@ export function TabPanel({
   );
 }
 
-/* =========================================================================
- * Well — an inset region inside a Card (raw output, a preview, a diff)
- * ====================================================================== */
-
-/**
- * An inset region inside a Card. It reads the one recessed plane
- * (`--ds-recess-*`), the same fill a row footer and a chip read — a fill and
- * no line, so a card holding a well, a footer and four chips is a set of tones
- * rather than four nested boxes.
- *
- * A well that SCROLLS is the one consumer allowed to draw the edge, by setting
- * `--ds-recess-border` on itself: there the border is not decoration, it is
- * what tells the eye the content is cut rather than finished.
- */
 export function Well({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
@@ -950,17 +679,6 @@ export function Well({ className, children }: { className?: string; children: Re
   );
 }
 
-/* =========================================================================
- * ARRIVING — the enter transition for surfaces Radix does not own
- * ====================================================================== */
-
-/**
- * A floating surface: menus and popovers built outside the Dialog primitive.
- *
- * It forwards its ref and spreads the rest of its props so a positioning
- * primitive (Radix `Popover.Content`, a menu, an anchored panel) can adopt it
- * with `asChild` instead of re-drawing the same four tokens locally.
- */
 export const FloatingSurface = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   function FloatingSurface({ className, children, ...rest }, ref) {
     return (

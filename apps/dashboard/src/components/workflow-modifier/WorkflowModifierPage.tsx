@@ -19,11 +19,6 @@ import type { DataBankOperation } from "@hr-automation/domain/workflow-design/da
 import { countTotal, isDirty } from "./blueprint-helpers.js";
 
 interface WorkflowModifierPageProps {
-  /**
-   * Reports the editor's unsaved-draft state up to the host. The rail uses this
-   * to confirm before navigating away from a dirty editor (the "quit" guard).
-   * Reports `false` on unmount so a stale dirty flag never blocks re-entry.
-   */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -63,13 +58,10 @@ export function WorkflowModifierPage({
   const [status, setStatus] = useScopedState(wp.data, "");
   const [reverting, setReverting] = useState(false);
 
-  // ── Lifted canvas view controller (shared with the sidebar) ───────────────────
   const [dataFlowOn, setDataFlowOn] = useState(false);
   const [dryRunOn, setDryRunOn] = useState(false);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
   const [focusedId, setFocusedId] = useState<string | null>(null);
-  // Ops the operator dropped into step lanes from the Data Bank, keyed by bare
-  // step. Design intent (no runtime override) — serialized to the scaffold.
   const designOverlay = useMemo(() => (wd.spec ? designSpecToGraph(wd.spec) : null), [wd.spec]);
   const [addedOps, setAddedOps] = useScopedState<Record<string, AddedLaneOp[]>>(designOverlay, designOverlay?.addedOps ?? {});
   const canvasActionsRef = useRef<GraphCanvasActions | null>(null);
@@ -100,7 +92,6 @@ export function WorkflowModifierPage({
     }));
   }, [setAddedOps]);
 
-  // Outline of the selected workflow (drives the sidebar dropdown + collapse-all).
   const workflowBank = useMemo(
     () => bank?.workflows.find((w) => w.workflow === wp.selected),
     [bank, wp.selected],
@@ -179,8 +170,6 @@ export function WorkflowModifierPage({
   const handleGenerate = async () => {
     const graph = canvasActionsRef.current?.getModel();
     if (!wp.selected || !graph) return;
-    // Fold the lane-dropped ops in as step-parented action nodes so they ride the
-    // scaffold. generatedAt is stamped server-side, so a placeholder is fine here.
     const model = mergeAddedOpsIntoModel(graph, addedOps);
     const spec = graphToDesignSpec(model, wp.selected, "");
     const paths = await wd.save(spec);
@@ -244,7 +233,6 @@ export function WorkflowModifierPage({
               )}
             </div>
 
-            {/* Action bar: config (revert/save) + scaffold (generate) */}
             <div className="shrink-0 border-t border-border bg-background px-5 py-3">
               <div className="flex items-center gap-2">
                 <button

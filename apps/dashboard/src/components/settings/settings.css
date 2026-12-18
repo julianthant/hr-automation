@@ -1,5 +1,3 @@
-/* Settings takeover and compact forms adapted from hr-relay f543db9.
-   See relay/LICENSE. The existing Radix portal keeps focus inside the page. */
 .settings-takeover {
   --ds-settings-section-gap: 28px;
   --ds-switch-on: var(--ui-info);

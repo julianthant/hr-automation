@@ -30,25 +30,6 @@ export async function readDownloadOptions(url: string, signal: AbortSignal) {
 
 const downloads = createReadResource("/api/sharepoint-download/list", readDownloadOptions);
 
-/**
- * Workflow-agnostic SharePoint roster downloader — the ONLY way to start a
- * `sharepoint-download` run from the dashboard (the workflow takes a URL the
- * backend resolves from `.env`, so it has neither a typed input-run box nor a
- * file-upload modal). Two slots, both hitting
- * `/api/sharepoint-download/{list,run}`:
- *
- *   - `icon` (default) — the TopBar utility cluster: always reachable, whatever
- *     workflow is selected, because every roster-backed run reads whatever this
- *     leaves behind.
- *   - `labeled` — the SharePoint Download panel's own empty state, where an
- *     icon-only control in a different part of the screen is not an answer to
- *     "how do I run this?".
- *
- * Mounted 2026-09-16. Before that this component had ZERO importers: the
- * workflow existed, its endpoints worked, and nothing in the dashboard could
- * start it (operator: "the sharepoint download have no run modal to download
- * the onboarding roster").
- */
 export function SharePointDownloadButton({
   size = "h-8 w-8",
   variant = "icon",

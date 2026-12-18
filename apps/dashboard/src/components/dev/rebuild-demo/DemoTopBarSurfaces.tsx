@@ -83,43 +83,10 @@ import {
 } from "./demo-flows-wire";
 import { DemoShortcutsLegend } from "./demo-shortcuts";
 
-/**
- * DEV-ONLY — the Top Bar surfaces that were dead: SEARCH, the DATE navigator,
- * the notification BELL, and the SHORTCUTS button.
- *
- * Each was a control with no behaviour behind it, which is worse than absent:
- * the date pill said one day while the queue held another, the bell showed a
- * badge that opened nothing, and the help button did nothing at all while the
- * keyboard legend it should have held took a 36px band of its own across the
- * top of the queue. The first three have one thing in common — all change
- * WHICH ROWS the operator is looking at, so all three are built here against
- * the same corpus functions the queue uses.
- */
-
 export interface DemoNavigateTo {
   (workflow: string, runId: string, day: string): void;
 }
 
-// ===========================================================================
-// Keyboard shortcuts
-// ===========================================================================
-
-/**
- * The Top Bar's route to the keyboard flow — the one control that was already
- * sitting there doing nothing.
- *
- * It used to be a permanent legend strip beside the view title — five key
- * groups the operator reads once and then scrolls past every day, holding a
- * row that the queue and the log panel both wanted. A Popover is the sanctioned
- * home for something that has to be REACHABLE rather than visible: it opens on
- * click, so pointer, touch and keyboard all get to it, unlike the hover-only
- * tooltip DESIGN.md forbids for anything load-bearing.
- *
- * The LIST itself is `demo-shortcuts.tsx`, shared with Settings → Help. This
- * control keeps its own footnote — a popover the operator opened mid-task is
- * exactly where "not while you are typing" is worth one line — while the Help
- * page states the same rule where somebody reading the product would look.
- */
 export function DemoShortcutsPopover({ onOpenHelp }: { onOpenHelp?: () => void }) {
   return (
     <Popover>
@@ -133,10 +100,6 @@ export function DemoShortcutsPopover({ onOpenHelp }: { onOpenHelp?: () => void }
         align="end"
       >
         <DemoShortcutsLegend />
-        {/* The other route to the same registry. A popover is where you check
-            one key mid-task; the Help page is where you read the set — and a
-            page nobody can find from the control that shows the same list is a
-            page nobody opens. */}
         {onOpenHelp && (
           <div className="mt-[var(--ds-space-base)] border-t border-[color:var(--ds-border-subtle)] pt-[var(--ds-space-snug)]">
             <Button
@@ -155,28 +118,8 @@ export function DemoShortcutsPopover({ onOpenHelp }: { onOpenHelp?: () => void }
   );
 }
 
-// ===========================================================================
-// Date navigation
-// ===========================================================================
-
 const WEEKDAY_HEADS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-/**
- * The month grid behind the date pill.
- *
- * It is a real picker and it is honest about what it can offer: the queue is
- * day-partitioned on disk, so a day the tracker holds no file for is DRAWN and
- * DISABLED with its reason rather than skipped — a calendar with holes in it
- * teaches the operator that the month is missing days.
- *
- * Every enabled cell carries its own row count, off `topLevelRowsForDay` — the
- * same function the pill's badge, the rail badges and the Status Bar all read.
- * The number you press and the number you land on cannot differ.
- *
- * Keyboard: one roving tab stop, arrows move within the grid (clamped, never
- * wrapped), Home/End take the week's edges, Enter/Space select. Radix owns
- * Escape and returning focus to the trigger.
- */
 function DateCalendar({ day, onPick }: { day: string; onPick: (day: string) => void }) {
   const [month, setMonth] = useState(() => monthOfDay(day));
   const cells = useMemo(() => buildDemoMonth(month), [month]);
@@ -184,16 +127,12 @@ function DateCalendar({ day, onPick }: { day: string; onPick: (day: string) => v
   const prev = month > range.first ? shiftMonth(month, -1) : undefined;
   const next = month < range.last ? shiftMonth(month, 1) : undefined;
 
-  // The roving tab stop starts on the selected day when it is in view, and on
-  // the first selectable cell otherwise — never on a disabled one, which would
-  // put the caret somewhere Enter does nothing.
   const initial = cells.findIndex((c) => c.day === day);
   const [focus, setFocus] = useState(initial >= 0 ? initial : cells.findIndex((c) => c.available));
   const gridRef = useRef<HTMLDivElement>(null);
 
   const moveTo = (index: number) => {
     setFocus(index);
-    // The cells are real buttons in DOM order, so the nth button IS the nth cell.
     gridRef.current?.querySelectorAll<HTMLButtonElement>("button[data-demo-day]")[index]?.focus();
   };
 
@@ -274,9 +213,6 @@ function DateCalendar({ day, onPick }: { day: string; onPick: (day: string) => v
               )}
             >
               {c.dayOfMonth}
-              {/* A DOT, not the count: 42 numbers plus 42 counts is a wall, and
-                  the count the operator is acting on is already on the pill.
-                  It is `--ds-accent-mark` — a mark, never text. */}
               {c.available && (
                 <span
                   aria-hidden
@@ -291,9 +227,6 @@ function DateCalendar({ day, onPick }: { day: string; onPick: (day: string) => v
         })}
       </div>
 
-      {/* TODAY IN ONE ACTION, from anywhere in the calendar. It moves the month
-          AND the day, so a picker parked three months out is one press from
-          live rather than three. */}
       <div className={cn("flex items-center border-t pt-[var(--ds-space-snug)]", dsBorder.subtle)}>
         <Button
           size="sm"
@@ -314,17 +247,6 @@ function DateCalendar({ day, onPick }: { day: string; onPick: (day: string) => v
   );
 }
 
-/**
- * ‹ 📅 Fri, Jul 25 · today [38] ›. The date is not decoration: it selects the
- * day partition the whole app reads. The rail badges, the Status Bar pills and
- * the rows all recompute from `topLevelRowsForDay(day)`, so they move together
- * — there is no second corpus for any of them to disagree about.
- *
- * The pill in the middle used to be a `<span>`: a calendar glyph, a date and a
- * count, none of which did anything. It is the picker's trigger now, and the
- * ‹ › day steps stay beside it because stepping one day is the common move and
- * should not cost an overlay.
- */
 export function DemoDateNav({ day, onDay }: { day: string; onDay: (day: string) => void }) {
   const idx = dayIndex(day);
   const counts = useMemo(() => dayCounts(), []);
@@ -383,17 +305,12 @@ export function DemoDateNav({ day, onDay }: { day: string; onDay: (day: string) 
   );
 }
 
-// ===========================================================================
-// Search
-// ===========================================================================
-
 export function DemoSearchControl({ onNavigate }: { onNavigate: DemoNavigateTo }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const outcome: DemoSearchOutcome = useMemo(() => searchDemoRows(query), [query]);
 
-  // `/` focuses search from anywhere, the way the legend has always claimed.
   const shortcuts = useMemo(() => windowShortcuts(e => {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
@@ -482,8 +399,6 @@ function SearchOutcomeView({ outcome, onPick }: { outcome: DemoSearchOutcome; on
     );
   }
 
-  // Fail loud. A lookup that could not run is an ERROR, never "no matches" —
-  // the two answers mean opposite things and only one of them is safe to act on.
   if (outcome.state === "failed") {
     return (
       <div className="p-[var(--ds-space-loose)]">
@@ -559,10 +474,6 @@ function SearchOutcomeView({ outcome, onPick }: { outcome: DemoSearchOutcome; on
   );
 }
 
-// ===========================================================================
-// Notifications — the bell, the inbox, and the ping
-// ===========================================================================
-
 const SEVERITY_TONE: Record<DemoNotification["severity"], { badge: "danger" | "warning" | "neutral"; icon: typeof Siren }> = {
   critical: { badge: "danger", icon: Siren },
   attention: { badge: "warning", icon: TriangleAlert },
@@ -613,13 +524,9 @@ export function DemoNotificationBell({ onNavigate, tick }: { onNavigate: DemoNav
   const snoozedUntilOf = (n: DemoNotification) => state.snoozed.get(n.notificationId);
   const snoozedNow = (n: DemoNotification) => isSnoozed(snoozedUntilOf(n), tick);
 
-  // The badge counts what is UNREAD and not snoozed, plus the backfill gap —
-  // which can never be snoozed away, because we do not know what it hides.
   const unread = live.filter((n) => !isRead(n) && !snoozedNow(n)).length;
   const critical = live.some((n) => !isRead(n) && !snoozedNow(n) && n.severity === "critical");
 
-  // Counted over EVERY live record, including the pinned backfill gap, so the
-  // bell's badge and these chips can never disagree about how many exist.
   const counts: Record<NotificationFilterKey, number> = {
     all: live.length,
     unread: live.filter((n) => !isRead(n) && !snoozedNow(n)).length,
@@ -666,8 +573,6 @@ export function DemoNotificationBell({ onNavigate, tick }: { onNavigate: DemoNav
       >
         <Bell aria-hidden className={dsIcon.md} />
         {unread > 0 && (
-          // Dark ink on a bright fill — the same contract the two LOUD statuses
-          // use (DESIGN.md). White numerals on this red fail AA at 10px.
           <span
             aria-hidden
             className={cn(
@@ -692,9 +597,6 @@ export function DemoNotificationBell({ onNavigate, tick }: { onNavigate: DemoNav
           size="480px"
         >
           <div className="flex min-h-0 flex-1 flex-col">
-            {/* The backfill gap is pinned and cannot be filtered, snoozed or
-                dismissed: it is the one record that says we DO NOT KNOW what
-                you missed, and hiding it would be the lie it exists to prevent. */}
             {backfill?.gap && (
               <div className="border-b border-[color:var(--ds-border)] p-[var(--ds-space-cozy)]">
                 <Refusal

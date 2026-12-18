@@ -1,4 +1,3 @@
-/* Relay run-detail header, navigation and menu adapted for HR Automation. */
 .relay-detail { container-type: inline-size; }
 .relay-log-head { padding: 7px 16px; min-height: 44px; flex: none; background: var(--ui-table); border-bottom: 1px solid var(--ui-stroke); }
 .relay-log-row, .relay-log-tools, .relay-log-tools [role=tablist], .relay-log-footer {

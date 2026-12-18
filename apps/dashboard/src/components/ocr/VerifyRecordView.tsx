@@ -15,22 +15,10 @@ import {
 import { MatchWarnings } from "./shared/MatchWarnings";
 
 export interface VerifyRecordViewProps {
-  /**
-   * The completeness-report record. The view reads only the shared report
-   * fields (`checks` / `matchState` / `warnings` / `matchConfidence`), so the
-   * i9 record shape renders through the same component.
-   */
   record: VerifyPreviewRecord | I9PreviewRecord;
-  /** Unused — read-only view; kept for registry signature parity. */
   onChange?: (next: VerifyPreviewRecord) => void;
-  /**
-   * Re-run ONE background lookup for this record (`/api/ocr/verify-relookup`).
-   * Wired only for failed (`missing`) lookup-backed checks.
-   */
   onRelookup?: (lookup: VerifyLookupKind) => void;
-  /** Which lookups are currently re-running for this record. */
   relookupPending?: ReadonlySet<VerifyLookupKind>;
-  /** Current row-level lookup state from the OCR preview wrapper. */
   lookupTracker?: OcrRecordLookupTracker;
 }
 
@@ -55,11 +43,6 @@ function SourceBadge({ source }: { source: VerifyCheck["source"] }) {
   );
 }
 
-/**
- * Re-run button for a failed lookup check. Spins + disables while the lookup
- * is in flight (the request stays open for the whole lookup, so the row
- * re-emits with patched data when it resolves).
- */
 function RelookupButton({
   label,
   pending,
@@ -90,7 +73,6 @@ function RelookupButton({
   );
 }
 
-/** One-line tally beside the report caption: `N on paper · N looked up · N gaps`. */
 function summarizeChecks(checks: VerifyCheck[]): string {
   const onPaper = checks.filter((c) => c.status === "present").length;
   const looked = checks.filter((c) => c.status === "found").length;
@@ -109,11 +91,8 @@ function CheckRow({
   relookupPending?: ReadonlySet<VerifyLookupKind>;
   lookupTracker?: OcrRecordLookupTracker;
 }) {
-  // Record exists but the operator's account can't view it — render "Unable to
-  // access" (warning tone) instead of a hard "— not found".
   const unavailable = check.status === "missing" && check.unavailable === true;
 
-  // Option A: only FAILED (missing) lookup-backed checks get a retry button.
   const lookupKind = check.status === "missing" ? verifyCheckLookupKind(check.key) : null;
   const canRelookup = lookupKind !== null && onRelookup !== undefined;
   const pending = lookupKind !== null && (relookupPending?.has(lookupKind) ?? false);
@@ -128,9 +107,6 @@ function CheckRow({
       ? `${lookupProgressLabel}…`
       : (check.missingLabel ?? "— not found");
 
-  // FOUND — the actionable rows the operator transcribes onto the paper form.
-  // Lift them into a small raised card (bg-card + ring + shadow) so the
-  // "copy these" data physically pops off the recessed report body.
   if (check.status === "found") {
     return (
       <div className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2.5 shadow-sm ring-1 ring-border/60">
@@ -148,10 +124,6 @@ function CheckRow({
     );
   }
 
-  // UNAVAILABLE — the record exists but the operator's account can't view it.
-  // Give it a bordered card like the looked-up rows (so it reads as a real,
-  // blocked value rather than a quiet gap), but warning-toned to distinguish
-  // "couldn't access" from a confident lookup.
   if (unavailable) {
     return (
       <div className="flex items-center gap-3 rounded-md border border-warning/35 bg-warning/[0.07] px-3 py-2.5 ring-1 ring-warning/20">
@@ -174,11 +146,9 @@ function CheckRow({
     );
   }
 
-  // PRESENT / MISSING — stay flat and quiet on the recessed body.
   const presentValue = check.status === "present" ? check.paperValue : null;
   return (
     <div className="flex items-start gap-3 px-3 py-1.5">
-      {/* Status icon */}
       <div className="mt-px shrink-0">
         {check.status === "present" && (
           <Check className="h-3.5 w-3.5 text-success" aria-label="Present on paper" />
@@ -190,7 +160,6 @@ function CheckRow({
         ) : null}
       </div>
 
-      {/* Label + value */}
       <div className="min-w-0 flex-1">
         <span className="block font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
           {check.label}
@@ -225,27 +194,9 @@ function CheckRow({
   );
 }
 
-/**
- * Read-only completeness report for a verify OCR record. Shows each check
- * from `record.checks` so the operator can copy "found" values onto the
- * physical form before filing. Failed (`missing`) lookup-backed checks carry a
- * ↻ retry that re-runs just that lookup for this record.
- *
- * Report "Option B" (Elevated actionable cards): the body is a recessed card
- * (`bg-secondary/30`); the looked-up (`found`) rows the operator transcribes
- * lift into small raised cards so the actionable data pops, while on-paper
- * confirmations and gaps stay flat and quiet.
- */
 export function VerifyRecordView({ record, onRelookup, relookupPending, lookupTracker }: VerifyRecordViewProps) {
   const checks = record.checks ?? [];
 
-  // Name / EID live in the form fields and completeness checks — no
-  // duplicated card header. This body renders only the confidence badge +
-  // warning line + the completeness report.
-  // `matchConfidence` is only populated for a standalone oath/EC record
-  // projected read-only via `readonly-record.ts` (a native `verify` run has
-  // no LLM-disambiguation confidence of its own) — so a post-hoc audit of an
-  // approved record can still see the confidence it was matched at.
   return (
     <div className="flex flex-col gap-3">
       <MatchWarnings
@@ -254,7 +205,6 @@ export function VerifyRecordView({ record, onRelookup, relookupPending, lookupTr
         matchConfidence={record.matchConfidence}
       />
 
-      {/* Completeness checklist — recessed body, raised found rows. */}
       {checks.length === 0 ? (
         <p className="text-xs text-muted-foreground/60">No completeness checks available.</p>
       ) : (

@@ -10,23 +10,10 @@ import {
 } from "@hr-automation/domain/data-point";
 
 interface ViewDataPanelProps {
-  /** The run's full (collapsed) log stream — the same source the Logs tab uses.
-   *  Data points are filtered + grouped out of it by `groupDataPointsByStep`. */
   logs: CollapsedLogEntry[];
   loading?: boolean;
 }
 
-/**
- * "View Data" log-panel surface — a step-by-step ledger of the data a run
- * EXTRACTED (read) and INPUTTED (write), recorded via `ctx.recordData`. Each
- * workflow step is a station on a timeline spine; within a station, reads and
- * writes split into two lanes encoded by BOTH icon and accent token (never
- * color alone) — `log-cyan`/down-arrow for extracted, `log-teal`/up-arrow for
- * inputted, the same accents the Logs category legend uses for Extract/Fill.
- *
- * The tab is gated upstream (only shown when the run recorded ≥1 point), so the
- * empty state is a safety net rather than the common path.
- */
 export function ViewDataPanel({ logs, loading }: ViewDataPanelProps) {
   const groups = useMemo(() => groupDataPointsByStep(logs), [logs]);
 
@@ -70,7 +57,6 @@ export function ViewDataPanel({ logs, loading }: ViewDataPanelProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Summary strip — totals across the whole run. */}
       <div className="flex shrink-0 items-center gap-4 border-b border-border px-5 py-2.5 text-[12px]">
         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
           <ArrowDownToLine aria-hidden className="h-3.5 w-3.5 text-log-cyan" />
@@ -87,7 +73,6 @@ export function ViewDataPanel({ logs, loading }: ViewDataPanelProps) {
         </span>
       </div>
 
-      {/* Timeline of step stations. */}
       <ol className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {groups.map((group, idx) => (
           <StepStation key={group.step} group={group} isLast={idx === groups.length - 1} />
@@ -100,7 +85,6 @@ export function ViewDataPanel({ logs, loading }: ViewDataPanelProps) {
 function StepStation({ group, isLast }: { group: DataStepGroup; isLast: boolean }) {
   return (
     <li className={cn("relative border-l border-border pl-5", isLast ? "pb-0" : "pb-5")}>
-      {/* Spine node — punches through the connecting rule via a card-colored ring. */}
       <span
         aria-hidden
         className="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-card"

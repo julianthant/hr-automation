@@ -5,15 +5,10 @@ import { cn } from "@/lib/utils";
 import { useWorkflows, autoLabel } from "@/lib/workflows-context";
 
 interface OverviewPanelProps {
-  /** SSE-discovered workflow names. */
   workflows: string[];
-  /** Per-workflow total queue count for the selected date (rail badge source). */
   wfCounts: Record<string, number>;
-  /** Per-workflow failure count for the selected date. */
   failureCounts: Record<string, number>;
-  /** Selected tracker date (YYYY-MM-DD). */
   date: string;
-  /** Drill into a workflow's queue. */
   onDateChange?: (date: string) => void;
   onPick: (workflow: string) => void;
 }
@@ -47,12 +42,6 @@ function StatCard({
   );
 }
 
-/**
- * Cross-workflow landing view. Built only from the data the entries payload
- * already carries for the selected date — per-workflow totals (`wfCounts`) and
- * failures (`failureCounts`); it does not invent done/active splits the backend
- * doesn't expose. Clicking a row drills into that workflow's queue.
- */
 export function OverviewPanel({
   workflows,
   wfCounts,

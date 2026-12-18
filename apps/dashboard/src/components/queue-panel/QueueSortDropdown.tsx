@@ -15,7 +15,6 @@ interface QueueSortDropdownProps {
   value: QueueSortMode;
   onChange: (mode: QueueSortMode) => void;
   disabled?: boolean;
-  /** Merged onto the dropdown wrapper (e.g. `flex-1 min-w-0` beside toolbar icons). */
   className?: string;
 }
 

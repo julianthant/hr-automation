@@ -1,38 +1,3 @@
-/**
- * DEV-ONLY — the ARCHIVE + VERSION-REGISTRY half of the wire contract.
- *
- * The ratified model (`docs/rebuild/reviews/second-look-2026-07-22.md` §6.6,
- * pinned as a contract in `docs/rebuild/03-tracker-dashboard.md` §10.2):
- *
- *  - The dashboard's active surfaces, counts and filters contain **current-version
- *    runs only**.
- *  - When a workflow's version bumps, every prior-version run leaves the
- *    dashboard for a read-only **Archive**, stored as **self-contained data** so
- *    rendering an archived run needs ZERO old-version code.
- *  - **The write ledger is never archived.** Archiving is a display lifecycle;
- *    the ledger is an audit one, so every archived run still lists what it filed.
- *  - **Relaunch from archive is a FRESH run on the current version** from the
- *    archived immutable input. Never a resume.
- *  - **A bump cannot archive a non-terminal run.**
- *
- * **Wave 12 made "self-contained" mean it.** The stored snapshot was a final
- * row, a receipt and a list of `sha256:` strings — which is enough to say what
- * happened and not enough to answer a question about it. A run whose receipt
- * read "13 of 14 updated · 1 not found" could not name the other thirteen. So
- * the shape now carries the log stream, the step timeline, the members, the
- * decision history, the failure record, the data ledger with its corrections,
- * the attempt history, and the run-identity facts (`dryRun`, `resolvedInstance`,
- * `priority`, `preset`) without which an archived rehearsal is indistinguishable
- * from an archived filing. It also carries what the page's whole claim rests on
- * and had no way to check: WHO archived it, a snapshot integrity hash, and how
- * long the row and its evidence live.
- *
- * **Versioning is `major.minor`** (`demo-wire.ts`). Only a MAJOR bump archives:
- * a minor bump is presentation, so nothing moves and there are no blockers. The
- * two arms are different commands with different consequences, and the plan
- * preview says which one you are looking at.
- */
-
 import type { ProposedStatus } from "./demo-status";
 import type { DemoCommandResultState } from "./demo-commands";
 import type { DemoRow } from "./demo-data";
@@ -51,21 +16,8 @@ import {
   type SystemKey,
 } from "./demo-wire";
 
-// ---------------------------------------------------------------------------
-// Terminality — the whole safety carve-out turns on this one predicate
-// ---------------------------------------------------------------------------
-
-// Terminality lives in `demo-data.ts` — the lowest layer that knows what a
-// status is — and is re-exported here because the archive is where it is
-// load-bearing (a bump may not archive a non-terminal run). One definition, so
-// the bump's refusal and the queue's own settlement can never disagree.
 export { TERMINAL_STATUSES, isTerminal } from "./demo-data";
 
-/**
- * What a non-terminal run has to become before a MAJOR bump may archive it.
- * Parked is the one that is not negotiable for convenience — it is the status
- * that means "we may already have filed something".
- */
 export const REQUIRED_RESOLUTION: Record<ProposedStatus, string> = {
   queued: "Cancel it, or bump it and let it reach a terminal state.",
   running: "Let it finish, or cancel it. A bump mid-write is how a half-filed transaction loses its row.",
@@ -78,30 +30,20 @@ export const REQUIRED_RESOLUTION: Record<ProposedStatus, string> = {
   cancelled: "",
 };
 
-/** every top-level row the tracker holds, across every day it holds */
 export function allTopLevelRows(): DemoRow[] {
   return DEMO_DAYS.flatMap((day) => topLevelRowsForDay(day));
 }
-
-// ---------------------------------------------------------------------------
-// Version registry
-// ---------------------------------------------------------------------------
 
 export interface VersionRegistryEntry {
   workflowId: DemoWorkflowId;
   label: string;
   code: string;
-  /** `7.2` — identity. The archive keys on the major half alone. */
   currentVersion: string;
   currentMajor: number;
   appVersion: string;
-  /** listed runs at the current MAJOR — a minor difference is not a difference */
   atCurrentVersion: number;
-  /** listed runs at an OLDER major — what a major bump would sweep */
   atPriorVersion: number;
-  /** listed runs that are not terminal — these BLOCK a major bump only */
   nonTerminal: number;
-  /** runs already in the archive for this workflow */
   archived: number;
 }
 
@@ -123,17 +65,8 @@ export function deriveVersionRegistry(rows: DemoRow[]): VersionRegistryEntry[] {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Change records — one per bump, and they now record WHICH KIND it was
-// ---------------------------------------------------------------------------
-
 export type BumpScope = "workflow" | "multi-workflow" | "dashboard";
 
-/**
- * The distinction the demo could not express before: every bump archived
- * everything terminal in scope, and the dialog asked *why* without doing
- * anything with the answer.
- */
 export type BumpKind = "major" | "minor";
 
 export const BUMP_KIND_LABEL: Record<BumpKind, string> = {
@@ -205,12 +138,6 @@ export const DEMO_CHANGE_RECORDS: ChangeRecordWire[] = [
     toVersion: "v4.0",
     archivedRuns: 3,
   },
-  /**
-   * A MINOR app bump, and it is in the corpus on purpose: it is the record that
-   * makes the new two-part app scheme legible. It touched no workflow, so it
-   * archived nothing and nothing could have blocked it — the whole distinction
-   * the date stamp could not express.
-   */
   {
     id: "chg-app-3-1",
     scope: "dashboard",
@@ -232,10 +159,6 @@ export const DEMO_CHANGE_RECORDS: ChangeRecordWire[] = [
     workflowIds: [],
     at: "Jul 20, 9:02 AM",
     by: DEMO_OPERATOR,
-    // NO VERSION PAIR IN THE SENTENCE. It used to open "Dashboard update
-    // 2.4 → 3.0 —", which is exactly what the version column beside it already
-    // prints. A description that restates the chip next to it is the same fact
-    // twice, and it is the copy that gets truncated.
     what: "The queue projection gained containment and the merged Data surface.",
     why: "Old rows carry no containment, so they cannot be placed in the new queue model. Bumping every workflow is what keeps exactly one rendering path in the dashboard.",
     commit: "e15677b",
@@ -263,19 +186,6 @@ export function changeRecordFor(bumpId: string): ChangeRecordWire | undefined {
   return DEMO_CHANGE_RECORDS.find((record) => record.id === bumpId);
 }
 
-/**
- * WHAT CHANGED, in the words the operator asked for: *"label which workflow
- * changed or if the app changed properly."*
- *
- * The scope enum answers the question in the abstract (`Single workflow`) and
- * leaves the reader to find WHICH one somewhere else on the page. This names
- * it — and for an app update it says the thing that actually matters about a
- * dashboard bump, which is that it reached every workflow rather than one.
- *
- * `appUpdate` is separate from the text so the column can mark it without
- * spending a hue on a category: an app update is the one sweep that is not
- * about a workflow at all.
- */
 export function bumpTargetLabel(record: ChangeRecordWire): { text: string; appUpdate: boolean; full: string } {
   if (record.scope === "dashboard") {
     return {
@@ -293,11 +203,6 @@ export function bumpTargetLabel(record: ChangeRecordWire): { text: string; appUp
   };
 }
 
-/**
- * The Name cell for a bump section after the Workflow column was folded in —
- * operator: `ob vx → vy`. App updates keep the `app a → app b` pair as-is;
- * workflow bumps lead with the workflow code(s).
- */
 export function bumpNameLabel(record: ChangeRecordWire): string {
   const arrow = `${record.fromVersion} → ${record.toVersion}`;
   if (record.scope === "dashboard") return arrow;
@@ -306,22 +211,12 @@ export function bumpNameLabel(record: ChangeRecordWire): string {
   return `${codes.join("+")} ${arrow}`;
 }
 
-// ---------------------------------------------------------------------------
-// The stored snapshot
-// ---------------------------------------------------------------------------
-
 export interface ArchivedReceiptLine {
   label: string;
   value: string;
   verified?: boolean;
 }
 
-/**
- * An evidence pointer. It carries the capture's METADATA, so the archive can
- * open the same viewer the live rail uses — and it says whether the BYTES are
- * still there, because a content ref with no retention state is a link the
- * operator cannot tell from a dead one until they click it.
- */
 export interface ArchivedEvidenceWire {
   id: string;
   kind: DemoCapture["kind"];
@@ -329,21 +224,13 @@ export interface ArchivedEvidenceWire {
   ref: string;
   step?: string;
   system?: SystemKey;
-  /**
-   * A demo INSTANT (`2026-07-22T08:14:00`), never a formatted clock. The viewer
-   * parses it with `fmtClock`, which throws on anything else — that fail-loud
-   * parse is what caught a fixture holding `"8:14 AM"` and crashing the
-   * lightbox, so do not soften it into a display string.
-   */
   capturedAt?: string;
   screen?: string;
   pageState?: string;
   urlRedacted?: string;
   size?: { w: number; h: number };
   note?: string;
-  /** whether the image is still in the evidence store */
   retention: "retained" | "purged";
-  /** when it goes, or when it went */
   retentionAt: string;
 }
 
@@ -365,7 +252,6 @@ export interface ArchivedMemberWire {
   id: string;
   name: string;
   eid?: string;
-  /** the typed outcome word this workflow answers with */
   outcome: string;
   tone: "quiet" | "warning" | "danger";
   detail: string;
@@ -381,7 +267,6 @@ export interface ArchivedDecisionWire {
 
 export interface ArchivedFailureWire {
   headline: string;
-  /** what is half-done — the difference between a safe retry and a duplicate */
   writeState: string;
   classification: string;
   cause: string;
@@ -393,7 +278,6 @@ export interface ArchivedDataPointWire {
   value: string;
   system?: SystemKey;
   at?: string;
-  /** the machine's reading, kept beside the value that replaced it */
   correctedFrom?: string;
   correctedBy?: string;
 }
@@ -406,26 +290,16 @@ export interface ArchivedAttemptWire {
   note: string;
 }
 
-/**
- * How long this row and its evidence live. Nothing said this before, on the one
- * surface most likely to be opened for an audit request.
- */
 export interface ArchivedRetentionWire {
   policy: string;
   rowPurgeAt: string;
   evidencePurgeAt: string;
 }
 
-/**
- * Who archived it and whether the stored bytes still hash to what was written.
- * The page's whole claim — "this is what happened, rendered with no old-version
- * code" — rests on trusting the row, and nothing was checking the row.
- */
 export interface ArchivedProvenanceWire {
   archivedBy: string;
   snapshotHash: string;
   snapshotVerifiedAt: string;
-  /** the snapshot schema the row was written under */
   schema: string;
 }
 
@@ -435,7 +309,6 @@ export interface ArchivedRunWire {
   workflowId: DemoWorkflowId;
   workflowLabel: string;
   workflowCode: string;
-  /** the MAJOR this run RAN under — never the registry's current one */
   workflowVersion: number;
   workflowMinorVersion: number;
   appVersion: string;
@@ -443,17 +316,14 @@ export interface ArchivedRunWire {
   subtitle: string;
   displayName?: string;
   finalStatus: ProposedStatus;
-  /** Present when finalStatus is doneWarnings — drives the △ N chip beside Done. */
   warnings?: { count: number; first: string };
   enqueuedAt: string;
   endedAt: string;
   durationLabel: string;
   requestedBy: string;
   archivedAt: string;
-  /** the change record that swept it out of the dashboard */
   bumpId: string;
 
-  /* ---- run identity: without these an archived rehearsal reads as a filing -- */
   dryRun: boolean;
   priority: "interactive" | "bulk";
   resolvedInstance: Partial<Record<SystemKey, "prod" | "test">>;
@@ -465,12 +335,9 @@ export interface ArchivedRunWire {
     lines: ArchivedReceiptLine[];
   };
   evidence: ArchivedEvidenceWire[];
-  /** the immutable input a relaunch would replay — the only re-runnable part */
   input: { label: string; value: string }[];
-  /** the ledger is NEVER archived; an archived run still says what it filed */
   ledger: { system: string; action: string; confirmation: string; instance: "prod" | "test" }[];
 
-  /* ---- the inspectable half ---------------------------------------------- */
   steps: ArchivedStepWire[];
   logs: ArchivedLogLineWire[];
   data: ArchivedDataPointWire[];
@@ -1062,8 +929,6 @@ export const DEMO_ARCHIVE: ArchivedRunWire[] = [
       { direction: "read", field: "Resolved in UCPath", value: "13", system: "ucpath", at: "9:13:41 AM" },
       { direction: "write", field: "Award year", value: "2026–2027 (13 people)", system: "ucpath", at: "9:52:19 AM" },
     ],
-    /* The whole point of the inspectability work: this run's receipt says "13 of
-       14 updated · 1 not found" and the other thirteen used to be unrecoverable. */
     members: [
       { id: "ws1", name: "Adaeze Okonkwo", eid: "10551120", outcome: "Updated", tone: "quiet", detail: "award 2026–2027 · $3,500" },
       { id: "ws2", name: "Brianna Cole", eid: "10551188", outcome: "Updated", tone: "quiet", detail: "award 2026–2027 · $2,800" },
@@ -1191,11 +1056,6 @@ export const DEMO_ARCHIVE: ArchivedRunWire[] = [
       schema: "archive/v2",
     },
   },
-  /**
-   * The one case the archive silently lost the reason it exists: a row whose
-   * `bumpId` matches no change record. It renders as a NAMED gap, not as a raw
-   * id in the position a version pair belongs.
-   */
   {
     runId: "arch-pl-legacy",
     traceId: "pl-074410-9a17",
@@ -1262,30 +1122,6 @@ export const DEMO_ARCHIVE: ArchivedRunWire[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// THE ARCHIVE AT SCALE
-//
-// Eight hand-authored runs is what an archive looks like on its first day. The
-// operator: *"think about when we have a lot more stuff to put in there with a
-// lot of runs? how do we manage all of those? you need to see the bigger
-// picture."* — and they are right that the answer cannot be found on eight
-// rows, because eight rows fit however badly you draw them.
-//
-// So the corpus holds what a few version bumps actually leave behind. These are
-// GENERATED, deterministically, into the SAME array every other surface reads:
-// there is no second archive for the report's ledger or the version registry to
-// disagree with. They are lean but complete-shaped — every one carries the steps,
-// logs, attempts, retention and provenance the "self-contained" contract
-// requires — because a row that would fail that contract is not a row this page
-// should be sized against.
-//
-// Three deliberate constraints so the authored fixtures stay the interesting
-// ones: no generated run carries EVIDENCE (the purged-pointer case is authored),
-// none is swept by a bump with no change record (that gap is authored, and is
-// exactly one), and none runs longer than the authored 51-minute cohort.
-// ---------------------------------------------------------------------------
-
-/** a fixed-seed LCG — the corpus must be identical on every load and in tests */
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -1328,7 +1164,6 @@ function bulkRun(index: number, rand: () => number): ArchivedRunWire {
   const durationLabel = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   const month = BULK_MONTHS[index % BULK_MONTHS.length];
   const day = 1 + (index % 27);
-  // 7…16 on a 24h clock — convert so the table never mixes "16:29" with "9:02 AM".
   const hour24 = 7 + (index % 10);
   const minute = index % 60;
   const period = hour24 >= 12 ? "PM" : "AM";
@@ -1374,8 +1209,6 @@ function bulkRun(index: number, rand: () => number): ArchivedRunWire {
         { label: "Ran for", value: durationLabel },
       ],
     },
-    // Deliberately none: the purged-pointer and lightbox cases are carried by
-    // the authored runs, and 800 synthetic capture refs would bury them.
     evidence: [],
     input: [
       { label: "Employee ID", value: eid },
@@ -1431,7 +1264,6 @@ function bulkRun(index: number, rand: () => number): ArchivedRunWire {
   };
 }
 
-/** how many generated runs sit behind the eight authored ones */
 export const ARCHIVE_BULK_COUNT = 812;
 
 {
@@ -1444,27 +1276,13 @@ export function archiveForBump(bumpId: string): ArchivedRunWire[] {
   return DEMO_ARCHIVE.filter((run) => run.bumpId === bumpId);
 }
 
-/** the version this run ran under, as it is displayed */
 export function archivedVersionTag(run: ArchivedRunWire): string {
   return fmtVersionTag({ major: run.workflowVersion, minor: run.workflowMinorVersion });
 }
 
-/** the archive's own retention statement — one policy, stated once */
 export const ARCHIVE_RETENTION_NOTE =
   "An archived row is kept indefinitely — it is the audit copy. Its evidence images are kept 90 days from the run's end and then purged; a purged pointer still names what it was of. The write ledger is never archived and never pruned.";
 
-// ---------------------------------------------------------------------------
-// Finding something — the reason anyone opens an archive
-// ---------------------------------------------------------------------------
-
-/**
- * THE COLUMNS THE TABLE SORTS ON.
- *
- * They are the columns, not a separate list of "sorts" — a sort menu offering
- * an order the table has no column for is an order nobody can verify, and a
- * column the table shows but cannot sort is a column the operator will try to
- * click. One vocabulary, so the header IS the control.
- */
 export type ArchiveSortKey = "status" | "name" | "trace" | "when" | "duration";
 export type ArchiveSortDir = "asc" | "desc";
 
@@ -1494,18 +1312,12 @@ export const EMPTY_ARCHIVE_QUERY: ArchiveQuery = {
   dir: "desc",
 };
 
-/** whether anything is narrowing the list — drives the empty state's copy */
 export function archiveQueryIsFiltered(query: ArchiveQuery): boolean {
   return (
     query.text.trim() !== "" || query.workflowId !== "all" || query.status !== "all" || query.instance !== "all"
   );
 }
 
-/**
- * Everything about a run a search should match. The archive had NO search at
- * all, which meant the single most plausible reason to open it — *did we ever
- * file something for this person?* — had no answer short of reading every row.
- */
 function haystack(run: ArchivedRunWire): string {
   return [
     run.title,
@@ -1526,7 +1338,6 @@ function haystack(run: ArchivedRunWire): string {
     .toLowerCase();
 }
 
-/** whether ANY of this run's systems resolved to a test host */
 export function archivedRunTouchedTest(run: ArchivedRunWire): boolean {
   return Object.values(run.resolvedInstance).some((v) => v === "test");
 }
@@ -1540,7 +1351,6 @@ function durationSeconds(label: string): number {
   return Number(hours?.[1] ?? 0) * 3600 + Number(minutes?.[1] ?? 0) * 60 + Number(seconds?.[1] ?? 0);
 }
 
-/** the ORDER the eight statuses are ranked in when the outcome column is sorted */
 const STATUS_RANK: ProposedStatus[] = [
   "waiting",
   "failed",
@@ -1552,17 +1362,6 @@ const STATUS_RANK: ProposedStatus[] = [
   "verifiedDone",
 ];
 
-/**
- * ONE comparator per column, ascending. Direction is applied once, at the end,
- * so a column cannot accidentally invert only one of its two directions — which
- * is the bug every hand-rolled per-direction comparator eventually grows.
- *
- * `when` is deliberately FIXTURE ORDER rather than a parse of `endedAt`. The
- * archive's stored clock is a display string ("Jul 22, 9:15 AM") with no year
- * and no zone; inventing a date out of it to sort by would be exactly the kind
- * of fabricated value this product refuses. The corpus is authored newest-first,
- * which is the real ordering the backend would serve.
- */
 const COMPARATORS: Record<ArchiveSortKey, (a: ArchivedRunWire, b: ArchivedRunWire) => number> = {
   status: (a, b) => STATUS_RANK.indexOf(a.finalStatus) - STATUS_RANK.indexOf(b.finalStatus),
   name: (a, b) =>
@@ -1588,30 +1387,16 @@ export function queryArchive(runs: readonly ArchivedRunWire[], query: ArchiveQue
   const compare = COMPARATORS[query.sort];
   const sorted = [...matched].sort((a, b) => {
     const primary = compare(a, b);
-    // A STABLE tiebreak on fixture order. Without it, sorting 800 rows by a
-    // six-value column reshuffles equal rows on every re-render and the row the
-    // operator was reading moves under the pointer.
     return primary !== 0 ? primary : (SORT_INDEX.get(a.runId) ?? 0) - (SORT_INDEX.get(b.runId) ?? 0);
   });
   return query.dir === "desc" ? sorted.reverse() : sorted;
 }
 
-/** one collapsible section of the table: the bump that swept these runs */
 export interface ArchiveBumpSection {
   bumpId: string;
   runs: ArchivedRunWire[];
 }
 
-/**
- * Group a QUERIED list by the bump that swept it, preserving the sort inside
- * each section and ordering the sections by where their first run landed.
- *
- * Grouping is applied AFTER the sort so the two are independent: the operator
- * chooses an order, and the sections are the places that order runs through.
- * Interleaving them the other way round would make "sort by duration" mean
- * "sort by duration inside whatever order the bumps happen to be in", which is
- * not an order anybody can predict.
- */
 export function groupArchiveByBump(runs: readonly ArchivedRunWire[]): ArchiveBumpSection[] {
   const sections: ArchiveBumpSection[] = [];
   const index = new Map<string, ArchiveBumpSection>();
@@ -1627,13 +1412,6 @@ export function groupArchiveByBump(runs: readonly ArchivedRunWire[]): ArchiveBum
   return sections;
 }
 
-/**
- * The flat list a virtualiser walks: section headers and run rows in ONE
- * sequence, so the window can hold either and the two cannot get out of step.
- *
- * A collapsed section contributes its header and nothing else — which is what
- * makes collapsing cheap at any size, because the rows are never built.
- */
 export type ArchiveTableItem =
   | { kind: "section"; bumpId: string; count: number; collapsed: boolean }
   | { kind: "run"; run: ArchivedRunWire; bumpId: string };
@@ -1652,16 +1430,6 @@ export function flattenArchiveTable(
   return items;
 }
 
-// ---------------------------------------------------------------------------
-// Evidence — the pointer, as a capture the shared viewer can open
-// ---------------------------------------------------------------------------
-
-/**
- * An archived pointer, shaped for `CaptureLightbox`. The bytes are not in the
- * demo corpus and a drawn stand-in of a real system page on an evidence surface
- * is the one thing this view must never do, so the viewer renders metadata and
- * says so — the same honesty copy the live rail uses, from the same component.
- */
 export function archivedCapture(item: ArchivedEvidenceWire): DemoCapture {
   return {
     id: item.id,
@@ -1683,10 +1451,6 @@ export function archivedCapture(item: ArchivedEvidenceWire): DemoCapture {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Export — the surface most likely to be needed for an audit request
-// ---------------------------------------------------------------------------
-
 export function exportArchivedRunJson(run: ArchivedRunWire): string {
   return JSON.stringify(run, null, 2);
 }
@@ -1695,19 +1459,13 @@ export function archivedRunExportName(run: ArchivedRunWire): string {
   return `archive-${run.traceId}.json`;
 }
 
-// ---------------------------------------------------------------------------
-// The bump flow — two arms, and only one of them archives
-// ---------------------------------------------------------------------------
-
 export interface BumpBlockerWire {
   runId: string;
   title: string;
   workflowLabel: string;
   status: ProposedStatus;
-  /** why this specific row cannot be swept */
   why: string;
   requiredResolution: string;
-  /** the panel + day the operator has to go to */
   panel: string;
   day: string;
 }
@@ -1717,7 +1475,6 @@ export interface BumpArchivableWire {
   title: string;
   workflowLabel: string;
   status: ProposedStatus;
-  /** the two-part tag this run ran under, as it is displayed */
   versionTag: string;
 }
 
@@ -1725,11 +1482,8 @@ export interface BumpPlanWire {
   scope: BumpScope;
   kind: BumpKind;
   targets: { workflowId: DemoWorkflowId; label: string; from: string; to: string }[];
-  /** terminal runs that WILL be archived if the bump proceeds — always empty for a minor */
   archivable: BumpArchivableWire[];
-  /** non-terminal runs that REFUSE the bump — a minor bump can have none */
   blockers: BumpBlockerWire[];
-  /** runs that keep running through a minor bump, and would have blocked a major */
   unaffected: BumpBlockerWire[];
 }
 
@@ -1757,16 +1511,6 @@ function blockerFor(row: DemoRow, status: ProposedStatus): BumpBlockerWire {
   };
 }
 
-/**
- * The bump's pre-flight, computed from the same rows and the same
- * `effectiveStatus` the queue renders.
- *
- * **The kind is what decides whether there is anything to pre-flight at all.**
- * A minor bump archives nothing, so no run can be swept mid-flight and there is
- * nothing to block: the non-terminal runs are listed as UNAFFECTED instead, in
- * the same place a major bump would list them as blockers, so the operator can
- * see exactly what the two arms do differently.
- */
 export function deriveBumpPlan(
   scope: BumpScope,
   workflowIds: DemoWorkflowId[],
@@ -1821,11 +1565,6 @@ export interface BumpResult {
   detail: string;
 }
 
-/**
- * The refusal is not a UI guard — it is the server's answer, computed from the
- * plan's own blocker list. There is no "force" arm, deliberately, and a minor
- * bump has nothing to refuse because it archives nothing.
- */
 export function submitVersionBump(plan: BumpPlanWire, changeRecord: { what: string; why: string }): BumpResult {
   const targets = plan.targets.map((t) => `${t.label} ${t.from}→${t.to}`).join(", ");
 
@@ -1876,38 +1615,15 @@ export function submitVersionBump(plan: BumpPlanWire, changeRecord: { what: stri
   };
 }
 
-// ---------------------------------------------------------------------------
-// Relaunch — a real write, so it asks first
-// ---------------------------------------------------------------------------
-
-/**
- * What relaunching would create, before it creates it.
- *
- * Relaunch used to fire from ONE click with no confirm, no preview and no link
- * to what it made — on a page where at least one archived run's ledger shows a
- * real production UCPath write. For a product whose thesis is "never duplicate
- * a write", that was the wrong default.
- */
 export interface RelaunchPlanWire {
   workflowId: DemoWorkflowId;
   workflowLabel: string;
-  /** the version the NEW run would execute under */
   versionTag: string;
-  /** the version the archived run executed under */
   archivedVersionTag: string;
-  /** the panel the new row lands in */
   panel: string;
   input: { label: string; value: string }[];
-  /** the systems the new run would drive */
   systems: SystemKey[];
-  /** what the ARCHIVED run already filed — the duplicate-write question, named */
   alreadyFiled: { system: string; action: string; confirmation: string }[];
-  /**
-   * Anything about this relaunch the operator should decide on rather than
-   * discover. Deliberately does NOT restate `alreadyFiled` — that is rendered
-   * loud from the ledger itself, and a bullet repeating it is the second band
-   * saying what the first one said.
-   */
   cautions: string[];
 }
 
@@ -1944,18 +1660,15 @@ export interface RelaunchResult {
   state: DemoCommandResultState;
   headline: string;
   detail: string;
-  /** where the new run landed, so the surface can link to it rather than describe it */
   created: { runId: string; traceId: string; workflowId: DemoWorkflowId; panel: string };
 }
 
 let relaunchSequence = 0;
 
-/** test seam — the demo's relaunch ids restart per test file */
 export function resetRelaunchSequence(): void {
   relaunchSequence = 0;
 }
 
-/** Relaunch is a FRESH run on the current version — never a resume of the old one. */
 export function relaunchFromArchive(run: ArchivedRunWire): RelaunchResult {
   const workflow = DEMO_WORKFLOWS[run.workflowId];
   relaunchSequence += 1;

@@ -3,11 +3,6 @@ import type { OathPreviewRecord, PreviewRecord, VerifyPreviewRecord } from "./ty
 
 type AnyPreviewRecord = AnyOcrPreviewRecord;
 
-/**
- * Continuation/server patches win over stale localStorage prep snapshots.
- * Operator edits keep mutable form fields only; verify rows are read-only, so
- * fresh server enrichment owns the whole record except local selection state.
- */
 export function overlayServerOwnedPrepFields(
   baseRecord: AnyPreviewRecord | undefined,
   local: AnyPreviewRecord,

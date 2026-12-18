@@ -9,12 +9,6 @@ export async function readDataBank(url: string, signal: AbortSignal) {
   return body.bank ?? null;
 }
 
-/**
- * Load the assembled Data Bank once (`GET /api/data-bank`) — the n8n-style
- * palette of every system operation + each workflow's real automation, built by
- * `npm run data-bank:build`. Workflow-agnostic, so it is fetched a single time
- * and shared across the editor. Degrades to `null` (no palette) on absence.
- */
 export function useDataBank(): { bank: DataBank | null; loaded: boolean } {
   const { data: bank = null, loading } = useRead("/api/data-bank", readDataBank);
   const loaded = !loading;

@@ -25,7 +25,6 @@ export interface OcrRecordLookupTracker {
   label: string;
   traceId?: string;
   inProgress: boolean;
-  /** True while the OCR row is still at the verify enrichment step (person-lookup / i9). */
   enrichmentInProgress: boolean;
   person?: LookupPhaseTracker;
   i9?: LookupPhaseTracker;
@@ -70,11 +69,6 @@ export function deriveOcrRecordLookupTracker(args: {
     args.record.personLookupTraceId,
   );
 
-  // Per-record evidence that THIS record participates in person lookup — its
-  // own child, a stamped status/traceId, or a lookup matchState. Without it, a
-  // record must NOT inherit "Person lookup running" from the parent OCR row's
-  // step (the parent step describes the run, not every record: paper-only /
-  // already-resolved records get no child and stay quiet).
   const recordIsLookupCandidate =
     children.length > 0 ||
     Boolean(args.record.personLookupStatus) ||
@@ -104,8 +98,6 @@ export function deriveOcrRecordLookupTracker(args: {
       args.entryStatus === "running" &&
       (args.entryStep === "person-lookup" || args.entryStep === "verification")
     ) {
-      // The parent is mid person-lookup/verification AND this record is a lookup
-      // candidate but hasn't stamped a status yet — show running.
       person = lookupTracker("running", "Person lookup", personTraceId);
     }
   }
@@ -120,11 +112,6 @@ export function deriveOcrRecordLookupTracker(args: {
     const active = i9.inProgress || person.phase === "completed" ? i9 : person;
     return recordTracker(active, enrichmentInProgress, person, i9);
   }
-  // Optimistic "I-9 lookup running" only when THIS record actually went through
-  // person lookup (real child / stamped status — `recordIsLookupCandidate`) and
-  // its person lookup completed while the parent is still enriching. A record
-  // with no person-lookup involvement never reaches here (person is undefined),
-  // so i9 never leaks onto paper-only records before any i9 dispatch.
   if (
     person?.phase === "completed" &&
     recordIsLookupCandidate &&
@@ -183,7 +170,6 @@ export function deriveLookupInProgress(
   return PERSON_LOOKUP_CHECK_KEYS.has(checkKey);
 }
 
-/** Operator-facing in-progress label for a lookup-backed missing check row. */
 export function deriveLookupProgressLabel(
   tracker: OcrRecordLookupTracker | undefined,
   checkKey: string,

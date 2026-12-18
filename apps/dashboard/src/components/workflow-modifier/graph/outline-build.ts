@@ -1,10 +1,3 @@
-// Pure outline model for the merged editor sidebar. The sidebar lives in the page
-// (outside the keyed, remounting canvas), so it can't read the live React Flow
-// nodes — instead it derives the same spine the OutlineRail used to show directly
-// from the projection: `overrideToGraph` (row + steps + delegation) plus the mined
-// `laneOps` (op counts per step + unmapped extra lanes). Mirrors GraphCanvas's
-// `configModel`, so the sidebar outline matches the canvas lane-for-lane.
-
 import { overrideToGraph } from "./graph-build.js";
 import { NODE_STEP, NODE_DELEGATION_COORDINATOR, NODE_PREP, NODE_MEMBER, type StepGraphNode } from "./graph-types.js";
 import type { WorkflowMetadata, WorkflowOverride } from "../useWorkflowPresentation.js";
@@ -13,18 +6,13 @@ import type { LaneOpsModel } from "./lane-build.js";
 export interface OutlineEntry {
   id: string;
   label: string;
-  /** 1-based step number (numbered chip). Absent for unmapped extra ops lanes. */
   num?: number;
-  /** Trailing op count (pipeline lanes only). */
   meta?: string;
 }
 
 export interface OutlineModel {
-  /** Pipeline lanes — presentation steps + any unmapped ops lanes, in order. */
   steps: OutlineEntry[];
-  /** Delegation spine entries (coordinator / OCR prep / member). */
   delegation: OutlineEntry[];
-  /** Lane ids (steps + extra lanes) — the collapsible set for "Collapse all". */
   laneIds: string[];
   stepCount: number;
   totalOps: number;
@@ -33,8 +21,6 @@ export interface OutlineModel {
 
 const EMPTY: OutlineModel = { steps: [], delegation: [], laneIds: [], stepCount: 0, totalOps: 0, systemCount: 0 };
 
-/** Build the sidebar outline for one workflow from its base metadata, the live
- *  draft override, and the mined lane ops. Returns an empty model when no base. */
 export function buildOutlineModel(
   base: WorkflowMetadata | null | undefined,
   draft: WorkflowOverride,

@@ -104,35 +104,6 @@ import { DEMO_WORKFLOWS, fmtClock, plural, workflowVersionTag } from "./demo-wir
 import { PROPOSED_STATUS, type ProposedStatus } from "./demo-status";
 import { DemoVersionBumpDialog, type BumpTarget } from "./DemoVersionBump";
 
-/**
- * DEV-ONLY — the ARCHIVE: prior-version runs, read-only, and the version
- * registry that puts them there.
- *
- * The property that makes this page cheap forever: **every row here is a
- * self-contained snapshot.** Its final row, its receipt, its logs, its steps,
- * its members, its decisions, its data and its evidence pointers were written at
- * archive time, so this component renders an `ArchivedRunWire` and nothing else
- * — no version fallback, no compat shim, no re-projection through the code the
- * run actually executed. That is why an archived v3.1 run opens identically to
- * an archived v6.0 one.
- *
- * Three rules are stated on the surface because they are the ones that get
- * forgotten:
- *
- *  - **The write ledger is not archived.** Every run here still lists what it
- *    filed in a real HR system, because archiving is a display lifecycle and
- *    the ledger is an audit one.
- *  - **Relaunch is a FRESH run on the current version**, from the archived
- *    immutable input — never a resume. It now asks first, previews what it
- *    would create, and names what the archived run already filed, because at
- *    least one row here shows a real production UCPath write and a one-click
- *    relaunch beside it is the wrong default for a product whose thesis is
- *    "never duplicate a write".
- *  - **The version registry and the bump live HERE**, not in Settings. The
- *    archive is the consequence of a bump; a page called Settings should not be
- *    where you archive production runs.
- */
-
 type ArchiveTab = "summary" | "logs" | "data" | "people" | "evidence";
 type ArchiveView = "runs" | "versions";
 
@@ -141,17 +112,11 @@ export function DemoArchivePage({
   onOpenWorkflow,
 }: {
   onBack: () => void;
-  /** land in a workflow's queue panel — where a relaunched run appears */
   onOpenWorkflow: (workflowLabel: string) => void;
 }) {
   const [view, setView] = useState<ArchiveView>("runs");
   const [query, setQuery] = useState<ArchiveQuery>(EMPTY_ARCHIVE_QUERY);
   const [selectedId, setSelectedId] = useState(DEMO_ARCHIVE[0]?.runId ?? "");
-  /**
-   * The relaunch result is keyed to the run it came from. Clearing it on a list
-   * CLICK was not enough: search re-selects a run without one, so a result from
-   * the previous run sat above a different run's detail claiming to be about it.
-   */
   const [relaunch, setRelaunch] = useState<{ runId: string; result: RelaunchResult } | null>(null);
   const [confirming, setConfirming] = useState<ArchivedRunWire | null>(null);
   const [bump, setBump] = useState<BumpTarget | null>(null);
@@ -170,18 +135,10 @@ export function DemoArchivePage({
 
   const visible = useMemo(() => queryArchive(DEMO_ARCHIVE, query), [query]);
 
-  /**
-   * The selection resolves against the VISIBLE list, not the whole archive.
-   * It used to resolve against the corpus, so filtering left the detail pane
-   * showing a run that was no longer in the list with nothing highlighted.
-   */
   const selected = visible.find((run) => run.runId === selectedId) ?? visible[0] ?? null;
 
   if (selected && selected.runId !== selectedId) setSelectedId(selected.runId);
 
-  // Sections are the BUMPS that swept these runs, derived after the sort so the
-  // two controls stay independent, and collapsible so a sweep of 400 costs one
-  // row until you ask for it.
   const sections = useMemo(() => groupArchiveByBump(visible), [visible]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const items = useMemo(() => flattenArchiveTable(sections, collapsed), [sections, collapsed]);
@@ -190,12 +147,6 @@ export function DemoArchivePage({
     setQuery((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  /**
-   * Pressing a column head sorts by it; pressing the ACTIVE one flips the
-   * direction. Every column opens on the direction that puts its most useful
-   * end first — newest, longest and loudest-status at the top; names and ids
-   * from A.
-   */
   const toggleSort = useCallback((key: ArchiveSortKey) => {
     setQuery((prev) => {
       if (prev.sort === key) return { ...prev, dir: prev.dir === "asc" ? "desc" : "asc" };
@@ -257,7 +208,6 @@ export function DemoArchivePage({
         <VersionsView onBump={setBump} />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-[var(--ds-space-base)] p-[var(--ds-space-cozy)] min-[1180px]:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-          {/* ---- the table ---- */}
           <Panel className="min-h-0">
             <PanelHeader
               title="Archived runs"
@@ -272,9 +222,6 @@ export function DemoArchivePage({
                       className="text-[color:var(--ds-fg-faint)] hover:text-[color:var(--ds-fg)] data-[state=open]:text-[color:var(--ds-fg)]"
                     />
                   </PopoverTrigger>
-                  {/* The retention policy used to be a paragraph on the panel's
-                      footer, under a list it is true of on every run and every
-                      day. It is a rule of the product, so it lives here. */}
                   <PopoverContent title="Retention" width="lg" align="end">
                     <BulletList
                       items={[
@@ -288,10 +235,6 @@ export function DemoArchivePage({
               }
             />
 
-            {/* ONE toolbar row. Four dropdowns stacked 2×2 ate the top third of
-                the panel on a page whose entire job is showing rows. It scrolls
-                sideways rather than wrapping, because a fixed-height bar that
-                wraps silently clips its second line. */}
             <PanelToolbar label="Find an archived run" className="gap-[var(--ds-space-snug)] overflow-x-auto">
               <SearchInput
                 aria-label="Search archived runs by name, EID, trace id or confirmation number"
@@ -359,7 +302,6 @@ export function DemoArchivePage({
             />
           </Panel>
 
-          {/* ---- the self-contained snapshot ---- */}
           {selected ? (
             <ArchivedRunDetail key={selected.runId}
               run={selected}
@@ -395,46 +337,6 @@ export function DemoArchivePage({
   );
 }
 
-// ---------------------------------------------------------------------------
-// The table
-// ---------------------------------------------------------------------------
-
-/**
- * THE ARCHIVE AS A TABLE, and it has to hold at eight rows and at eight hundred.
- *
- * What was here: a list of cards with a status pill of varying width in front of
- * every name, so no two names started at the same x; four filter dropdowns
- * stacked 2×2 eating the top third; bump banners interleaved into one flat
- * scroll; and a retention paragraph pinned under it all. At eight rows that is
- * merely untidy. At eight hundred it is unusable, and the corpus now holds eight
- * hundred.
- *
- * **VIRTUALISED, NOT PAGINATED**, and the reason is what the operator does here.
- * They arrive with a question — *did we ever file something for this person?* —
- * and the narrowing tool for that is the search and the three filters, which are
- * already on the bar. Pagination is a SECOND narrowing mechanism stacked on top
- * of those: it splits a result set that has already been narrowed, forces a
- * decision ("is it on page 4?") that no fact on screen can answer, and breaks
- * the one motion a dense console is for — running your eye down a column until
- * something stops it. It would also have to interact with the bump sections,
- * because a page boundary landing inside a sweep either repeats its header or
- * orphans its rows. A window keeps one continuous list, keeps the section
- * headers where they belong, and costs the same at 800 rows as at 80.
- *
- * The three mechanics that make it work:
- *
- *  - **`table-fixed` + a `<colgroup>`.** An `auto` table measures the rows it
- *    currently has mounted, so a windowed body re-computes its column widths on
- *    every scroll and the whole grid shivers. Fixed widths also mean the status,
- *    trace and duration columns land on the same x on every row — which is the
- *    complaint that started this.
- *  - **Spacer rows, not transforms.** The window is bracketed by two `<tr>`s
- *    with a computed height, so the table stays a real table: native semantics,
- *    a sticky `<thead>`, and no absolutely-positioned rows to fight.
- *  - **Sections in the same flat list.** A header is an item like a run is, so
- *    collapsing a sweep of 400 costs one item and the virtualiser never builds
- *    the rows.
- */
 const ARCHIVE_ROW_PX = 32;
 const ARCHIVE_SECTION_PX = 52;
 
@@ -475,8 +377,6 @@ function ArchiveTable({
   const before = windowed.length > 0 ? windowed[0].start : 0;
   const after = windowed.length > 0 ? virtualizer.getTotalSize() - windowed[windowed.length - 1].end : 0;
 
-  // The head's LABEL and its sort key come from the same map, so a column
-  // cannot come to be headed one thing and sort by another.
   const head = (key: ArchiveSortKey) => ({
     sort: sort === key ? (dir === "asc" ? ("ascending" as const) : ("descending" as const)) : ("none" as const),
     onSort: () => onSort(key),
@@ -509,10 +409,6 @@ function ArchiveTable({
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
       <Table label="Archived runs" layout="fixed" className="min-w-[720px]">
-        {/* The measured column widths. Every one of these except the name is a
-            value of known shape — a status word, a trace id, a version tag, a
-            clock, a duration — so they are fixed and the name takes the slack.
-            That is what puts every name on the same x. */}
         <colgroup>
           <col className="w-[var(--ds-w-archive-status)]" />
           <col />
@@ -570,19 +466,6 @@ function ArchiveTable({
   );
 }
 
-/**
- * One run, one row of six aligned cells.
- *
- * The whole `<tr>` is the click target and carries `aria-selected`; the name
- * cell holds the only real button, so a screen reader gets one command per row
- * rather than six. Dry-run and test-instance flags ride the name cell as icons
- * with their own labels — they are hazards, so they may not be columns that
- * scroll off, and they may not be hidden either.
- *
- * The status column shares a lead slot with the bump header: a fixed-width
- * chevron well, then the pill. Empty on run rows so every Done / Cancelled
- * left-edge sits on the same x as the `major` badge above it.
- */
 function ArchiveStatusLead({ children }: { children?: ReactNode }) {
   return (
     <span
@@ -672,44 +555,6 @@ function ArchiveRow({ run, selected, onSelect }: { run: ArchivedRunWire; selecte
   );
 }
 
-/**
- * A BUMP, as a collapsible section head — laid on the TABLE'S OWN COLUMNS.
- *
- * Operator: *"this bar is too crowded. you need to find somewhere else to put
- * those… label which workflow changed or if the app changed properly in an
- * aligned and organized manner between rows."*
- *
- * It was a flex row first, then a `colSpan={6}` cell holding a SECOND grid of
- * six hand-picked tracks. The second grid was self-consistent — every section
- * head lined up with every other — and it lined up with NOTHING in the table it
- * sat inside: its own padding, its own gaps and the ⓘ parked outside its
- * `flex-1` pushed the sweep's date 42px left of the `When` column it was
- * supposed to sit over. Two grids cannot be made to agree by choosing better
- * numbers; there is one grid now, and it is the table's `<colgroup>`.
- *
- * So the head is five real `<td>`s, and every fact went to the column it rhymes
- * with: the sweep's own id lands in the trace column, the workflow code folds
- * into the Name cell (`ec v3.1 → v4.0`), when it ran lands over the runs' own
- * clocks, and how many it swept lands right-aligned where their durations are.
- * Change a `<col>` and the head follows, because it has no widths of its own
- * to keep in sync.
- *
- * THE DESCRIPTION IS IN THE ⓘ. It was the one variable-length thing in the row
- * and it was doing two jobs badly: crowding the facts out of the bar, and
- * repeating the version pair printed two tracks to its left. Both halves fixed
- * — the pair is gone from the sentence at the FIXTURE (see `demo-archive-wire`)
- * and the sentence itself, with the reasoning, the author, the commit and the
- * archived count, is one press away.
- *
- * When no change record matches the `bumpId` the gap is NAMED. This is the one
- * case where the archive loses the reason it exists, and it used to degrade to
- * a raw id in the slot a version pair belongs.
- *
- * The disclosure stays a real `<button>` in the first cell — a row is a row to
- * assistive tech, and turning it into one big `role="button"` would cost the
- * table its structure. Pointer users still press anywhere on the head; the ⓘ
- * stops the press so opening the record cannot collapse the section under it.
- */
 function BumpSectionRow({
   bumpId,
   count,
@@ -739,7 +584,6 @@ function BumpSectionRow({
           type="button"
           aria-expanded={!collapsed}
           onClick={(event) => {
-            // the row already toggles; without this the press counts twice
             event.stopPropagation();
             onToggle();
           }}
@@ -765,7 +609,6 @@ function BumpSectionRow({
         </button>
       </TD>
 
-      {/* the NAME column — workflow code + version pair (`ec v3.1 → v4.0`) */}
       <TD className={cn(cell, "min-w-0")}>
         {record ? (
           <span
@@ -781,17 +624,14 @@ function BumpSectionRow({
         )}
       </TD>
 
-      {/* the TRACE column — a sweep's id is an id, and it belongs where the ids are */}
       <TD numeric className={cn(cell, "truncate text-[color:var(--ds-fg-muted)]")}>
         {bumpId}
       </TD>
 
-      {/* the WHEN column — a sweep's date directly over the dates it swept */}
       <TD numeric className={cn(cell, "whitespace-nowrap text-[color:var(--ds-fg-muted)]")}>
         {record?.at}
       </TD>
 
-      {/* the DURATION column — how many runs this sweep took, and the record */}
       <TD align="right" className={cn(cell, "whitespace-nowrap")}>
         <span className="inline-flex items-center gap-[var(--ds-space-tight)]">
           <CountBadge value={count} />
@@ -832,12 +672,6 @@ function BumpSectionRow({
   );
 }
 
-// ---------------------------------------------------------------------------
-// The detail
-// ---------------------------------------------------------------------------// ---------------------------------------------------------------------------
-// The detail
-// ---------------------------------------------------------------------------
-
 function ArchivedRunDetail({
   run,
   relaunch,
@@ -877,10 +711,6 @@ function ArchivedRunDetail({
         }
       />
 
-      {/* The command that produces this is in the panel FOOTER, which is
-          visible from every tab — so its answer is mounted above the tab set
-          rather than inside one of them. It landed in the Summary panel first,
-          and pressing Relaunch from the Evidence tab showed nothing at all. */}
       {relaunch && <div className="px-[var(--ds-space-cozy)] pt-[var(--ds-space-cozy)]">
         
           <Banner
@@ -929,8 +759,6 @@ function ArchivedRunDetail({
         </TabList>
 
         <TabPanel value="summary" className="flex flex-col gap-[var(--ds-space-cozy)] p-[var(--ds-space-cozy)]">
-          {/* Identity. Without dryRun / instance / priority an archived
-              rehearsal is indistinguishable from an archived filing. */}
           <ChipRow>
             <Chip label="version">{archivedVersionTag(run)}</Chip>
             <Chip label="app">{run.appVersion}</Chip>
@@ -1135,8 +963,6 @@ function ArchivedRunDetail({
             </CardBody>
           </Card>
 
-          {/* The page's whole claim rests on trusting this row, and nothing was
-              checking the row. */}
           <Card>
             <CardBody className="flex flex-col gap-[var(--ds-space-snug)]">
               <SectionLabel>Snapshot provenance & retention</SectionLabel>
@@ -1296,10 +1122,6 @@ const LOG_LEVEL_CLASS: Record<"info" | "warn" | "error" | "read" | "write", stri
   write: "text-[color:var(--ds-write-fg)]",
 };
 
-/**
- * Which bump swept this run, in the DETAIL. The scope badge used to live only
- * in the list's group header and vanished the moment you opened a run.
- */
 function BumpRecordCard({ bumpId }: { bumpId: string }) {
   const record = changeRecordFor(bumpId);
   if (!record) {
@@ -1334,10 +1156,6 @@ function EvidenceTile({ item, onOpen }: { item: ArchivedEvidenceWire; onOpen: ()
   return (
     <Card>
       <CardBody className="flex min-w-0 flex-wrap items-center gap-[var(--ds-space-base)]">
-        {/* The pointer's own SHAPE, at the shared thumbnail height — a portrait
-            document page and a landscape browser viewport read as different
-            things before either is opened, which is the one true thing a
-            byte-less placeholder can offer. */}
         <span
           aria-hidden
           style={{ aspectRatio: captureAspect(archivedCapture(item)) }}
@@ -1353,8 +1171,6 @@ function EvidenceTile({ item, onOpen }: { item: ArchivedEvidenceWire; onOpen: ()
           <span className={cn(dsText.ui, "truncate text-[color:var(--ds-fg)]")}>{item.label}</span>
           <MetaLine items={[item.step, item.system?.toUpperCase(), item.capturedAt ? fmtClock(item.capturedAt) : undefined, item.ref]} />
         </span>
-        {/* Whether the BYTES are still there. A content ref with no retention
-            state is a link the operator cannot tell from a dead one. */}
         {purged ? (
           <span className={cn(dsText.meta, "flex shrink-0 items-center gap-[var(--ds-space-tight)] text-[color:var(--ds-fg-muted)]")}>
             <ImageOff aria-hidden className={dsIcon.sm} />
@@ -1370,10 +1186,6 @@ function EvidenceTile({ item, onOpen }: { item: ArchivedEvidenceWire; onOpen: ()
     </Card>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Relaunch — it asks, it previews, and it links what it made
-// ---------------------------------------------------------------------------
 
 function RelaunchConfirmDialog({
   run,
@@ -1488,10 +1300,6 @@ function RelaunchConfirmBody({
     </DialogContent>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Versions & bumps — moved out of Settings
-// ---------------------------------------------------------------------------
 
 function VersionsView({ onBump }: { onBump: (target: BumpTarget) => void }) {
   const rows = useMemo(() => allTopLevelRows(), []);

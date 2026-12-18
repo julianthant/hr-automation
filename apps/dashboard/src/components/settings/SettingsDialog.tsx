@@ -31,7 +31,6 @@ import "./settings.css";
 export interface SettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Desktop-notification prefs (localStorage-backed, owned by App). */
   notifySettings: NotifySettings;
   onNotifySettingsChange: (s: NotifySettings) => void;
 }
@@ -149,8 +148,6 @@ function NotificationsSection({
   );
 }
 
-// A full-page takeover keeps Radix's focus trap and Escape behavior. The draft
-// stays mounted across visits, including when switching sections or closing.
 export function SettingsDialog({
   open, onOpenChange, notifySettings, onNotifySettingsChange,
 }: SettingsDialogProps): JSX.Element {
@@ -192,7 +189,6 @@ export function SettingsDialog({
     if (!settings) return;
     const previous = configuration?.state === "valid" ? configuration.override : {};
     const override = settingsOverride(draft, settings, previous);
-    // Persist explicit alert preferences, including a switch back to defaults.
     override.notifications = alerts;
     if (selection) override.paths = { ...override.paths, workspaceDir: selection.path };
     const ok = await save(override, selection?.proof);

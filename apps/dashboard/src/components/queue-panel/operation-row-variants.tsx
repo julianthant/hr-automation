@@ -34,22 +34,6 @@ import {
 import { statusKeyForEntry } from "@/components/shared/status-styles";
 import { cn } from "@/lib/utils";
 
-/**
- * Unified operation coordinator card — used by `OperationRow.tsx` and the
- * dev UI gallery (`?view=ui-gallery`).
- *
- * The coordinator is ONE card (via QueueRowCard). Order is:
- *
- *     header (pdf + status; awaiting-review adds OCR jump beside badge)
- *     ── work zone ──            ← active OCR prep strip OR member section
- *     ── footer ──               ← time · #run · id · elapsed · actions
- *
- * The footer is the card's true bottom edge; nothing dangles under it. After
- * approval the work zone holds a summary toggle (per-status tally) above the
- * footer; expanding it reveals the fanned-out members as full `EntryItem`
- * single rows (each keeps its own status + footer actions).
- */
-
 export interface OperationRowUnifiedProps {
   date?: string;
   parentRunId: string;
@@ -64,13 +48,8 @@ export interface OperationRowUnifiedProps {
   onDelete?: (id: string) => void;
   defaultExpanded?: boolean;
   onOpenOcrReview?: (target: { sessionId: string; runId: string }) => void;
-  /** Optional content above member EntryItems when expanded (UI gallery nesting demos). */
   expandedExtra?: ReactNode;
 }
-
-// ---------------------------------------------------------------------------
-// Coordinator header status (mirrors EntryItem's STATUS_CONFIG).
-// ---------------------------------------------------------------------------
 
 interface HeaderStatus {
   badge: string;
@@ -116,7 +95,6 @@ const HEADER_STATUS: Record<string, HeaderStatus> = {
     iconColor: "text-warning",
     label: "Queued",
   },
-  /** Denormalized OCR gate — mirrors EntryItem `needsReview`. */
   needsReview: {
     badge: "bg-info/12 text-info border border-info/35",
     icon: ClipboardList,
@@ -126,7 +104,6 @@ const HEADER_STATUS: Record<string, HeaderStatus> = {
   },
 };
 
-/** Per-member status icons for the collapsed member-name preview — mirrors group-row-base's STATUS_ICON. */
 const MEMBER_PREVIEW_ICON: Record<
   string,
   { Icon: LucideIcon; color: string; spin: boolean }
@@ -138,35 +115,15 @@ const MEMBER_PREVIEW_ICON: Record<
   failed: { Icon: AlertTriangle, color: "text-destructive", spin: false },
 };
 
-/**
- * True when the resolved operation header title is non-empty (titled variant).
- * False for a person-kind anchor whose `operationGroupTitle` returns `""` — in that
- * case there is no header strip at all; the card starts at the count badge and
- * the expandable member rows below identify the operation.
- *
- * Extracted as a pure helper so it can be tested without mounting React.
- */
 export function operationHeaderHasTitle(name: string): boolean {
   return name.trim().length > 0;
 }
 
 function headerStatus(entry: TrackerEntry, ocr?: OperationOcrLink): HeaderStatus {
   if (ocr?.status === "awaiting-review") return HEADER_STATUS.needsReview;
-  // `statusKeyForEntry` applies the shared failed+cancelled override so the
-  // coordinator header amber-renders a cancelled run like every other surface.
   return HEADER_STATUS[statusKeyForEntry(entry)] ?? HEADER_STATUS.pending;
 }
 
-/**
- * The status label used for both the visible chip AND the `aria-label` on the
- * coordinator card's root button. Extracted as a pure function so it can be
- * tested without mounting the React component.
- *
- * The label must be derived from the SAME source as the chip — `headerStatus`
- * which promotes `ocr.status === "awaiting-review"` to the `needsReview`
- * config ("awaiting review"). Using the raw `entry.status` would say "running"
- * while the chip shows "awaiting review", breaking a11y parity (ISS-001).
- */
 export function resolveOperationStatusLabel(
   entry: TrackerEntry,
   ocr: OperationOcrLink | undefined,
@@ -190,10 +147,6 @@ function statusForDisplay(
   };
 }
 
-// ---------------------------------------------------------------------------
-// The unified coordinator card.
-// ---------------------------------------------------------------------------
-
 export function OperationRowUnified({
   date,
   parentRunId,
@@ -211,22 +164,12 @@ export function OperationRowUnified({
   expandedExtra,
 }: OperationRowUnifiedProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
-  // Selection model: the card root (header + the gaps between rows) selects the
-  // MAIN coordinator row (the "event tracker"). A MEMBER row — a collapsed
-  // member-preview row OR an expanded member EntryItem — selects THAT member
-  // instead, so the operator can open one signer/contact's own logs. Member
-  // clicks therefore `stopPropagation` (so the bubble doesn't re-select the
-  // coordinator at the card root) and route `onSelect(member.id)`. The
-  // count-strip header still toggles collapse (stopPropagation below).
   const displayParent = statusForDisplay(parent, projection);
   const awaitingReview = isAwaitingOcrReview(ocr);
   const cfg = headerStatus(displayParent, ocr);
   const StatusIcon = cfg.icon;
 
   const counts = useMemo(() => aggregateOperationCounts(members), [members]);
-  // Non-terminal members = running + queued; when any exist the coordinator
-  // shows a "Cancel remaining" button to cancel the whole fan-out at once
-  // (E2E-102). When all members are terminal the button hides automatically.
   const hasNonTerminalMembers = counts.running + counts.queued > 0;
   const memberProjectionById = useMemo(
     () => new Map((projection?.operationMembers ?? []).map((m) => [m.itemId, m])),
@@ -284,18 +227,9 @@ export function OperationRowUnified({
           time: formatEntryTime(parent.firstLogTs || parent.timestamp),
           runNumber: getRunNumber(parent),
           secondaryId: projection?.subtitle ?? resolveEntryId(parent),
-          // For titled coordinators suppress the footer id when it matches the
-          // title (avoiding redundant display). For titleless person anchors the
-          // name is "", so leave suppressIdWhenEquals as "" — the trace id in
-          // secondaryId is always different and will always be shown.
           suppressIdWhenEquals: name,
           elapsed: isActivelyRunning ? elapsed : null,
           duration: isTerminal || awaitingReview ? duration : null,
-          // When non-terminal members exist, show the one-click "Cancel
-          // remaining" tree-cancel. `actions` overrides `rowAction`'s cluster
-          // — the coordinator's projection returns only groupActions (no
-          // row-level cancel/retry/delete) when members are present, so the
-          // normal rowAction cluster is empty anyway (E2E-102).
           ...(hasNonTerminalMembers
             ? {
                 actions: (
@@ -321,10 +255,6 @@ export function OperationRowUnified({
               }),
         }}
       >
-        {/* Header zone — rendered ONLY for a titled coordinator (file-kind, e.g.
-            a PDF filename). A titleless person anchor has NO header strip at all:
-            the count badge + expandable member rows identify the operation, so
-            the card starts directly at the count strip below. */}
         {hasTitle && (
           <div className="px-3.5 py-2.5">
             <div className="flex min-w-0 items-center justify-between gap-2">
@@ -382,8 +312,6 @@ export function OperationRowUnified({
           </div>
         )}
 
-        {/* Work zone — OCR status (pre-approval) OR member section. Sits ABOVE
-            the footer, inside the same card, so the footer stays the bottom. */}
         {showOcrWorkZone && ocr && (
           <div className="flex items-center gap-2.5 border-t border-border/60 bg-secondary/15 px-3.5 py-2 text-[11.5px]">
             <FileSearch className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -428,8 +356,6 @@ export function OperationRowUnified({
               }}
               className={cn(
                 "flex w-full items-center gap-2 bg-secondary/15 px-3.5 py-2 text-left transition-colors duration-150",
-                // Top divider only when a header sits above; a titleless anchor
-                // has no header, so the count strip is the card's top edge.
                 hasTitle && "border-t border-border/60",
                 "hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
               )}
@@ -444,13 +370,6 @@ export function OperationRowUnified({
               </span>
             </button>
 
-            {/* Collapsed: a batch-style member-name preview (running→queued→
-                failed→done order via pickPreviewChildren) so the operation reads
-                like a batch row at rest. Each preview row is a real button —
-                clicking it selects THAT member (opening its own logs) and
-                expands the card so the highlighted member row is visible. The
-                chevron header still toggles collapse. Hairline dividers separate
-                the rows. */}
             {!expanded && previewKids.length > 0 && (
               <div className="flex flex-col border-t border-border/40 bg-card font-mono text-[10.5px]">
                 {previewKids.map((kid, i) => {
@@ -493,21 +412,10 @@ export function OperationRowUnified({
             )}
 
             {expanded && (
-              // Members are full EntryItem single rows shown for status + their
-              // own footer actions (retry/cancel/delete). Clicking a member row
-              // selects THAT member (its own logs/screenshots open in the right
-              // panel) via `onSelect={onSelect}`. The wrapper `stopPropagation`
-              // keeps that member click from bubbling to the card root, which
-              // would otherwise re-select the coordinator. Footer action buttons
-              // keep their own stopPropagation, so they still act on the member.
-              // Clicks on the gaps/padding are caught by the wrapper too, so
-              // they no longer select anything (use the card header for that).
               <div
                 className="border-t border-border/40 bg-card pb-3"
                 onClick={(event) => event.stopPropagation()}
               >
-                {/* Cap the inline list height so a large fan-out scrolls in
-                    place instead of growing the card without bound. ~4 rows. */}
                 <div className="max-h-[24rem] overflow-y-auto">
                   {expandedExtra}
                   {members.map((member) => (
@@ -516,9 +424,6 @@ export function OperationRowUnified({
                       entry={member}
                       projection={memberProjectionById.get(member.id)}
                       displayNames={displayNames}
-                      // A selected member shows its own (muted) selection ring;
-                      // the coordinator card's ring is suppressed (selected is
-                      // false at the card root when a member is the selection).
                       selected={selectedId === member.id}
                       selectionTone="muted"
                       onSelect={onSelect}

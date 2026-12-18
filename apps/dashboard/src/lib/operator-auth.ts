@@ -9,10 +9,6 @@ export interface OperatorSession {
 let sessionPromise: Promise<OperatorSession> | undefined;
 let originalFetch: typeof fetch | undefined;
 
-/**
- * Fetch (and cache) the per-process operator token. Shared by the `fetch`
- * wrapper and any mutation path that can't use `fetch` (XHR upload progress).
- */
 export function getOperatorSession(): Promise<OperatorSession> {
   const doFetch =
     originalFetch ??
@@ -33,7 +29,6 @@ export function getOperatorSession(): Promise<OperatorSession> {
   return sessionPromise;
 }
 
-/** Install once before React mounts so every existing mutation call is covered. */
 export function installOperatorFetchAuth(): void {
   originalFetch = window.fetch.bind(window);
 
@@ -51,7 +46,5 @@ export function installOperatorFetchAuth(): void {
   };
 
   void getOperatorSession().catch(() => {
-    // Mutations will surface the same bootstrap failure to their existing UI
-    // error handling. Reads remain available for diagnosis.
   });
 }

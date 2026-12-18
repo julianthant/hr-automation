@@ -26,63 +26,6 @@ import { StatusBadge } from "./demo-status";
 import { attemptDuration, attemptTrace, fmtElapsed, type DemoRerunDiffEntry, type DemoRow } from "./demo-data";
 import { DEMO_APP_VERSION, fmtVersionTag, workflowVersionTag, type ActionDescriptorWire } from "./demo-wire";
 
-/**
- * DEV-ONLY — WHICH RUN IS THIS, exactly.
- *
- * Four facts the queue row can only afford a chip for, and one the demo could
- * not show at all:
- *
- *  - **Provenance bar** — the workflow version, in the Log Panel's bottom bar,
- *    with the two run HAZARDS beside it and everything else behind its ⓘ: who
- *    asked for this run, at what priority, under which app build, against which
- *    system instance, and whether a preset put values in that nobody typed.
- *    Every one of these is a served field (`requestedBy` / `priority` /
- *    `workflowVersion` / `appVersion` / `resolvedInstance` / `preset`); none is
- *    inferred.
- *  - **Run selector** — `‹ #2 of 2 ›` over the attempt lineage, so a failed
- *    first attempt is one click away instead of lost.
- *  - **Rerun diff** — what actually differed between the last two attempts.
- *    The load-bearing rule (12 §2.4): replayed data is NEVER labelled as newly
- *    observed, so a reused checkpoint says "replayed" in its own words.
- *  - **Rename** — the operator's own name for a run. It rides the row and the
- *    receipt; the trace id is untouched, so history still matches.
- *
- * NOTE ON THE FLAG VOCABULARY: `dry run` and `test instance` are drawn here with
- * the SAME hue and icon `RunFlagChips` uses in the run-start plan preview
- * (`FlaskConical` on info, `TriangleAlert` on warning). They used to disagree —
- * violet here, blue there — which meant the badge you were promised before
- * starting a run was not the badge you found on it afterwards.
- *
- * `StatusBadge` is deliberately still the legacy `demo-status` chip rather than
- * the ratified `StatusPill`: this strip renders inside the Log Panel, and the
- * status vocabulary is that panel's to reconcile, not this file's.
- */
-
-// ---------------------------------------------------------------------------
-// Identity strip
-// ---------------------------------------------------------------------------
-
-/**
- * The run's PROVENANCE, in the Log Panel's bottom bar.
- *
- * It used to be a `Provenance` section in the context rail carrying seven chips
- * — `by`, `priority`, `wf`, `app`, `test`, `dry run`, `preset` — on EVERY run.
- * Three of those were not provenance and two were not about the run at all:
- *
- *  - the **app** build is a property of the dashboard, not of a run, so it is
- *    stated once on the Sessions bar (`DemoShell`) and only reappears on a run
- *    that RAN under a different build, which is where it is a real fact;
- *  - **by** and **priority** are the same two words on every row an operator
- *    starts on their own machine, so they cost a chip each to say nothing —
- *    they moved into the ⓘ, in full, with the reason each matters;
- *  - the **workflow version** is the one that changes what a row means, and it
- *    belongs where the run's own stream is read.
- *
- * **The two hazards stay VISIBLE.** `dry run` and `test instance` are outcomes
- * about this run, not teaching, so they are never behind the disclosure — a
- * rehearsal that reads as a filing is the single most expensive misread this
- * product can produce.
- */
 export function RunProvenanceBar({ row }: { row: DemoRow }) {
   const testSystems = Object.entries(row.resolvedInstance).filter(([, v]) => v === "test");
   const ranVersion = fmtVersionTag({ major: row.workflowVersion, minor: row.workflowMinorVersion });
@@ -107,7 +50,6 @@ export function RunProvenanceBar({ row }: { row: DemoRow }) {
         {ranVersion}
       </span>
 
-      {/* Hazards, never disclosed. */}
       {row.dryRun && (
         <span
           title="A rehearsal: it read every system and wrote to none. The receipt says what it WOULD have written."
@@ -188,10 +130,6 @@ export function RunProvenanceBar({ row }: { row: DemoRow }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Run selector + rerun diff
-// ---------------------------------------------------------------------------
-
 const DIFF_TONE: Record<DemoRerunDiffEntry["kind"], { label: string; tone: "neutral" | "info" | "warning" | "success" }> = {
   input: { label: "input", tone: "neutral" },
   checkpoint: { label: "replayed", tone: "info" },
@@ -199,12 +137,6 @@ const DIFF_TONE: Record<DemoRerunDiffEntry["kind"], { label: string; tone: "neut
   proof: { label: "write proof", tone: "success" },
 };
 
-/**
- * `‹ #2 of 2 ›` over the run's attempts, with the rerun diff for whichever
- * attempt is selected. The prior attempt's trace id is DERIVED from its own
- * instants — the fixture never writes one, so a lineage entry cannot claim a
- * trace that no run ever had.
- */
 export function RunSelector({ row }: { row: DemoRow }) {
   const lineage = row.lineage;
   const [idx, setIdx] = useState((lineage?.attempts.length ?? 1) - 1);
@@ -296,26 +228,11 @@ export function RunSelector({ row }: { row: DemoRow }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Rename
-// ---------------------------------------------------------------------------
-
 export interface PendingRename {
   row: DemoRow;
   action: ActionDescriptorWire;
 }
 
-/**
- * Naming a run does not touch its identity: the subject, the trace id and the
- * `#run` ordinal all stay exactly as they were. That is the whole reason a
- * rename is safe to offer on a row that has already written to UCPath.
- *
- * ON `ds`'s Dialog NOW, not the app's. It was on `@/components/ui/dialog` with
- * `useDsModalPresence()` bolted on to join the modal registry by hand — which
- * worked, and which also meant hand-rolling the house footer and re-deriving
- * the header. The `ds` primitive registers itself, gives `DialogFooter` its
- * `meta` slot, and is the thing every other dialog in this demo already is.
- */
 export function RenameRunDialog({
   pending,
   onCancel,
@@ -357,22 +274,6 @@ function RenameDialogBody({
           label={
             <span className="flex items-center gap-[var(--ds-space-tight)]">
               Name
-              {/*
-                WHAT A NAME DOES went behind an ⓘ. It was three lines of
-                description under the title: a rule of the product, true of
-                every rename in the surface, drawn in full every time the
-                dialog opened whether or not anyone had ever wondered. The rule
-                is real and worth keeping — the subject, the trace and the
-                `#run` staying put is exactly what makes a rename safe on a row
-                that has already written to UCPath — so it is one press away
-                rather than deleted.
-
-                It is NOT a `Popover`. A Popover portals at `dsLayer.menu`
-                (z-20) and a Dialog is z-40, so one opened from inside a dialog
-                renders BEHIND it: the accessibility tree says it opened and
-                the screen says nothing happened. Anything disclosed from
-                inside a dialog is disclosed inside the dialog.
-              */}
               <IconButton
                 size="xs"
                 label="What a name does"
@@ -406,22 +307,6 @@ function RenameDialogBody({
         )}
       </DialogBody>
 
-      {/*
-        THE HOUSE FOOTER: `meta (quiet, left) · Cancel · [primary]`.
-
-        The provenance line used to float between the input and the buttons —
-        the one place on a dialog that belongs to neither, so the eye crossed it
-        on the way to the verb every single time. `DialogFooter`'s `meta` slot
-        is where a quiet left-hand note goes, and has been since the polish
-        pass; this dialog was hand-rolling around it.
-
-        `Keep the name it has` is `Cancel`. The long form was a sentence doing a
-        dismiss verb's job, and at that length the two buttons read as two peers
-        rather than as a dismissal and a commit — the primary was not
-        unmistakable, which on the one surface with exactly two exits is the
-        whole job of the footer. `Cancel` and not `Close`, because this surface
-        was building something that will not now exist.
-      */}
       <DialogFooter
         meta={
           <MetaLine

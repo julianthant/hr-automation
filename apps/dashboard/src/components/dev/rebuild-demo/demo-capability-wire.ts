@@ -10,56 +10,12 @@ import { dryRunPosture, graphFor } from "./demo-explorer-wire";
 
 export type { CapabilityAbsenceWire, CapabilityKey } from "./demo-wire";
 
-/**
- * DEV-ONLY — WHAT EACH WORKFLOW CAN DO, derived from the descriptors that are
- * already served, and from nothing else.
- *
- * The operator's question was *"is there a way to see what the different
- * workflows are capable of? like which ones have dry run, roster, workers,
- * presets…"* — and the honest answer is that the product already knows: every
- * one of those facts is a field on the start descriptor or a node on the
- * Explorer graph. What was missing was a page that reads them.
- *
- * TWO RULES HOLD THIS FILE TOGETHER, and they are the reason it is derivation
- * rather than a table.
- *
- *   1. NO SECOND SOURCE OF TRUTH. Every cell is computed from
- *      `DEMO_WORKFLOWS[id]` or `EXPLORER_GRAPHS`. A hand-authored matrix would
- *      be right on the day it was written and wrong on the day a descriptor
- *      changed — and, being a matrix, it would be wrong *silently*, which is
- *      the worst kind of wrong for a page whose entire job is to say what is
- *      true.
- *
- *   2. NO WORKFLOW-ID BRANCHING. Nothing here says `if (id === "onbase")`. If
- *      a capability cannot be derived, the descriptor grows a field — that is
- *      what `capabilityAbsences` is for. A page that special-cases one workflow
- *      teaches the operator that the list is arbitrary.
- *
- * ABSENCE IS AN ANSWER, and there are two of them. `not-applicable` means the
- * capability makes no sense here (a read-only workflow has no dry run to
- * offer, because every run of it is already a rehearsal); `not-built` means it
- * would make sense and is not wired yet. Collapsing them into one grey dash is
- * how "we chose not to" and "we have not got to it" become indistinguishable —
- * and the operator plans differently depending on which it is. The REASON is
- * served per workflow, never inferred here.
- */
-
-// ---------------------------------------------------------------------------
-// The capability vocabulary
-// ---------------------------------------------------------------------------
-
 export interface CapabilitySpec {
   key: CapabilityKey;
   label: string;
-  /** what the column means, in the operator's words — lives behind the ⓘ */
   meaning: string;
 }
 
-/**
- * In the order the page reads them: how you start it, what the start offers,
- * then what the run does to the world. The last two are the two that matter
- * most on a page about risk, so they are last where the eye stops.
- */
 export const CAPABILITY_SPECS: CapabilitySpec[] = [
   {
     key: "startable",
@@ -123,22 +79,12 @@ export const CAPABILITY_SPECS: CapabilitySpec[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// A cell
-// ---------------------------------------------------------------------------
-
 export type CapabilityState = "available" | CapabilityAbsenceWire["state"];
 
 export interface CapabilityCell {
   key: CapabilityKey;
   state: CapabilityState;
-  /**
-   * WHAT it is, when it is available — the method kinds, the choice labels, the
-   * systems written. A column of thirteen identical ticks says a workflow has
-   * capabilities; it does not say what they are.
-   */
   detail?: string;
-  /** why it is absent. Served by the descriptor, never composed here. */
   reason?: string;
 }
 
@@ -148,10 +94,6 @@ export interface CapabilityRow {
   cells: CapabilityCell[];
 }
 
-// ---------------------------------------------------------------------------
-// Derivation
-// ---------------------------------------------------------------------------
-
 const METHOD_LABEL: Record<StartMethodKind, string> = {
   typed: "typed",
   upload: "upload",
@@ -159,12 +101,6 @@ const METHOD_LABEL: Record<StartMethodKind, string> = {
   bare: "bare",
 };
 
-/**
- * The capabilities that are facts about the START. A workflow with no start has
- * none of them, and all of them for the SAME reason — the one it already
- * serves. Making each descriptor repeat "delegated only" nine times would be
- * nine chances to drift.
- */
 const START_DERIVED: ReadonlySet<CapabilityKey> = new Set<CapabilityKey>([
   "startable",
   "dryRun",
@@ -177,16 +113,12 @@ const START_DERIVED: ReadonlySet<CapabilityKey> = new Set<CapabilityKey>([
   "subSelections",
 ]);
 
-/** the `no` a workflow serves for a capability, or the loud absence of one */
 function absence(ref: DemoWorkflowRef, key: CapabilityKey): CapabilityCell {
   if (!ref.start && START_DERIVED.has(key) && ref.notStartable) {
     return { key, state: "not-applicable", reason: ref.notStartable };
   }
   const served = ref.absences?.[key];
   if (served) return { key, state: served.state, reason: served.reason };
-  // NOT a fabricated default. A descriptor that declines a capability without
-  // saying why is a gap in the descriptor, and the page says exactly that
-  // rather than guessing on its behalf. A test asserts this never ships.
   return { key, state: "not-built", reason: "No reason served — the descriptor declares neither the capability nor why it is absent." };
 }
 
@@ -194,12 +126,6 @@ function available(key: CapabilityKey, detail: string): CapabilityCell {
   return { key, state: "available", detail };
 }
 
-/**
- * `delegation` and `systemWrite` are read off the Explorer GRAPH, not off the
- * start descriptor — so a workflow with no graph has not declined them, it has
- * simply not published them. Rendering that as a flat "no" would be the page
- * asserting a fact it does not have.
- */
 function NO_GRAPH(key: CapabilityKey): CapabilityCell {
   return {
     key,
@@ -208,9 +134,6 @@ function NO_GRAPH(key: CapabilityKey): CapabilityCell {
   };
 }
 
-/**
- * ONE workflow's row. Every branch reads a descriptor field; none reads an id.
- */
 export function capabilityRow(workflowId: DemoWorkflowId): CapabilityRow {
   const ref = DEMO_WORKFLOWS[workflowId];
   const start = ref.start;
@@ -276,16 +199,10 @@ export function capabilityRow(workflowId: DemoWorkflowId): CapabilityRow {
   return { workflowId, label: ref.label, cells: CAPABILITY_SPECS.map((s) => cell(s.key)) };
 }
 
-/** every workflow's row, in the descriptor's own order */
 export function capabilityMatrix(): CapabilityRow[] {
   return (Object.keys(DEMO_WORKFLOWS) as DemoWorkflowId[]).map(capabilityRow);
 }
 
-/**
- * The dry-run posture the EXPLORER draws for the same workflow, so the matrix
- * and the graph cannot disagree about the one fact both of them print. A
- * workflow with no graph has no posture to report and says so.
- */
 export function capabilityDryRunPosture(workflowId: DemoWorkflowId): string | undefined {
   const graph = graphFor(workflowId);
   if (!graph) return undefined;

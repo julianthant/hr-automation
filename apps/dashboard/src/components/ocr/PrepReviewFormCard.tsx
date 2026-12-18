@@ -5,28 +5,17 @@ import { cn } from "@/lib/utils";
 export type PrepRecordWorkflowPhase = "running" | "pending" | "done" | "failed";
 
 export interface PrepReviewFormCardProps {
-  /** Page-location chip text — "Page 7 of 12 in pile" or "Page 7, Row 3 of 8 in pile" */
   pageLocation: string;
   recordName: string;
-  /** Batch-preview-style row header: `#n` + name + workflow phase (replaces duplicating status inside MATCH). */
   rowOrdinal?: number;
   workflowStatusPhase?: PrepRecordWorkflowPhase;
   matchStateBadge: ReactNode;
   verificationBadge?: ReactNode;
   signatureBadge?: ReactNode;
   documentTypeBadge?: ReactNode;
-  /**
-   * Document-kind chip (Oath / Emergency Contact / Unknown) rendered at the
-   * head of the row title in place of the old `#ordinal` badge — the page count
-   * already lives in the `pageLocation` subline. Falls back to `#{rowOrdinal}`
-   * when not provided.
-   */
   documentKindChip?: ReactNode;
-  /** Icon control rendered beside the batch checkbox (e.g. force-research retry). */
   footerAction?: ReactNode;
-  /** Labeled screenshot row rendered between the header and the form body. */
   screenshotStrip?: ReactNode;
-  /** Remove this record from the prep batch (between retry and batch checkbox). */
   onDeleteRecord?: () => void;
   deleteDisabled?: boolean;
   removeFromPileBanner?: ReactNode;
@@ -36,19 +25,9 @@ export interface PrepReviewFormCardProps {
   selectedDisabled?: boolean;
   onSelectedChange: (next: boolean) => void;
   children: ReactNode;
-  /** When true, the page/name/status header is rendered by the parent pair chrome. */
   hideHeader?: boolean;
 }
 
-/**
- * Form-card chrome for the paired-scroll review pane. Owns the
- * page-location chip + name + trailing badges (verification / signature /
- * document), banners, form fields (`children`), and a footer with the
- * lookup-state/status chip on the left plus optional `footerAction` and
- * optional delete. When row ordinal + workflow phase headers are shown, the approval
- * checkbox sits in that header beside the phase badge; otherwise it stays in
- * the footer.
- */
 function showOperationCheckboxInHeader(
   props: Pick<PrepReviewFormCardProps, "rowOrdinal" | "workflowStatusPhase">,
 ): boolean {

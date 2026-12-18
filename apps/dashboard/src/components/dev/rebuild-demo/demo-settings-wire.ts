@@ -1,55 +1,8 @@
-/**
- * DEV-ONLY — the SETTINGS half of the wire contract the rebuild demo consumes.
- *
- * `docs/rebuild/reviews/demo-feature-plan-2026-07-25.md` §1.6 "Settings".
- *
- * **What changed in wave 12, and why it is a reduction rather than a redesign.**
- * The surface carried 26 leaves. An audit asked one question of each — *can the
- * operator answer this?* — and only eight survived:
- *
- *  - Four were **status, not settings** (`operator.timekeeperName`,
- *    `operator.actor`, `performance.navRetries`, `paths.trackerDir`): the
- *    environment owns them, so the control was disabled and the only live
- *    affordance beside it was a button whose whole job was to return a refusal.
- *    They are still VISIBLE — as `DEMO_ENVIRONMENT_FACTS` on the read-only
- *    status surface, where being unchangeable is the point instead of a
- *    disabled input pretending otherwise.
- *  - Five asked a question **nobody can answer**: the recovery ladder
- *    (`browserRefreshAfterSec`, `reopenAfterFailures`, `daemon.idleSec` — two
- *    idle timers tuned independently with no stated relationship) and capture
- *    geometry (`width`, `height`, whose own note admitted changing it does not
- *    re-render the evidence you are looking at). No operator-visible signal
- *    tells you the default is wrong, so they are `DEMO_SYSTEM_BEHAVIOUR` —
- *    engineering constants, stated, not offered.
- *  - Two were the **same value twice** (`annual.fiscalYearStart` and
- *    `annual.oathEffectiveDate` held one date and rolled on one event). Merged.
- *  - Eight moved to the **run modal**, where the question is actually asked: the
- *    seven System URL overrides (a global flip with no expiry that silently
- *    redirects every future run — now `DEMO_SYSTEM_INSTANCES`, chosen per run)
- *    and `performance.ukgTimeoutSec` (a quarter-span report is not a slow
- *    one-week report — now Old Kronos Reports' own `reportPatience` choice).
- *
- * Three rules survive the cut unchanged:
- *
- *  1. **A leaf never states its own provenance in prose.** It carries the three
- *     LAYERS and the server says which one won (`source`), so "which is winning
- *     and where did it come from" is a computed fact, not a caption.
- *  2. **A save is a TRANSACTION over every dirty leaf**, and it answers per
- *     leaf. A form that says "3 unsaved changes" and submits one of them is
- *     worse than one that refuses all three.
- *  3. **Storage health is a SNAPSHOT the server serves, not a UI mood.**
- */
-
 import type { SystemKey } from "./demo-wire";
 import type { DemoCommandResultState } from "./demo-commands";
 import { DEMO_OPERATOR } from "./demo-wire";
 import { DEMO_SYSTEM_INSTANCES } from "./demo-runstart-wire";
 
-// ---------------------------------------------------------------------------
-// Provenance — env var > settings.json > code default
-// ---------------------------------------------------------------------------
-
-/** which layer supplied the value in effect */
 export type SettingSource = "env" | "settings" | "default";
 
 export const SETTING_SOURCE_LABEL: Record<SettingSource, string> = {
@@ -79,68 +32,31 @@ export const SETTING_GROUPS: SettingGroupSpec[] = [
   { key: "paths", label: "Paths", blurb: "Where downloaded reports are written." },
 ];
 
-/**
- * How a leaf is edited. It is a served fact, not a UI guess: `min`/`max` are
- * the SERVER's accepted range and the same numbers it refuses against, so a
- * value the control will not let you type is also a value the server would not
- * have taken.
- */
 export type SettingControlWire =
   | { kind: "text" }
   | { kind: "date" }
   | { kind: "number"; min: number; max: number; step?: number }
   | { kind: "enum"; options: { value: string; label: string }[] };
 
-/**
- * A setting that can push the product into a state it cannot detect for itself.
- *
- * This exists because the caution vocabulary was spent entirely on things the
- * operator could NOT change: a locked leaf got a shield and an amber reason,
- * while `ocrConcurrency` — whose own note says raising it "starts fabricating
- * handwriting" — rendered as body text at the same weight as "which sort the
- * queue opens on". A hazard is not explanation, so it is exempt from the
- * no-prose rule; it is an outcome, stated before it happens.
- */
 export interface SettingHazardWire {
-  /** the highest value that is known-safe — above it the warning escalates */
   safeMax: number;
-  /** what goes wrong, in the operator's terms — never "may degrade performance" */
   consequence: string;
-  /** how you would find out, if you shipped it wrong */
   detection: string;
 }
 
 export interface SettingLeafWire {
-  /** dotted path — the same key `config/settings.json` stores */
   key: string;
   label: string;
   group: SettingGroupKey;
-  /** the value in effect right now */
   effective: string;
-  /** which layer won */
   source: SettingSource;
-  /**
-   * What each layer holds. `undefined` means the layer does not set it at all —
-   * which is different from setting it to the empty string.
-   */
   layers: { env?: { name: string; value: string }; settings?: string; default: string };
   unit?: string;
   control: SettingControlWire;
-  /**
-   * What the value does. It lives behind the row's **ⓘ** — a sentence that
-   * would be equally true of every operator is a rule of the product, and a
-   * rule of the product costs the same pixels every time it is drawn whether or
-   * not anyone needed it.
-   */
   note: string;
-  /** present only when getting this wrong is dangerous */
   hazard?: SettingHazardWire;
 }
 
-/**
- * The eight leaves that survived the audit. Every one of them is a question the
- * operator can answer from something they can see.
- */
 export const DEMO_SETTINGS: SettingLeafWire[] = [
   {
     key: "annual.fiscalYearStart",
@@ -252,36 +168,19 @@ export function settingsInGroup(group: SettingGroupKey): SettingLeafWire[] {
   return DEMO_SETTINGS.filter((leaf) => leaf.group === group);
 }
 
-/** the literal place the winning value came from — shown beside every leaf */
 export function settingOrigin(leaf: SettingLeafWire): string {
   if (leaf.source === "env") return `${leaf.layers.env?.name ?? "environment"} · process environment`;
   if (leaf.source === "settings") return `config/settings.json → ${leaf.key}`;
   return `src/config.ts → ${leaf.key}`;
 }
 
-// ---------------------------------------------------------------------------
-// Status: what the environment owns
-// ---------------------------------------------------------------------------
-
-/**
- * Values the operator can SEE and cannot SET.
- *
- * These were settings leaves with a disabled input and an "override anyway"
- * button whose only function was to return a refusal. A disabled control claims
- * "this could be editable and today is not"; these are not that. They are
- * facts, so they are drawn as facts — and the refusal is still one press away,
- * because a rule you cannot make the product state is a rule you end up
- * arguing with.
- */
 export interface EnvironmentFactWire {
   key: string;
   label: string;
   effective: string;
   source: SettingSource;
   layers: { env?: { name: string; value: string }; settings?: string; default: string };
-  /** why this is not an operator setting, in the operator's terms */
   reason: string;
-  /** what would have to change for it to move */
   toChangeIt: string;
 }
 
@@ -328,21 +227,10 @@ export const DEMO_ENVIRONMENT_FACTS: EnvironmentFactWire[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Status: engineering constants the product behaves by
-// ---------------------------------------------------------------------------
-
-/**
- * Values that are real, load-bearing, and not decisions the operator is in a
- * position to make. Each one states the value AND the reason it is not offered
- * — because "where did the recovery ladder go" deserves an answer, and the
- * answer is not "we hid it".
- */
 export interface SystemBehaviourWire {
   group: string;
   label: string;
   value: string;
-  /** why the operator is not asked */
   notYours: string;
 }
 
@@ -376,10 +264,6 @@ export const DEMO_SYSTEM_BEHAVIOUR: SystemBehaviourWire[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// System URLs — READ-ONLY reference; the choice itself is per-run
-// ---------------------------------------------------------------------------
-
 export interface SystemUrlReferenceWire {
   system: SystemKey;
   label: string;
@@ -388,11 +272,6 @@ export interface SystemUrlReferenceWire {
   note: string;
 }
 
-/**
- * The hosts, as a reference. There is deliberately no override box: pointing a
- * system at staging is a question about ONE RUN, and it is asked in the run
- * modal's instance selector, which prints the host each choice resolves to.
- */
 export const DEMO_SYSTEM_URLS: SystemUrlReferenceWire[] = (
   Object.keys(DEMO_SYSTEM_INSTANCES) as SystemKey[]
 ).map((system) => ({
@@ -403,10 +282,6 @@ export const DEMO_SYSTEM_URLS: SystemUrlReferenceWire[] = (
   note: DEMO_SYSTEM_INSTANCES[system].note,
 }));
 
-// ---------------------------------------------------------------------------
-// Preflight / doctor — advisory only, never a gate
-// ---------------------------------------------------------------------------
-
 export type PreflightVerdict = "pass" | "warning" | "fail";
 
 export interface PreflightCheckWire {
@@ -414,7 +289,6 @@ export interface PreflightCheckWire {
   label: string;
   verdict: PreflightVerdict;
   detail: string;
-  /** what this check's failure would break — named, never "some workflows" */
   blocks: string[];
   remediation?: string;
   checkedAt: string;
@@ -460,11 +334,6 @@ const PREFLIGHT_CHECKS: Omit<PreflightCheckWire, "checkedAt">[] = [
   },
 ];
 
-/**
- * Run the doctor. It reads local state only — no browser, no Duo prompt — which
- * is why re-running it is a real command with a real answer rather than a
- * button that was never wired.
- */
 export function runPreflight(checkedAt: string): PreflightCheckWire[] {
   return PREFLIGHT_CHECKS.map((check) => ({ ...check, checkedAt }));
 }
@@ -474,16 +343,11 @@ export const DEMO_PREFLIGHT: PreflightCheckWire[] = runPreflight("2:24 PM");
 export const PREFLIGHT_ADVISORY_NOTE =
   "Doctor never blocks a run. It tells you what will fail before you spend a Duo prompt finding out — a failing check beside a workflow you are not running today is information, not an error.";
 
-/** how loud the doctor's standing indicator should be */
 export function preflightVerdict(checks: PreflightCheckWire[]): PreflightVerdict {
   if (checks.some((c) => c.verdict === "fail")) return "fail";
   if (checks.some((c) => c.verdict === "warning")) return "warning";
   return "pass";
 }
-
-// ---------------------------------------------------------------------------
-// Storage health — including the read-only degraded mode
-// ---------------------------------------------------------------------------
 
 export type StorageMode = "read-write" | "read-only-degraded";
 
@@ -498,17 +362,13 @@ export interface StorageBackupWire {
 
 export interface StorageHealthWire {
   mode: StorageMode;
-  /** the authority generation of the task store — the CAS root of everything */
   authorityGeneration: number;
   integrity: string;
   integrityCheckedAt: string;
   rowsOnDisk: number;
-  /** why the mode is what it is — required when degraded */
   reason?: string;
   backups: StorageBackupWire[];
-  /** what the dashboard can still do in this mode */
   stillWorks: string[];
-  /** what it cannot */
   blocked: string[];
 }
 
@@ -573,11 +433,6 @@ export function storageSnapshot(mode: StorageMode): StorageHealthWire {
   return mode === "read-write" ? STORAGE_HEALTHY : STORAGE_DEGRADED;
 }
 
-// ---------------------------------------------------------------------------
-// Settings writes — one transaction, one answer per leaf
-// ---------------------------------------------------------------------------
-
-/** one leaf's fate inside a save */
 export interface SettingLeafOutcome {
   key: string;
   label: string;
@@ -591,9 +446,7 @@ export interface SettingSaveResult {
   state: DemoCommandResultState;
   headline: string;
   detail: string;
-  /** rejected only — the code for the whole transaction */
   code?: string;
-  /** per leaf, always — a save that touched three leaves answers about three */
   outcomes: SettingLeafOutcome[];
 }
 
@@ -602,7 +455,6 @@ export interface SettingEdit {
   value: string;
 }
 
-/** the server's per-leaf validation, quotable and identical to the control's bounds */
 function validateLeaf(leaf: SettingLeafWire, value: string): { code: string; detail: string } | null {
   const trimmed = value.trim();
   if (trimmed === "") {
@@ -632,15 +484,6 @@ function validateLeaf(leaf: SettingLeafWire, value: string): { code: string; det
   return null;
 }
 
-/**
- * The mock server's settings write, over EVERY dirty leaf at once.
- *
- * The previous version took one leaf, and the page called it with `dirty[0]`
- * and then cleared the draft — so a footer reading "3 unsaved changes" saved one
- * and silently dropped two. A settings save is a transaction: it is all-or-
- * nothing on a storage refusal, and per-leaf on a validation refusal, and it
- * says which of the two happened.
- */
 export function submitSettingChanges(edits: SettingEdit[], storage: StorageMode): SettingSaveResult {
   if (edits.length === 0) {
     return { state: "applied", headline: "Nothing to save", detail: "No value differs from what is in effect.", outcomes: [] };
@@ -705,12 +548,6 @@ export function submitSettingChanges(edits: SettingEdit[], storage: StorageMode)
   };
 }
 
-/**
- * The refusal an environment-owned fact returns when the operator presses
- * "override anyway". It lives on the STATUS surface now: the refusal is the
- * only thing that button ever did, and it belongs where being unchangeable is
- * the point.
- */
 export function submitEnvironmentOverride(fact: EnvironmentFactWire, storage: StorageMode): SettingSaveResult {
   if (storage === "read-only-degraded") {
     return {

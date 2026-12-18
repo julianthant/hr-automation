@@ -18,19 +18,13 @@ export function ScreenshotsPanel({
 }: {
   workflow: string | null;
   itemId: string | null;
-  /** Count of `screenshot` events in useRunEvents — drives refetch. The
-   *  parent owns the SSE subscription so we don't open a duplicate one
-   *  here (HTTP/1.1 slot exhaustion, see useRunScreenshots). */
   screenshotEventCount: number;
-  /** When set, list only PNGs tied to this tracker run (matches RunSelector tab). */
   runId?: string | null;
 }) {
   const { entries } = useRunScreenshots(workflow, itemId, screenshotEventCount, runId);
   const [filter, setFilter] = useState<string>(ALL_FILTER);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
-  // One tile per capture EVENT: a multi-slice capture (8 page-slice chunks)
-  // collapses into a single folder tile so it never floods the grid.
   const groups = useMemo(() => buildScreenshotGroups(entries), [entries]);
   const chips = useMemo(() => buildScreenshotFilters(groups), [groups]);
   const visibleGroups = useMemo(
@@ -38,15 +32,8 @@ export function ScreenshotsPanel({
     [groups, filter],
   );
 
-  // Self-heal: if the active filter's chip disappears (errors cleared, a system
-  // no longer present after a refetch), fall back to All.
   if (filter !== ALL_FILTER && !chips.some(chip => chip.id === filter)) setFilter(ALL_FILTER);
 
-  // The lightbox steps through every slice of the CURRENTLY VISIBLE groups, in
-  // grid order. A folder's chunks sit contiguously, so opening one lands on its
-  // first slice and the operator pages through all of them like a gallery, then
-  // continues into the next capture. `groupOffset` maps a tile click to where
-  // its first slice sits in this flat queue.
   const { flat, groupOffset } = useMemo(() => {
     const flat: LightboxItem[] = [];
     const groupOffset = new Map<string, number>();

@@ -36,7 +36,6 @@ function WindowedRows<T>({ items, rowKey, selectedKey, children }: Props<T>) {
     () => selectedKey === null ? -1 : items.findIndex(row => rowKey(row) === selectedKey),
     [items, rowKey, selectedKey],
   );
-  // Navigate even when the keyboard target or deep link is outside the DOM.
   useLayoutEffect(() => {
     if (index !== -1) list.scrollToIndex(index, { align: "auto" });
   }, [list, index, selectedKey]);

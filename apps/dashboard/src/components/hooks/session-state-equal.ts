@@ -69,8 +69,6 @@ function healthHistoryEqual(
   const bl = b?.length ?? 0;
   if (al !== bl) return false;
   if (al === 0) return true;
-  // The trail only ever appends, so length + the last entry are a sufficient
-  // change signal (avoids walking the whole capped array every tick).
   const la = a![al - 1];
   const lb = b![bl - 1];
   return la.at === lb.at && la.status === lb.status;
@@ -78,10 +76,6 @@ function healthHistoryEqual(
 
 export function browsersEqual(a: BrowserState[], b: BrowserState[]): boolean {
   if (a.length !== b.length) return false;
-  // Compare as a map keyed by browserId — order is cosmetic; the binding is what
-  // matters. A reorder of the same set of browsers is NOT a change, and each
-  // tile's auth/health is compared against ITS OWN browser, never a positional
-  // neighbour.
   const byId = new Map(b.map((x) => [x.browserId, x]));
   for (const x of a) {
     const y = byId.get(x.browserId);

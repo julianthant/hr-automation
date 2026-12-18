@@ -6,12 +6,6 @@ import { NodeFrame } from "./NodeFrame.js";
 import { opKindVisual } from "../op-kind-visuals.js";
 import type { ActionGraphNode } from "../graph-types.js";
 
-/**
- * A real automation primitive placed from the Data Bank — the "what gets clicked
- * / located / filled / scraped" detail. Header = the op kind (icon + verb); body
- * shows the target (selector role · accessible name) and the data flow (fills
- * from `{var}` / scrapes into `{var}`). Intent-only — it feeds the scaffold.
- */
 function ActionNodeImpl({ data, selected }: NodeProps<ActionGraphNode>): JSX.Element {
   const v = opKindVisual(data.kind);
   const target = data.accessibleName

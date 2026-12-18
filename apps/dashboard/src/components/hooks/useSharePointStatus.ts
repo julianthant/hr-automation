@@ -3,16 +3,6 @@ import type { SharePointDownloadStatus } from "@hr-automation/domain/sharepoint-
 import { refreshRosters } from "./useRosters.js";
 import { createPolledResource, type PolledResource } from "./resource-factory";
 
-/**
- * Gated poll of `/api/sharepoint-download/status` (every 2.5s) for the roster
- * picker in `RunModal`. Only polls while ≥1 subscriber passes `enabled` (the
- * modal is open on a roster-backed workflow); resets to `null` when the last
- * enabled subscriber unmounts so a closed modal goes quiet.
- *
- * Shallow-compares successive payloads (`statusesEqual`) so an unchanged status
- * doesn't re-render the modal every tick — only a real state change (a download
- * starting/finishing, the queue shifting, a new completion) pushes an update.
- */
 export function createSharePointStatus(refresh: () => void) {
   const status: PolledResource<SharePointDownloadStatus | null> = createPolledResource<SharePointDownloadStatus | null>({
     fetcher: async (signal) => {
@@ -35,7 +25,6 @@ const resource = createSharePointStatus(refreshRosters);
 
 (import.meta as HotImportMeta).hot?.dispose(resource.dispose);
 
-/** Shallow structural compare of two status snapshots (drops re-render churn). */
 export function statusesEqual(
   a: SharePointDownloadStatus | null,
   b: SharePointDownloadStatus | null,
@@ -54,13 +43,6 @@ export function statusesEqual(
   return true;
 }
 
-/**
- * Subscribe to the SharePoint download status while `enabled`. Returns `null`
- * when disabled or before the first response. A failed fetch leaves the last
- * value in place (best-effort); the previous inline implementation reset to
- * `null` on error, but retaining the last known status is friendlier to the
- * picker (a transient blip shouldn't drop the "wait" option mid-poll).
- */
 export function useSharePointStatus(enabled: boolean): SharePointDownloadStatus | null {
   return resource.useResource(enabled);
 }

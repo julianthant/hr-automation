@@ -1,114 +1,41 @@
-/**
- * DEV-ONLY — the WIRE CONTRACT the rebuild demo consumes.
- *
- * This file is the whole point of the demo's Tier-1 correction: the demo's
- * world model is no longer a hand-shaped view model, it is the shape the
- * production backend will actually serve (`QueueSurfaceWire` in
- * `docs/rebuild/03-tracker-dashboard.md` §2.2, reconciled with the 2026-07-24
- * decision sheet and `docs/rebuild/reviews/demo-feature-plan-2026-07-25.md` §1).
- *
- * Three rules keep it honest:
- *
- *  1. **Fixtures author FACTS, the projection derives PRESENTATION.** A fixture
- *     writes `enqueuedAt` / `startedAt` / `endedAt` / `gate.openedAt`; nothing
- *     writes `"18m"`, `"6m 41s"` or `"2:02 PM"`. Every duration, elapsed timer,
- *     gate age, trace id and timeline segment width is COMPUTED from those
- *     instants, so two surfaces cannot disagree and no width can be invented.
- *  2. **Controls come from `actions[]`.** `deriveActions` below is the mock
- *     server's action policy — the ONE place a status is turned into a set of
- *     offered commands. The React components never branch on status to decide
- *     what to render; they render what the surface sent. If a fixture does not
- *     send an action, its button does not exist.
- *  3. **Nothing is served that a real backend could not serve.** Anything a
- *     surface needs is a field here first.
- */
-
 import type { ProposedStatus } from "./demo-status";
 import type { DemoRow, DemoRowSpec } from "./demo-data";
 
-// ---------------------------------------------------------------------------
-// The demo clock — one instant, so every derived age agrees
-// ---------------------------------------------------------------------------
-
-/** the day the whole fixture corpus lives on (the queue is day-partitioned) */
 export const DEMO_DAY = "2026-07-25";
 
-/** "now" for the demo world. Fixed, so a screenshot taken next month still reads right. */
 export const DEMO_NOW = `${DEMO_DAY}T14:26:00`;
 
 export const DEMO_NOW_MS = Date.parse(DEMO_NOW);
 
-/**
- * THE APP'S OWN VERSION — `major.minor`, and it is a different axis from a
- * workflow's `v7.2`.
- *
- * It used to be a DATE STAMP (`2026.07.3`), which reads like a version and
- * carries none of a version's information: two date stamps tell you which
- * shipped later and nothing about whether the later one moved anything under
- * your runs. The operator drew the scheme: *"the app will be like this 1.1. the
- * first 1 is for the major dashboard change. the second 1 is for a minor
- * change. the minor change does not affect any workflows but the major change
- * affect some/all workflows."*
- *
- *   MAJOR — a dashboard change that reaches SOME OR ALL WORKFLOWS. Old rows may
- *           not be interpretable by the new projection, so it archives every
- *           prior-version run and a non-terminal run blocks it.
- *   MINOR — a dashboard change that reaches NO workflow. Nothing archives,
- *           nothing in flight is disturbed, nothing can block it.
- *
- * The test for "affects a workflow" is deliberately mechanical rather than a
- * judgement at release time, and it is the same test the descriptor version
- * already uses: did a workflow's SHAPE move — its steps, its data contract, the
- * projection that renders its rows? A change that only alters the app's own
- * chrome (a colour, a page's layout, a shortcut) is minor however large it
- * looks.
- *
- * TWO PARTS, NOT THREE, is the operator's call and it holds: this product ships
- * from one tree to one operator, so there is no "patch" audience — a cosmetic
- * fix and a small behavioural one both reach the same person on the same day,
- * and the only question either has to answer is "did my runs move".
- *
- * THE TRACE ID DOES NOT CARRY THIS. A run's trace correlates it to the app
- * version it ran under (both are on the archived row); it never encodes one.
- * Versions live in exactly two places — this constant for the app, the
- * descriptor for the workflow — and every surface reads them from there.
- */
 export interface AppVersion {
   major: number;
   minor: number;
 }
 
-/** the app build serving every row — the `appVersion` half of the archive key */
 export const DEMO_APP_VERSION_PARTS: AppVersion = { major: 3, minor: 1 };
 
-/** `3.1` — the app version as every surface prints it */
 export function fmtAppVersion(version: AppVersion): string {
   return `${version.major}.${version.minor}`;
 }
 
-/** `app 3.1` — where the number needs to say WHICH version it is */
 export function appVersionTag(version: AppVersion): string {
   return `app ${fmtAppVersion(version)}`;
 }
 
 export const DEMO_APP_VERSION = fmtAppVersion(DEMO_APP_VERSION_PARTS);
 
-/** the actor every command records today (M1 — single local operator) */
 export const DEMO_OPERATOR = "local-operator";
 
-/** author a fixture instant: `at("14:02:11")` on the demo day */
 export function at(clock: string): string {
   return `${DEMO_DAY}T${clock}`;
 }
 
-/** the demo's now, advanced by the shell's 1s heartbeat */
 export function demoNowMs(tick = 0): number {
   return DEMO_NOW_MS + tick * 1000;
 }
 
 const CLOCK_RE = /T(\d{2}):(\d{2}):(\d{2})/;
 
-/** `2026-07-25T14:02:11` → `2:02 PM`. Parsed, never locale-formatted, so it is stable. */
 export function fmtClock(iso: string): string {
   const m = CLOCK_RE.exec(iso);
   if (!m) throw new Error(`demo wire: not a demo instant: ${iso}`);
@@ -118,7 +45,6 @@ export function fmtClock(iso: string): string {
   return `${h12}:${m[2]} ${suffix}`;
 }
 
-/** `2026-07-25T14:02:11` → `2:02:11` — a log line's recorded clock */
 export function fmtClockSec(iso: string): string {
   const m = CLOCK_RE.exec(iso);
   if (!m) throw new Error(`demo wire: not a demo instant: ${iso}`);
@@ -128,18 +54,15 @@ export function fmtClockSec(iso: string): string {
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** move a demo instant forward (or back) — how a fixture states a recorded duration */
 export function plusSeconds(iso: string, sec: number): string {
   const d = new Date(Date.parse(iso) + sec * 1000);
   return `${DEMO_DAY}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
-/** an instant expressed as "N seconds before now" — how a live row states its age */
 export function agoSeconds(sec: number): string {
   return plusSeconds(DEMO_NOW, -sec);
 }
 
-/** `2026-07-25T14:02:11` → `140211` — the trace id's time-of-day component */
 export function traceClock(iso: string): string {
   const m = CLOCK_RE.exec(iso);
   if (!m) throw new Error(`demo wire: not a demo instant: ${iso}`);
@@ -150,32 +73,16 @@ export function secondsBetween(from: string, to: string): number {
   return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000));
 }
 
-/** how long ago `from` was, against the ticking demo clock */
 export function secondsSince(from: string, tick = 0): number {
   return Math.max(0, Math.round((demoNowMs(tick) - Date.parse(from)) / 1000));
 }
 
-/** seconds → "14s" / "1m 4s" / "1h 3m" */
 export function fmtElapsed(sec: number): string {
   if (sec < 60) return `${sec}s`;
   if (sec < 3600) return `${Math.floor(sec / 60)}m ${sec % 60}s`;
   return `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`;
 }
 
-/**
- * `n` with its noun, pluralised.
- *
- * The Explorer rendered `1 nodes` on two graphs, and a sweep found the same
- * shape all over the folder — a template literal is the easiest place in a
- * codebase to write a number beside a word that does not agree with it, and it
- * only shows up on the one fixture where the count happens to be one.
- *
- * The rule this encodes is the rest of the product's rule, at the grammar
- * level: a surface may not say something that is not true, and `1 nodes` is a
- * small lie in the same family as a green verdict nothing checked. Irregular
- * plurals pass their own (`plural(n, "person", "people")`); the default appends
- * an `s`, which covers everything else this product counts.
- */
 export function plural(n: number, singular: string, pluralForm?: string): string {
   return `${n} ${n === 1 ? singular : (pluralForm ?? `${singular}s`)}`;
 }
@@ -183,15 +90,10 @@ export function plural(n: number, singular: string, pluralForm?: string): string
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** the Top Bar's date pill — derived from the same day the rows carry */
 export function fmtDayLabel(iso: string): string {
   const d = new Date(Date.parse(iso));
   return `${WEEKDAY[d.getDay()]}, ${MONTH[d.getMonth()]} ${d.getDate()}`;
 }
-
-// ---------------------------------------------------------------------------
-// Systems + the workflow registry (a mock of `/api/workflow-definitions`)
-// ---------------------------------------------------------------------------
 
 export type SystemKey = "kuali" | "ucpath" | "kronos" | "crm" | "servicenow" | "onbase" | "i9";
 
@@ -212,16 +114,6 @@ export type DemoWorkflowId =
   | "sharepoint-download"
   | "old-kronos-reports";
 
-/**
- * A workflow's rail group.
- *
- * **Deliberately an open string, not a union.** The category is a field on the
- * workflow's own descriptor (`defineWorkflow({ category })` — `src/core/kernel/types.ts`),
- * so declaring a new one is a one-line edit in a workflow and must not require
- * a frontend type to be widened first. A closed union here is how the demo
- * ended up inventing three categories of its own and re-binning every workflow
- * into them.
- */
 export type DemoWorkflowCategory = string;
 
 export const DEMO_CATEGORY_ORDER: readonly string[] = [
@@ -235,65 +127,15 @@ export const DEMO_CATEGORY_ORDER: readonly string[] = [
   "Utils",
 ];
 
-/** where a workflow that declares no category lands — always the last group */
 export const DEMO_CATEGORY_OTHER = "Other";
 
-/**
- * One answer a workflow's MEMBER rows are allowed to give to "what did you
- * find?" — which is a different question from "did you run?".
- *
- * Status and outcome are orthogonal and must never be conflated: a member can
- * be `Done` with the outcome `Not found`, because looking and finding
- * nothing is a successful run with a negative answer. The demo used to cram
- * both axes plus the evidence ("S1 + S2 · retain 3y", "no UCPath match") into
- * one free-text detail string, which truncated to `S1 + S2 · ret…` in a column
- * that sized itself to whatever the longest member happened to say.
- *
- * The vocabulary is DECLARED PER WORKFLOW (`DemoWorkflowRef.memberOutcomes`),
- * never inferred from the workflow id — a surface that branches on
- * `workflow === "i9-check"` is a surface that cannot serve the next workflow
- * that needs outcomes.
- */
 export interface MemberOutcomeSpec {
-  /** stable key — what the member row carries on the wire */
   key: string;
-  /** the operator's word for it, one or two words so a column can hold it */
   label: string;
-  /**
-   * How loud it is, on the SAME four channels everything else uses. An outcome
-   * is not a status, so it never renders as a `StatusPill` — the tone only
-   * picks which text token the word is drawn in, and the word itself is always
-   * the differentiator.
-   */
   tone: "danger" | "warn" | "neutral" | "quiet";
-  /** one sentence: what this outcome means, verbatim, for the hover + a11y */
   meaning: string;
 }
 
-// ---------------------------------------------------------------------------
-// Start capability — how a workflow is STARTED, served on its own descriptor
-// ---------------------------------------------------------------------------
-
-/**
- * **The Run Modal renders what a workflow DECLARES, never what a component
- * knows about it.**
- *
- * Production splits run-starting across two surfaces by *how* you start — a
- * file-upload `RunModal` and a typed `InputRunPanel` — which is an
- * implementation detail leaking into the UI: `oath-signature` lives in both, so
- * its typed box has to open the *other* modal when you press Run on an empty
- * line. One modal that splits by *what you are running* has no such seam: you
- * pick a workflow, it declares what it accepts, and you get its inputs, its
- * sub-selections and its settings.
- *
- * That only holds if the capability is SERVED. This mirrors what the rail
- * already does with `category` (a hardcoded frontend union became the
- * descriptor's own field): a workflow registered tomorrow gets a correct modal
- * with no frontend edit, and a workflow that declares no `start` is not offered
- * at all rather than offered and broken.
- */
-
-/** a value a typed box accepts. More than one means PER-TOKEN discrimination. */
 export type StartValueKind = "eid" | "name" | "email" | "docId" | "personMatch";
 
 export const START_VALUE_NOUN: Record<StartValueKind, { one: string; many: string }> = {
@@ -304,11 +146,6 @@ export const START_VALUE_NOUN: Record<StartValueKind, { one: string; many: strin
   personMatch: { one: "person match", many: "person matches" },
 };
 
-/**
- * How a list of typed values is separated. It is a SERVED fact because it is a
- * property of the values, not a house style: a person-lookup list holds
- * `Battistessa, Johnnie`, so its separator cannot be a comma.
- */
 export type StartSeparator = "comma" | "semicolon";
 
 export const START_SEPARATOR: Record<StartSeparator, { char: string; label: string }> = {
@@ -318,79 +155,39 @@ export const START_SEPARATOR: Record<StartSeparator, { char: string; label: stri
 
 export type StartFileKind = "pdf" | "spreadsheet";
 
-/**
- * What a start CREATES — ratified decision D6 expressed as a served field
- * rather than a UI branch.
- *
- *  - `packet-group`  one Group Row (the packet) + a DELEGATED OCR Review Run
- *                    (`linked`, keeps its own row in the OCR panel per D4).
- *                    Members exist only after approval.
- *  - `single-run`    ONE Run Row that does the filing itself. Its children are
- *                    `linked` runs in ANOTHER panel — never members, never
- *                    nested, never delisted from their own panel (D6).
- *  - `review-only`   a standalone OCR Review Run. Approval ≡ delegation, so a
- *                    standalone run has no approve target and no fan-out.
- */
 export type CoordinatorShape = "packet-group" | "single-run" | "review-only";
 
-/** typed values, one box, validated per line */
 export interface TypedStartMethod {
   kind: "typed";
   label: string;
-  /** every value kind this ONE box accepts, discriminated per token */
   accepts: StartValueKind[];
   separator: StartSeparator;
   placeholder: string;
-  /** how the server describes its own parser — the client never invents one */
   parserLabel: string;
   note: string;
-  /** Select this peer parser only while a descriptor choice has this value. */
   visibleWhen?: { choice: string; equals: string[] };
-  /**
-   * Fixture shortcuts for the demo, and labelled as such. These are VALUES,
-   * not run modes: the real "skip these steps" control is a `preset` choice
-   * below, and letting these two look alike is how the demo came to show a
-   * preset control that presets nothing.
-   */
   examples?: { key: string; label: string; values: string[]; note: string }[];
 }
 
-/** one or more files picked from disk */
 export interface UploadStartMethod {
   kind: "upload";
   label: string;
   accepts: StartFileKind[];
-  /** more than one file may be picked at once */
   multiFile: boolean;
-  /**
-   * N files become ONE document rather than N independent runs. Only OnBase
-   * does this, and it is the difference between three runs and one three-page
-   * import — so it is served, never inferred from the workflow id.
-   */
   merge: boolean;
   documentNoun: string;
   coordinator: CoordinatorShape;
-  /** `single-run` only — the panel its `linked` children live in */
   linkedPanel?: DemoWorkflowId;
-  /** `single-run` only — what those linked children are called */
   linkedNoun?: string;
   note: string;
 }
 
-/**
- * A spreadsheet, which is a different KIND of start and not another file type.
- * A sheet means nothing until it has a header row, an operator-built column
- * mapping and a per-cell accept-or-reject on every row — so this method hands
- * off to the intake pipeline rather than pretending to derive a plan from a
- * grid nobody has bound yet.
- */
 export interface SpreadsheetStartMethod {
   kind: "spreadsheet";
   label: string;
   note: string;
 }
 
-/** a start with no subject at all — it is the whole instruction */
 export interface BareStartMethod {
   kind: "bare";
   label: string;
@@ -409,60 +206,29 @@ export interface StartChoiceOptionWire {
   value: string;
   label: string;
   note?: string;
-  /**
-   * The option exists in the target system but is not wired end to end. It is
-   * offered DISABLED with the reason on it — hiding it would make the operator
-   * think the product had never heard of a document type they can see in
-   * OnBase.
-   */
   unavailable?: string;
 }
 
-/**
- * One sub-selection a start offers. Every one of them renders through the same
- * control, so a workflow that declares five reads like a workflow that declares
- * one, and a workflow that declares none shows no empty scaffolding.
- */
 export interface StartChoiceWire {
   key: string;
   label: string;
-  /** one line under the control: what this decides */
   note?: string;
   options: StartChoiceOptionWire[];
   defaultValue: string;
-  /**
-   * The target FIXES this. Rendered as a locked value with the reason, never as
-   * a one-option select — "you may not change this" is a different shape from
-   * "you may", and the pair is told apart by shape (wave 8).
-   */
   locked?: boolean;
   lockedReason?: string;
-  /** only offered while another choice holds one of these values */
   visibleWhen?: { choice: string; equals: string[] };
-  /** only offered for these start methods (absent = every method) */
   methods?: StartMethodKind[];
 }
 
-/**
- * A binary run flag. Method-scoped for the same reason a choice is:
- * `oath-signature` offers a dry run on its uploaded packet and not on a typed
- * EID, because only the packet path has an irreversible write to suppress.
- */
 export interface StartFlagWire {
   key: "dryRun" | "duplicateCheck" | "crmCheck";
   label: string;
   note: string;
-  /** absent = offered on every method */
   methods?: StartMethodKind[];
-  /** The flag opens on when this descriptor choice has one of these values. */
   defaultWhen?: { choice: string; equals: string[] };
 }
 
-/**
- * A value a skipped timeline step would otherwise have resolved for the steps
- * after it. The full workflow needs none of these values from the operator;
- * they become required only when that step is deliberately turned off.
- */
 export interface StartReplacementInputWire {
   key: string;
   label: string;
@@ -471,16 +237,13 @@ export interface StartReplacementInputWire {
   options?: { value: string; label: string }[];
 }
 
-/** One operator-visible step in the start review timeline. */
 export interface StartTimelineStepWire {
   key: string;
   label: string;
   system: string;
   outcome: string;
-  /** Safety gates may be visible in the timeline without being bypassable. */
   locked?: boolean;
   lockedReason?: string;
-  /** Values promoted into the form when this step is turned off. */
   replacementInputs?: StartReplacementInputWire[];
 }
 
@@ -490,15 +253,10 @@ export interface StartTimelineWire {
 }
 
 export interface StartCapabilityWire {
-  /** the peer methods this workflow can be started by, in offer order */
   methods: StartMethodWire[];
-  /** the sub-selections, in the order the modal renders them */
   choices: StartChoiceWire[];
-  /** the run flags this start offers */
   flags: StartFlagWire[];
-  /** the one line saying what starting this workflow does */
   note: string;
-  /** The declared run path and the inputs needed to safely bypass a step. */
   timeline?: StartTimelineWire;
 }
 
@@ -526,29 +284,20 @@ const DUPLICATE_CHECK_FLAG: StartFlagWire = {
   note: "Refuses the start if this document has already been filed for this person, instead of filing it twice.",
 };
 
-// --- the served corpora a choice's options are drawn from -------------------
-
 export interface RosterFileWire {
   path: string;
   sizeLabel: string;
   modifiedLabel: string;
 }
 
-/**
- * What the roster folder holds right now. Served, because "which rosters exist"
- * is a fact about the machine and not about the workflow — every roster-backed
- * start reads the same listing.
- */
 export const DEMO_ROSTER_FILES: RosterFileWire[] = [
   { path: "UCSD_Roster_2026-07-25.xlsx", sizeLabel: "1.2 MB", modifiedLabel: "Jul 25, 6:02 AM" },
   { path: "UCSD_Roster_2026-07-18.xlsx", sizeLabel: "1.2 MB", modifiedLabel: "Jul 18, 6:01 AM" },
   { path: "RRSS_OT_Elections_2026-07-01.csv", sizeLabel: "34 KB", modifiedLabel: "Jul 1, 9:40 AM" },
 ];
 
-/** the sentinel that tracks whatever is newest rather than pinning one file */
 export const ROSTER_LATEST = "latest";
 
-/** every OCR form spec, and what approving one releases */
 const OCR_FORM_TYPE_OPTIONS: StartChoiceOptionWire[] = [
   { value: "oath", label: "Oath signature", note: "Approving signs each oath in UCPath and files one ServiceNow ticket for the document." },
   { value: "emergency-contact", label: "Emergency contact", note: "Approving fills each person's emergency contact in UCPath." },
@@ -557,13 +306,11 @@ const OCR_FORM_TYPE_OPTIONS: StartChoiceOptionWire[] = [
   { value: "i9", label: "I-9 (UCPath check)", note: "No approve gate: the review completes itself and fans out one UCPath check per person." },
 ];
 
-/** Person Lookup asks two distinct read-only questions through one workflow. */
 const PERSON_LOOKUP_MODE_OPTIONS: StartChoiceOptionWire[] = [
   { value: "search", label: "Search", note: "Person Org lookup by EID or name; CRM is checked by default." },
   { value: "match", label: "Match", note: "HR-Tasks rehire check by legal name plus DOB and/or SSN; CRM is off by default." },
 ];
 
-/** the OnBase Import Document type list, exactly as the dropdown reads it */
 const ONBASE_DOC_TYPE_OPTIONS: StartChoiceOptionWire[] = [
   { value: "X_HR_Emergency Contact", label: "Emergency Contact", note: "Personnel Records — the one type wired end to end today." },
   ...[
@@ -598,7 +345,6 @@ const ONBASE_DOC_TYPE_OPTIONS: StartChoiceOptionWire[] = [
   })),
 ];
 
-/** Automation workers. `auto` lets the daemon pool decide. */
 function workerChoice(visibleWhen?: StartChoiceWire["visibleWhen"], methods?: StartMethodKind[]): StartChoiceWire {
   return {
     key: "workers",
@@ -614,7 +360,6 @@ function workerChoice(visibleWhen?: StartChoiceWire["visibleWhen"], methods?: St
   };
 }
 
-/** The roster pair: where the roster comes from, then which file. */
 function rosterChoices(scope: { visibleWhen?: StartChoiceWire["visibleWhen"]; methods?: StartMethodKind[] } = {}): StartChoiceWire[] {
   const { visibleWhen, methods } = scope;
   return [
@@ -675,19 +420,6 @@ export type CapabilityKey =
   | "delegation"
   | "systemWrite";
 
-/**
- * TWO KINDS OF NO, and the difference is the point of serving them.
- *
- *   `not-applicable`  the capability makes no sense here — a read-only workflow
- *                     has no rehearsal to offer, because every run of it
- *                     already is one. This is a DESIGN answer and it is final.
- *   `not-built`       it would make sense and it is not wired yet. This is a
- *                     ROADMAP answer and it can change.
- *
- * An operator plans differently depending on which they are looking at, and one
- * grey dash for both is what makes "we decided against it" and "we have not got
- * to it" indistinguishable.
- */
 export interface CapabilityAbsenceWire {
   state: "not-applicable" | "not-built";
   reason: string;
@@ -695,7 +427,6 @@ export interface CapabilityAbsenceWire {
 
 export type CapabilityAbsences = Partial<Record<CapabilityKey, CapabilityAbsenceWire>>;
 
-/** the capability facts that are NOT about starting — shared by several descriptors */
 const NO_MEMBERS: CapabilityAbsenceWire = {
   state: "not-applicable",
   reason: "This workflow does not fan out — it has one row and no members, so there is no member outcome to answer with.",
@@ -727,73 +458,18 @@ const NO_DELEGATION: CapabilityAbsenceWire = {
 
 export interface DemoWorkflowRef {
   id: DemoWorkflowId;
-  /** the 2-char `defineWorkflow` code — the first component of every trace id */
   code: string;
   label: string;
-  /** the workflow's OWN category — the rail groups by this and nothing else */
   category: DemoWorkflowCategory;
-  /**
-   * The MAJOR half of the descriptor version: the run's SHAPE. It moves when a
-   * step is added, removed or renamed, or when the data contract changes — the
-   * cases where a run started under the old descriptor can no longer be
-   * rendered by the new one. **This is the digit that forces archiving**, and it
-   * is the only digit the archive keys on.
-   */
   version: number;
-  /**
-   * The MINOR half: presentation only — a label, a title rule, a description.
-   * Nothing archives, in-flight runs continue, and every old run still renders
-   * correctly. Absent means `.0`.
-   *
-   * There is deliberately no third digit. A third would need a category that is
-   * neither shape-breaking nor cosmetic, and a change invisible to a run does
-   * not need a version at all.
-   */
   minorVersion?: number;
-  /** the systems this workflow drives; `resolvedInstance` is served per system */
   systems: SystemKey[];
-  /**
-   * The outcome vocabulary this workflow's member rows answer with. Absent =
-   * this workflow's members carry no outcome, and their detail column falls
-   * back to the free-text fact they already send.
-   */
   memberOutcomes?: MemberOutcomeSpec[];
-  /** how an operator starts this workflow. Absent = it is not startable. */
   start?: StartCapabilityWire;
-  /**
-   * Why it is not startable, when it is not. A workflow that simply vanishes
-   * from the picker teaches the operator the list is arbitrary; one that says
-   * "delegated only, and here is why" teaches them the shape of the product.
-   */
   notStartable?: string;
-  /**
-   * Why a capability this workflow does NOT have is absent — the descriptor
-   * explaining its own `no`.
-   *
-   * The capability page derives every YES from the fields above; what it cannot
-   * derive is the DIFFERENCE between "this makes no sense here" and "this is
-   * not wired yet", and that difference is the whole reason the page is worth
-   * having. Composing the explanation in the UI would mean the UI deciding, for
-   * example, that Person Lookup has no dry run *because it is read-only* — true
-   * today, and still on the screen unchanged on the day it stops being.
-   *
-   * Read by `demo-capability-wire.ts`; a test asserts every absent capability
-   * on every workflow has an entry here.
-   */
   absences?: CapabilityAbsences;
 }
 
-/**
- * I-9 Check's member outcomes. Derived from what the fan-out can actually
- * conclude about one person, in the operator's words rather than the system's:
- * a UCPath match, no UCPath match, several people who could be them, a person
- * whose packet is missing a section, and a page that was never searchable at
- * all.
- *
- * `Found` is deliberately the QUIETEST of the five. It is the expected answer
- * on 40-odd of 50 rows, and an outcome column that shouts the ordinary case is
- * a column the eye stops reading.
- */
 const I9_MEMBER_OUTCOMES: MemberOutcomeSpec[] = [
   {
     key: "found",
@@ -827,33 +503,6 @@ const I9_MEMBER_OUTCOMES: MemberOutcomeSpec[] = [
   },
 ];
 
-/**
- * Person Lookup's member outcomes.
- *
- * The three answers ONE lookup comes back with, in the operator's words. It had
- * none, so its members put a free-text fact in the detail column — `resolved
- * 10510…` beside a column already holding `10510221` in full, and `found ·
- * INACTI…`, a truncated qualifier doing the work of an outcome. Two columns for
- * one fact, and the one that mattered was the one being cut.
- *
- * The decisions worth keeping:
- *
- *  - **`separated` is its own key, not a qualifier on a successful `resolved`.**
- *    UCPath found the person; what it reports is that they no longer work here,
- *    which is a different ANSWER, not a footnote on a good one. It is also the
- *    answer that blocks work downstream — an oath packet cannot sign a separated
- *    employee — so it has to be one word the eye catches in a scroll well.
- *  - **`resolved` is the QUIETEST of the three.** It is the expected answer on
- *    almost every row, and an outcome column that shouts the ordinary case is a
- *    column the eye stops reading.
- *  - **`not-found` is declared even though no MEMBER in today's corpus answers
- *    it.** It is demonstrably an answer this workflow gives — `pl-dana` is a
- *    person-lookup run that ended with zero UCPath matches — and a vocabulary
- *    pruned to whatever the current fixtures happen to contain is one that
- *    throws (`resolveMemberOutcome` fails loud) the first time a real member
- *    answers it. The vocabulary belongs to the workflow, not to the fixture.
- *  - **The EID never appears in an outcome.** It has its own column, in full.
- */
 const PERSON_LOOKUP_MEMBER_OUTCOMES: MemberOutcomeSpec[] = [
   {
     key: "resolved",
@@ -893,19 +542,6 @@ const PERSON_LOOKUP_MEMBER_OUTCOMES: MemberOutcomeSpec[] = [
   },
 ];
 
-/**
- * The client projection of `/api/workflow-definitions`. The Workflow Panel rail,
- * the row's workflow chip and the per-row `workflowVersion` all read THIS —
- * there is no second hand-written workflow list anywhere in the demo.
- */
-/**
- * The client projection of `/api/workflow-definitions`.
- *
- * Every `category` here is the one the production descriptor declares — the
- * demo does not have a category scheme of its own, because the rail is the
- * registry's view of itself and inventing a second taxonomy is how a workflow
- * comes to sit in a different group in the demo than in the product.
- */
 export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
   separations: {
     id: "separations",
@@ -1201,9 +837,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
           note: "The award export becomes N runs — but only after a header row, a column mapping and a per-cell accept-or-reject on every row.",
         },
       ],
-      // Scoped to the typed method on purpose: once the start is handed to the
-      // intake, the intake owns every setting the runs are enqueued with, and a
-      // worker count answered here would be answered again there.
       choices: [workerChoice(undefined, ["typed"])],
       flags: [dryRunFlag(["typed"])],
     },
@@ -1549,10 +1182,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
           note: "One member per person on the scan, created when the review completes rather than when you approve it.",
         },
       ],
-      // No roster and no dry run, and the absence is the honest answer rather
-      // than an oversight: an I-9 check reads UCPath and appends a tracker, so
-      // there is no roster to match against and no write for a rehearsal to
-      // suppress.
       choices: [
         lockedFormType("i9", "The target is I-9 Check, so the spec that reads the pages is fixed to I-9."),
         workerChoice(),
@@ -1653,10 +1282,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
           note: "There is nothing to type and nothing to pick — the run IS the instruction. It takes one row and leaves one file.",
         },
       ],
-      // Deliberately empty. A download has no roster to pick, no form spec, no
-      // document type and nothing to parallelize, so the modal shows no
-      // sub-selections at all rather than an empty section pretending there
-      // was a decision to make.
       choices: [],
       flags: [],
     },
@@ -1767,33 +1392,6 @@ export const DEMO_WORKFLOWS: Record<DemoWorkflowId, DemoWorkflowRef> = {
 
 export const DEMO_WORKFLOW_LIST: DemoWorkflowRef[] = Object.values(DEMO_WORKFLOWS);
 
-// ---------------------------------------------------------------------------
-// Descriptor version — `major.minor`, and the three things it is NOT
-// ---------------------------------------------------------------------------
-
-/**
- * A descriptor version is two parts because there is exactly one distinction
- * that changes what somebody does:
- *
- *  - **major** — the run's SHAPE moved (steps added / removed / renamed, or the
- *    data contract changed). Runs started under the old descriptor cannot be
- *    rendered by the new one, so a major bump ARCHIVES every prior-version run.
- *  - **minor** — presentation only. Nothing archives, in-flight runs continue,
- *    old runs still render correctly.
- *
- * ONE integer used to play three roles at once — descriptor identity, archive
- * key and the enqueue form's CAS token — while a DIFFERENT integer was the row
- * CAS token, and both reached the operator as the word "version". The three are
- * separated here so a refusal can name the right one:
- *
- *  - identity is `major.minor`, and is what is displayed;
- *  - the archive keys on `major` alone (`archiveKey`);
- *  - the start form's CAS token is `startContractToken` — an opaque string, not
- *    a version, that moves only when the shape does.
- *
- * The row CAS token is a fourth thing entirely (a per-row revision) and lives
- * on the action descriptor; it is never called a version in copy.
- */
 export interface DescriptorVersion {
   major: number;
   minor: number;
@@ -1803,58 +1401,31 @@ export function descriptorVersion(workflow: DemoWorkflowRef): DescriptorVersion 
   return { major: workflow.version, minor: workflow.minorVersion ?? 0 };
 }
 
-/** `7.2` — the two-part identity, never a bare integer */
 export function fmtVersion(version: DescriptorVersion): string {
   return `${version.major}.${version.minor}`;
 }
 
-/** `v7.2` — every place a descriptor version is shown to the operator */
 export function fmtVersionTag(version: DescriptorVersion): string {
   return `v${fmtVersion(version)}`;
 }
 
-/** the workflow's current descriptor version, as it is displayed */
 export function workflowVersionTag(workflow: DemoWorkflowRef): string {
   return fmtVersionTag(descriptorVersion(workflow));
 }
 
-/**
- * What the ARCHIVE keys on. Only the major digit: a minor bump changes nothing
- * a stored run needs, so it archives nothing and cannot make a run un-openable.
- */
 export function archiveKey(version: DescriptorVersion): number {
   return version.major;
 }
 
-/**
- * The START FORM's CAS token. Deliberately a string that does not look like a
- * version: a form is not stale because a label was reworded, it is stale
- * because the SHAPE it was built against moved. Comparing this instead of a
- * version number is what lets a minor bump leave every open form valid.
- */
 export function startContractToken(workflow: DemoWorkflowRef, major = workflow.version): string {
   return `${workflow.code}-c${major}`;
 }
 
-/** one rail group: a category heading and the workflows the registry binned under it */
 export interface WorkflowCategoryGroup {
   label: string;
   workflows: DemoWorkflowRef[];
 }
 
-/**
- * Group the registry by each descriptor's OWN category, in the display order
- * above. This is the mock server's rail projection, and it mirrors production's
- * `computeDisplayGroups` exactly:
- *
- *  - a workflow bins by `category`; one that declares none bins into `Other`;
- *  - listed categories come first in `order`, then any newly-seen category in
- *    first-seen order, and `Other` is always last;
- *  - **a category with no workflows is dropped**, so an order entry for a group
- *    nothing is registered under (production's `Timekeeping` in a dashboard
- *    process that never imported Old Kronos Reports) costs nothing and needs no
- *    edit when it is registered later.
- */
 export function buildWorkflowCategoryGroups(
   workflows: readonly DemoWorkflowRef[] = DEMO_WORKFLOW_LIST,
   order: readonly string[] = DEMO_CATEGORY_ORDER,
@@ -1884,16 +1455,10 @@ export function buildWorkflowCategoryGroups(
   return ordered.map((label) => ({ label, workflows: byCategory.get(label) ?? [] }));
 }
 
-// ---------------------------------------------------------------------------
-// Start-capability resolution — the whole of what the Run Modal branches on
-// ---------------------------------------------------------------------------
-
-/** every workflow an operator may start, in registry order */
 export function startableWorkflows(workflows: readonly DemoWorkflowRef[] = DEMO_WORKFLOW_LIST): DemoWorkflowRef[] {
   return workflows.filter((w) => w.start !== undefined);
 }
 
-/** every workflow that is NOT startable, each carrying its own reason */
 export function unstartableWorkflows(
   workflows: readonly DemoWorkflowRef[] = DEMO_WORKFLOW_LIST,
 ): { workflow: DemoWorkflowRef; reason: string }[] {
@@ -1901,23 +1466,14 @@ export function unstartableWorkflows(
     .filter((w) => w.start === undefined)
     .map((w) => ({
       workflow: w,
-      // A workflow with no start and no reason is a registry defect, not a
-      // display case: say so rather than render a blank line.
       reason: w.notStartable ?? "No start path is declared, and no reason was served for that.",
     }));
 }
 
-/** the picker's groups — the SAME category projection the rail uses, startable only */
 export function startWorkflowGroups(workflows: readonly DemoWorkflowRef[] = DEMO_WORKFLOW_LIST): WorkflowCategoryGroup[] {
   return buildWorkflowCategoryGroups(startableWorkflows(workflows));
 }
 
-/**
- * The start capability, or a loud failure. Every caller here already knows the
- * workflow is startable (the picker only offers startable ones), so reaching
- * this with an unstartable id is a routing bug, and a `?? {}` would draw an
- * empty modal instead of naming it.
- */
 export function requireStartCapability(workflow: DemoWorkflowRef): StartCapabilityWire {
   if (!workflow.start) {
     throw new Error(`demo wire: ${workflow.label} (${workflow.id}) declares no start capability — it is not startable`);
@@ -1925,7 +1481,6 @@ export function requireStartCapability(workflow: DemoWorkflowRef): StartCapabili
   return workflow.start;
 }
 
-/** the method matching a kind + current choice values, or a loud failure */
 export function requireStartMethod(
   capability: StartCapabilityWire,
   kind: StartMethodKind,
@@ -1958,22 +1513,12 @@ export function launcherStartMethods(capability: StartCapabilityWire): StartMeth
   return methods;
 }
 
-/** every choice's declared default — the value set a fresh modal opens on */
 export function defaultChoiceValues(capability: StartCapabilityWire): Record<string, string> {
   const out: Record<string, string> = {};
   for (const choice of capability.choices) out[choice.key] = choice.defaultValue;
   return out;
 }
 
-/**
- * The sub-selections this method + this value set actually offers.
- *
- * Both filters are load-bearing and neither is a UI preference: `methods`
- * expresses that a typed EID has no roster to match against, and `visibleWhen`
- * expresses that Oath Upload's upload-only mode reads nothing (so there is
- * nothing to roster and nothing to parallelize). A hidden choice is not a
- * disabled one — it is a decision this start does not have.
- */
 export function visibleChoices(
   capability: StartCapabilityWire,
   method: StartMethodKind,
@@ -1984,8 +1529,6 @@ export function visibleChoices(
     if (choice.methods && !choice.methods.includes(method)) continue;
     if (choice.visibleWhen) {
       const gate = capability.choices.find((c) => c.key === choice.visibleWhen?.choice);
-      // A gate that names a choice this start does not declare is a contract
-      // break, not a reason to show the dependent choice anyway.
       if (!gate) throw new Error(`demo wire: choice "${choice.key}" is gated on "${choice.visibleWhen.choice}", which this start does not declare`);
       const gateShown = shown.some((c) => c.key === gate.key);
       const gateValue = values[gate.key] ?? gate.defaultValue;
@@ -1996,7 +1539,6 @@ export function visibleChoices(
   return shown;
 }
 
-/** the values that will actually be SENT — a hidden choice sends nothing */
 export function effectiveChoiceValues(
   capability: StartCapabilityWire,
   method: StartMethodKind,
@@ -2009,12 +1551,10 @@ export function effectiveChoiceValues(
   return out;
 }
 
-/** the run flags this method offers */
 export function visibleFlags(capability: StartCapabilityWire, method: StartMethodKind): StartFlagWire[] {
   return capability.flags.filter((f) => !f.methods || f.methods.includes(method));
 }
 
-/** A fresh form's flag values, derived from the descriptor and current choices. */
 export function defaultFlagValues(
   capability: StartCapabilityWire,
   choiceValues: Record<string, string>,
@@ -2032,21 +1572,12 @@ export function defaultFlagValues(
   return out;
 }
 
-/** an option's label, for a value the modal is showing back to the operator */
 export function choiceOptionLabel(choice: StartChoiceWire, value: string): string {
   const found = choice.options.find((o) => o.value === value);
   if (!found) throw new Error(`demo wire: "${value}" is not an option of choice "${choice.key}"`);
   return found.label;
 }
 
-/**
- * Resolve a member row's outcome KEY against the vocabulary its workflow
- * declares — and FAIL LOUD when it does not resolve.
- *
- * A key the workflow never declared is a contract break, not a display quirk:
- * silently dropping it would leave a member row that says nothing about what it
- * found while every neighbouring row does, which reads as "still working".
- */
 export function resolveMemberOutcome(workflow: DemoWorkflowRef, key: string): MemberOutcomeSpec {
   const found = workflow.memberOutcomes?.find((o) => o.key === key);
   if (!found) {
@@ -2058,72 +1589,32 @@ export function resolveMemberOutcome(workflow: DemoWorkflowRef, key: string): Me
   return found;
 }
 
-// ---------------------------------------------------------------------------
-// Detail routing — capability-driven tabs
-// ---------------------------------------------------------------------------
-
-/**
- * `data` is NOT a tab. The merged Data surface (D19c) lives in the run's
- * CONTEXT RAIL, beside the log stream rather than instead of it — the operator
- * has to watch the stream and read what the run touched at the same time, and
- * two mutually-exclusive tabs made that impossible. The surface itself is
- * unchanged: reads are still editable (through `Edit & re-run`), writes are
- * still shown and never editable, staged is still staged.
- */
 export type DemoTab = "logs" | "review" | "receipt" | "people";
 
 export type PanelKind = "run" | "review" | "group" | "member";
 
-/** derived from shape + subject; nothing new is stamped to get one */
 export function panelKindOf(row: Pick<DemoRow, "rowType" | "records">): PanelKind {
   if (row.rowType === "member") return "member";
   if (row.rowType === "group") return "group";
   return row.records ? "review" : "run";
 }
 
-/**
- * Tabs are a CAPABILITY of the panel kind, not a fixed five.
- *  - Review exists only on the row that owns records.
- *  - People exists only on a Group Row.
- *  - Screenshots is not a tab at all — captures are evidence inside Receipt (D19b).
- *  - Data and Edit Data are ONE surface (D19c) — and that one surface is the
- *    rail's, not a tab's, so it can be read WHILE the stream runs.
- */
 export function tabsFor(row: Pick<DemoRow, "rowType" | "records">): DemoTab[] {
   return tabsForPanelKind(panelKindOf(row));
 }
 
-/**
- * The same derivation, addressed by KIND rather than by a row.
- *
- * It exists because the row-and-panel catalog documents the panel kinds without
- * holding a row of each, and a catalog that keeps its own copy of this list is
- * a catalog that documents a UI which no longer exists — which is exactly what
- * happened: it still declared a `Data` tab a wave after Data moved to the
- * context rail. There is one list now, and the catalog reads it.
- */
 export function tabsForPanelKind(kind: PanelKind): DemoTab[] {
   if (kind === "review") return ["review", "logs", "receipt"];
   if (kind === "group") return ["people", "logs", "receipt"];
   return ["logs", "receipt"];
 }
 
-/**
- * The word each tab is drawn with. It lives beside the derivation, not in the
- * panel component, so the catalog can name a tab without importing the panel
- * (and without re-typing the word, which is the other half of the same drift).
- * `TAB_META` in `DemoLogPanel` composes this with the tab's icon.
- */
 export const TAB_LABEL: Record<DemoTab, string> = {
   people: "People",
   review: "Review",
   logs: "Logs",
   receipt: "Receipt",
 };
-
-// ---------------------------------------------------------------------------
-// Actions — the ONE protocol
-// ---------------------------------------------------------------------------
 
 export type DemoCommandKey =
   | "retry"
@@ -2136,107 +1627,54 @@ export type DemoCommandKey =
   | "resolve-write-present"
   | "resolve-write-absent"
   | "edit-checkpoint"
-  /**
-   * Save the corrected checkpoint AND release the SAME run to carry on from the
-   * step it stopped at — same runId, same lineage, same receipt. Distinct from
-   * `rerun-with-existing-data`, which mints a NEW run: those are the two
-   * outcomes the merged Data surface has to keep apart, because one continues a
-   * history and the other starts one.
-   */
   | "continue-with-data"
   | "rerun-with-existing-data"
   | "rerun-with-different-input";
 
-/**
- * Where a descriptor renders. One descriptor can appear in more than one place.
- * `data` is the merged Data surface's own footer (D19c); `review` is the
- * record-by-record OCR surface. Both use the same descriptor protocol as every
- * other control, so neither Save nor Approve becomes a client-invented action.
- */
 export type ActionPlacement = "footer" | "banner" | "outcome" | "menu" | "data" | "review";
 
 export type ActionIntent = "primary" | "neutral" | "destructive" | "violet" | "success" | "info" | "warning";
 
 export type ActionIconKey = "retry" | "cancel" | "bump" | "delete" | "review" | "resolve" | "rename" | "external" | "drill";
 
-/**
- * Confirmation copy is SERVER-authored, because only the server knows the blast
- * radius (how many members, how many staged writes, what is already written).
- * A descriptor with no `confirm` fires immediately — which is exactly how
- * ratified decision D16 (group cancel: no confirmation, no undo) is expressed:
- * the cancel-tree descriptor simply carries no confirm block.
- */
 export interface ActionConfirmWire {
   title: string;
-  /** names the casualties in the operator's own terms */
   body: string;
   confirmLabel: string;
   tone: "destructive" | "neutral";
 }
 
 export interface ActionDescriptorWire {
-  /** stable within a row */
   key: string;
   kind: "command" | "navigation";
-  /** command kind only */
   command?: DemoCommandKey;
   label: string;
-  /** long-form copy — the two Write-parked resolutions render it under the label */
   detail?: string;
   intent: ActionIntent;
   icon?: ActionIconKey;
   placement: ActionPlacement[];
-  /** CAS — the row version the surface the operator is holding was projected at */
   expectedVersion?: number;
   confirm?: ActionConfirmWire;
-  /** the typed resolution this gate option records (`resolve-gate` only) */
   resolution?: string;
-  /**
-   * The typed body of a command that carries one — a parked write's proof or
-   * evidence note, a checkpoint patch. The surface COLLECTS it (in a form the
-   * server's schema describes) and the command service PARSES it, so a bad
-   * proof comes back `rejected` from the same protocol as everything else
-   * rather than being validated only in the browser.
-   */
   payload?: Record<string, string>;
-  /** navigation kind only */
   navigate?: { kind: "self" | "panel" | "drill"; workflow?: string; runId?: string };
 }
 
-/**
- * One person a gate is asking the operator to choose between.
- *
- * `captureId` is the load-bearing addition: an identity gate that shows two
- * names and no pictures is asking the operator to pick between two strings.
- * The backend captures the candidate AS IT APPEARED in the source system at
- * resolution time and retains it with the run, so the choice is made against
- * evidence. A candidate with no capture renders as a candidate with no
- * capture — it never borrows another one, and it says so.
- *
- * The list is a LIST. Two is the common case, not the contract: a name search
- * can return three or five, and a surface that hard-codes a two-way choice
- * would have to silently drop the rest.
- */
 export interface GateCandidateSpec {
   heading: string;
   name: string;
   sub: string;
-  /** the identifier picking this candidate would bind the run to */
   eid?: string;
-  /** what made this candidate a candidate — never "the system said so" */
   matchedOn?: string;
-  /** the retained capture of this candidate in the source system */
   captureId?: string;
 }
 
-/** a gate's typed answers, authored beside the copy that explains them */
 export interface GateOptionSpec {
   key: string;
   label: string;
   detail?: string;
   intent: ActionIntent;
   command: DemoCommandKey;
-  /** Defaults to the gate banner; record approval is confined to Review. */
   placement?: ActionPlacement[];
   resolution?: string;
   confirm?: ActionConfirmWire;
@@ -2247,38 +1685,14 @@ export function actionsAt(actions: ActionDescriptorWire[], placement: ActionPlac
   return actions.filter((a) => a.placement.includes(placement));
 }
 
-// ---------------------------------------------------------------------------
-// Operator corrections to an extracted record (D8 / D19c, review surface)
-// ---------------------------------------------------------------------------
-
-/** where an extracted value came from. `operator` is a value a HUMAN typed. */
 export type RecordFieldSource = "paper" | "roster" | "ucpath" | "operator";
 
-/**
- * One value the operator changed on a review surface, as the approve command
- * carries it.
- *
- * Two fields here exist to stop the same lie. A machine read a name off a scan
- * at 0.97 confidence; the operator then re-typed it. The new value is NOT a
- * 0.97 paper read — it is an operator correction with no model confidence at
- * all, and the number that belonged to the old value must not follow the new
- * one. So `from` and `priorConfidence` keep the machine read verbatim, the
- * corrected field's source becomes `operator`, and its confidence is dropped
- * rather than inherited.
- *
- * A correction is EVIDENCE: it rides the approval into the run's receipt beside
- * the value it replaced, attributed and timestamped, so a later reader can tell
- * what the document said from what a person decided it said.
- */
 export interface RecordCorrectionWire {
   recordId: string;
   field: string;
-  /** the machine-read value, kept exactly as it was read */
   from: string;
-  /** what the operator typed */
   to: string;
   priorSource: RecordFieldSource;
-  /** the model confidence of the value being REPLACED — never of the new one */
   priorConfidence?: number;
   correctedBy: string;
   correctedAt: string;
@@ -2291,15 +1705,6 @@ export interface RecordFieldReading {
   confidence?: number;
 }
 
-/**
- * Turn a record's fields plus the operator's edit map into the corrections the
- * approve command carries. Pure, and the ONE place a correction is minted, so
- * the count shown on the approve bar and the list written to the receipt can
- * never be two different derivations.
- *
- * `edits` is keyed `<recordId>:<field label>` — the same key the surface types
- * into — and an edit equal to the read value is not a correction.
- */
 export function buildRecordCorrections(
   recordId: string,
   fields: RecordFieldReading[],
@@ -2325,20 +1730,13 @@ export function buildRecordCorrections(
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// The mock server's action policy — the ONE status→commands mapping
-// ---------------------------------------------------------------------------
-
 export interface ActionPolicyContext {
-  /** the status every surface renders (a group's is its rollup) */
   status: ProposedStatus;
-  /** the version the operator's surface was projected at — the CAS token */
   projectedVersion: number;
   memberCount: number;
   rejectedCount: number;
   title: string;
   workflow: DemoWorkflowRef;
-  /** how many writes are staged but not submitted — cancel copy names them */
   stagedWrites: number;
 }
 
@@ -2349,19 +1747,11 @@ const HIDE_CONFIRM = (what: string): ActionConfirmWire => ({
   tone: "destructive",
 });
 
-/**
- * Turn a row's facts into the commands the operator may issue. This is the
- * SERVER's job, done once. The client renders `actions[]` and never re-derives
- * it — which is why an action a fixture does not send has no button anywhere.
- */
 export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): ActionDescriptorWire[] {
   const out: ActionDescriptorWire[] = [];
   const v = ctx.projectedVersion;
   const isGroup = spec.rowType === "group";
 
-  // 1. Gate answers — usually above the tabs. Record approval is the one
-  //    deliberate exception: it is served only to the Review surface so the
-  //    operator cannot bypass the page-by-page pass from Logs.
   for (const opt of spec.gate?.options ?? []) {
     out.push({
       key: opt.key,
@@ -2378,8 +1768,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
     });
   }
 
-  // 2. A rejected child never became work. Delete is the ONLY thing it offers —
-  //    there is no task to retry, bump or cancel.
   if (spec.containment === "rejected") {
     out.push({
       key: "hide",
@@ -2395,7 +1783,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
     return out;
   }
 
-  // 3. Lifecycle commands.
   const cancelTree: ActionDescriptorWire = {
     key: "cancel-tree",
     kind: "command",
@@ -2405,8 +1792,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
     icon: "cancel",
     placement: ["footer", "menu"],
     expectedVersion: v,
-    // D16: cancelling a group cancels the whole tree, with NO confirmation and
-    // NO undo. Deliberately no `confirm` block — the tooltip carries the warning.
   };
   const cancelRun: ActionDescriptorWire = {
     key: "cancel",
@@ -2427,12 +1812,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
       tone: "destructive",
     },
   };
-  // THE FOOTER ↺. On a row that failed at a DELEGATED child it is the only
-  // replay left — the outcome bar's `Retry the lookup` twin is gone (item 19)
-  // — so it inherits that twin's confirm: same command, same replayed child,
-  // and the operator still reads what the replay does and what it will not
-  // touch before it happens. An ordinary failure keeps the bare ↺; there is
-  // nothing non-obvious to promise about retrying your own run.
   const replaysDelegatedChild = spec.mirroredFrom !== undefined && spec.subjectKind !== "file";
   const retry: ActionDescriptorWire = {
     key: "retry",
@@ -2487,19 +1866,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
       out.push(isGroup ? cancelTree : cancelRun);
       break;
     case "parked":
-      // NO RETRY AND NO RESUME — a blind retry on a write whose outcome is
-      // unknown is how you terminate somebody twice (D20). The two typed
-      // resolutions already pushed from `gate.options` are the only ways to
-      // settle the write itself.
-      //
-      // CANCEL IS NOT ONE OF THOSE, and withholding it was the bug. Operator:
-      // *"even for write parked, it should still have the x at footer for
-      // cancellation."* Cancelling stops the RUN; it does not claim the
-      // submitted write did or did not land, and it never reverses anything —
-      // which is exactly what the confirm copy has always said. A parked row
-      // was the only row in the product with an empty footer, so the operator
-      // could not stop a run that was going nowhere without first resolving a
-      // write they may have had no way to resolve yet.
       out.push(
         isGroup
           ? cancelTree
@@ -2515,10 +1881,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
       );
       break;
     case "failed": {
-      // A mirrored file failure and a delegated OCR review child have nothing
-      // useful to replay from the queue footer — the packet needs a new scan,
-      // and the OCR row's failure record is in the log stream. Other failed
-      // rows (incl. mirrored person lookups) keep ↺.
       const skipFooterRetry =
         (spec.mirroredFrom !== undefined && spec.subjectKind === "file") ||
         (spec.workflowId === "ocr" && spec.reviewOf !== undefined);
@@ -2535,21 +1897,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
       break;
   }
 
-  // 3b. The merged Data surface's own controls (D19c). They are descriptors
-  //     like everything else, which is what keeps "Save" out of the client's
-  //     hands: a row whose checkpoint may not be edited simply is not sent one.
-  //
-  //     The surface offers exactly TWO outcomes and never blurs them:
-  //       · this run carries on with these values  (same runId, same receipt)
-  //       · a NEW run starts from these values     (its own trace, its own receipt)
-  //     Which "save" arm appears depends on whether there is anything left to
-  //     continue — a finished run has a checkpoint to correct but no work to
-  //     release, so it is sent `edit-checkpoint`, not `continue-with-data`.
-  //
-  //     PARKED IS SENT NOTHING. A parked write's outcome is unknown, so
-  //     starting a run from its data is how a person gets terminated twice
-  //     (D20). The two typed park resolutions are its only exits, and they are
-  //     already on the gate.
   const reads = spec.data.filter((d) => d.dir === "read").length;
   const live = ctx.status === "running" || ctx.status === "queued";
   const resumable = ctx.status === "failed" || ctx.status === "cancelled";
@@ -2595,18 +1942,9 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
     });
   }
 
-  // 4. The one thing to DO about this row — rendered in the queue subline and
-  //    the log panel's outcome bar. Navigation, never a mutation.
   const outcomeAction = deriveOutcomeAction(spec, ctx);
   if (outcomeAction) out.push(outcomeAction);
 
-  // 5. Menu-only commands.
-  //
-  //    `menu` is the row's FULL command set, not a leftovers bin: every footer
-  //    and outcome descriptor above also carries the `menu` placement, so the
-  //    right-click menu on a row is served exactly what that row may do, and a
-  //    command the surface never sent is unreachable from it. The footer stays
-  //    the frequent subset; nothing lives ONLY in the footer.
   if (spec.rowType !== "member") {
     out.push({
       key: "rename",
@@ -2624,9 +1962,6 @@ export function deriveActions(spec: DemoRowSpec, ctx: ActionPolicyContext): Acti
 }
 
 function deriveOutcomeAction(spec: DemoRowSpec, ctx: ActionPolicyContext): ActionDescriptorWire | null {
-  // A failed packet whose OCR child broke has no queue-card outcome CTA —
-  // operator: the card carries the mirrored error and navigation chips only;
-  // re-upload and open-failure live in the log panel, not beside the title.
   if (spec.mirroredFrom && spec.subjectKind === "file") return null;
 
   switch (ctx.status) {

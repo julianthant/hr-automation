@@ -5,19 +5,15 @@ import { ROW_NODE_ID } from "./graph/graph-build.js";
 import type { OutlineModel, OutlineEntry } from "./graph/outline-build.js";
 
 interface EditorSidebarProps {
-  // Workflow picker
   list: WorkflowListEntry[];
   selected: string | null;
-  /** Live override count for the selected workflow (from the draft). */
   selectedCount: number;
   onSelect: (name: string) => void;
 
-  // Outline of the selected workflow (drops down from its row)
   outline: OutlineModel | null;
   focusedId: string | null;
   onFocus: (id: string) => void;
 
-  // Canvas view controls
   allCollapsed: boolean;
   onToggleAll: () => void;
   dataFlowOn: boolean;
@@ -27,14 +23,6 @@ interface EditorSidebarProps {
   onFit: () => void;
 }
 
-/**
- * The merged editor sidebar — workflow picker + outline in one panel. Picking a
- * workflow expands its outline inline (the presentation spine: queue row →
- * pipeline steps with op counts → delegation), so the whole workflow is reachable
- * without leaving the list. The Data Bank lives in the permanent right sidebar;
- * clicking an outline entry FOCUSES that lane on the canvas. The footer carries
- * the three canvas view controls.
- */
 export function EditorSidebar({
   list,
   selected,

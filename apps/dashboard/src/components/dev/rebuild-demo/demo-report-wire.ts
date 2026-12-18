@@ -1,25 +1,3 @@
-/**
- * DEV-ONLY — the ACTIVITY REPORT's wire shapes.
- *
- * `demo-feature-plan-2026-07-25.md` §1.6 (Activity report) / §6 #8, M2: "runs /
- * people / error-rate / hours-saved over spans + ledger (supervisor demo)".
- * The format was an open decision; this is the demo's answer to it.
- *
- * A supervisor-facing artifact is exactly where a tool starts lying, so three
- * rules are baked into the shape rather than left to the copy:
- *
- *  1. **Every count is derived from the SAME corpus and the SAME
- *     `effectiveStatus` the queue reads.** The report cannot claim a number the
- *     dashboard would contradict, because there is no second tally.
- *  2. **Hours saved is a typed ESTIMATE, not a measurement.** The per-workflow
- *     minutes are an operator-entered constant, carried with their provenance
- *     and rendered as such. Failed runs are excluded from the total — a run
- *     that broke cost time, it did not save any.
- *  3. **Non-terminal work is never counted as done.** Queued / running /
- *     waiting / parked rows are reported separately as OUTSTANDING, so a busy
- *     week cannot read as a finished one.
- */
-
 import { PROPOSED_STATUS, type ProposedStatus } from "./demo-status";
 import type { DemoRow } from "./demo-data";
 import { effectiveStatus } from "./demo-data";
@@ -27,30 +5,14 @@ import { ALL_DEMO_ROWS, DEMO_DAYS, dayLabel, dayOfRow, topLevelRowsForDay } from
 import { buildWorkflowCategoryGroups, DEMO_WORKFLOWS, type DemoWorkflowId } from "./demo-wire";
 import { DEMO_ARCHIVE, isTerminal } from "./demo-archive-wire";
 
-// ---------------------------------------------------------------------------
-// Spans
-// ---------------------------------------------------------------------------
-
 export interface ReportSpan {
   key: string;
   label: string;
   days: string[];
 }
 
-/** the key of the span that scopes the report to ONE day */
 export const REPORT_DAY_SPAN = "day";
 
-/**
- * The spans on offer for the day the app is looking at.
- *
- * **The single-day span is a function of the selected day, not a constant.**
- * It used to be pinned to `DEMO_DAY`, so the report answered for Saturday while
- * the nav said Thursday and nothing on the surface admitted the two were
- * different numbers — a supervisor-facing artifact quoting a day the operator
- * is not looking at. It now takes the day from the same place the queue and the
- * rail badges take it, and reaches the rows through the same
- * `topLevelRowsForDay` partition, so the three cannot disagree.
- */
 export function reportSpansForDay(day: string): ReportSpan[] {
   return [
     { key: REPORT_DAY_SPAN, label: dayLabel(day), days: [day] },
@@ -58,16 +20,6 @@ export function reportSpansForDay(day: string): ReportSpan[] {
   ];
 }
 
-// ---------------------------------------------------------------------------
-// The one operator-entered number in the whole report
-// ---------------------------------------------------------------------------
-
-/**
- * Minutes the operator says one run of each workflow takes by hand. **This is
- * the only figure in the report that is not measured**, which is why it lives
- * in one named constant with its provenance attached instead of being folded
- * invisibly into a total.
- */
 export const MANUAL_MINUTES: Record<DemoWorkflowId, number> = {
   separations: 22,
   onboarding: 35,
@@ -89,10 +41,6 @@ export const MANUAL_MINUTES: Record<DemoWorkflowId, number> = {
 export const MANUAL_MINUTES_PROVENANCE =
   "an operator-maintained minutes-per-run figure for each workflow. It is not measured anywhere, and the report says so every place it is used rather than once in a footnote.";
 
-// ---------------------------------------------------------------------------
-// The report
-// ---------------------------------------------------------------------------
-
 export interface WorkflowLine {
   workflowId: DemoWorkflowId;
   label: string;
@@ -103,7 +51,6 @@ export interface WorkflowLine {
   failed: number;
   cancelled: number;
   outstanding: number;
-  /** minutes saved = completed (verified + warnings) × the operator's estimate */
   minutesSaved: number;
 }
 
@@ -114,22 +61,12 @@ export interface LedgerLine {
   test: number;
 }
 
-/**
- * One rail CATEGORY's block of the per-workflow table, with its own subtotal.
- *
- * The table was fifteen flat rows in run-count order, which answers "which
- * workflow ran most" and nothing else. A supervisor's question is "how did
- * Onboarding do against Separations", and that is a question about the same
- * grouping the rail uses — so the report groups by each descriptor's OWN
- * `category`, exactly like the rail, and there is no second taxonomy to drift.
- */
 export interface CategoryBlock {
   label: string;
   lines: WorkflowLine[];
   subtotal: WorkflowLine;
 }
 
-/** the day's outstanding work, bucketed by WHAT IT IS WAITING ON */
 export interface OutstandingBucket {
   key: ProposedStatus;
   label: string;
@@ -146,13 +83,10 @@ export interface ActivityReport {
     failed: number;
     cancelled: number;
     outstanding: number;
-    /** distinct people touched — by EID, so one person in two runs counts once */
     people: number;
   };
-  /** failed ÷ terminal, as a percentage. Non-terminal rows are excluded. */
   errorRatePct: number;
   byWorkflow: WorkflowLine[];
-  /** the same lines, grouped by the rail's own categories, with subtotals */
   byCategory: CategoryBlock[];
   hoursSaved: number;
   ledger: LedgerLine[];
@@ -169,11 +103,6 @@ function statusBucket(status: ProposedStatus): CountBucket {
   return "outstanding";
 }
 
-/**
- * Distinct people in the span, counted over EVERY row including members —
- * a 50-person I-9 roster is 50 people, not one. A row with no EID is not a
- * person and is not counted as one.
- */
 function distinctPeople(days: Set<string>): number {
   const eids = new Set<string>();
   for (const row of Object.values(ALL_DEMO_ROWS)) {
@@ -216,7 +145,6 @@ export function buildActivityReport(span: ReportSpan, generatedAt: string): Acti
   }
 
   for (const line of perWorkflow.values()) {
-    // Only work that actually FINISHED saved anything. A failed run cost time.
     line.minutesSaved = (line.verified + line.warnings) * MANUAL_MINUTES[line.workflowId];
   }
 
@@ -228,9 +156,6 @@ export function buildActivityReport(span: ReportSpan, generatedAt: string): Acti
   const byWorkflow = [...perWorkflow.values()].sort((a, b) => b.runs - a.runs);
   const minutes = byWorkflow.reduce((n, line) => n + line.minutesSaved, 0);
 
-  // Grouped by the RAIL's own categories, from the same registry projection the
-  // rail reads — a category with no runs in this span is dropped rather than
-  // printed as a block of zeros, which is the same rule the rail applies.
   const byCategory: CategoryBlock[] = buildWorkflowCategoryGroups()
     .map((group) => {
       const lines = group.workflows
@@ -241,8 +166,6 @@ export function buildActivityReport(span: ReportSpan, generatedAt: string): Acti
     })
     .filter((block) => block.lines.length > 0);
 
-  // The ledger is never pruned and never archived, so it is the only block here
-  // that reaches back past the span's own rows.
   const ledgerMap = new Map<string, LedgerLine>();
   for (const run of DEMO_ARCHIVE) {
     for (const entry of run.ledger) {
@@ -273,11 +196,6 @@ export function buildActivityReport(span: ReportSpan, generatedAt: string): Acti
   };
 }
 
-/**
- * A category's own row, summed from its workflows. It carries a label rather
- * than a workflow id because nothing addresses it as a workflow — a subtotal
- * that pretends to be a line is a subtotal something eventually sorts.
- */
 function sumLines(label: string, lines: WorkflowLine[]): WorkflowLine {
   return lines.reduce<WorkflowLine>(
     (acc, line) => ({
@@ -305,25 +223,10 @@ function sumLines(label: string, lines: WorkflowLine[]): WorkflowLine {
   );
 }
 
-/** the report's own view of what is still open — the honest counterweight */
 export function outstandingRows(span: ReportSpan): DemoRow[] {
   return span.days.flatMap((day) => topLevelRowsForDay(day)).filter((row) => !isTerminal(effectiveStatus(row)));
 }
 
-/**
- * The outstanding work, BUCKETED BY WHAT IT IS WAITING ON.
- *
- * It used to be one flat wrap of seventeen status-pill-plus-name chips across
- * three lines — unscannable, uncountable, unactionable, and it answered none of
- * the four questions an operator actually has about open work. Those questions
- * ARE the four non-terminal statuses, so the bucket set is the status vocabulary
- * rather than a grouping invented for this surface, and a bucket with nothing in
- * it is dropped instead of printing a zero.
- *
- * The names are kept — one press away, per bucket — because "which four are
- * waiting on me" has to be answerable. Spraying them across the surface is what
- * made them unreadable, not their presence.
- */
 export const OUTSTANDING_ORDER: ProposedStatus[] = ["waiting", "parked", "running", "queued"];
 
 export function outstandingBuckets(span: ReportSpan): OutstandingBucket[] {

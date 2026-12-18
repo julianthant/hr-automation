@@ -1,6 +1,5 @@
 import { SharePointDownloadButton } from "@/components/run-modal/SharePointDownloadButton";
 
-/** Launchable workflows already have Start run in the queue header. */
 export function QueueEmptyCta({ workflow }: { workflow: string }) {
   if (workflow === "sharepoint-download") {
     return (

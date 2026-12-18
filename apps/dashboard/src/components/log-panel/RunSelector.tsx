@@ -16,7 +16,6 @@ interface RunSelectorProps {
   runs: RunInfo[];
   activeRunId: string | null;
   onSelect: (runId: string) => void;
-  /** Workflow id for per-run outcome labels (e.g. "Not found" for eid-lookup). */
   workflow: string;
   retryTarget?: {
     workflow: string;
@@ -31,22 +30,9 @@ interface RunSelectorProps {
     runId?: string | null;
     onDeleted: (id: string) => void;
   };
-  /**
-   * True when the most recent `/api/runs` refetch failed for at least one
-   * merged member — `runs` keeps its last-known-good list rather than being
-   * silently truncated, but this run history may be stale. Shows a
-   * distinguishable warning glyph instead of reading identically to "this
-   * confirmed run list has no other attempts."
-   */
   stale?: boolean;
 }
 
-/**
- * Display ordinal for a run. Prefers the backend-assigned `runOrdinal`
- * (chronological, 1-indexed, works for both `{id}#N` and UUID runIds).
- * Falls back to parsing `{id}#N` for legacy payloads that predate the
- * `runOrdinal` enrichment — and finally to 0 if neither is available.
- */
 function runNumber(run: RunInfo): number {
   if (typeof run.runOrdinal === "number" && run.runOrdinal > 0) return run.runOrdinal;
   const n = Number.parseInt(run.runId.split("#")[1] ?? "", 10);
@@ -79,14 +65,7 @@ function statusColor(run: RunInfo, workflow: string): string {
   return "text-muted-foreground";
 }
 
-/**
- * Dropdown of past + current runs for an entry. Sorted **numerically descending**
- * (most recent first, so #25 lists above #2 instead of "#1, #10, #11, …, #2"
- * which alphabetic sort would produce). Opens an ordered list of every run
- * with its status glyph; the trigger always shows the active run + a chevron.
- */
 export function RunSelector({ runs, activeRunId, onSelect, retryTarget, deleteTarget, workflow, stale }: RunSelectorProps) {
-  // Numeric desc — newest run on top regardless of how it was inserted upstream.
   const sortedRuns = useMemo(
     () => [...runs].sort((a, b) => runNumber(b) - runNumber(a)),
     [runs],
@@ -98,7 +77,6 @@ export function RunSelector({ runs, activeRunId, onSelect, retryTarget, deleteTa
   const activeNum = runNumber(active);
   const activeDisplay = runDisplayStatus(workflow, active);
   const totalRuns = sortedRuns.length;
-  // sortedRuns is desc (newest first), so index 0 = newest, last index = oldest
   const activeIndex = sortedRuns.findIndex((r) => r.runId === active.runId);
   const canGoNewer = activeIndex > 0;
   const canGoOlder = activeIndex < sortedRuns.length - 1;

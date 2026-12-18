@@ -97,11 +97,6 @@ import {
 import { DemoIntakeDialog } from "./DemoIntake";
 import { SOURCE_SHEETS } from "./demo-data-intake";
 
-// ---------------------------------------------------------------------------
-// The launcher
-// ---------------------------------------------------------------------------
-
-/** the queue toolbar's one primary control — the modal itself lives at the root */
 export function DemoRunStartButton({ onOpen }: { onOpen: () => void }) {
   return (
     <Button
@@ -109,22 +104,12 @@ export function DemoRunStartButton({ onOpen }: { onOpen: () => void }) {
       variant="brand"
       onClick={onOpen}
       icon={<Play aria-hidden className={dsIcon.sm} />}
-      // No `r` hint on the face of it. A shortcut badge on a control the
-      // operator presses with the pointer is a permanent reminder of a key
-      // they either already know or are not going to learn from a 10px chip —
-      // and it sits on the ONE primary in the toolbar, where the verb should
-      // end the eye's travel. The binding is unchanged and still discoverable
-      // where every other one is: the keyboard page.
       title="Start a run — any workflow, from anywhere (r)"
     >
       Start a run
     </Button>
   );
 }
-
-// ---------------------------------------------------------------------------
-// The workflow picker — the real rail categories, inside the modal
-// ---------------------------------------------------------------------------
 
 function matchesQuery(workflow: DemoWorkflowRef, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -147,9 +132,6 @@ function WorkflowPicker({ value, onChange }: { value: DemoWorkflowId; onChange: 
   return (
     <div className="hidden w-[204px] shrink-0 flex-col border-r border-[color:var(--ds-border)] min-[768px]:flex">
       <div className="box-content flex h-[var(--ds-h-sm)] shrink-0 items-center border-b border-[color:var(--ds-border)] px-[var(--ds-space-base)] py-[var(--ds-space-cozy)]">
-        {/* A plain labelled input rather than SearchInput: this filters a list
-            of fourteen, so a clear affordance would cost a control for a state
-            one keystroke undoes. */}
         <label className="flex min-w-0 items-center gap-[var(--ds-space-snug)]">
           <Search aria-hidden className={cn(dsIcon.sm, "shrink-0", dsFg.muted)} />
           <span className="sr-only">Filter workflows</span>
@@ -203,13 +185,6 @@ function WorkflowPicker({ value, onChange }: { value: DemoWorkflowId; onChange: 
         )}
       </nav>
 
-      {/* Not offered, and it says why. A workflow that simply vanishes from a
-          picker teaches the operator the list is arbitrary.
-
-          A DISCLOSURE, not a Popover: `dsLayer.menu` is z-20 and a Dialog is
-          z-40, so a popover opened from inside a modal renders BEHIND it — the
-          a11y tree says it opened and the screen says nothing happened. Anything
-          disclosed from inside a dialog stays inside the dialog. */}
       <div className="shrink-0 border-t border-[color:var(--ds-border)] p-[var(--ds-space-base)]">
         {showBlocked && (
           <dl className="mb-[var(--ds-space-snug)] flex max-h-[11rem] flex-col gap-[var(--ds-space-base)] overflow-y-auto">
@@ -234,10 +209,6 @@ function WorkflowPicker({ value, onChange }: { value: DemoWorkflowId; onChange: 
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// The peer methods — how you are starting it
-// ---------------------------------------------------------------------------
 
 const METHOD_ICON: Record<StartMethodKind, ReactNode> = {
   typed: <Keyboard aria-hidden className={dsIcon.sm} />,
@@ -294,10 +265,6 @@ function MethodTabs({
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// The input surfaces, one per method kind
-// ---------------------------------------------------------------------------
 
 function FileChoice({
   file,
@@ -362,9 +329,6 @@ function UploadInput({
             : "one file"}
         </span>
       </div>
-      {/* A plain list, deliberately: putting `role="group"` on the `<ul>`
-          overrides the list role and leaves every `<li>` an orphaned listitem.
-          The cards carry the checkbox/radio semantics themselves. */}
       <ul aria-label="Document" className="flex flex-col gap-[var(--ds-space-tight)]">
         {files.map((file) => (
           <li key={file.id}>
@@ -411,9 +375,6 @@ function TypedInput({
         description={method.parserLabel}
       >
         <Textarea
-          // Re-keyed per workflow so switching one puts the caret back in the
-          // box the operator is about to type into, rather than leaving focus
-          // parked on the rail entry they just clicked.
           key={workflowId}
           autoFocus
           rows={method.accepts.includes("personMatch") ? 4 : 2}
@@ -437,14 +398,8 @@ function TypedInput({
   );
 }
 
-// ---------------------------------------------------------------------------
-// The modal
-// ---------------------------------------------------------------------------
-
 function firstStartableId(label: string): DemoWorkflowId {
   const byLabel = startableWorkflows().find((w) => w.label === label);
-  // The panel you are on is the default; a panel whose workflow cannot be
-  // started falls to the first that can, rather than opening on nothing.
   return (byLabel ?? startableWorkflows()[0]).id;
 }
 
@@ -563,7 +518,6 @@ function DemoRunModal({
   formContract: Partial<Record<DemoWorkflowId, string>>;
   onContract: (workflow: DemoWorkflowId, token: string) => void;
   onOpenChange: (open: boolean) => void;
-  /** the Workflow Panel the operator is standing in — the modal's default */
   panelWorkflowLabel: string;
   onOpenIntake: (sheetId: string) => void;
 }) {
@@ -778,8 +732,6 @@ function DemoRunModal({
                 result={result}
                 onDismiss={() => setResult(null)}
                 onReload={() => {
-                  // The ONLY cure for a stale contract: rebuild the form on the
-                  // version the server actually serves, then look again.
                   onContract(workflowId, serverContractToken(workflow));
                   setResult(null);
                 }}
@@ -1055,12 +1007,6 @@ function DemoRunModal({
   );
 }
 
-/**
- * The modal plus the one surface it hands off to. Mounted at the shell's ROOT,
- * not inside the queue toolbar, because "reachable from anywhere" has to be
- * true on the Settings, Archive, Explorer and Report takeovers too — none of
- * which draw a toolbar.
- */
 export function DemoRunStartSurfaces({
   open,
   onOpenChange,

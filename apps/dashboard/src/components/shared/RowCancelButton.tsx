@@ -20,29 +20,12 @@ interface RowCancelButtonProps {
   runId?: string;
   date?: string;
   subject?: string;
-  /**
-   * Tracker entry — used to detect OCR-prep parent rows that must route through
-   * discard, and to read the row status when the action descriptor omits it.
-   */
   entry?: TrackerEntry;
-  /** Projection action descriptors — when set, cancel renders only when enabled. */
   actions?: WorkflowActionDescriptor[];
   size?: "sm" | "md";
   className?: string;
 }
 
-/**
- * Unified footer cancel (×). Self-hides exactly like {@link RetryButton} /
- * {@link DeleteButton}: when `actions` is provided it renders only if the
- * kernel marks `cancel` enabled (running + queued rows; never terminal rows).
- *
- * One button, three routes — picked from the target status, not a prop:
- *   - running row  → `status: "running"` → `buildCancelRunningHandler`
- *   - queued row   → `status: "pending"` → `buildCancelQueuedHandler`
- *   - OCR-prep row → queued cancel + OCR context → discard handler
- *
- * Contract 5: one `/api/cancel-queued` route, status discriminates the handler.
- */
 export function RowCancelButton({
   workflow,
   id,

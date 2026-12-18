@@ -21,14 +21,6 @@ export interface TaskDependencyChild {
 export interface TaskDependenciesState {
   summary: TaskDependencySummary | null;
   children: TaskDependencyChild[];
-  /**
-   * True whenever the last poll attempt did NOT succeed (network error, non-OK
-   * response, or `{ok:false}` body) or no poll has succeeded yet for the current
-   * parentRunId. Callers MUST treat `unknown: true` as "can't tell" — never as
-   * "0 pending" — and keep any gate (e.g. OCR Approve) disabled while it's true.
-   * Fail-loud: a failed/uncertain check must never read as "nothing pending / all
-   * clear".
-   */
   unknown: boolean;
 }
 
@@ -42,14 +34,6 @@ export type TaskDependencyPollResult =
   | { kind: "success"; summary: TaskDependencySummary | null; children: TaskDependencyChild[] }
   | { kind: "error" };
 
-/**
- * Pure reducer for one poll attempt. Extracted so the "don't clear state on
- * failure" fix is independently testable without a React render harness:
- * - `error` keeps the PRIOR summary/children untouched and marks `unknown`
- *   (a thrown/failed poll must never look like "0 pending").
- * - `success` replaces summary/children with the fresh response and clears
- *   `unknown` — this is the ONLY path that can clear it.
- */
 export function applyTaskDependencyPoll(
   prev: TaskDependenciesState,
   result: TaskDependencyPollResult,

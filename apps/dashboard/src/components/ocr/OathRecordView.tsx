@@ -14,12 +14,6 @@ export interface OathRecordViewProps {
 }
 
 
-/**
- * Oath review form — Empl ID, Printed Name, Date Signed, Employee
- * Signed?, Officer Signed? (only when applicable). Sign-in sheet rows
- * have `officerSigned: null` — we hide the field rather than show
- * Yes/No/N/A so the form scans cleanly for the 90% case.
- */
 export function OathRecordView({ record, onChange }: OathRecordViewProps) {
   const officerApplicable =
     record.officerSigned !== null && record.officerSigned !== undefined;

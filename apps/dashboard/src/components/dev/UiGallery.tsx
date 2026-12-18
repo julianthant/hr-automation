@@ -37,21 +37,6 @@ import { DEMO_ROWS, groupCounts } from "./rebuild-demo/demo-data";
 import { CommandResultFeed } from "./rebuild-demo/DemoActions";
 import { submitDemoCommand, type DemoCommandResult } from "./rebuild-demo/demo-commands";
 
-/**
- * DEV-ONLY — `?view=ui-gallery`.
- *
- * The dashboard's **specimen catalog**: every named surface of the rebuild,
- * one at a time, with its name, what it is, and where it is used. This is the
- * reference you point at when you say "make it look like X" — the demo
- * (`?view=rebuild-demo`) shows the surfaces WORKING TOGETHER, this shows them
- * INDIVIDUALLY and names them.
- *
- * Specimens render the demo's own components against the demo's world model,
- * so the catalog cannot drift from the thing it documents. The old "Proposals"
- * tab is retired — its 26 toggle mocks were a decision surface for choices that
- * are now built and visible here.
- */
-
 const NOOP = () => {};
 
 const STATIC_STATE: DemoQueueState = {
@@ -67,11 +52,6 @@ const STATIC_STATE: DemoQueueState = {
   tick: 0,
 };
 
-/**
- * The gallery shows specimens, not a working app: controls render (from each
- * row's own `actions[]`, so the button set is the real one) but do nothing.
- * `?view=rebuild-demo` is where commands actually run.
- */
 const STATIC_HANDLERS: DemoQueueHandlers = {
   onSelect: NOOP,
   onAction: NOOP,
@@ -83,10 +63,6 @@ const STATIC_HANDLERS: DemoQueueHandlers = {
   onOpenPanel: NOOP,
   onToggleBulk: NOOP,
 };
-
-// ===========================================================================
-// Catalog chrome
-// ===========================================================================
 
 function Specimen({
   name,
@@ -129,7 +105,6 @@ function Section({ title, sub }: { title: string; sub: string }) {
   );
 }
 
-/** a labelled swatch for the small named pieces */
 function Chip({ name, note, children }: { name: string; note?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-border/60 bg-card/40 px-2.5 py-2">
@@ -141,10 +116,6 @@ function Chip({ name, note, children }: { name: string; note?: string; children:
     </div>
   );
 }
-
-// ===========================================================================
-// TAB 1 — Queue Rows
-// ===========================================================================
 
 function QueueRowsTab() {
   return (
@@ -304,10 +275,6 @@ function QueueRowsTab() {
   );
 }
 
-// ===========================================================================
-// TAB 2 — Log Panels
-// ===========================================================================
-
 function LogPanelsTab() {
   return (
     <div className="grid grid-cols-1 gap-3">
@@ -348,10 +315,6 @@ function LogPanelsTab() {
     </div>
   );
 }
-
-// ===========================================================================
-// TAB 3 — Session Cards
-// ===========================================================================
 
 const TILE_STATES = {
   ready: { label: "Ready", cls: "border-success/30 bg-success/10 text-success", icon: Check },
@@ -663,10 +626,6 @@ function SessionCardsTab() {
   );
 }
 
-// ===========================================================================
-// TAB 4 — Controls
-// ===========================================================================
-
 const RAIL_ROWS = [
   { label: "Separations", total: 2, queued: 0, on: true, note: "Active — 3px primary accent, bold label, primary count." },
   { label: "I-9 Check", total: 1, queued: 6, on: false, note: "Queued work waiting behind the running item." },
@@ -786,9 +745,6 @@ function ControlsTab() {
 
       <Section title="Group indicators" sub="How a group reports its members without you opening anything." />
       <Specimen name="Status counts" kind="group header" what="Per-status member tallies. Icon shape carries the meaning, not colour alone; a retried member counts once even though both attempts stay in the list.">
-        {/* StatusCounts renders a FRAGMENT on purpose — the caller owns the
-            flex row, which is why one tally fits both a group header and a
-            count strip. Forget the wrapper and the numbers collide. */}
         <span className="flex items-center gap-2.5 whitespace-nowrap font-mono text-[10.5px]">
           <StatusCounts counts={{ done: i9.done + i9.warnings, running: i9.running, queued: i9.queued, failed: i9.failed }} />
         </span>
@@ -1100,7 +1056,6 @@ function ControlsTab() {
   );
 }
 
-/** the descriptors one real row actually ships, laid out as the wire sends them */
 function ActionDescriptorTable({ rowId }: { rowId: string }) {
   const row = DEMO_ROWS[rowId];
   return (
@@ -1131,13 +1086,6 @@ function ActionDescriptorTable({ rowId }: { rowId: string }) {
   );
 }
 
-/**
- * Produced by the REAL command service against REAL rows, so the copy in the
- * catalog cannot drift from the copy the operator sees.
- *  - applied  — deleting a finished onboarding run
- *  - conflict — bumping ws-priya, whose surface was projected at v3 (server v5)
- *  - rejected — retrying the oath-batch packet, whose signers are already signed
- */
 const SAMPLE_RESULTS: DemoCommandResult[] = [
   ["onb-jordan", "hide"],
   ["ws-priya", "bump"],
@@ -1149,10 +1097,6 @@ const SAMPLE_RESULTS: DemoCommandResult[] = [
     return action ? submitDemoCommand(row, action) : null;
   })
   .filter((r): r is DemoCommandResult => r !== null);
-
-// ===========================================================================
-// Shell
-// ===========================================================================
 
 type TabKey = "rows" | "panels" | "sessions" | "controls";
 

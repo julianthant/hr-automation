@@ -40,10 +40,6 @@ import {
   DEFAULT_IDLE_REFRESH_CADENCE,
 } from "@hr-automation/domain/idle-refresh";
 
-/* ----------------------------------------------------------------------
- * Auth-state visual tokens. Single source of truth for every system tile
- * so colors, icons, and labels never drift between surfaces.
- * -------------------------------------------------------------------- */
 const authColor: Record<AuthState, string> = {
   idle: "text-muted-foreground",
   authenticating: "text-info",
@@ -68,9 +64,6 @@ const authLabel: Record<AuthState, string> = {
   failed: "Failed",
 };
 
-// Health is orthogonal to auth and OVERRIDES the tile look when non-healthy
-// (a failed browser reads red regardless of its auth state). `healthy` is no
-// override — the auth maps drive the tile.
 const healthTone: Record<Exclude<BrowserHealth, "healthy">, string> = {
   refreshing: "bg-info/10 border-info/40",
   unhealthy: "bg-warning/10 border-warning/40",
@@ -96,15 +89,6 @@ function HealthIcon({ health, className }: { health: Exclude<BrowserHealth, "hea
   return <AlertTriangle className={className} />;
 }
 
-/**
- * Operator-facing daemon label. The instance identity stays numbered
- * ("Oath Upload 1", "Oath Upload 2") internally for stable start/end pairing,
- * but the card title shows just the bare workflow name — the trailing session
- * ordinal is always dropped, for every workflow and every instance. Cards are
- * disambiguated by their subtitle (the running run's trace id) + the live
- * elapsed timer, not by a title number. The full numbered identity stays in
- * the hover `title`.
- */
 function displayInstance(instance: string): string {
   return instance.replace(/\s\d+$/, "");
 }
@@ -155,7 +139,6 @@ function IdleCountdownRing({
   const cycleElapsedMs =
     cycling && elapsedMs >= refreshMs ? elapsedMs % refreshMs : elapsedMs;
   const overdue = !cycling && elapsedMs >= refreshMs;
-  /** 1 → just touched, 0 → idle reload due. */
   const remainingRatio = overdue
     ? 0
     : Math.max(0, Math.min(1, 1 - cycleElapsedMs / refreshMs));
@@ -243,10 +226,6 @@ function deriveSessionCardCopy(args: {
   }
 
   if (itemInFlight) {
-    // The footer is "what step is it in" — never a raw item id. With
-    // `step_change` events now flowing to session state (see emitStepChange),
-    // `currentStep` is populated for the run; the fallback only covers the
-    // brief window before the first step fires.
     const stepLabel = currentStep ? formatStepName(currentStep) : null;
     return { subline: stepLabel ?? "processing…", footerStep: stepLabel ?? "running…" };
   }
@@ -283,16 +262,6 @@ function deriveSessionCardCopy(args: {
   return { subline: wait, footerStep: "idle" };
 }
 
-/**
- * Mono-pill stop button. Matches the elapsed-time pill family (same height,
- * mono font, same border radius) so the right-stack reads as one visual unit.
- *
- * A click stops THIS daemon only (per-instance) via `/api/daemon/stop-instance`
- * — the workflow's other daemons keep running. The daemon hands its in-flight
- * item to a surviving peer when one exists, or fails it when this is the last
- * daemon. (The workflow-scoped "stop every daemon" action lives on the queue
- * toolbar's StopAllButton, not here.)
- */
 function StopPill({
   workflow,
   instance,
@@ -378,7 +347,6 @@ function StopPill({
           "rounded-md border inline-flex items-center justify-center gap-[3px]",
           "tracking-tight cursor-pointer select-none",
           "transition-colors",
-          // Default: hairline destructive outline, no fill
           "border-[hsl(0_84%_60%/0.30)] text-[hsl(0_84%_70%/0.85)] bg-transparent",
           "hover:bg-[hsl(0_84%_60%/0.12)] hover:text-[hsl(0_84%_75%)] hover:border-[hsl(0_84%_60%/0.55)]",
           sending && "opacity-60 cursor-wait",
@@ -401,7 +369,6 @@ type BrowserAction = "check" | "focus" | "refresh" | "reopen";
 const BROWSER_ACTIONS: ReadonlyArray<{
   action: BrowserAction;
   Icon: typeof Crosshair;
-  /** Short label for the overflow menu row. */
   menuLabel: string;
   verb: (system: string) => string;
   success: (system: string) => string;
@@ -414,20 +381,6 @@ const BROWSER_ACTIONS: ReadonlyArray<{
 
 type BrowserView = WorkflowInstanceState["sessions"][number]["browsers"][number];
 
-/**
- * One per-browser tile. The tile shows status at rest (clean — no buttons); a
- * **right-click / two-finger click** (context menu) on the tile opens a recovery
- * menu targeting THIS browser by `(workflow, instance, systemId)`:
- *   - Peek    — live screenshot of the browser.
- *   - Check   — probe health now (`/api/browser/check`).
- *   - Focus   — bring the Chromium window to front ("which browser is this?").
- *   - Refresh — reload the page (rung 1 recovery).
- *   - Reopen  — fresh tab on the same authenticated context (rung 2, no Duo).
- *   - Pause/Resume auto-recovery.
- * The tile IS the `ContextMenu` trigger (Radix `asChild`), so the menu opens at
- * the cursor on secondary-click — keeping the resting tile uncluttered and the
- * state label full-width.
- */
 function BrowserTile({
   b,
   workflow,
@@ -445,7 +398,6 @@ function BrowserTile({
   pidAlive: boolean;
   itemInFlight: boolean;
   idleBySystem: WorkflowInstanceState["idleBySystem"];
-  /** Open the live "peek" screenshot modal for this browser. */
   onPeek: () => void;
 }) {
   const systemId = b.system;
@@ -484,7 +436,6 @@ function BrowserTile({
     }
   };
 
-  // Pause/resume auto-recovery (toggle — icon + verb flip on `paused`).
   const toggleAutoRecovery = async () => {
     if (!workflow) return;
     const next = !paused;
@@ -509,16 +460,7 @@ function BrowserTile({
     }
   };
 
-  // Health overrides the tile look when non-healthy; otherwise the auth state
-  // drives it. Both are bound to THIS browser by id.
   const badHealth = b.health && b.health !== "healthy" ? b.health : undefined;
-  // `b.health` is undefined until the first `browser_health` probe lands (the
-  // monitor ticks every ~30s and skips while auth/a step owns the page) — that
-  // is a genuinely valid "not yet checked" window, not a confirmed-healthy one.
-  // Don't let it read identically to a probed-and-healthy browser: the idle
-  // countdown ring specifically claims "confirmed healthy AND being cycled",
-  // so it's gated on an ACTUAL healthy probe, not merely the absence of a bad
-  // one — otherwise a stalled/dead health monitor would look forever fine.
   const healthUnknown = b.authState === "authed" && !badHealth && b.health !== "healthy";
   const tone = badHealth ? healthTone[badHealth] : authBg[b.authState];
   const labelColor = badHealth ? healthColor[badHealth] : authColor[b.authState];
@@ -532,8 +474,6 @@ function BrowserTile({
       : healthUnknown
         ? `${systemId} · ${authLabel[b.authState]} · health not yet checked`
         : `${systemId} · ${authLabel[b.authState]}`;
-  // Append the browser's current url + a recovery trail so hovering a tile
-  // (esp. a failed/flapping one) shows where it actually is and how it got there.
   const trail =
     b.healthHistory && b.healthHistory.length >= 2
       ? `\nrecovery: ${b.healthHistory.map((h) => h.status).join(" → ")}`
@@ -561,9 +501,6 @@ function BrowserTile({
             {systemId}
           </span>
         </div>
-        {/* Idle ring shows only when CONFIRMED healthy + idle-refresh; a
-            non-healthy tile shows its health icon, and an unprobed tile shows
-            a neutral "not yet checked" glyph instead of implying it's fine. */}
         {b.health === "healthy" &&
           isIdleRefreshSystem(systemId) &&
           b.authState === "authed" &&
@@ -586,13 +523,10 @@ function BrowserTile({
             className="w-3 h-3 shrink-0 text-muted-foreground"
           />
         )}
-        {/* Always-visible cue that auto-recovery is paused for this browser. */}
         {paused && (
           <PauseCircle aria-label="auto-recovery paused" className="w-3 h-3 shrink-0 text-warning" />
         )}
       </div>
-      {/* State word gets the FULL tile width so the longest labels
-          ("Refreshing"/"Unhealthy") never truncate. */}
       <div className="mt-0.5 min-w-0 min-h-[14px]">
         <span
           className={cn(
@@ -606,7 +540,6 @@ function BrowserTile({
     </>
   );
 
-  // No live daemon to target → a plain, non-interactive status tile.
   if (!canControl) {
     return (
       <div className={tileClass} title={tip}>
@@ -681,11 +614,6 @@ function BrowserTile({
   );
 }
 
-/**
- * Live "peek" modal — fetches a synchronous viewport screenshot of one browser
- * (`GET /api/browser/screenshot`) so the operator can SEE what's wrong without
- * hunting for the physical Chromium window. Esc / click-outside / × to close.
- */
 function BrowserPeekModal({
   workflow,
   instance,
@@ -743,32 +671,9 @@ function BrowserPeekModal({
 interface WorkflowBoxProps {
   workflow: WorkflowInstanceState;
   reassignable?: boolean;
-  /**
-   * Collapsed top-level QUEUED surface count for this card's workflow (backend
-   * `wfQueuedCounts`, threaded from `TerminalDrawer`). The SAME collapse model
-   * as the rail total, so the footer "N queued" chip never shows the inflated
-   * raw delegated-member count the old `useQueueDepth` read produced (ISS-002).
-   */
   queued: number;
 }
 
-/**
- * Horizontal session card rendered inside `TerminalDrawer`. The visual
- * contract mirrors the production `WorkflowBox` (rounded-xl, title,
- * mono subline, 2×2 browser tile grid) so the read carries over from the
- * old vertical right-rail. Additions in this iteration:
- *
- *   - Workflow icon next to the title (lucide; matches workflow type).
- *   - Right-stack: always-visible mono `× stop` pill above the live
- *     elapsed timer, both right-aligned and width-aligned.
- *   - Footer row: queued-depth chip + the formatted current step text
- *     replaces the prior pid display.
- *   - Click → focused-card ring (state on `useTerminalDrawer`). The
- *     receiving panels haven't wired focus consumption yet — visual only
- *     for now.
- *   - Cyan border tint when an item is in-flight (distinct from the
- *     amber duo-glow on individual browser tiles).
- */
 export function WorkflowBox({ workflow, reassignable = false, queued }: WorkflowBoxProps) {
   const {
     instance,
@@ -795,10 +700,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
 
   const [peekSystem, setPeekSystem] = useState<string | null>(null);
 
-  // A daemon that crashed on launch has no live session to render. Bail out
-  // AFTER all hooks are declared so hook order stays identical across renders
-  // (Rules of Hooks) — a crashed daemon carries an empty `sessions` array, so
-  // the hooks above are harmless no-ops in that case.
   if (workflow.crashedOnLaunch) {
     return (
       <button
@@ -834,21 +735,14 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
     queued,
   });
 
-  // Subtitle: the running run's trace id WHILE in flight (correlates the live
-  // card with its queue row/logs); once the item finishes, fall back to the
-  // phase subline rather than leaving a stale trace id in the description.
   const subtitle = itemInFlight && currentTraceId ? currentTraceId : subline;
 
-  // Card border tint reflects "current state" — in-flight cards get a
-  // subtle cyan ring so an operator can pick out the working session
-  // among many at a glance. Focused trumps in-flight (primary ring).
   const borderClass = isFocused
     ? "border-primary shadow-[0_0_0_1px_hsl(var(--primary)/0.6),0_0_14px_hsl(var(--primary)/0.18)]"
     : itemInFlight && active
       ? "border-log-cyan/30 shadow-[0_0_0_1px_color-mix(in_srgb,var(--log-cyan)_10%,transparent)]"
       : "border-border";
 
-  // Footer right slot — lifecycle descriptor (matches header subline semantics).
   const stepLabel = footerStep;
 
   const stepClass = !active
@@ -863,12 +757,8 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
             ? "text-muted-foreground"
             : "text-info";
 
-  // Workflow icon — resolved from the registry's `iconName` declaration,
-  // with a generic `Workflow` fallback + console.warn for missing entries.
   const Icon = getWorkflowIcon(meta?.iconName);
 
-  // Step list for micro pipeline — pulled from registry. Cap at ~10 dots
-  // so wide step lists don't blow out the card. Highlight current step.
   const steps = meta?.steps ?? [];
   const currentIdx = currentStep ? steps.findIndex((s) => s === currentStep) : -1;
 
@@ -876,8 +766,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
     <div
       className={cn(
         "shrink-0 w-[290px] rounded-xl border bg-card/60 transition-[border-color,box-shadow,opacity]",
-        // h-full + parent items-stretch makes every card fill the tallest
-        // card's height instead of hugging its own content.
         "h-full flex flex-col cursor-pointer",
         active ? "" : "opacity-55",
         borderClass,
@@ -887,7 +775,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
       aria-label={`${instance} session`}
     >
       <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-2 flex-1">
-        {/* Header: (icon + title + subline) + right-stack */}
         <div className="flex items-start gap-2 min-w-0">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -903,8 +790,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
                 {displayInstance(instance)}
               </span>
             </div>
-            {/* Subtitle: trace id while in flight, else the phase subline
-                (idle/complete/authenticating) — see `subtitle` above. */}
             <div
               className="mt-0.5 text-[10.5px] font-mono text-muted-foreground truncate leading-tight"
               title={subtitle}
@@ -913,8 +798,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
             </div>
           </div>
 
-          {/* Right-stack: × stop on top, elapsed below. Both share width
-              via min-w on the column so they read as one anchored unit. */}
           <div className="flex flex-col gap-1 items-stretch shrink-0 min-w-[64px]">
             {active && pidAlive && workflowName ? (
               <StopPill
@@ -930,9 +813,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
               className={cn(
                 "font-mono text-[10px] leading-[1.3] tabular-nums text-center px-[7px] py-[2px] rounded-md",
                 "border border-transparent bg-muted text-muted-foreground tracking-tight",
-                // Highlight when duo has been pending long enough that the
-                // operator should look at their phone — uses the same amber
-                // family as the duo tile glow.
                 /duo|auth/i.test(currentStep ?? "") &&
                   /^([1-9]\d*|0)m \d{2}s$/.test(elapsed) &&
                   parseInt(elapsed.split("m")[0] || "0", 10) >= 1 &&
@@ -946,8 +826,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
           </div>
         </div>
 
-        {/* System lane: keep its height even before a workflow has browser
-            sessions so the micro pipeline lines up across all cards. */}
         <div className="min-h-[43px]">
           {browsers.length > 0 && (
             <div className="grid grid-cols-2 gap-1">
@@ -968,14 +846,8 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
           )}
         </div>
 
-        {/* Spacer — pushes the lower block (step pipeline + footer) to the
-            BOTTOM of the card so it aligns across cards regardless of how many
-            browser rows each has (1-row Person Lookup vs 2-row Separation). */}
         <div aria-hidden className="flex-1 min-h-0" />
 
-        {/* Micro step pipeline — small dots showing lifecycle position
-            for the instance's current step. Only renders when we have
-            both a registered step list and at least 2 steps. */}
         {steps.length >= 2 && (
           <div className="flex items-center gap-0 pt-1" data-session-step-pipeline aria-hidden>
             {steps.map((s, i) => {
@@ -1008,7 +880,6 @@ export function WorkflowBox({ workflow, reassignable = false, queued }: Workflow
           </div>
         )}
 
-        {/* Footer: queued chip + spacer + current-step descriptor. */}
         <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground min-h-[16px]">
           {queued > 0 && (
             <span className="inline-flex items-center gap-1 px-1.5 py-[2px] rounded bg-primary/10 text-primary leading-none">

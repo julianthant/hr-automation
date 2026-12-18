@@ -3,28 +3,6 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dsFocus, dsIcon, dsLayer, dsMotion, dsRadius, dsText } from "./tokens";
 
-/**
- * DEV-ONLY — data display primitives: Table, ProgressBar, TimelineSteps.
- *
- * Density is the point. These render a lot of rows in a little space without
- * becoming a wall: hairline separators instead of zebra stripes, tabular
- * numerals everywhere a value can change, and one accent per row at most.
- */
-
-/* =========================================================================
- * Table
- * ====================================================================== */
-
-/**
- * ```tsx
- * <Table label="Queued runs">
- *   <THead><TR><TH>Person</TH><TH align="right">Elapsed</TH></TR></THead>
- *   <TBody><TR><TD>…</TD><TD align="right" numeric>2m 14s</TD></TR></TBody>
- * </Table>
- * ```
- * `label` is required: a table without an accessible name is a grid of
- * mystery to anyone not looking at it.
- */
 export function Table({
   label,
   layout = "auto",
@@ -32,14 +10,6 @@ export function Table({
   children,
 }: {
   label: string;
-  /**
-   * `fixed` sizes the columns from the first row (or a `<colgroup>`) and never
-   * re-measures. Reach for it whenever the BODY IS WINDOWED: an `auto` table
-   * measures whatever rows are currently mounted, so a virtualised list
-   * re-computes its columns on every scroll and the whole grid shivers. It is
-   * also what lets a section header span the row without dragging the columns
-   * around with it.
-   */
   layout?: "auto" | "fixed";
   className?: string;
   children: ReactNode;
@@ -59,7 +29,6 @@ export function Table({
   );
 }
 
-/** Sticky by default — the header must survive scrolling a long queue. */
 export function THead({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <thead className={cn("sticky top-0", dsLayer.sticky, "bg-[var(--ds-surface-2)]", className)}>
@@ -112,7 +81,6 @@ export function TH({
   ...props
 }: ThHTMLAttributes<HTMLTableCellElement> & {
   align?: "left" | "right" | "center";
-  /** present = sortable; drives `aria-sort` and the indicator glyph */
   sort?: DsSortDirection;
   onSort?: () => void;
 }) {
@@ -161,7 +129,6 @@ export function TD({
   ...props
 }: TdHTMLAttributes<HTMLTableCellElement> & {
   align?: "left" | "right" | "center";
-  /** monospace + tabular — use it for every id, count, duration and amount */
   numeric?: boolean;
 }) {
   return (
@@ -181,16 +148,6 @@ export function TD({
   );
 }
 
-/* =========================================================================
- * ProgressBar
- * ====================================================================== */
-
-/**
- * Determinate when you know the denominator (`value`/`max`), indeterminate
- * when you do not. Never fake a determinate bar — a progress bar that lies
- * about how far along a UCPath transaction is teaches the operator to ignore
- * every bar in the product.
- */
 export function ProgressBar({
   value,
   max = 100,
@@ -199,10 +156,8 @@ export function ProgressBar({
   showValue,
   className,
 }: {
-  /** omit for an indeterminate bar */
   value?: number;
   max?: number;
-  /** accessible name — required */
   label: string;
   tone?: "accent" | "success" | "warning" | "danger";
   showValue?: boolean;
@@ -250,16 +205,11 @@ export function ProgressBar({
   );
 }
 
-/* =========================================================================
- * TimelineSteps
- * ====================================================================== */
-
 export type DsStepState = "done" | "current" | "pending" | "failed" | "skipped";
 
 export interface DsStep {
   label: string;
   state: DsStepState;
-  /** a duration or a note shown under the label in the `full` variant */
   detail?: string;
 }
 
@@ -279,14 +229,6 @@ const STEP_TEXT: Record<DsStepState, string> = {
   skipped: "text-[color:var(--ds-fg-faint)] line-through",
 };
 
-/**
- * Where a run is, without opening it.
- *
- * `compact` is the one-line dot rail for a card header — it is decorative, so
- * it carries an accessible summary instead of per-dot semantics. `full` is
- * the labelled list for a detail panel; the in-flight step is marked with
- * `aria-current="step"`.
- */
 export function TimelineSteps({
   steps,
   variant = "compact",
@@ -364,10 +306,6 @@ export function TimelineSteps({
     </ol>
   );
 }
-
-/* =========================================================================
- * KeyValue — the fact list under a run, a receipt or a record
- * ====================================================================== */
 
 export function KeyValueList({
   items,

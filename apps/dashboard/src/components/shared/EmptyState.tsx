@@ -6,7 +6,6 @@ interface EmptyStateProps {
   icon: LucideIcon;
   title: string;
   description: string;
-  /** Optional call-to-action rendered under the description (e.g. a Run button). */
   action?: ReactNode;
   className?: string;
 }

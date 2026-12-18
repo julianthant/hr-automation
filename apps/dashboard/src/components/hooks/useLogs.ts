@@ -17,15 +17,6 @@ export function appendCappedLogs(prev: LogEntry[], next: LogEntry[]): LogEntry[]
   return capLogWindow([...prev, ...next]);
 }
 
-/**
- * Fetch initial logs + SSE stream for live updates.
- * Returns collapsed logs (consecutive duplicates merged with count badge).
- *
- * Strategy: SSE is the sole data source after connection. The initial fetch
- * is skipped — the backend SSE endpoint sends ALL existing logs on first
- * tick (within 500ms), then only new ones. This avoids the race condition
- * where initial fetch and SSE both return overlapping data.
- */
 export function useLogs(
   workflow: string,
   itemId: string | null,
@@ -42,7 +33,6 @@ export function useLogs(
     appendFn: appendCappedLogs,
   });
 
-  // Collapse consecutive duplicate messages (memoized so it doesn't re-run on every parent render)
   const collapsed = useMemo(() => {
     const out: CollapsedLogEntry[] = [];
     for (const log of rawLogs) {

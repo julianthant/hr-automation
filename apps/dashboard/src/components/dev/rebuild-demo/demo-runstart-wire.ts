@@ -1,41 +1,3 @@
-/**
- * DEV-ONLY — the WIRE CONTRACT for the run-START half of the product.
- *
- * The demo could show every state a run reaches and no way to create one. This
- * file is the missing half of `demo-wire.ts`: the **Enqueue** command family
- * (`docs/rebuild/reviews/demo-feature-plan-2026-07-25.md` §1.3 — "typed
- * input-run / upload-run starts; policies `reject-active` | `supersede-active` |
- * `allow-parallel`; instance prod/test request; dry-run flag") plus the corpora
- * a start picks from.
- *
- * **What it deliberately no longer holds: a per-workflow spec table.** Wave 10
- * moved every "what does this workflow accept, and what sub-selections does it
- * offer" fact onto the workflow's own descriptor (`DemoWorkflowRef.start`,
- * `demo-wire.ts`), the same move wave 7 made for rail categories. This file
- * consumes that capability; it never restates it, so a workflow registered
- * tomorrow gets a correct modal with no edit here.
- *
- * Three rules, the same three that keep `demo-wire.ts` honest:
- *
- *  1. **The plan is SERVER-derived, not client-guessed.** `deriveStartPlan` is
- *     the mock server answering "what will this create?" from the chosen
- *     method's own `coordinator` shape. The Run Modal renders that answer; it
- *     never branches on a workflow id to decide what a packet looks like. That
- *     is what makes ratified decision **D6** mechanical rather than decorative:
- *     `oath-upload` declares `coordinator: "single-run"` + `linkedPanel`, so it
- *     structurally CANNOT be drawn as a member fan-out.
- *  2. **Enqueue is a command, so it has three outcomes.** `submitDemoEnqueue`
- *     returns the same `applied | conflict | rejected` union every other
- *     command returns (the type is imported from `demo-commands.ts` — there is
- *     one union in the demo, not two). A start button that can only succeed
- *     teaches the operator that starting works.
- *  3. **Nothing is previewed that a real backend could not serve.** A trace id
- *     is stamped at enqueue, so the plan says "assigned at enqueue" rather than
- *     inventing one — and a PDF's plan counts PAGES, never people, because
- *     before the review reads the document nobody knows how many people are in
- *     it.
- */
-
 import type { ProposedStatus } from "./demo-status";
 import type { DemoCommandResultState } from "./demo-commands";
 import {
@@ -55,32 +17,13 @@ import {
   type SystemKey,
 } from "./demo-wire";
 
-// ---------------------------------------------------------------------------
-// Instance resolution — prod vs test, per system (doc 11 §4)
-// ---------------------------------------------------------------------------
-
 export type SystemInstance = "prod" | "test";
 
 export type InstanceChoice = Partial<Record<SystemKey, SystemInstance>>;
 
-/**
- * Every system's entry hosts, keyed by instance.
- *
- * This used to be a Settings section of seven editable override boxes, and it
- * was the wrong shape twice over: an override is a GLOBAL flip with no expiry
- * that silently redirects every future run, and there is nothing an operator
- * types here that the deployment does not already know. What an operator
- * actually asks is *"am I testing against staging on THIS run?"* — a per-run
- * question, answered by the run modal's instance selector, which now prints the
- * host each choice resolves to so the answer is a fact and not a promise.
- *
- * A system with no `test` host cannot be pointed at one; the selector says so
- * rather than offering a choice that would silently fall back to production.
- */
 export interface SystemInstanceWire {
   label: string;
   hosts: { prod: string; test?: string };
-  /** why a test instance exists for this system, or why one does not */
   note: string;
 }
 
@@ -126,16 +69,10 @@ export const SYSTEM_LABEL: Record<SystemKey, string> = Object.fromEntries(
   (Object.keys(DEMO_SYSTEM_INSTANCES) as SystemKey[]).map((s) => [s, DEMO_SYSTEM_INSTANCES[s].label]),
 ) as Record<SystemKey, string>;
 
-/** whether this system CAN be pointed at a test host at all */
 export function systemHasTestInstance(system: SystemKey): boolean {
   return DEMO_SYSTEM_INSTANCES[system].hosts.test !== undefined;
 }
 
-/**
- * The host a choice resolves to. FAILS LOUD rather than falling back to
- * production for a `test` choice on a system with no test host — a silent
- * substitution here is a real write on the real system.
- */
 export function systemHost(system: SystemKey, instance: SystemInstance): string {
   const spec = DEMO_SYSTEM_INSTANCES[system];
   if (instance === "prod") return spec.hosts.prod;
@@ -144,7 +81,6 @@ export function systemHost(system: SystemKey, instance: SystemInstance): string 
   return test;
 }
 
-/** every system the target drives, resolved — a system left unset is `prod` */
 export function resolveInstances(workflow: DemoWorkflowRef, choice: InstanceChoice): Record<string, SystemInstance> {
   const out: Record<string, SystemInstance> = {};
   for (const system of workflow.systems) {
@@ -156,10 +92,6 @@ export function resolveInstances(workflow: DemoWorkflowRef, choice: InstanceChoi
 export function testSystems(workflow: DemoWorkflowRef, choice: InstanceChoice): SystemKey[] {
   return workflow.systems.filter((s) => systemHasTestInstance(s) && choice[s] === "test");
 }
-
-// ---------------------------------------------------------------------------
-// Entry validation — LOUD, per value, before anything is enqueued
-// ---------------------------------------------------------------------------
 
 export type EntryProblemCode =
   | "not-an-eid"
@@ -175,13 +107,10 @@ export interface EntryProblem {
 }
 
 export interface ParsedEntry {
-  /** 1-based position in the typed list — a message always names the value */
   position: number;
   raw: string;
-  /** which of the accepted kinds this value was read as */
   kind?: StartValueKind;
   problem?: EntryProblem;
-  /** the value as the parser normalized it (trimmed, digits stripped of spaces) */
   value: string;
 }
 
@@ -190,12 +119,6 @@ const DOC_ID_RE = /^\d{3,6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 const NAME_RE = /^[^\d@]{2,}$/;
 
-/**
- * The order kinds are TESTED in, which is not the order they are declared in.
- * An address is unambiguous, then a fixed-width id, then a shorter id, and a
- * name is only ever the fallback — so a token is classified by what it IS
- * rather than by which kind the workflow happened to list first.
- */
 const PERSON_MATCH_RE = /^.+,\s*.+,\s*(?:x|\d{1,2}\/\d{1,2}\/\d{4}),\s*(?:x|\d{9})$/i;
 
 function isPersonMatch(value: string): boolean {
@@ -235,15 +158,6 @@ function classify(value: string, accepts: readonly StartValueKind[]): StartValue
   return undefined;
 }
 
-/**
- * Parse the typed box against what this workflow's typed method ACCEPTS.
- *
- * Every value is either a recognized entry or a NAMED problem — a value is
- * never silently dropped, never trimmed into validity, never "best-effort"
- * coerced. The separator is served (a person-lookup list holds
- * `Battistessa, Johnnie`, so its separator is a semicolon); a newline always
- * separates too, because a pasted column is a list in every reading of it.
- */
 export function parseEntries(
   text: string,
   accepts: readonly StartValueKind[],
@@ -257,7 +171,6 @@ export function parseEntries(
     const raw = rawToken.trim();
     if (raw === "") return;
     const position = out.length + 1;
-    // Whitespace inside a pure-digit id is a typo, not a separator.
     const value = /^[\d\s]+$/.test(raw) ? raw.replace(/\s+/g, "") : raw.replace(/\s+/g, " ");
     const key = value.toLowerCase();
 
@@ -296,13 +209,6 @@ export function parseEntries(
   return out;
 }
 
-/**
- * The resolved display name for a subject the backend already knows. This is a
- * MOCK of the roster/CRM resolution the real backend performs after the run
- * starts — it exists so the demo can show the pending→resolved title phase.
- * A subject that is not here stays in its pending phase, which is the honest
- * outcome for a person nobody has looked up yet.
- */
 export const RESOLVED_SUBJECTS: Record<string, { name: string; eid: string }> = {
   "10084412": { name: "Maria Delgado", eid: "10084412" },
   "10091755": { name: "Rosa Iglesias", eid: "10091755" },
@@ -316,12 +222,6 @@ export const RESOLVED_SUBJECTS: Record<string, { name: string; eid: string }> = 
   "battistessa, johnnie": { name: "Johnnie Battistessa", eid: "10873698" },
 };
 
-/**
- * The pending→resolved title phase, as the queue will render it. `pending` is
- * what the row shows the moment it is enqueued; `resolved` is what it shows
- * once the subject has actually been looked up. Nothing here guesses: a subject
- * the backend does not know STAYS pending, which is the honest state.
- */
 export function titlePhases(entry: ParsedEntry): {
   pending: { title: string; subtitle: string };
   resolved: { title: string; subtitle: string } | null;
@@ -340,7 +240,6 @@ export interface UploadFileFixture {
   fileName: string;
   kind: UploadAccepts;
   sizeLabel: string;
-  /** the ONE thing a parser knows before reading: how many pages. Never people. */
   pageCount: number;
 }
 
@@ -354,15 +253,8 @@ export const UPLOAD_FILES: UploadFileFixture[] = [
   { id: "i9-scan", fileName: "I9_Retention_Scan.pdf", kind: "pdf", sizeLabel: "3.1 MB", pageCount: 9 },
 ];
 
-/**
- * What the server already has a live run for. This is a fact the FORM cannot
- * know, which is exactly why `rejected` exists in the protocol — the modal
- * shows it up front so the refusal is never a surprise, and the server refuses
- * it again anyway.
- */
 export interface ActiveStartFixture {
   workflow: DemoWorkflowId;
-  /** the normalized subject or file name the active run holds */
   subject: string;
   label: string;
   note: string;
@@ -389,14 +281,9 @@ export const ACTIVE_STARTS: ActiveStartFixture[] = [
   },
 ];
 
-/** the first subject in this start that the server already has a run for */
 export function activeConflictFor(workflow: DemoWorkflowId, subjects: readonly string[]): ActiveStartFixture | undefined {
   return ACTIVE_STARTS.find((a) => a.workflow === workflow && subjects.some((s) => s === a.subject));
 }
-
-// ---------------------------------------------------------------------------
-// The plan — what this start WILL create, before anything is committed
-// ---------------------------------------------------------------------------
 
 export type PlanRole = "group" | "run" | "review" | "member" | "linked";
 
@@ -406,9 +293,7 @@ export interface EnqueuePlanRow {
   rowType: "run" | "group" | "member";
   containment?: "member" | "linked" | "rejected";
   title: string;
-  /** the "EID if present, else the trace id" rule — pre-enqueue there is no id */
   subtitle: string;
-  /** the Workflow Panel entry this row will live in */
   panel: string;
   bornAs: ProposedStatus | "not yet created";
   note?: string;
@@ -417,7 +302,6 @@ export interface EnqueuePlanRow {
 export interface EnqueuePlan {
   headline: string;
   rows: EnqueuePlanRow[];
-  /** the ratified decisions this shape obeys, in the operator's own words */
   decisions: string[];
   warnings: string[];
 }
@@ -426,21 +310,13 @@ const TRACE_PENDING = "trace id assigned at enqueue";
 
 const pages = (n: number) => `${n} page${n === 1 ? "" : "s"}`;
 
-/** what the operator is starting FROM — the method plus whatever it collected */
 export interface StartSubject {
   workflow: DemoWorkflowRef;
   method: StartMethodWire;
-  /** typed only */
   entries?: ParsedEntry[];
-  /** upload only — every file picked, in pick order */
   files?: UploadFileFixture[];
 }
 
-/**
- * The mock server's answer to "what will this create?", derived from the chosen
- * method's own `coordinator` shape. The Run Modal renders this and nothing
- * else, so the preview cannot drift from what enqueue actually does.
- */
 export function deriveStartPlan(subject: StartSubject): EnqueuePlan {
   switch (subject.method.kind) {
     case "typed":
@@ -448,9 +324,6 @@ export function deriveStartPlan(subject: StartSubject): EnqueuePlan {
     case "bare":
       return deriveBarePlan(subject.workflow);
     case "spreadsheet":
-      // Deliberately no rows. A sheet has no plan until it has a header row and
-      // a column mapping, and a preview that guessed one would be guessing the
-      // very thing the intake exists to make an operator decide.
       return {
         headline: "The intake derives this plan, not the modal",
         rows: [],
@@ -533,10 +406,8 @@ interface DocumentPlanInput {
   title: string;
   pageCount: number;
   documentNoun: string;
-  /** where the pages came from, when it is not the title itself */
   source?: string;
   keyPrefix?: string;
-  /** `single-run` only — where its `linked` children live, and what they are called */
   linkedPanel?: DemoWorkflowId;
   linkedNoun?: string;
 }
@@ -696,11 +567,6 @@ export function deriveTypedPlan(workflow: DemoWorkflowRef, entries: ParsedEntry[
   };
 }
 
-// ---------------------------------------------------------------------------
-// The Enqueue command — applied | conflict | rejected, same union as the rest
-// ---------------------------------------------------------------------------
-
-/** doc 03 §2.4 — what to do when the same subject/document is already running */
 export type EnqueuePolicy = "reject-active" | "supersede-active" | "allow-parallel";
 
 export const ENQUEUE_POLICY_LABEL: Record<EnqueuePolicy, string> = {
@@ -714,12 +580,9 @@ export interface DemoEnqueueResult {
   state: DemoCommandResultState;
   headline: string;
   detail: string;
-  /** rejected only — a typed code, never a bare string */
   code?: string;
-  /** conflict only — the start CONTRACT the form was built against vs the server's */
   expectedContract?: string;
   serverContract?: string;
-  /** applied only — what was actually created */
   created?: EnqueuePlanRow[];
   clock: string;
   requestedBy: string;
@@ -729,14 +592,7 @@ export interface DemoEnqueueResult {
 
 export interface EnqueueRequest {
   workflow: DemoWorkflowId;
-  /**
-   * The START CONTRACT the form was built against — the CAS token, and
-   * deliberately not a version number. A form goes stale because the run's
-   * SHAPE moved, not because a label was reworded, so a minor bump leaves every
-   * open form valid and this token untouched.
-   */
   expectedContract: string;
-  /** which peer method started it */
   method: StartMethodKind;
   plan: EnqueuePlan;
   policy: EnqueuePolicy;
@@ -744,45 +600,26 @@ export interface EnqueueRequest {
   duplicateCheck?: boolean;
   crmCheck?: boolean;
   instances: InstanceChoice;
-  /** the resolved sub-selections — a hidden choice is not in here */
   choices?: Record<string, string>;
-  /** what the start is about, in the operator's words */
   scopeLabel?: string;
-  /** a subject/document the server already has an active run for */
   activeConflictSubject?: string;
   tick?: number;
 }
 
-/**
- * The server's CURRENT start contract per workflow. `i9-check` is deliberately
- * one MAJOR ahead of the registry the demo's forms are built from, so a start
- * submitted against the stale contract comes back `conflict` — the CAS path is
- * reachable by clicking, not just describable.
- *
- * A minor bump never appears here: it does not move the shape, so it does not
- * move the contract.
- */
 export const SERVER_CONTRACT_TOKEN: Partial<Record<DemoWorkflowId, string>> = {
   "i9-check": startContractToken(DEMO_WORKFLOWS["i9-check"], DEMO_WORKFLOWS["i9-check"].version + 1),
 };
 
-/** the contract token the server would compare a start against */
 export function serverContractToken(workflow: DemoWorkflowRef): string {
   return SERVER_CONTRACT_TOKEN[workflow.id] ?? startContractToken(workflow);
 }
 
 let sequence = 0;
 
-/** test seam — the demo's own enqueue ids restart per test file */
 export function resetEnqueueSequence(): void {
   sequence = 0;
 }
 
-/**
- * Submit one start. Pure and deterministic — same request in, same result out.
- * The point is that all three outcomes are REACHABLE, not that a database is
- * simulated.
- */
 export function submitDemoEnqueue(req: EnqueueRequest): DemoEnqueueResult {
   const workflow = DEMO_WORKFLOWS[req.workflow];
   sequence += 1;
@@ -795,8 +632,6 @@ export function submitDemoEnqueue(req: EnqueueRequest): DemoEnqueueResult {
     testSystems: test,
   };
 
-  // 1. CAS first. A form built against a retired contract can never be allowed
-  //    to enqueue, whatever it asks for.
   const serverContract = serverContractToken(workflow);
   if (serverContract !== req.expectedContract) {
     return {
@@ -809,8 +644,6 @@ export function submitDemoEnqueue(req: EnqueueRequest): DemoEnqueueResult {
     };
   }
 
-  // 2. The policy refusal — a fact the form cannot know, which is exactly why
-  //    `rejected` exists in the protocol.
   if (req.activeConflictSubject && req.policy === "reject-active") {
     return {
       ...base,
@@ -821,8 +654,6 @@ export function submitDemoEnqueue(req: EnqueueRequest): DemoEnqueueResult {
     };
   }
 
-  // 3. A start with nothing to start is refused with its own code, rather than
-  //    "succeeding" into an empty queue.
   if (req.plan.rows.length === 0) {
     return {
       ...base,
@@ -862,5 +693,4 @@ export function submitDemoEnqueue(req: EnqueueRequest): DemoEnqueueResult {
   };
 }
 
-/** re-exported so a surface never has to reach past this file for the contract */
 export type { StartCapabilityWire, StartMethodWire, StartMethodKind };

@@ -42,35 +42,10 @@ import {
   type DemoPageFacsimile,
 } from "./demo-evidence-wire";
 
-/**
- * DEV-ONLY — the receipt's screenshot-evidence section and its capture
- * lightbox, plus the run export the legacy Screenshots tab carried and the
- * operator kept.
- *
- * It is built from the row's own `shots`, so the section and the lightbox can
- * never show different sets, and a failure capture carries a red frame in both.
- * The two shared atoms the receipt and failure surfaces also need live here,
- * because this file is the one they both already depend on.
- */
-
-// ---------------------------------------------------------------------------
-// small shared parts
-// ---------------------------------------------------------------------------
-
-/**
- * The dense system marker used inside a stream or a ledger row — the same atom
- * on the log line and on the Data row, so a `UCPATH` beside a value in the rail
- * and a `UCPATH` beside a line in the stream read as one thing. It lives here
- * with the other shared atoms because this is the file both surfaces already
- * depend on; forking a second copy is how the two drifted before.
- */
 export function SystemChip({ system, className }: { system: SystemKey; className?: string }) {
   return (
     <span
       className={cn(
-        // 9px is below the type floor — the system a line came from is a fact
-        // the operator reads, not a watermark. `micro` (10px) is the smallest
-        // size in the system and the one every other count badge uses.
         "mr-[var(--ds-space-tight)] inline-block px-[var(--ds-space-tight)] align-[1px] font-bold",
         dsClip.token,
         dsRadius.xs,
@@ -84,7 +59,6 @@ export function SystemChip({ system, className }: { system: SystemKey; className
   );
 }
 
-/** the system a fact came from, with the `test` instance called out loud */
 export function SystemTag({ system, instance }: { system?: SystemKey; instance?: "prod" | "test" }) {
   if (!system) return null;
   return (
@@ -97,7 +71,6 @@ export function SystemTag({ system, instance }: { system?: SystemKey; instance?:
   );
 }
 
-/** the browser half of an export — the content itself is built in the wire module */
 export function downloadDemoFile(filename: string, body: string, type: string): void {
   const url = URL.createObjectURL(new Blob([body], { type }));
   const a = document.createElement("a");
@@ -109,58 +82,16 @@ export function downloadDemoFile(filename: string, body: string, type: string): 
   URL.revokeObjectURL(url);
 }
 
-// ---------------------------------------------------------------------------
-// Evidence bar + capture lightbox (D19b)
-// ---------------------------------------------------------------------------
-
 const KIND_ORDER: DemoCaptureKind[] = ["error", "confirmation", "step", "form"];
 
-/**
- * The capture frame. The demo corpus carries no image BYTES, and a drawn
- * approximation of a UCPath page on a trust surface would be the exact kind of
- * fabrication this rebuild exists to stop. So the frame renders what the
- * backend actually serves about the capture and says plainly what it is.
- */
-/**
- * A capture's own SHAPE, as a CSS aspect ratio.
- *
- * The backend serves the captured dimensions and nothing was using them — the
- * frame took a hand-picked `min-h`, so a portrait document page and a landscape
- * browser viewport were drawn as the same box. They are not the same shape, and
- * the shape is the cheapest true thing a placeholder can say about the image it
- * is standing in for.
- *
- * A capture with no served size falls back to the LETTER token, because every
- * capture in this product is either a page or a screen and the page is what a
- * placeholder with no dimensions is most likely to be standing in for. The
- * fallback is a shape, never a claim: nothing here says the image is that size.
- */
 export function captureAspect(capture: DemoCapture): string {
   return capture.size ? `${capture.size.w} / ${capture.size.h}` : "var(--ds-aspect-page)";
 }
 
-/** the same ratio as a NUMBER, for deriving a width from a height budget */
 function captureAspectValue(capture: DemoCapture): number {
-  // US Letter when the capture serves no dimensions — the same fallback
-  // `captureAspect` states, kept beside it so the two cannot drift.
   return capture.size ? capture.size.w / capture.size.h : 612 / 792;
 }
 
-/**
- * THE PAGE, DRAWN FROM THE RECORD BESIDE IT — and marked, on its face, as a
- * demo rendering.
- *
- * The rule the placeholder frame protects is that an evidence surface never
- * draws an approximation of a REAL system page. This does not break it: it is
- * not a picture of anyone's document, it is the SYNTHETIC record rendered on
- * the synthetic form's layout, with a `synthetic` marker in the corner that
- * scrolls with it. The demo needed one so the viewer could be designed at its
- * real size — a full-screen lightbox judged entirely on an empty grey box tells
- * you nothing about the proportions of the thing that ships.
- *
- * The real scans are not an option and never were: they are live HR documents
- * with live PII, and this repo will not commit them into a demo bundle.
- */
 export function PageFacsimile({ page }: { page: DemoPageFacsimile }) {
   return (
     <div className="flex h-full w-full flex-col gap-[var(--ds-space-snug)] overflow-hidden bg-[var(--ds-paper-bg)] p-[var(--ds-space-cozy)] text-[color:var(--ds-paper-fg)]">
@@ -169,9 +100,6 @@ export function PageFacsimile({ page }: { page: DemoPageFacsimile }) {
           <span className={cn(dsText.body, "font-semibold uppercase tracking-wide")}>{page.formTitle}</span>
           <span className={cn(dsText.meta, "text-[color:var(--ds-paper-fg-quiet)]")}>{page.agency}</span>
         </span>
-        {/* The one piece of chrome on the page, and it is a REFUSAL to be
-            mistaken for the artefact — allowed prose under the design rule for
-            exactly that reason. */}
         <span
           className={cn(
             dsText.meta,
@@ -221,20 +149,6 @@ export function PageFacsimile({ page }: { page: DemoPageFacsimile }) {
   );
 }
 
-/**
- * WHAT THE PAGE GAVE UP, beside the page.
- *
- * The panel this joins was, on a packet capture, entirely empty — the viewer
- * gave 40% of a full-screen dialog to a column headed `What was recorded` that
- * recorded nothing, because no metadata was served for those captures. The fix
- * is not layout: it is that a page capture now serves its EXTRACTION, which is
- * the only thing an operator opens a packet page to check.
- *
- * A field that was NOT read is as load-bearing as one that was — `missing` and
- * `illegible` are the extractor's two ways of saying "do not trust a value
- * here", and each carries the reason it said it. They are told apart by a
- * pill's tone and by the word in it, never by colour alone.
- */
 function ExtractionRecord({ extraction }: { extraction: DemoPageExtraction }) {
   const unread = extraction.fields.filter((f) => f.state !== "read");
   return (
@@ -301,11 +215,6 @@ function ExtractionRecord({ extraction }: { extraction: DemoPageExtraction }) {
 function CaptureFrame({ capture, className }: { capture: DemoCapture; className?: string }) {
   const [ruleOpen, setRuleOpen] = useState(false);
   const aspect = captureAspectValue(capture);
-  // FIT TO SCALE inside a `container-type: size` parent. `min(cqw, cqh·aspect)`
-  // is the CSS equivalent of `object-fit: contain` for a non-replaced box —
-  // as large as the stage allows, never cropped, never overflowing. The old
-  // sizing locked height to `--ds-h-capture-box` and derived width, which left
-  // letter pages as a small stamp in a wide column (operator: "fit to scale").
   const fitStyle = {
     aspectRatio: String(aspect),
     width: `min(100cqw, calc(100cqh * ${aspect}))`,
@@ -347,24 +256,8 @@ function CaptureFrame({ capture, className }: { capture: DemoCapture; className?
       )}
     >
       <Camera aria-hidden className={cn(dsIcon.lg, "text-[color:var(--ds-fg-faint)]")} />
-      {/* A STATEMENT AND AN ⓘ, not a paragraph.
-
-          It was three lines of prose in the middle of every capture frame in
-          the product, and two of those lines were the RULE (why a stand-in is
-          never drawn) rather than the fact (there are no bytes here). The rule
-          is worth keeping and it is worth keeping ONCE, behind a press; the
-          fact is four words and stays on the surface, because "this is not the
-          image" is the one thing the frame has to say.
-
-          THE RULE ITSELF DOES NOT MOVE: nothing here ever draws an
-          approximation of a real system page on an evidence surface. */}
       <span className={cn(dsText.body, "flex items-center gap-[var(--ds-space-tight)] text-[color:var(--ds-fg-muted)]")}>
         Capture metadata only
-        {/* An IN-PLACE disclosure, not a `Popover`. This frame's main home is
-            INSIDE the capture lightbox, and a Popover portals at `dsLayer.menu`
-            (z-20) under a Dialog at z-40 — it would open behind the very dialog
-            that contains it. Anything disclosed from inside a dialog is
-            disclosed inside the dialog. */}
         <IconButton
           size="xs"
           label="Why there is no image here"
@@ -388,13 +281,6 @@ function CaptureFrame({ capture, className }: { capture: DemoCapture; className?
   );
 }
 
-/**
- * Exported because the identity gate needs the SAME viewer for its per-candidate
- * captures. A candidate capture opened from a decision and a step capture opened
- * from the rail are the same artefact seen from two places — giving the gate its
- * own smaller viewer would have meant a second set of honesty copy to keep in
- * step with this one.
- */
 export function CaptureLightbox({
   captures,
   index,
@@ -406,12 +292,6 @@ export function CaptureLightbox({
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
-  /**
-   * Whose captures these are. Deliberately NOT a `DemoRow`: an archived run is
-   * a stored snapshot, not a projected row, and it needs exactly this viewer.
-   * Narrowing the prop to the two facts the surface actually prints is what
-   * lets the archive reuse it instead of growing a second one.
-   */
   subject: { label: string; trace: string };
 }) {
   const capture = captures[index];
@@ -420,11 +300,6 @@ export function CaptureLightbox({
     [captures.length, index, onIndex],
   );
 
-  /**
-   * Arrow keys page through the captures, Home/End jump to the ends. Bound in
-   * the CAPTURE phase and stopped there, so the shell's own window-level queue
-   * navigation cannot move the row behind an open lightbox. Escape is Radix's.
-   */
   const shortcuts = useMemo(() => windowShortcuts(e => {
     const handled: Record<string, () => void> = {
       ArrowRight: () => step(1),
@@ -450,26 +325,6 @@ export function CaptureLightbox({
         title={`${capture.label} — capture ${index + 1} of ${captures.length}`}
         description={`${capture.failure ? "Failure capture" : `${capture.kind} capture`} · ${subject.label} · ${subject.trace}`}
       >
-        {/*
-          TWO COLUMNS, AND THE CAPTURE GETS THE ROOM.
-
-          It was a single stack — image, then eleven metadata rows, then the
-          capture chips, then the footer — so the thing the viewer exists to
-          show got about a third of the height and every one of its facts was
-          below the fold. A viewer whose subject is the smallest element on it
-          is not a viewer.
-
-          Left column (wider) is the CAPTURE, right column (narrower) is what
-          the backend serves about it, with a hairline between them, and both
-          are cut to `--ds-h-capture-box` so the two columns END ON THE SAME
-          LINE. The metadata scrolls inside its own column rather than pushing
-          the image shorter — the capture's height is a constant, which is what
-          makes paging through a set feel like paging rather than reflowing.
-
-          `@container`, not a media query: this is inside a dialog whose width
-          is a token, so what decides whether the two columns fit is the
-          DIALOG's width and never the window's.
-        */}
         <DialogBody className="@container flex min-h-0 flex-col gap-[var(--ds-space-cozy)]">
           {capture.failure && (
             <Banner tone="danger" title="This is the frame captured at the failure">
@@ -478,15 +333,7 @@ export function CaptureLightbox({
           )}
 
           <div ref={shortcuts} className="grid min-h-0 grid-cols-1 gap-[var(--ds-space-cozy)] @min-[52rem]:grid-cols-[minmax(0,1.75fr)_1px_minmax(16rem,0.85fr)]">
-            {/* ---- the capture: centered stage + filmstrip ----------------- */}
             <div className="flex min-w-0 flex-col gap-[var(--ds-space-snug)]">
-              {/*
-                PROFESSIONAL LIGHTBOX STAGE.
-                The capture sits dead-centre in a recessed well. Prev/next live
-                in SIDE GUTTERS — never overlaid on the page (operator: "buttons
-                dont overlap"). The frame itself uses container-query contain
-                sizing so it grows to the well (operator: "fit to scale").
-              */}
               <div
                 className={cn(
                   "grid min-w-0 items-center gap-[var(--ds-space-snug)] border",
@@ -502,8 +349,6 @@ export function CaptureLightbox({
                 {captures.length > 1 && (
                   <CaptureNavButton dir="prev" disabled={false} onClick={() => step(-1)} />
                 )}
-                {/* `container-type: size` so the frame can read both axes and
-                    fit contain-style — as large as this cell allows. */}
                 <div
                   className="flex h-full min-h-0 min-w-0 items-center justify-center"
                   style={{ containerType: "size" }}
@@ -515,12 +360,6 @@ export function CaptureLightbox({
                 )}
               </div>
 
-              {/*
-                FILMSTRIP OF PREVIEWS, not labelled camera chips. The strip
-                used to say `1 📷 Packet page 1` — which is a caption, not a
-                preview. Each thumb is the capture itself (facsimile when the
-                record serves one), so paging by eye matches paging by arrow.
-              */}
               {captures.length > 1 && (
                 <div
                   role="tablist"
@@ -544,24 +383,13 @@ export function CaptureLightbox({
               )}
             </div>
 
-            {/* the divider is a GRID TRACK, so it is exactly as tall as the
-                taller column and needs no height of its own */}
             <span aria-hidden className="hidden bg-[color:var(--ds-border)] @min-[52rem]:block" />
 
-            {/* ---- what the backend serves about it ----------------------- */}
             <div
               className="flex min-w-0 flex-col gap-[var(--ds-space-snug)] overflow-y-auto"
               style={{ maxHeight: "calc(var(--ds-h-capture-box) + var(--ds-h-capture-thumb))" }}
             >
               <SectionLabel>What was recorded</SectionLabel>
-              {/*
-                THE DIALOG'S OWN HEADER ALREADY SAID THREE OF THESE. `Label`,
-                `Kind` and `Run` were in the title and the description a
-                centimetre above, and the content ref was printed inside the
-                frame as well as here. A metadata column that opens by
-                repeating the title is a column the eye learns to start
-                halfway down.
-              */}
               <KeyValueList
                 items={[
                   ...(capture.step ? [{ key: "Step", value: capture.step }] : []),
@@ -582,9 +410,6 @@ export function CaptureLightbox({
           </div>
         </DialogBody>
 
-        {/* The gutters and the strip carry the paging, so the footer stops
-            re-offering it as two more buttons. What is left is the keyboard
-            route (quiet, left) and the one way out. */}
         <DialogFooter
           meta={
             <MetaLine
@@ -602,14 +427,6 @@ export function CaptureLightbox({
   );
 }
 
-/**
- * Prev/next in the STAGE GUTTER — beside the image, never on it.
- *
- * Overlaying circles on the frame looked like a media player and also ate
- * the page edge (operator: "buttons dont overlap"). A circle in a reserved
- * column keeps the hit target still between differently-sized captures and
- * leaves the fitted page alone.
- */
 function CaptureNavButton({
   dir,
   disabled,
@@ -646,17 +463,10 @@ function CaptureNavButton({
   );
 }
 
-/**
- * The face of a capture thumbnail — facsimile when the record serves one,
- * quiet stand-in otherwise. Shared by the lightbox filmstrip and the Evidence
- * list so the two never disagree about what a capture looks like before open.
- */
 function CaptureThumbFace({ capture }: { capture: DemoCapture }) {
   if (capture.facsimile) {
     return (
       <div className="pointer-events-none h-full w-full overflow-hidden bg-[var(--ds-paper-bg)]">
-        {/* Scale the full page into the thumb. Origin top-left so the title
-            block stays the recognisable corner of the larger frame. */}
         <div
           className="origin-top-left"
           style={{
@@ -680,12 +490,6 @@ function CaptureThumbFace({ capture }: { capture: DemoCapture }) {
   );
 }
 
-/**
- * One filmstrip cell — the capture itself, shrunk. A labelled camera chip is a
- * caption; this is a preview. Facsimile pages render a scaled page; metadata-
- * only captures keep a quiet stand-in so the strip never invents a photograph
- * of a system that was never captured.
- */
 function CaptureThumb({
   capture,
   index,
@@ -740,12 +544,6 @@ function CaptureThumb({
   );
 }
 
-/**
- * A receipt capture is evidence, not an attachment row. The preview therefore
- * gets a real stage and enough area to recognise the page before the operator
- * opens it. Metadata stays alongside it, rather than competing with the image
- * in a 44px list row.
- */
 function ReceiptCaptureCard({ capture, onOpen }: { capture: DemoCapture; onOpen: () => void }) {
   const secondary =
     capture.screen ??
@@ -837,17 +635,6 @@ function ReceiptCaptureCard({ capture, onOpen }: { capture: DemoCapture; onOpen:
   );
 }
 
-/**
- * The receipt's SCREENSHOT EVIDENCE. It used to be a 52px strip wedged between
- * the timeline and the tabs, then briefly lived in Context. Captures qualify
- * the outcome recorded by the receipt, so each real tile now lives on that tab:
- * kind, label, the step it was taken on and the clock let the operator tell two
- * captures apart without opening either.
- *
- * The filter chips and the export menu are the two affordances the legacy
- * Screenshots tab had that the operator kept (`legacy-keep-ditch` §4.20), and
- * both carried over unchanged.
- */
 export function ReceiptCapturesSection({ row }: { row: DemoRow }) {
   const captures = useMemo(() => capturesFor(row), [row]);
   const [kind, setKind] = useState<DemoCaptureKind | "all">("all");
@@ -981,10 +768,6 @@ export function ReceiptCapturesSection({ row }: { row: DemoRow }) {
           </p>
         </div>
       ) : (
-        /* Grouped by the WORKFLOW STEP each frame was taken on — same idea as
-           the Data ledger. Kind chips (All / Errors / Steps) still filter;
-           grouping is layout. A flat list of "Packet page 1" / "Page 7" did not
-           say which pipeline step produced them (operator: categorize by step). */
         <div className="flex flex-col gap-[var(--ds-space-loose)]">
           {byStep.map((group) => (
             <div key={group.step} className="flex flex-col gap-[var(--ds-space-snug)]">

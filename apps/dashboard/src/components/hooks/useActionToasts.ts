@@ -1,36 +1,6 @@
 import { toast } from "@/lib/notify";
 import { notify, NOTIFY_KINDS } from "@/lib/notifications";
 
-/**
- * Action-toast registry. Wires `toast.loading` ids to entries
- * SSE so a "Cancel requested…" toast resolves to a concrete state when the
- * watched entry reaches a terminal status — instead of staying in the
- * intermediate "Cancelling 3934…" state forever.
- *
- * Why a module-scope registry, not a hook:
- * - The button component fires the toast and immediately unmounts when the
- *   entry transitions out of the running state (e.g. EntryItem hides the
- *   CancelRunningButton when status is no longer running). A hook scoped
- *   to the button can't observe its own resolution.
- * - The App-level entries SSE subscription is the single global listener;
- *   a registry it queries against is straightforward.
- *
- * Resolution semantics:
- *   `cancel-running`:
- *     entry.step === "cancelled" → toast.success("Cancelled")
- *     entry.status === "done"     → toast.success("Completed before cancel took effect")
- *     entry.status === "failed"   → toast.error(entry.error or "Failed")
- *
- *   `cancel-queued`:
- *     same as above (cancel-queued's tracker row is also `step="cancelled"`).
- *     The button already resolves on HTTP 200; SSE is a backstop for the
- *     race where the daemon's exit cleanup writes the failed row first.
- *
- * Fallback: if no terminal event arrives within `timeoutMs` (default 10s),
- * the toast text flips to a "still in progress" hint. The registration
- * stays in the map so a late-arriving SSE event can still resolve it.
- */
-
 export type ActionKind = "cancel-running" | "cancel-queued";
 
 interface RegisteredToast {
@@ -57,17 +27,13 @@ export interface RegisterActionToastOpts {
   runId: string;
   kind: ActionKind;
   subject?: string;
-  /** Time before the toast text flips to a "still in progress" hint. Default 10000ms. */
   timeoutMs?: number;
-  /** Customizable fallback hint when the timeout fires. */
   fallbackMessage?: string;
   fallbackDescription?: string;
 }
 
 export function registerActionToast(opts: RegisterActionToastOpts): void {
   const k = key(opts.workflow, opts.id, opts.runId, opts.kind);
-  // If a previous registration for the same key exists, clear its fallback
-  // timer — the new toast supersedes it.
   const prev = registry.get(k);
   if (prev?.fallbackTimer) clearTimeout(prev.fallbackTimer);
 
@@ -80,9 +46,6 @@ export function registerActionToast(opts: RegisterActionToastOpts): void {
   const fallbackTimer = setTimeout(() => {
     const stillPending = registry.get(k);
     if (!stillPending) return;
-    // The toast persists with the new text. We don't clear from the
-    // registry — a late-arriving SSE event may still resolve to a real
-    // terminal state (e.g. cancel-running on a long Playwright wait).
     toast.loading(fallbackMessage, {
       id: stillPending.toastId,
       description: fallbackDescription,
@@ -122,20 +85,13 @@ interface EntryShape {
   error?: string;
 }
 
-/**
- * Called by App's entries SSE effect when an entry transitions to a new
- * status. Resolves any registered action toasts that match the entry's
- * (workflow, id, runId), then clears them from the registry. Generic
- * status-change toasts in App.tsx still fire alongside — the action
- * resolution is in addition to, not in place of, the per-status toast.
- */
 export function resolveActionToastsForEntry(entry: EntryShape): void {
   if (!entry.runId) return;
   const isCancelled = entry.status === "failed" && entry.step === "cancelled";
   const isDone = entry.status === "done";
   const isFailed = entry.status === "failed" && !isCancelled;
 
-  if (!isCancelled && !isDone && !isFailed) return; // no terminal state for the registry
+  if (!isCancelled && !isDone && !isFailed) return;
 
   for (const kind of ["cancel-running", "cancel-queued"] as const) {
     const k = key(entry.workflow, entry.id, entry.runId, kind);
@@ -151,9 +107,6 @@ export function resolveActionToastsForEntry(entry: EntryShape): void {
             ? "Workflow stopped at step boundary; daemon ready for next item."
             : "Removed from queue.",
       });
-      // Record a center notification (no second toast — the loading toast
-      // above already resolved). App's status-transition loop deliberately
-      // skips cancelled, so this is the only place it reaches the bell.
       notify({
         kind: NOTIFY_KINDS.runCancelled,
         title: `Cancelled ${label}`,
@@ -179,7 +132,6 @@ export function resolveActionToastsForEntry(entry: EntryShape): void {
   }
 }
 
-/** Test helper: clear every registered toast. */
 export function __resetActionToastRegistry(): void {
   for (const reg of registry.values()) {
     if (reg.fallbackTimer) clearTimeout(reg.fallbackTimer);

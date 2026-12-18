@@ -1,37 +1,15 @@
-/**
- * DEV-ONLY — the rebuild demo's DATE AXIS.
- *
- * The queue is day-partitioned in production (`.tracker/rows/{workflow}-{date}.jsonl`),
- * so the demo has to be too. Before this file the top bar said one date, the
- * queue held another, and the ‹ › controls were NOOPs — three ways of lying
- * about the same fact.
- *
- * What this adds: two prior days of finished work beside today's live corpus,
- * and ONE function (`topLevelRowsForDay`) that every surface goes through. The
- * rail badges, the Status Bar pills and the visible rows are all computed from
- * whatever that function returns, so moving the date moves the counts WITH it —
- * they cannot disagree, because there is nothing for them to disagree about.
- *
- * The prior-day rows are projected through `projectRow` — the same mock server
- * as today's rows — so a Wednesday row is not a second, thinner model.
- */
-
 import { projectRow, type DemoRow, type DemoRowSpec } from "./demo-data";
 import { DEMO_ROWS } from "./demo-data";
 import { DEMO_DAY, fmtDayLabel } from "./demo-wire";
 
-/** every day the tracker holds, oldest first. Today is the last entry. */
 export const DEMO_DAYS: string[] = ["2026-07-23", "2026-07-24", DEMO_DAY];
 
-/** re-exported so a surface needs ONE import for "the days and today" */
 export { DEMO_DAY } from "./demo-wire";
 
-/** an instant on a specific day — the prior-day sibling of `demo-wire`'s `at()` */
 function on(day: string, clock: string): string {
   return `${day}T${clock}`;
 }
 
-/** the day a row belongs to. Partitioning is by ENQUEUE, exactly like the files. */
 export function dayOfRow(row: DemoRow): string {
   return row.enqueuedAt.slice(0, 10);
 }
@@ -40,7 +18,6 @@ export function dayLabel(day: string): string {
   return fmtDayLabel(`${day}T12:00:00`);
 }
 
-/** `Thu, Jul 23` → `Thu, Jul 23 · today` when it is the live day */
 export function dayLabelWithToday(day: string): string {
   return day === DEMO_DAY ? `${dayLabel(day)} · today` : dayLabel(day);
 }
@@ -51,10 +28,6 @@ export function dayIndex(day: string): number {
 
 const WED = "2026-07-23";
 const THU = "2026-07-24";
-
-// ---------------------------------------------------------------------------
-// Wednesday — the oldest day the tracker still holds
-// ---------------------------------------------------------------------------
 
 const sepVictor: DemoRowSpec = {
   id: "d1-sep-victor",
@@ -178,10 +151,6 @@ const wsTomas: DemoRowSpec = {
   },
   shots: [{ label: "Award page", kind: "step" }],
 };
-
-// ---------------------------------------------------------------------------
-// Thursday — yesterday
-// ---------------------------------------------------------------------------
 
 const sepLena: DemoRowSpec = {
   id: "d2-sep-lena",
@@ -346,72 +315,37 @@ const krThursday: DemoRowSpec = {
   shots: [{ label: "Report page", kind: "step" }],
 };
 
-// ---------------------------------------------------------------------------
-// Assembly
-// ---------------------------------------------------------------------------
-
 const PRIOR_SPECS: DemoRowSpec[] = [sepVictor, ecNoor, wsTomas, sepLena, onbAmir, obPriyanka, krThursday];
 
 const PRIOR_BY_ID = new Map(PRIOR_SPECS.map((r) => [r.id, r]));
 
-/** the prior days' projected surfaces — same projection as today's corpus */
 export const PRIOR_DAY_ROWS: Record<string, DemoRow> = Object.fromEntries(
   PRIOR_SPECS.map((spec) => [spec.id, projectRow(spec, PRIOR_BY_ID)]),
 );
 
-/**
- * Every row the tracker holds, across every day. Row lookups by id go through
- * this — a row selected from Wednesday must open in the log panel exactly like
- * a row selected from today.
- */
 export const ALL_DEMO_ROWS: Record<string, DemoRow> = { ...DEMO_ROWS, ...PRIOR_DAY_ROWS };
 
-/**
- * The ONE corpus function. Every count in the app is `countRows()` over what
- * this returns, so the date, the badges, the pills and the rows move together.
- */
 export function topLevelRowsForDay(day: string): DemoRow[] {
   return Object.values(ALL_DEMO_ROWS).filter((r) => r.rowType !== "member" && dayOfRow(r) === day);
 }
 
-/** how many top-level rows each day holds — the date navigator's own badge */
 export function dayCounts(): Record<string, number> {
   return Object.fromEntries(DEMO_DAYS.map((d) => [d, topLevelRowsForDay(d).length]));
 }
 
-// ---------------------------------------------------------------------------
-// The month grid behind the date navigator's calendar
-//
-// It is pure and it is derived: a cell's COUNT is `topLevelRowsForDay`, the one
-// corpus function every badge in the app already goes through, so the number in
-// a calendar cell and the number the queue shows after pressing it are the same
-// number by construction rather than by agreement.
-//
-// A day the tracker holds no partition for is rendered and DISABLED with its
-// reason, never hidden: the queue is day-partitioned on disk, so "there is no
-// file for Sunday" is a fact about the tracker, and a calendar that silently
-// skips those days teaches the operator the month has holes in it.
-// ---------------------------------------------------------------------------
-
 export interface DemoCalendarCell {
-  /** `YYYY-MM-DD` */
   day: string;
   dayOfMonth: number;
-  /** false for the leading/trailing cells that belong to a neighbouring month */
   inMonth: boolean;
-  /** rows the tracker holds on this day — the `topLevelRowsForDay` path */
   count: number;
-  /** the tracker holds a partition for this day, so it can be selected */
   available: boolean;
   isToday: boolean;
 }
 
-/** `2026-07-25` → `2026-07` */
 export function monthOfDay(day: string): string {
   return day.slice(0, 7);
 }
 
-/** `2026-07` → `July 2026` */
 export function monthLabel(month: string): string {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", {
@@ -421,14 +355,12 @@ export function monthLabel(month: string): string {
   });
 }
 
-/** `2026-07` shifted by whole months, staying a `YYYY-MM` */
 export function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split("-").map(Number);
   const d = new Date(Date.UTC(y, m - 1 + delta, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** the months the tracker has partitions in, oldest first — the browsable range */
 export function demoMonthRange(): { first: string; last: string } {
   return { first: monthOfDay(DEMO_DAYS[0]), last: monthOfDay(DEMO_DAYS[DEMO_DAYS.length - 1]) };
 }
@@ -439,13 +371,6 @@ function ymd(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/**
- * Six Sunday-first weeks, always — 42 cells.
- *
- * A grid whose ROW COUNT changes with the month reflows the popover (and the
- * button under the pointer) every time you step a month, which is the one thing
- * a date picker must not do.
- */
 export function buildDemoMonth(month: string): DemoCalendarCell[] {
   const [y, m] = month.split("-").map(Number);
   const first = Date.UTC(y, m - 1, 1);
@@ -468,13 +393,6 @@ export function buildDemoMonth(month: string): DemoCalendarCell[] {
   return cells;
 }
 
-/**
- * Arrow-key movement inside the grid, clamped to the 42 cells it holds.
- *
- * Pure so the keyboard contract is a test rather than a thing somebody checks
- * by pressing keys — and it is a CLAMP, not a wrap: running off the right edge
- * of the last week should stop, not teleport to the first.
- */
 export function moveCalendarFocus(index: number, key: string): number | null {
   const delta =
     key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : key === "ArrowDown" ? 7 : key === "ArrowUp" ? -7 : null;

@@ -82,37 +82,6 @@ import {
 import { DEMO_SHORTCUTS, DemoShortcutsLegend } from "./demo-shortcuts";
 import { plural } from "./demo-wire";
 
-/**
- * DEV-ONLY — the rebuild demo's SETTINGS surface.
- *
- * Two things this page is, and one thing it stopped being.
- *
- * **It is a provenance surface.** A setting's value is not the interesting part
- * — its PROVENANCE is. Precedence is `env var > settings.json > code default`,
- * so the operator's real question is "why is this 4 when I typed 3". Every leaf
- * shows all three layers, which one won, and the literal place the winning
- * value came from.
- *
- * **It is a transaction.** The draft is owned by the PAGE and keyed by leaf, so
- * a section switch cannot silently strand an edit in a remounted component, and
- * Save submits every dirty leaf at once and answers about every one of them.
- * The previous version kept its draft in a section component that React reused
- * across sections, and its Save submitted `dirty[0]` and cleared the rest —
- * under a footer reading "3 unsaved changes".
- *
- * **It stopped being where you go to do things that are not settings.** The
- * version registry and both bump commands went to the Archive (a page called
- * Settings should not be where you archive production runs); the doctor became
- * a standing Top Bar indicator; the three full-page launchers became the Top
- * Bar's own page switcher; the demo's storage fixture switch went behind the
- * demo badge. What is left is eight editable leaves and a read-only Status
- * group for the things that are facts rather than preferences.
- */
-
-// ---------------------------------------------------------------------------
-// Section model
-// ---------------------------------------------------------------------------
-
 export type SettingsSectionKey =
   | SettingGroupKey
   | "environment"
@@ -127,7 +96,6 @@ interface SectionSpec {
   label: string;
   icon: typeof Cog;
   blurb: string;
-  /** status sections describe what IS; they never save */
   status?: boolean;
 }
 
@@ -183,27 +151,12 @@ const STATUS_SECTIONS: SectionSpec[] = [
   },
 ];
 
-/**
- * Blurbs BY KEY, not by index.
- *
- * `STATUS_SECTIONS[1]` and `[2]` were read straight out of the array by three
- * panels, which made the array's ORDER load-bearing and turned "add a section"
- * into "silently retitle two others". Adding the capability section is exactly
- * the insert that comment was warning about, so the lookup is a lookup now.
- */
 function blurbOf(key: SettingsSectionKey): string {
   const found = SECTIONS.find((entry) => entry.key === key);
   if (!found) throw new Error(`settings: no section "${key}"`);
   return found.blurb;
 }
 
-/**
- * HELP — its own nav group, not a sixth Status entry.
- *
- * It answers a different question from the rest of the page — Status says what the deployment IS, Help says what the
- * product DOES — which is exactly the kind of distinction a nav group exists to
- * make.
- */
 const HELP_SECTIONS: SectionSpec[] = [
   {
     key: "keyboard",
@@ -215,10 +168,6 @@ const HELP_SECTIONS: SectionSpec[] = [
 ];
 
 const SECTIONS: SectionSpec[] = [...EDITABLE_SECTIONS, ...STATUS_SECTIONS, ...HELP_SECTIONS];
-
-// ---------------------------------------------------------------------------
-// Provenance
-// ---------------------------------------------------------------------------
 
 const SOURCE_TONE: Record<SettingSource, "warning" | "info" | "neutral"> = {
   env: "warning",
@@ -240,11 +189,6 @@ interface ProvenanceLayers {
   default: string;
 }
 
-/**
- * All three layers, with the winner marked. The losers are shown struck through
- * rather than hidden — "settings.json says 3 and it is not winning" is the fact
- * the operator came here for.
- */
 function ProvenanceStack({ layers, source, origin }: { layers: ProvenanceLayers; source: SettingSource; origin: string }) {
   const rows: { source: SettingSource; label: string; value: string | undefined }[] = [
     { source: "env", label: layers.env?.name ?? "env var", value: layers.env?.value },
@@ -282,11 +226,6 @@ function ProvenanceStack({ layers, source, origin }: { layers: ProvenanceLayers;
   );
 }
 
-/**
- * The ⓘ. Everything this page used to print as a paragraph under a control now
- * lives behind one of these — a rule of the product is teaching, and teaching
- * costs the same pixels every time it is drawn whether or not anyone needed it.
- */
 function WhatItDoes({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Popover>
@@ -299,10 +238,6 @@ function WhatItDoes({ title, children }: { title: string; children: React.ReactN
     </Popover>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Results
-// ---------------------------------------------------------------------------
 
 function ResultSurface({ result, onDismiss }: { result: SettingSaveResult; onDismiss: () => void }) {
   const dismiss = (
@@ -362,11 +297,6 @@ function ResultSurface({ result, onDismiss }: { result: SettingSaveResult; onDis
   );
 }
 
-// ---------------------------------------------------------------------------
-// Editable leaf section
-// ---------------------------------------------------------------------------
-
-/** the numeric value a hazard is judged against, or null when it is not a number */
 function hazardLevel(leaf: SettingLeafWire, value: string): "none" | "standing" | "over" {
   if (!leaf.hazard) return "none";
   const parsed = Number(value);
@@ -440,9 +370,6 @@ function LeafCard({
             <span className={cn(dsText.ui, "font-semibold text-[color:var(--ds-fg)]")}>{leaf.label}</span>
             <WhatItDoes title={leaf.label}>{leaf.note}</WhatItDoes>
             <SourceBadge source={leaf.source} />
-            {/* A hazard marker at rest, on the ONE leaf that has one. The
-                caution vocabulary used to be spent entirely on values the
-                operator could not change. */}
             {leaf.hazard && (
               <Badge tone="warning" title={leaf.hazard.consequence}>
                 <TriangleAlert aria-hidden className={dsIcon.sm} />
@@ -468,9 +395,6 @@ function LeafCard({
             )}
           </div>
 
-          {/* A hazard is an outcome, not teaching, so it is exempt from the
-              no-prose rule — and it escalates only once the drafted value is
-              actually past the safe bound. */}
           {hazard === "over" && leaf.hazard && (
             <Banner
               tone="warning"
@@ -527,10 +451,6 @@ function LeafSection({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Status: environment & identity
-// ---------------------------------------------------------------------------
-
 function EnvironmentSection({
   storage,
   onResult,
@@ -573,8 +493,6 @@ function EnvironmentCard({
             <SourceBadge source={fact.source} />
             <span className={cn(dsText.micro, dsText.nums, "ml-auto text-[color:var(--ds-fg-faint)]")}>{fact.key}</span>
           </div>
-          {/* Flat text with a lock and no box: the pair "you may change this" /
-              "you may not" is told apart by SHAPE, never by a disabled input. */}
           <div className="flex min-w-0 items-center gap-[var(--ds-space-snug)]">
             <Lock aria-hidden className={cn(dsIcon.sm, "shrink-0 text-[color:var(--ds-fg-muted)]")} />
             <span className={cn(dsText.ui, dsText.nums, "min-w-0 truncate text-[color:var(--ds-fg)]")}>{fact.effective}</span>
@@ -616,10 +534,6 @@ function EnvironmentCard({
     </Card>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Status: system behaviour
-// ---------------------------------------------------------------------------
 
 function BehaviourSection() {
   const groups = useMemo(() => {
@@ -666,19 +580,6 @@ function BehaviourSection() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Status: workflow capabilities
-// ---------------------------------------------------------------------------
-
-/**
- * A CELL. Three states, told apart by SHAPE and by WORD, never by colour: a
- * filled chip for yes with the thing it is beside it, a hairline chip reading
- * `N/A` for a decision, and a warning-toned `Not built` for a gap.
- *
- * Nothing here is pressable. This is a page that STATES; the place to change
- * any of it is the run modal, and a toggle here would be a second control for a
- * decision that belongs to a start.
- */
 function CapabilityCellView({ cell }: { cell: CapabilityCell }) {
   if (cell.state === "available") {
     return (
@@ -697,20 +598,6 @@ function CapabilityCellView({ cell }: { cell: CapabilityCell }) {
   );
 }
 
-/**
- * WHAT EACH WORKFLOW CAN DO — one row per workflow, one section per capability.
- *
- * It is drawn CAPABILITY-MAJOR rather than as a grid of sixteen columns by
- * thirteen rows, and that is the whole design decision. A true matrix at this
- * size is a horizontal scroll with a header the eye loses, and its cells can
- * only hold a tick — which throws away the half of the answer that matters,
- * namely WHICH methods, WHICH presets, WHICH systems, and WHY not. Read down a
- * capability instead and the comparison the operator actually asked for ("which
- * ones have dry run?") is a single glance, with the reason attached to every no.
- *
- * Every value on this page is derived in `demo-capability-wire.ts` from the
- * served descriptors. There is no table here to fall out of date.
- */
 function CapabilitiesSection() {
   const matrix = useMemo(() => capabilityMatrix(), []);
   const counts = useMemo(() => {
@@ -778,9 +665,6 @@ function CapabilitiesSection() {
           </div>
         ))}
 
-        {/* The one fact that is NOT a yes/no, so it is not a capability row: a
-            workflow can honour a rehearsal, have nothing to rehearse, or write
-            and refuse one — and the third is the answer worth reading. */}
         <div className="flex min-w-0 flex-col gap-[var(--ds-space-snug)]">
           <SectionLabel>Where a dry run stops</SectionLabel>
           <Table label="Dry-run posture by workflow">
@@ -804,10 +688,6 @@ function CapabilitiesSection() {
     </Panel>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Status: system hosts
-// ---------------------------------------------------------------------------
 
 function SystemUrlsSection() {
   const withTest = DEMO_SYSTEM_URLS.filter((entry) => entry.testUrl).length;
@@ -857,10 +737,6 @@ function SystemUrlsSection() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Status: storage health
-// ---------------------------------------------------------------------------
-
 function StorageSection({ storage }: { storage: StorageMode }) {
   const snapshot = storageSnapshot(storage);
   const degraded = snapshot.mode === "read-only-degraded";
@@ -878,10 +754,6 @@ function StorageSection({ storage }: { storage: StorageMode }) {
           {snapshot.reason ?? snapshot.integrity}
         </Banner>
 
-        {/* Three stat cards read across as a row: label, then the number, then
-            the note about it. The notes run one and two lines, so each is
-            pinned to the card's base — otherwise the middle card's note ended
-            a line below its neighbours' and the row lost its bottom edge. */}
         <div className="grid grid-cols-1 gap-[var(--ds-space-base)] min-[820px]:grid-cols-3">
           <Card>
             <CardBody grow className="flex flex-col gap-[var(--ds-space-hair)]">
@@ -970,23 +842,6 @@ function StorageSection({ storage }: { storage: StorageMode }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Help: keyboard
-// ---------------------------------------------------------------------------
-
-/**
- * The keyboard legend, at reading size.
- *
- * It renders `DEMO_SHORTCUTS` through the SAME component the Top Bar popover
- * uses, so a key cannot be bound in one place and described in another. The two
- * differ only in density: the popover is one list in 380px, this is the same
- * list with its scope named, because a page has the room to say WHERE a key
- * works and that is the first thing an operator gets wrong.
- *
- * The two rules below are not teaching — they are the conditions under which
- * these bindings do and do not fire, which is a fact about the bindings and the
- * one thing a legend of keys cannot carry in a key column.
- */
 function KeyboardSection() {
   return (
     <Panel className="min-h-0 flex-1">
@@ -1015,10 +870,6 @@ function KeyboardSection() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// The page
-// ---------------------------------------------------------------------------
-
 export function DemoSettingsPage({
   storage,
   onBack,
@@ -1026,19 +877,10 @@ export function DemoSettingsPage({
 }: {
   storage: StorageMode;
   onBack: () => void;
-  /** which section the page opens on — the Top Bar's Help route lands on Keyboard */
   initialSection?: SettingsSectionKey;
 }) {
   const [active, setActive] = useState<SettingsSectionKey>(initialSection);
   const [result, setResult] = useState<SettingSaveResult | null>(null);
-  /**
-   * The draft is PAGE state, keyed by leaf. It used to live inside the section
-   * component, which React reused across every group because they render into
-   * the same JSX slot — so an edit made in General survived a trip to Display as
-   * invisible state nobody had said would be kept. Owning it here makes the
-   * carry-over a designed behaviour instead of a React accident: the nav marks
-   * every section holding one, and the action bar counts all of them.
-   */
   const [draft, setDraft] = useState<Record<string, string>>({});
 
   const section = SECTIONS.find((entry) => entry.key === active) ?? SECTIONS[0];
@@ -1064,8 +906,6 @@ export function DemoSettingsPage({
       storage,
     );
     setResult(saved);
-    // Only the leaves the server actually took leave the draft. A refused value
-    // stays in the form so it can be fixed — it is never silently dropped.
     const appliedKeys = new Set(saved.outcomes.filter((o) => o.state === "applied").map((o) => o.key));
     setDraft((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !appliedKeys.has(key))));
   }, [dirtyLeaves, draft, storage]);
@@ -1125,10 +965,6 @@ export function DemoSettingsPage({
           <LeafSection section={section} draft={draft} onDraft={setDraftValue} />
         )}
 
-        {/* One action bar for the whole page, because the draft is the whole
-            page's. It appears only when there is something to answer for, and
-            it names WHERE the changes are so a save never commits an edit the
-            operator has scrolled away from without knowing it. */}
         {dirtyLeaves.length > 0 && (
           <div className="flex shrink-0 flex-wrap items-center gap-[var(--ds-space-base)] rounded-[var(--ds-radius-lg)] border border-[color:var(--ds-border-loud)] bg-[var(--ds-surface-2)] px-[var(--ds-space-cozy)] py-[var(--ds-space-base)]">
             <span className={cn(dsText.ui, "font-semibold text-[color:var(--ds-fg)]")}>
@@ -1190,17 +1026,6 @@ function SectionButton({
   );
 }
 
-// ---------------------------------------------------------------------------
-// The degraded banner — mounted app-wide, not just in Settings
-// ---------------------------------------------------------------------------
-
-/**
- * A degraded dashboard has to say so everywhere, not only on the page that
- * explains it. The copy is the served snapshot's own `stillWorks` / `blocked`
- * lists, because "what still works" is the only useful thing to say — a banner
- * that just says "degraded" makes the operator guess whether their next click
- * will be recorded.
- */
 export function DemoStorageBanner({ storage, onOpenSettings }: { storage: StorageMode; onOpenSettings: () => void }) {
   const [open, setOpen] = useState(false);
   if (storage !== "read-only-degraded") return null;

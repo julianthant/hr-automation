@@ -1,18 +1,3 @@
-// Pure helpers for the Workflow Modifier "Live Blueprint" surface.
-//
-// Two jobs:
-//  1) Sparse-override mutation. The draft override holds ONLY the leaves the
-//     operator has actually changed (so unconfigured fields round-trip through
-//     Save untouched and defaults never get baked in). Every setter routes
-//     through `prune` so a fully-default block collapses to undefined — naming,
-//     steps, AND delegation alike. (The legacy editors only collapsed naming;
-//     collapsing all three is the correct reading of the sparse contract and
-//     keeps dirty-tracking honest.)
-//  2) Client-side preview. The row/tree text is resolved with the SAME domain
-//     functions the server `/preview` endpoint uses (resolveTitle/Subtitle/
-//     Trace), so the blueprint updates instantly and byte-identically — no
-//     debounce, no "Press Preview" round-trip.
-
 import type {
   WorkflowOverride,
   NamingPartTitle,
@@ -29,16 +14,13 @@ import {
   resolveTrace,
 } from "@hr-automation/domain/workflow-presentation/schemes";
 
-// ── Defaults (mirror SchemePartSelect's options[0] fallback + server defaults) ──
 export const DEFAULT_TITLE_SCHEME = "person-name";
 export const DEFAULT_SUBTITLE_SCHEME = "eid-else-trace";
 export const DEFAULT_TRACE_SCHEME = "code-time-runid";
-// Preview-only fallbacks for unset (allow-unset) delegation parts.
 export const DEFAULT_MEMBER_TITLE_SCHEME = "person-name";
 export const DEFAULT_MEMBER_SUBTITLE_SCHEME = "trace-only";
 export const DEFAULT_PREP_TITLE_SCHEME = "person-name";
 
-// Token chips offered in the custom-template editor (curated from KNOWN_TOKENS).
 export const TOKEN_PALETTE = [
   "name",
   "emplId",
@@ -49,8 +31,6 @@ export const TOKEN_PALETTE = [
   "traceId",
 ] as const;
 
-// Workflows that fan out to delegated children / operation members. Drives
-// whether the Delegation plate is an editor or a quiet inert state.
 const DELEGATING_WORKFLOWS = new Set([
   "ocr",
   "oath-signature",
@@ -63,7 +43,6 @@ export function isDelegatingWorkflow(name: string): boolean {
   return DELEGATING_WORKFLOWS.has(name);
 }
 
-// ── Sample data ───────────────────────────────────────────────────────────────
 export function buildSampleVars(label: string): Record<string, string> {
   return {
     name: "Alex Example",
@@ -86,7 +65,6 @@ export function buildSampleVars(label: string): Record<string, string> {
   };
 }
 
-// A second sample person for the "applies to every member" ghost card.
 export function buildSecondMemberVars(label: string): Record<string, string> {
   return {
     ...buildSampleVars(label),
@@ -106,7 +84,6 @@ export function buildSecondMemberVars(label: string): Record<string, string> {
   };
 }
 
-// ── Client-side preview resolvers ──────────────────────────────────────────────
 export function previewTitle(vars: Record<string, string>, part: NamingPartTitle): string {
   return resolveTitle(vars, part);
 }
@@ -117,7 +94,6 @@ export function previewTrace(vars: Record<string, string>, part: NamingPartTrace
   return resolveTrace(vars, part);
 }
 
-// ── Scheme label lookup ────────────────────────────────────────────────────────
 export interface SchemeMetaLike {
   id: string;
   label: string;
@@ -133,7 +109,6 @@ export function schemeLabel(
   return pool.find((s) => s.id === scheme)?.label ?? scheme;
 }
 
-// ── Override counting (rolls up to plate headers + the left picker) ─────────────
 export function countNaming(draft: WorkflowOverride): number {
   const n = draft.presentation?.naming;
   if (!n) return 0;
@@ -169,7 +144,6 @@ export function isDirty(draft: WorkflowOverride, persisted: WorkflowOverride | n
   return JSON.stringify(draft) !== JSON.stringify(persisted ?? {});
 }
 
-// ── Sparse-prune core ──────────────────────────────────────────────────────────
 function objHasKeys(obj: object | undefined): boolean {
   return !!obj && Object.keys(obj).length > 0;
 }
@@ -179,7 +153,6 @@ function stepsHaveContent(s: StepDisplayConfig | undefined): boolean {
   return (s.order?.length ?? 0) > 0 || (s.rules?.length ?? 0) > 0;
 }
 
-/** Collapse empty blocks → undefined, empty presentation → removed key. */
 export function prune(ov: WorkflowOverride): WorkflowOverride {
   const p = ov.presentation;
   const next: WorkflowOverride = { ...ov };
@@ -202,7 +175,6 @@ export function prune(ov: WorkflowOverride): WorkflowOverride {
   return next;
 }
 
-// ── Naming setters ─────────────────────────────────────────────────────────────
 type NamingPart = "title" | "subtitle" | "trace";
 type NamingValue = NamingPartTitle | NamingPartSubtitle | NamingPartTrace;
 
@@ -215,14 +187,11 @@ export function setNamingPart(
   if (value === undefined) {
     delete naming[part];
   } else {
-    // The runtime field types are exact unions; the value matches by construction
-    // at each call site (part ⟺ value variant), so a single cast is safe here.
     (naming as Record<string, NamingValue>)[part] = value;
   }
   return prune({ ...draft, presentation: { ...(draft.presentation ?? {}), naming } });
 }
 
-// ── Delegation setters ─────────────────────────────────────────────────────────
 type DelegationField = keyof DelegationDisplayConfig;
 
 export function setDelegationField(
@@ -239,7 +208,6 @@ export function setDelegationField(
   return prune({ ...draft, presentation: { ...(draft.presentation ?? {}), delegation: del } });
 }
 
-// ── Step setters ───────────────────────────────────────────────────────────────
 function setStepsConfig(draft: WorkflowOverride, cfg: StepDisplayConfig): WorkflowOverride {
   return prune({ ...draft, presentation: { ...(draft.presentation ?? {}), steps: cfg } });
 }
@@ -279,7 +247,6 @@ export function resetStepRule(draft: WorkflowOverride, step: string): WorkflowOv
   return setStepsConfig(draft, { ...cfg, rules });
 }
 
-/** Pure array reorder used by both drag-drop and the keyboard chevrons. */
 export function moveInOrder(order: string[], from: number, to: number): string[] {
   if (to < 0 || to >= order.length || from === to) return order;
   const next = [...order];

@@ -6,41 +6,10 @@ import { actionsAt, type DemoCommandKey } from "./demo-wire";
 import { DEMO_SORTS, type DemoRow, type DemoSortKey } from "./demo-data";
 import { Button, IconButton, Select, dsBorder, dsFocus, dsIcon, dsMotion, dsRadius, dsSize, dsText } from "./demo-ui";
 
-/**
- * DEV-ONLY — the queue's ACTION BAR: what goes into the queue, and what you do
- * to what is already in it — panel toggle, run starters, sort, select, bulk.
- *
- * It carried only the second half of that until the shell's chrome was
- * measured: a run-start band sat directly above it, so two 36px rows, one
- * hairline apart, split a single idea — the things you do TO this queue — in
- * half. They are one row now; the `leading` and `runStart` slots are where the
- * shell hands over the controls it owns (the Workflow Panel toggle, the three
- * start surfaces) so this file still owns nothing but sort/select/bulk.
- *
- * The row never wraps: a fixed `--ds-h-bar` with `flex-wrap` silently CLIPS the
- * second line, so with select mode on and four bulk commands out, the bar
- * scrolls sideways the way the Status Bar does. A control you cannot reach is
- * worse than one you have to scroll to.
- *
- * The interesting part of a bulk command is not the happy path, it is the
- * partial one. Retrying four rows can come back "2 applied · 1 conflict ·
- * 1 rejected", and §1.3 is explicit that the UI may **never** collapse that
- * into "Done". So this bar renders the complete result VECTOR — every bucket,
- * with the rows in it named — and keeps it until it is dismissed.
- *
- * Which commands are offered is still `actions[]` and nothing else: a command
- * appears only if at least one selected row's surface sent it, and a selected
- * row that did not send it is reported as `not offered`, never silently
- * skipped. Selection never changes what anything counts — the bar sorts and
- * acts, it does not filter.
- */
-
 export interface BulkOutcome {
-  /** the command the operator asked for, across the frozen target set */
   command: DemoCommandKey;
   label: string;
   results: DemoCommandResult[];
-  /** rows that were selected but never sent this command — reported, not hidden */
   notOffered: { id: string; title: string }[];
 }
 
@@ -76,11 +45,6 @@ export function runBulkCommand(rows: DemoRow[], command: DemoCommandKey, label: 
   return { command, label, results, notOffered };
 }
 
-/**
- * The one toggle shape on this bar — the same height as the Status Bar pills.
- * Exported because the shell's Workflow Panel toggle sits in the `leading` slot
- * of this same row, and two toggles a hairline apart must not drift.
- */
 export const toolbarControl = (): string =>
   cn(
     "inline-flex shrink-0 cursor-pointer items-center border",
@@ -89,9 +53,6 @@ export const toolbarControl = (): string =>
     dsText.meta,
     dsFocus,
     dsMotion.fast,
-    // The same press the `Button` primitive gives, because `Start a run` sits a
-    // hairline from these two: one pressable that answers a press and one that
-    // does not, side by side, is exactly the difference you feel and cannot name.
     "active:translate-y-px",
   );
 
@@ -117,7 +78,6 @@ export function DemoQueueToolbar({
   selectMode: boolean;
   onSelectMode: (on: boolean) => void;
   selectedIds: ReadonlySet<string>;
-  /** the top-level rows currently on screen — the only things Select all may take */
   visibleIds: string[];
   onSelectAll: () => void;
   onClearSelection: () => void;
@@ -125,11 +85,8 @@ export function DemoQueueToolbar({
   outcome: BulkOutcome | null;
   onDismissOutcome: () => void;
   onSelectRow: (id: string) => void;
-  /** shell-owned, far left: the Workflow Panel toggle, where its column began */
   leading?: ReactNode;
-  /** shell-owned: the one Run Modal's primary control */
   runStart?: ReactNode;
-  /** shell-owned: the status filter group, folded in from its own band */
   filters?: ReactNode;
 }) {
   const selectedCount = selectedIds.size;
@@ -145,24 +102,6 @@ export function DemoQueueToolbar({
 
   return (
     <div className={cn("flex shrink-0 flex-col border-b", dsBorder.subtle)}>
-      {/*
-        ONE BAR, THREE GROUPS, and the grouping is by what a control DOES.
-
-        It was two 36px bands, one hairline apart: a Status Bar of ten pills
-        above a row of five unrelated control types at uniform spacing —
-        a panel toggle, a primary button, a bare `⇅`, the sort select it
-        belonged to, and a checkbox toggle — with the whole thing crammed left
-        and the right half of the window empty. Nothing was grouped, nothing was
-        anchored, and the two bands stacked into a thick undifferentiated band
-        with no primary in it.
-
-        Now: WHERE YOU ARE and WHAT YOU START on the left (the panel you are in,
-        then the one primary action on the surface), WHAT YOU ARE LOOKING AT in
-        the middle (the filters, which take the slack and scroll if a narrow
-        window makes them), and HOW YOU ARE LOOKING AT IT on the right (sort,
-        then select) — pushed into the dead space with `ml-auto`. Two hairlines,
-        each separating a group from the next, rather than one every 8px.
-      */}
       <div
         className={cn(
           "flex items-center",
@@ -178,16 +117,6 @@ export function DemoQueueToolbar({
 
         <span aria-hidden className={cn("h-4 w-px shrink-0", "bg-[var(--ds-border)]")} />
 
-        {/* Sort is ONE control. The `⇅` used to be a separate glyph sitting a
-            gap away from the select it belonged to, so it read as a sixth
-            control rather than as this one's icon.
-
-            It is the `Select` PRIMITIVE at `size="toolbar"`, not a local copy.
-            The local copy shared the height token with its neighbours and still
-            sat 1.25px low, because a bare `<select>` is `inline-block` on the
-            baseline of a line box and the height token cannot reach that. The
-            primitive's wrapper is a flex box, so every consumer inherits the
-            fix instead of each one rediscovering it. */}
         <Select
           variant="toolbar"
           aria-label="Sort the queue"
@@ -220,10 +149,6 @@ export function DemoQueueToolbar({
         </button>
       </div>
 
-      {/* SELECT MODE IS A MODE, so it gets its own band rather than six more
-          controls shoved into a bar that is already carrying three groups.
-          It exists only while the mode is on, so it costs nothing at rest —
-          which is the difference between a second line and a second bar. */}
       {selectMode && (
         <div
           className={cn(
@@ -246,10 +171,6 @@ export function DemoQueueToolbar({
                 <Button
                   key={c.command}
                   size="sm"
-                  // Four peer commands, so four `outline`s — except Delete, the
-                  // only irreversible one, which takes the surface's single
-                  // danger slot. Two danger buttons on one surface is exactly
-                  // what the ban exists to stop.
                   variant={c.command === "hide" ? "dangerGhost" : "outline"}
                   disabled={selectedCount === 0}
                   onClick={() => onBulk(c.command, c.label)}
@@ -275,8 +196,6 @@ export function DemoQueueToolbar({
         >
           <div className="flex flex-wrap items-center gap-[var(--ds-space-base)]">
             <span className={cn(dsText.ui, "font-semibold text-[color:var(--ds-fg)]")}>{outcome.label} — partial result</span>
-            {/* the whole vector, always. "2 applied" alone is the lie this
-                surface exists to prevent. */}
             <span className={cn(dsText.meta, dsText.nums, "flex flex-wrap items-center gap-[var(--ds-space-base)]")}>
               <span className={STATE_TONE.applied.cls}>{buckets.applied.length} applied</span>
               <span aria-hidden className="text-[color:var(--ds-fg-faint)]">·</span>
@@ -299,8 +218,6 @@ export function DemoQueueToolbar({
             />
           </div>
 
-          {/* The rows something HAPPENED to, in full and never truncated —
-              capped in height so the queue behind stays usable. */}
           <div className="mt-[var(--ds-space-snug)] flex max-h-40 flex-col overflow-y-auto">
             {outcome.results.map((r) => {
               const tone = STATE_TONE[r.state];
@@ -334,8 +251,6 @@ export function DemoQueueToolbar({
             })}
           </div>
 
-          {/* Nothing was ATTEMPTED for these, so they are one line by default —
-              still counted, still nameable, never silently dropped. */}
           {outcome.notOffered.length > 0 && (
             <details className="mt-[var(--ds-space-snug)]">
               <summary className={cn(dsText.meta, "cursor-pointer text-[color:var(--ds-fg-muted)]", dsFocus)}>

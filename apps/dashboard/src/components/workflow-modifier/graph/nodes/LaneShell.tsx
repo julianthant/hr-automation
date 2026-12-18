@@ -23,16 +23,12 @@ import type { DryRunOpEffect, DryRunStepDiff, DryRunStepEffect } from "@hr-autom
 
 const HANDLE_CLASS = "!h-2.5 !w-2.5 !rounded-full";
 
-/** Token-only visual per dry-run effect — info for the gate (the branch point),
- *  warning for what a dry run skips. Reused by the lane header and op rows so the
- *  overlay reads identically wherever it appears. */
 const DRY_RUN_STEP_VISUAL: Record<DryRunStepEffect, { label: string; tint: string }> = {
   gate: { label: "Dry-run gate", tint: "border-info/40 bg-info/12 text-info" },
   skip: { label: "Skipped in dry run", tint: "border-warning/40 bg-warning/12 text-warning" },
   partial: { label: "Partly skipped", tint: "border-warning/40 bg-warning/12 text-warning" },
 };
 
-/** Unique systems an op set touches, in first-seen order. */
 function laneSystems(ops: ActionNodeData[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -45,9 +41,6 @@ function laneSystems(ops: ActionNodeData[]): string[] {
   return out;
 }
 
-/** One mined op as a compact row: kind stripe + index + label + target + data flow.
- *  When the dry-run overlay is on, a `dryEffect` dims a skipped op (struck label +
- *  "skipped" tag) or marks the gate op (info tag) — purely presentational. */
 function LaneOpRow({ op, index, dryEffect }: { op: ActionNodeData; index: number; dryEffect?: DryRunOpEffect }): JSX.Element {
   const v = opKindVisual(op.kind);
   const target = op.accessibleName
@@ -123,8 +116,6 @@ function LaneOpRow({ op, index, dryEffect }: { op: ActionNodeData; index: number
   );
 }
 
-/** An op the operator DROPPED into this lane — a primary-tinted row with a remove
- *  control, set apart from the read-only mined ops above it. */
 function AddedOpRow({ op, onRemove }: { op: AddedLaneOp; onRemove: () => void }): JSX.Element {
   const v = opKindVisual(op.kind);
   const target = op.accessibleName
@@ -190,48 +181,28 @@ function AddedOpRow({ op, onRemove }: { op: AddedLaneOp; onRemove: () => void })
 }
 
 interface LaneShellProps {
-  /** Header glyph. */
   icon: LucideIcon;
-  /** Header eyebrow, e.g. "STEP 2" or "OPS". */
   eyebrow: string;
-  /** Lane title (step label). */
   title: string;
-  /** The lane's mined ops (nested rows). */
   ops: ActionNodeData[];
-  /** Ops the operator dropped into this lane (rendered beneath the mined ops). */
   addedOps?: AddedLaneOp[];
-  /** Remove a dropped op by its id. */
   onRemoveAddedOp?: (addedId: string) => void;
-  /** Highlight the lane as the active Data Bank drop target. */
   isDropTarget?: boolean;
   collapsed: boolean;
   onToggleCollapse: () => void;
   selected?: boolean;
-  /** A configured (vs default) lane draws the primary rail + dot. */
   modified?: boolean;
   hidden?: boolean;
   foldInto?: string;
   foldedCount?: number;
-  /** Header icon tone (token text class). */
   accentClass?: string;
   hasTarget?: boolean;
   hasSource?: boolean;
-  /** Right-aligned header note, e.g. "read-only". */
   badge?: ReactNode;
-  /** Dry-run overlay is on (drives the per-op + lane annotation). */
   dryRunOn?: boolean;
-  /** This step's dry-run diff (undefined → runs identically in both modes). */
   dryRun?: DryRunStepDiff | null;
 }
 
-/**
- * The step "lane": a container node that owns its ops as nested rows. Collapsed →
- * header only (count / systems / reads-writes summary); expanded → the ordered op
- * rows in an internal-scroll body capped so a 21-op lane stays the same height as
- * a 5-op one. The whole card is the React Flow node body (selection opens the
- * inspector); the chevron is the only nested control (collapse). Token-only color,
- * `nodrag`/`nowheel` so internal scroll never pans the canvas.
- */
 export function LaneShell({
   icon: Icon,
   eyebrow,
@@ -259,9 +230,6 @@ export function LaneShell({
   const writes = ops.filter((o) => o.outputVar).length;
   const Chevron = collapsed ? ChevronRight : ChevronDown;
 
-  // Dry-run overlay: a divergent lane gets a colored rail (info gate / warning
-  // skip), a header pill, and — for a fully-skipped step — a dim. The rail wins
-  // over the "modified" primary rail while the overlay is on (it's a transient view).
   const dryActive = dryRunOn && !!dryRun;
   const dryVisual = dryActive ? DRY_RUN_STEP_VISUAL[dryRun.effect] : null;
 
@@ -282,7 +250,6 @@ export function LaneShell({
         <Handle type="target" position={Position.Left} id="in" className={HANDLE_CLASS} />
       ) : null}
 
-      {/* Header */}
       <div className="px-3 pb-2.5 pt-2">
         <div className="flex items-center gap-1.5">
           <button
@@ -315,7 +282,6 @@ export function LaneShell({
           </p>
         </div>
 
-        {/* Summary chips */}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {dryVisual ? (
             <span
@@ -374,7 +340,6 @@ export function LaneShell({
         </div>
       </div>
 
-      {/* Body — mined op rows + dropped "added" rows (internal scroll, capped) */}
       {!collapsed ? (
         ops.length || addedOps.length ? (
           <div className="nodrag nowheel max-h-[22rem] space-y-1 overflow-y-auto border-t border-border/70 px-2 py-2">

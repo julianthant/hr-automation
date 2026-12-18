@@ -15,13 +15,6 @@ interface UseRunsForMergedEntryResult {
   setRuns: (runs: RunInfo[]) => void;
   activeRunId: string | null;
   setActiveRunId: Dispatch<SetStateAction<string | null>>;
-  /**
-   * True when the MOST RECENT `/api/runs` fetch failed for at least one
-   * member. `runs` is never silently truncated by a failure — a failed
-   * member's PRIOR entries are preserved rather than dropped — but this flag
-   * lets a consumer (e.g. `RunSelector`) show that the run history may be
-   * stale instead of reading identically to "confirmed, no other runs."
-   */
   runsError: boolean;
 }
 

@@ -33,7 +33,6 @@ interface Result {
   terms: string;
 }
 
-// As in Relay, only static labels and descriptions enter the search index.
 const SEARCH_INDEX: Result[] = SECTIONS.flatMap((section): Result[] => {
   const { label, group, keywords, id } = section;
   const results: Result[] = [

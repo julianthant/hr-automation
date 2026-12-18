@@ -16,9 +16,7 @@ export interface OperationFooterActionsProps {
   date?: string;
   operationParentRunId: string;
   memberEntries: TrackerEntry[];
-  /** Override retry target rows; defaults to {@link memberEntries}. */
   retryMemberEntries?: TrackerEntry[];
-  /** Override delete target rows; defaults to {@link memberEntries}. */
   deleteMemberEntries?: TrackerEntry[];
   projection?: WorkflowRunProjection;
   actions?: WorkflowActionDescriptor[];

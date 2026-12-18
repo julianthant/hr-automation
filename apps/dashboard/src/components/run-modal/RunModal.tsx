@@ -34,11 +34,6 @@ import { MODAL_FOOTER_CONTROL_HEIGHT, WorkerStepper } from "@/components/shared/
 import { useSharePointStatus } from "@/components/hooks/useSharePointStatus";
 import { resolveRosterChoice, type RosterChoice, type RosterMode } from "./roster-choice";
 
-/**
- * Merge multiple selected PDFs into one combined PDF (page order preserved),
- * returned as a single File. Used when a workflow sets `mergeMultipleFiles`
- * (OnBase: one page → one person, so the whole upload is one document).
- */
 async function mergePdfFiles(files: File[]): Promise<File> {
   const { PDFDocument } = await import("pdf-lib");
   const merged = await PDFDocument.create();
@@ -59,24 +54,15 @@ interface RunModalProps {
   method?: React.ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Active workflow — must be a key of `RUN_MODAL_REGISTRY`. */
   workflow: string;
-  /** When set, the modal is in "reupload" mode for the given session. */
   reuploadFor?: { sessionId: string; previousRunId: string };
 }
 
 export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, method }: RunModalProps) {
   const [stage, setStage] = useState(0);
   const config = getRunModalConfig(workflow);
-  // The workflow's registry entry can lock the form type so the modal hides
-  // the picker and force-injects the value on submit (emergency-contact →
-  // emergency-contact, oath-signature → oath).
   const effectiveLockedFormType = config?.lockedFormType;
   const showRoster = config?.sections.roster ?? false;
-  // When the registry locks the form type, the OCR backend still needs the
-  // formType field on the FormData — flip the section flag on so submit
-  // sends it, but the picker UI is hidden via the `effectiveLockedFormType`
-  // gate further down.
   const showFormType = (config?.sections.formType ?? false) || Boolean(effectiveLockedFormType);
   const showDuplicateCheck = config?.sections.duplicateCheck ?? false;
   const showDryRun = config?.sections.dryRun ?? false;
@@ -91,18 +77,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const [oathUploadMode, setOathUploadMode] = useState<"full" | "upload-only">("full");
   const effectiveShowRoster = showRoster && oathUploadMode === "full";
   const [choice, setChoice] = useState<RosterChoice>({ mode: "existing", source: "auto" });
-  // Which local roster file to use when rosterMode is "existing". `null` means
-  // "the latest" (the resolved pick tracks the top of the list as new rosters
-  // land); a path pins a specific file. Resolution to a concrete listing is
-  // `selectedRoster` below — a pinned path that vanished from the confirmed
-  // list falls back to the latest, and the file dropdown always displays the
-  // resolved file, so what's shown is always what's submitted.
   const [selectedRosterPath, setSelectedRosterPath] = useState<string | null>(null);
   const rosters = useRosters(open && effectiveShowRoster);
-  // Whether the LAST /api/rosters fetch attempt failed. `rosters` alone can't
-  // distinguish "confirmed empty directory" from "the request errored" — both
-  // read as an empty/`null` value — so a transient failure must not be treated
-  // the same as a genuinely empty roster dir (fail-loud: see root CLAUDE.md).
   const rostersError = useRostersError();
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -114,14 +90,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const [dryRun, setDryRun] = useState(false);
   const [workerChoice, setWorkerChoice] = useState<WorkerChoice>(AUTO_WORKERS);
   const [onbaseDocType, setOnbaseDocType] = useState<string>(ONBASE_EMERGENCY_CONTACT_DOC_TYPE);
-  // Workers only matter for the OCR-hub fan-out path. Upload-only oath-upload is
-  // a single ServiceNow ticket row with nothing to parallelize, so the section
-  // self-hides there (it stays hidden, not just disabled).
   const effectiveShowWorkers = showWorkers && !(showOathUploadMode && oathUploadMode === "upload-only");
   const ctx = { reuploadFor, lockedFormType: effectiveLockedFormType, oathUploadMode };
-  // Poll SharePoint download status only while the roster picker is showing.
-  // The hook gates its shared 2.5s poll on `enabled` and shallow-compares
-  // payloads so an unchanged status doesn't re-render the modal every tick.
   const sharePointStatus = useSharePointStatus(open && effectiveShowRoster);
   const file = files[0] ?? null;
 
@@ -133,12 +103,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const sharePointWaitAvailable =
     Boolean(sharePointStatus?.inFlight) || Boolean(sharePointStatus?.queued.length);
 
-  // Auto-flip away from invalid roster choices as local files/queue state changes.
-  // Safe to treat `rosters.length === 0` below as a CONFIRMED empty roster dir
-  // (not a swallowed fetch error): the cache underlying `useRosters()` is only
-  // ever populated from a successful response — a failed fetch leaves it as
-  // `null` (caught by the early return here) or unchanged from its last
-  // confirmed value, never collapsed to `[]` (see resource-factory.ts).
   const resolvedChoice = resolveRosterChoice(choice, rosters?.length, sharePointWaitAvailable);
   if (choice !== resolvedChoice) setChoice(resolvedChoice);
   const rosterMode = resolvedChoice.mode;
@@ -208,11 +172,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   async function handleSubmit(): Promise<void> {
     if (!config || files.length === 0 || submitting) return;
     if ((showFormType || showOnbaseDocType) && !formType) return;
-    // Fail loud: never submit "use the existing roster" without a confirmed
-    // local roster to point at. A stuck default rosterMode of "existing" with
-    // no `selectedRoster` means /api/rosters never confirmed one way or the
-    // other (e.g. the fetch failed — see `rostersError`) — silently sending
-    // rosterMode=existing with no rosterPath would leave the backend to guess.
     if (effectiveShowRoster && rosterMode === "existing" && !selectedRoster) {
       setError(
         rostersError
@@ -240,8 +199,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
 
     const submitUrl = config.submitUrl(ctx);
 
-    // XHR (needed for upload progress) bypasses the `fetch` operator-token
-    // wrapper, so attach the session header explicitly.
     let operatorAuth: { header: string; token: string };
     try {
       operatorAuth = await getOperatorSession();
@@ -267,10 +224,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
             }
           }
           if ((showFormType || showOnbaseDocType) && formType) fd.append("formType", formType);
-          // Target-workflow operation intent — lets the backend tell an
-          // oath-signature PDF run from an oath-upload full run (both
-          // formType=oath). The registry decides when to send it (only on the
-          // shared OCR-prep submit path); no endpoint-string branching here.
           {
             const target = resolveTargetWorkflow(config, ctx);
             if (target) {
@@ -278,9 +231,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
             }
           }
           if (showDryRun && dryRun) fd.append("dryRun", "true");
-          // Automation-workers run setting — only for the OCR-backed prepare
-          // path, and only when the operator picked an explicit count (Auto
-          // sends nothing → backend reuses-or-spawns-one).
           {
             const parallelWorkers = workerChoiceToParam(workerChoice);
             if (effectiveShowWorkers && parallelWorkers !== undefined) {
@@ -347,10 +297,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   }
 
   const hasRoster = (rosters?.length ?? 0) > 0;
-  // The roster file a rosterMode="existing" run will actually use: the pinned
-  // pick when it's still on disk, else the latest listing. The file dropdown
-  // renders `selectedRoster.path` as its value, so the visible pick and the
-  // submitted `rosterPath` can never diverge.
   const selectedRoster =
     (selectedRosterPath ? rosters?.find((r) => r.path === selectedRosterPath) : undefined) ??
     rosters?.[0];
@@ -536,9 +482,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
                     ? hasRoster && selectedRoster
                       ? `Modified ${formatRosterDate(selectedRoster.modifiedAt)}`
                       : rosters !== null
-                        // A confirmed (possibly stale) fetch says the dir is
-                        // genuinely empty — trust it even if a LATER refresh
-                        // attempt has since failed (rostersError).
                         ? "No roster on disk — pick a SharePoint option to fetch one."
                         : rostersError
                           ? "Couldn't check for a local roster — the /api/rosters request failed. Retrying, or pick a SharePoint option."
@@ -561,8 +504,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
                 <DuplicateBanner
                   key={group.fileName}
                   priorRuns={group.priorRuns}
-                  // Show WHICH file is a duplicate only when more than one file
-                  // is in play; a lone file keeps the original header-less banner.
                   fileLabel={duplicateGroups.length > 1 ? group.fileName : undefined}
                 />
               ))}
@@ -845,7 +786,7 @@ function Dropzone({
   multiple: boolean;
   compact?: boolean;
 }) {
-  void fileInputRef; // hidden input is selected by id; ref kept for parity with prior api
+  void fileInputRef;
   return (
     <label
       ref={dropRef}
@@ -1003,7 +944,6 @@ function UploadProgress({
   );
 }
 
-/** Compact roster-file timestamp for the hint line, e.g. "Jul 8, 2:41 PM". */
 function formatRosterDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

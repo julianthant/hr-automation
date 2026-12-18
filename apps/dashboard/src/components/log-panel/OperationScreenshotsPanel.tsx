@@ -42,7 +42,6 @@ export function OperationScreenshotsPanel({
     (member) => member.status === "pending" || member.status === "running",
   );
 
-  // Re-fetch screenshots every 3s while any member is still in flight.
   const refreshTick = useSyncExternalStore(hasLiveMembers ? clock.subscribe : idle, clock.snapshot, clock.snapshot);
 
   if (members.length === 0) {

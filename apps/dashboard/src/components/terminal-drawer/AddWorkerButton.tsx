@@ -8,23 +8,14 @@ import { useWorkflows, type WorkflowMetadata } from "@/lib/workflows-context";
 import { getWorkflowIcon } from "@/lib/workflow-icons";
 import { isRetiredDashboardWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
 
-/** One row in the add-worker picker — a workflow plus its live capacity hints. */
 export interface AddWorkerOption {
   name: string;
   label: string;
   iconName?: string;
-  /** Alive daemons currently running this workflow. */
   workers: number;
-  /** Top-level queued surface count for this workflow (backend wfQueuedCounts). */
   queued: number;
 }
 
-/**
- * Build the ordered picker rows. Retired workflows are dropped; the rest are
- * sorted so the workflows that actually need capacity float to the top:
- * most queued work first, then most running workers, then alphabetical by
- * label so the list is stable tick-to-tick. Pure + exported for unit testing.
- */
 export function buildAddWorkerOptions(
   workflows: WorkflowMetadata[],
   workerCounts: Record<string, number>,
@@ -47,21 +38,10 @@ export function buildAddWorkerOptions(
 }
 
 interface AddWorkerButtonProps {
-  /** Alive worker (daemon) count per workflow name, from live session state. */
   workerCounts: Record<string, number>;
-  /** Top-level queued surface count per workflow name (backend wfQueuedCounts). */
   queuedCounts: Record<string, number>;
 }
 
-/**
- * The "+" beside the Live pill in the terminal drawer. Opens a workflow picker;
- * selecting one POSTs `/api/daemons/spawn` to spawn ONE more daemon for that
- * workflow. The new daemon authenticates (one fresh Duo) then claims from the
- * SAME shared SQLite queue every other daemon reads — so adding a worker
- * mid-run lets it pick up already-queued work (the "ran separations with one
- * worker, need more" case). Works for every registered workflow, current and
- * future, because the picker is driven by the live workflow registry.
- */
 export function AddWorkerButton({ workerCounts, queuedCounts }: AddWorkerButtonProps) {
   const workflows = useWorkflows();
   const [open, setOpen] = useState(false);

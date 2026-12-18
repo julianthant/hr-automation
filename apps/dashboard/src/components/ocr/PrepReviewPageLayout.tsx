@@ -5,7 +5,6 @@ export interface PrepReviewPageLayoutProps {
   sticky?: boolean;
   formCards: ReactNode | ReactNode[];
   title?: ReactNode;
-  /** Full-width block (e.g. lookup screenshots) between the title and the columns. */
   screenshotStrip?: ReactNode;
 }
 
@@ -13,11 +12,6 @@ function normalizeFormCards(formCards: ReactNode | ReactNode[]): ReactNode[] {
   return Array.isArray(formCards) ? formCards : [formCards];
 }
 
-/**
- * Shared two-column prep review layout: PDF page on the left, form card(s)
- * on the right. Multi-record pages pass `sticky` so the PDF stays in view
- * while the operator scrolls the row stack.
- */
 export function PrepReviewPageLayout({
   pdfPreview,
   sticky = false,

@@ -53,77 +53,35 @@ import type { WorkflowRuntimePolicyLookup } from "@hr-automation/domain/workflow
 import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types";
 
 interface QueuePanelProps {
-  /**
-   * Visible queue rows — merge-collapsed primaries from `App` (`dedupedEntries`).
-   */
   entries: TrackerEntry[];
-  /**
-   * Latest row per tracker `id` **before** merge grouping. Must include merge siblings so
-   * `parentRunId` batches and batch delete enumerate every delegated item.
-   */
   delegationSourceEntries: TrackerEntry[];
-  /**
-   * Row set for StatPills before batch collapse (merged excluding operator-resolved prep).
-   * Parent-run batches count as **one** row in the pills; omit to use discarded-prep-filtered entries.
-   */
   statPanelEntries?: TrackerEntry[];
   workflow: string;
-  /** Registry label for batch summary cards / synthetic batch toolbar titles. */
   workflowLabel: string;
-  /** Per-entry base-name labels from `buildDisplayNameMap`. */
   displayNames?: Map<string, string>;
-  /** Per-workflow runtime policies from workflow metadata. */
   runtimePolicies?: WorkflowRuntimePolicyLookup;
-  /** Per-workflow effective presentation config (override-merged) from workflow metadata. */
   resolvePresentation?: (workflowId: string) => WorkflowPresentationConfig | undefined;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** The tracker date — forwarded to EntryItem delete buttons. */
   date?: string;
   onDateChange?: (date:string) => void;
   onStartRun?: () => void;
   busyCount?: number;
-  /** Called after a hard-delete so App.tsx can remove the row from state. */
   onDelete?: (id: string) => void;
-  /** Bulk delete callback for daemon batch cards (same shape as DeleteAllButton). */
   onBulkDeleted?: (ids: string[]) => void;
-  /** Run-id of the prep row currently open in the right-pane review. */
   reviewingPrepId?: string | null;
-  /** Open the right-pane review for this prep row. */
   onOpenReview?: (runId: string) => void;
-  /** Open RunModal in reupload mode for the given OCR session. */
   onReupload?: (reuploadFor: { sessionId: string; previousRunId: string }) => void;
-  /**
-   * Open the OCR review row for an operation coordinator (cross-workflow: the
-   * OCR review row lives in the OCR panel). Receives the OCR row's id
-   * (`sessionId`) and its `runId` so the OCR panel can both select the row and
-   * arm its Preview/review gate.
-   */
   onOpenOcrReview?: (target: { sessionId: string; runId: string }) => void;
-  /**
-   * When set, the panel shows the consolidated batch toolbar + `OperationQueueMemberList`
-   * for that batch anchor only (delegation children today; same shell for future daemon batches).
-   */
   operationQueueParentRunId?: string | null;
-  /** Enter batch-queue mode scoped to entries whose parent run id matches. */
   onEnterOperationQueue?: (parentRunId: string) => void;
-  /** Leave batch-queue mode and return to the main queue list. */
   onExitOperationQueue?: () => void;
-  /** Open the right-pane batch screenshot preview. */
   onOpenOperationPreview?: () => void;
   loading: boolean;
   queueBulkActionsSlot?: ReactNode;
-  /**
-   * Start run button below the queue.
-   */
   runControlsSlot?: ReactNode;
-  /** Controlled sort mode (persisted at App level — matches batch screenshot preview). */
   queueSortMode: QueueSortMode;
   onQueueSortModeChange: (mode: QueueSortMode) => void;
-  /**
-   * When true, fill the parent (used inside a ResizablePanel — the panel owns
-   * the width). When false/omitted, use the responsive fixed-width default.
-   */
   fill?: boolean;
 }
 
@@ -147,7 +105,6 @@ function QueueSortToolbar({
   value: QueueSortMode;
   onChange: (mode: QueueSortMode) => void;
   disabled: boolean;
-  /** Rendered before the sort dropdown (batch-queue Back affordance). */
   leading?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -193,7 +150,6 @@ function QueueLoadingSkeleton() {
   );
 }
 
-/** The queue header owns date, sort, filter and bulk controls. The list scrolls independently. */
 export function QueuePanel({
   entries,
   delegationSourceEntries,
@@ -227,9 +183,6 @@ export function QueuePanel({
   const [grouped,setGrouped] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
-  // Resolved prep rows (approved/discarded) are treated as fully retired —
-  // gone from the lists AND from the StatPills counts. Without this filter,
-  // discarding a row leaves it hidden but still counted ("3 ALL / 1 visible").
   const visibleEntries = useMemo(
     () => entries.filter((e) => !isDiscardedPrepRow(e)),
     [entries],
@@ -302,7 +255,6 @@ export function QueuePanel({
     [queueProjectionRows.groupRows],
   );
 
-  /** Preview cards respect StatPills — show when parent or any child matches. */
   const visiblePreviewSurfaces = useMemo(
     () =>
       previewSurfaces.filter((surface) =>
@@ -311,7 +263,6 @@ export function QueuePanel({
     [previewSurfaces, statusFilter],
   );
 
-  /** Operation coordinator cards: visible when the row or any member matches. */
   const visibleOperationSurfaces = useMemo(
     () =>
       operationSurfaces.filter((surface) =>
@@ -332,7 +283,6 @@ export function QueuePanel({
     | { kind: "group"; row: QueueGroupProjectionRow; sortKey: string }
     | { kind: "flat"; row: QueueEntryProjectionRow; sortKey: string };
 
-  /** One sort pass across preview cards, operation cards, and flat singles. */
   const sortedUnifiedQueueRows = useMemo((): UnifiedQueueRow[] => {
     const sortItems: Array<UnifiedQueueRow & { rep: TrackerEntry; deferNotFoundBucket?: boolean }> = [];
 
@@ -372,10 +322,7 @@ export function QueuePanel({
     }
 
     const sorted = sortQueueRenderItems(sortItems, queueSortMode, displayNames);
-    // Group after sorting so the user-selected order holds within each band.
     if (grouped) sorted.sort((a,b)=>bandOf(a)-bandOf(b));
-    // Re-narrow per arm: destructuring the intersection would decouple `kind`
-    // from `row` and widen to an invalid cross-product type.
     return sorted.map((item): UnifiedQueueRow =>
       item.kind === "group"
         ? { kind: "group", row: item.row, sortKey: item.sortKey }
@@ -414,13 +361,11 @@ export function QueuePanel({
 
   const statPillSource = statPanelEntries ?? visibleEntries;
 
-  /** Stat strip counts each delegation/daemon batch as one surface row, not N members. */
   const collapsedStatPillEntries = useMemo(
     () => collapseEntriesForStatStrip(statPillSource),
     [statPillSource],
   );
 
-  /** Same order as rendered `EntryItem` rows — used for ↑/↓ keyboard selection. */
   const navigableIds = useMemo(() => {
     if (loading) return [];
     if (operationQueueParentRunId) return sortedOperationMembers.map((e) => e.id);
@@ -435,12 +380,6 @@ export function QueuePanel({
     [sortedFiltered],
   );
   const handleRowAction = useCallback((e: KeyboardEvent) => {
-    // Ctrl+Shift+R = retry, x = cancel — act on the selected top-level row,
-    // reusing the footer buttons' dispatch + gating (no-op when the action
-    // isn't enabled). Retry is a Ctrl+Shift chord (not bare `r`, and never
-    // with Cmd) so the browser's Cmd+R / Ctrl+R page-refresh stays untouched;
-    // cancel stays bare `x` but is guarded against modifier chords for the
-    // same reason. `e.code === "KeyR"` is shift/layout-independent.
     const isRetryChord =
       e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && e.code === "KeyR";
     const isCancelKey =
@@ -503,12 +442,6 @@ export function QueuePanel({
     const { surface, projection } = row;
     switch (surface.kind) {
       case "preview":
-        // A preview with no delegated members (the OCR review row awaiting
-        // approval) is a flat row, not a member-summary card. Render it as a
-        // normal EntryItem — same as the UI gallery's `preview` variant — so it
-        // gets the kind title/subtitle (PDF name · trace id) and the unified
-        // status-gated footer instead of a degenerate 0/0 batch chrome.
-        // DelegationRow stays for previews that have fanned out to members.
         if (surface.members.length === 0) {
           return (
             <EntryItem
@@ -595,10 +528,6 @@ export function QueuePanel({
         </div>
       </header>
       {operationQueueParentRunId ? (
-        // Batch-queue mode: one consolidated toolbar (the old title/"Started …"
-        // header band is gone). Back sits before the sort dropdown; the
-        // screenshot-preview (and prep-review for prep anchors) sit after the
-        // bulk actions — i.e. after the trash.
         <div className="shrink-0 px-3 min-[1440px]:px-4 py-2 border-b border-border bg-card/60">
           <QueueSortToolbar
             value={queueSortMode}

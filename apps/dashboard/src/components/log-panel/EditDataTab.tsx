@@ -26,24 +26,13 @@ import { useOptionalOperationQueueParentRunId } from "@/components/hooks/useOper
 interface EditDataTabProps {
   workflow: string;
   entry: TrackerEntry | null;
-  /** Active run selection from the LogPanel. When set, `Refresh from logs`
-   * pulls data from this specific run; otherwise it falls back to the
-   * richest data across all runs of this id. */
   runId?: string | null;
-  /** Date filter currently shown by the dashboard (YYYY-MM-DD). Forwarded
-   * to the entry-data endpoint so the lookup hits the right JSONL file. */
   date?: string;
 }
 
 type PendingAction = null | "run" | "save" | "refresh";
 type EditableFieldKey = { key: string };
 
-/**
- * One editable detail field as it arrives from the workflow registry. `inputKind`
- * and `group` are the Edit Data layout hints (see `DetailField` in core kernel
- * types); both are optional so any workflow opting into editable fields renders
- * sensibly even without them.
- */
 type EditField = {
   key: string;
   label: string;
@@ -81,12 +70,6 @@ export function buildEditDataInitialValues(
   return out;
 }
 
-// ── Date helpers (MM/DD/YYYY ⇄ the Calendar's YYYY-MM-DD) ─────────────
-/**
- * Parse an `MM/DD/YYYY` string into the calendar's `YYYY-MM-DD`, or `undefined`
- * if it isn't a real calendar date. Used both to seed the Calendar popover and
- * to validate a typed date.
- */
 export function mmddyyyyToYmd(value: string): string | undefined {
   const m = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return undefined;
@@ -94,7 +77,6 @@ export function mmddyyyyToYmd(value: string): string | undefined {
   const day = Number(m[2]);
   const year = Number(m[3]);
   if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
-  // Reject impossible days (e.g. 02/31) by round-tripping through Date.
   const dt = new Date(year, month - 1, day);
   if (dt.getMonth() !== month - 1 || dt.getDate() !== day) return undefined;
   const mm = String(month).padStart(2, "0");
@@ -102,20 +84,12 @@ export function mmddyyyyToYmd(value: string): string | undefined {
   return `${year}-${mm}-${dd}`;
 }
 
-/** Format the calendar's `YYYY-MM-DD` back into the stored `MM/DD/YYYY`. */
 export function ymdToMmddyyyy(ymd: string): string {
   const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return ymd;
   return `${m[2]}/${m[3]}/${m[1]}`;
 }
 
-/**
- * Validate an editable field's current value. Returns a short operator-facing
- * message when the value can't be used, else `null`. Generic (keyed on
- * `inputKind`, never a field name): a date must be a real `MM/DD/YYYY`, and an
- * id must not contain whitespace. Empty is always allowed — clearing a field is
- * a valid edit; presence requirements live in the workflow handler.
- */
 export function validateEditField(field: EditField, value: string): string | null {
   const v = (value ?? "").trim();
   if (v === "") return null;
@@ -124,12 +98,6 @@ export function validateEditField(field: EditField, value: string): string | nul
   return null;
 }
 
-/**
- * Group editable fields into labeled sections by their consecutive `group`
- * value, preserving declared order. Fields without a `group` fall into an
- * unlabeled section, so a workflow that sets no groups still renders one clean
- * list.
- */
 export function groupEditableFields(
   fields: ReadonlyArray<EditField>,
 ): Array<{ group?: string; fields: EditField[] }> {
@@ -142,7 +110,6 @@ export function groupEditableFields(
   return out;
 }
 
-/** Token-driven input classes shared by the text/id, textarea, and date inputs. */
 function fieldInputClass(opts: { dirty: boolean; invalid: boolean; mono: boolean }): string {
   return cn(
     "w-full rounded-md border bg-background px-2.5 py-1.5 text-sm text-foreground",
@@ -157,21 +124,6 @@ function fieldInputClass(opts: { dirty: boolean; invalid: boolean; mono: boolean
   );
 }
 
-/**
- * Edit-and-resume form. Reads the workflow's metadata from the registry
- * (via useWorkflow) and renders one input per `detailField` whose
- * `editable: true` flag is set, laid out in labeled sections by `group` with
- * `date` fields backed by a calendar popover and `id` fields in monospace.
- * Defaults come from `entry.data`. "Run with these values" POSTs
- * /api/run-with-data; the backend attaches the fields as a `prefilledData`
- * channel on the input, the kernel pre-merges them into ctx.data, and the
- * workflow's extraction step is bypassed via its `if (!ctx.data.X) await
- * ctx.step(...)` gate.
- *
- * "Copy from prior run" affordance: when the workflow declares a `matchKey`
- * (e.g. `"eid"` for separations) and the current entry has a non-empty
- * `data[matchKey]`, the toolbar surfaces a "Find prior" button.
- */
 export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) {
   const meta = useWorkflow(workflow);
   const operationQueueParentRunId = useOptionalOperationQueueParentRunId();
@@ -240,7 +192,6 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
         return;
       }
       const fresh = body.data ?? {};
-      // Only fill keys we have inputs for; leave others alone.
       const next: Record<string, string> = { ...values };
       let filled = 0;
       for (const f of editableFields) {
@@ -351,7 +302,6 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
     }
   };
 
-  // ── Copy-from-prior wiring ────────────────────────────────────────
   const matchKey = meta?.matchKey;
   const matchValue = matchKey ? (entry.data?.[matchKey] ?? "").toString().trim() : "";
   const priorAvailable = !!matchKey && matchValue.length > 0;
@@ -362,10 +312,8 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      {/* Scrollable form body */}
       <div className="flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto w-full max-w-2xl space-y-6">
-          {/* Purpose callout */}
           <div className="flex items-start gap-3 rounded-lg border border-border bg-card/40 px-3.5 py-3">
             <div
               aria-hidden
@@ -383,7 +331,6 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
             </div>
           </div>
 
-          {/* Field sections */}
           <div className="space-y-6">
             {sections.map((section, si) => (
               <section key={section.group ?? `__ungrouped-${si}`} className="space-y-3">
@@ -404,7 +351,6 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
                     const showError = error != null && touched[f.key];
                     const invalid = showError;
                     const mono = f.inputKind === "id" || f.inputKind === "date";
-                    // multiline + a lone field in a section span the full row; pairs sit half-width.
                     const fullWidth = f.multiline || section.fields.length === 1;
                     const inputCls = fieldInputClass({ dirty: fieldDirty, invalid, mono });
 
@@ -494,8 +440,6 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
         </div>
       </div>
 
-      {/* Action bar — pinned below the scroll area. Left: pull values in.
-          Right: act on the values. */}
       <div className="shrink-0 border-t border-border bg-card/30 px-4 py-3">
         <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2">
           {priorAvailable && (
@@ -548,7 +492,6 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
             Refresh from logs
           </button>
 
-          {/* Right cluster — act on the values. */}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {changedCount > 0 && (
               <span
@@ -638,12 +581,6 @@ interface DateFieldProps {
   onBlur: () => void;
 }
 
-/**
- * A `MM/DD/YYYY` text input with an inline calendar trigger. The operator can
- * type a date directly (validated on blur upstream) or pick one from the
- * popover — selecting from the calendar always yields a valid date and clears
- * any typed-format error.
- */
 function DateField({ id, value, disabled, inputClassName, onChange, onBlur }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const ymd = mmddyyyyToYmd(value) ?? "";
@@ -714,17 +651,6 @@ interface CopyFromPriorButtonProps {
   onApply: (entry: PriorEntrySummary) => void;
 }
 
-/**
- * Popover trigger that, on first open, queries `/api/find-prior-by-key`
- * for past runs of the same workflow sharing the current entry's
- * `matchKey` value. Renders a list of those runs (id, date, status,
- * field summary); clicking one calls `onApply` and closes the popover.
- *
- * Visual style matches the other EditDataTab toolbar buttons (h-8,
- * tinted by accent so it reads as the "different action" of pulling
- * data from elsewhere). Hidden entirely when no prior runs come back —
- * we don't want a button that opens to "no matches" repeatedly.
- */
 function CopyFromPriorButton({
   workflow,
   workflowLabel,
@@ -773,9 +699,6 @@ function CopyFromPriorButton({
     }
   };
 
-  // Lazy load on first open. Always re-fetch on subsequent opens — the
-  // operator may have run new items between visits, and a stale list
-  // wouldn't surface them.
   const onOpenChange = (next: boolean): void => {
     setOpen(next);
     if (next) void fetchEntries();
@@ -795,9 +718,6 @@ function CopyFromPriorButton({
     }
   };
 
-  // Compact preview of which editable fields are present in a prior run
-  // — gives the operator a sense of "is there enough here to be worth
-  // copying" before they click.
   const renderFieldSummary = (data: Record<string, string>): string => {
     const present = editableFields.filter((k) => {
       const v = data[k];

@@ -32,13 +32,6 @@ const FIELD_LABELS = {
 } as const;
 
 
-/**
- * Trimmed EC review form — only the fields the kernel workflow writes
- * back into UCPath plus identity for paper-pile matching. Fields the OCR
- * captures but UCPath doesn't update (PID, Job Title, Mail Code,
- * Supervisor, work/personal email, employee home address) are dropped
- * here even though they remain in the data layer for diagnostics.
- */
 export function EcRecordView({ record, onChange }: EcRecordViewProps) {
   const sameAddress = record.emergencyContact.sameAddressAsEmployee;
   const address = record.emergencyContact.address ?? null;

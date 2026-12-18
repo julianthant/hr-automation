@@ -1,4 +1,3 @@
-// Adapted from hr-relay f543db9. See LICENSE.
 import type { ReactNode } from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "../lib/utils"

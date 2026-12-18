@@ -77,34 +77,6 @@ import {
   type DemoWorkflowRef,
 } from "./demo-wire";
 
-/**
- * DEV-ONLY — the EXPLORER: a workflow's descriptor graph with a run laid over
- * it. Read-only by ratification (Q14): there is no authoring mode, no node
- * creation, no DSL. Behaviour changes are code changes with a version bump.
- *
- * What the page is FOR — three questions no other surface answers:
- *
- *  1. **"What shape is this workflow?"** Every workflow in the registry serves
- *     a graph, so the page is about the product rather than about the two
- *     examples somebody wired into it first.
- *  2. **"Where does it write, and can I rehearse it?"** There are three
- *     answers and they are not degrees of each other — a boundary a dry run
- *     stops at, a write with NO rehearsal at all, and a workflow that changes
- *     no system of record. The third is served as a fact, never inferred from
- *     a line that did not get drawn.
- *  3. **"What did THIS run do on that graph?"** The overlay is derived from the
- *     row's own recorded steps and its data ledger, so a node's duration,
- *     attempts and the values it actually moved are the run's — and a node the
- *     run never reached says "not reached yet", which is a different sentence
- *     from "not on this run's path".
- *
- * The node panel is built around the CONTRACT, because that is the question an
- * operator has when they click a step: what does this read and write, and from
- * which system. Everything that was not an answer to a real question — the id
- * box, the separate editable box, the paragraph about data reuse — is either
- * folded into the contract table or lives behind the ⓘ.
- */
-
 const OVERLAY_TONE: Record<OverlayState, { label: string; cls: string; dot: string }> = {
   done: { label: "done", cls: "text-[color:var(--ds-success-fg)]", dot: "bg-[var(--ds-success-fg)]" },
   current: { label: "running", cls: "text-[color:var(--ds-status-running-fg)]", dot: "bg-[var(--ds-status-running-fg)]" },
@@ -135,29 +107,16 @@ const DIR_INK = {
 const NO_RUN = "";
 
 export function DemoExplorerPage({ onBack, onOpenSettings }: { onBack: () => void; onOpenSettings: () => void }) {
-  // THREE PANELS: what you are looking at · its shape · one part of that shape
-  // in detail. Grouped by each descriptor's own `category`, exactly like the
-  // rail, so there is no second taxonomy to drift.
   const [workflowId, setWorkflowId] = useState(EXPLORER_GRAPHS[0].workflowId);
   const graph = graphFor(workflowId);
 
-  // The run list is not a hand list — it is the corpus filtered to this graph's
-  // own workflow, each entry carrying how much of THIS graph it covers.
   const runs = useMemo(() => (graph ? explorerRunOptions(graph, allTopLevelRows()) : []), [graph]);
-  // `null` is "you have not chosen" and lands on the best-covered run, so the
-  // page is useful the moment it opens. `NO_RUN` is the operator CHOOSING the
-  // descriptor with nothing over it, which is a different thing and has to
-  // survive being selected.
   const [runChoice, setRunChoice] = useState<string | null>(null);
   const run: DemoRow | undefined =
     runChoice === null ? runs[0]?.row : runs.find((option) => option.row.id === runChoice)?.row;
   const overlay = useMemo(() => (graph && run ? overlayForRun(graph, run) : null), [graph, run]);
 
   const [nodeId, setNodeId] = useState("");
-  // Until the operator picks one, the panel opens on the node the run is
-  // ACTUALLY sitting on — where it stopped, else the last node it got to. The
-  // first node of the array is where a graph starts, not where the run is, and
-  // on a fan-out graph it is a lane this run never entered.
   const node = graph ? (graph.nodes.find((n) => n.id === nodeId) ?? defaultNode(graph, overlay)) : undefined;
   const nodeOverlay = overlay?.nodes.find((n) => n.nodeId === node?.id);
 
@@ -184,18 +143,11 @@ export function DemoExplorerPage({ onBack, onOpenSettings }: { onBack: () => voi
         }
       />
 
-      {/* The two thresholds are the same idea the detail region uses — the list
-          splits off first because it is the cheapest column, and the node
-          contract splits off second because it is the one that needs width for
-          a table. */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-[var(--ds-space-base)] p-[var(--ds-space-cozy)] min-[900px]:grid-cols-[minmax(0,232px)_minmax(0,1fr)] min-[1280px]:grid-cols-[minmax(0,232px)_minmax(0,1fr)_minmax(0,420px)]">
         <WorkflowListPanel
           selected={workflowId}
           onSelect={(id) => {
             setWorkflowId(id);
-            // A new workflow is a new shape: the run and the node belonged to
-            // the old one, so they are dropped rather than carried onto a graph
-            // that has no such node. Both fall back to "the first one".
             setRunChoice(null);
             setNodeId("");
           }}
@@ -230,14 +182,6 @@ export function DemoExplorerPage({ onBack, onOpenSettings }: { onBack: () => voi
   );
 }
 
-/**
- * Which node the panel opens on before the operator picks one.
- *
- * With a run over the graph it is the node the run is on — `stoppedAtNodeId`
- * when it is waiting, failed, cancelled or running, else the last node it
- * reached. Without a run it is the graph's first node, because then the
- * question really is "what shape is this".
- */
 export function defaultNode(graph: ExplorerGraph, overlay: ExplorerOverlay | null): ExplorerNode {
   if (!overlay) return graph.nodes[0];
   if (overlay.stoppedAtNodeId) {
@@ -248,22 +192,6 @@ export function defaultNode(graph: ExplorerGraph, overlay: ExplorerOverlay | nul
   return graph.nodes.find((node) => node.id === reached?.nodeId) ?? graph.nodes[0];
 }
 
-/* =========================================================================
- * PANEL ONE — the registry
- * ====================================================================== */
-
-/**
- * Every workflow the registry serves, grouped by its OWN category.
- *
- * The grouping is `buildWorkflowCategoryGroups`, the same projection the rail
- * reads, so the Explorer cannot bin a workflow under a heading the product does
- * not use.
- *
- * **The two-character codes are gone.** They are the trace id's first
- * component and they mean something there; in a list whose every row already
- * carries the full unambiguous label, `se`/`ob`/`ec` was a column of noise in
- * the narrowest panel on the page.
- */
 function WorkflowListPanel({
   selected,
   onSelect,
@@ -335,27 +263,6 @@ function WorkflowListPanel({
   );
 }
 
-/* =========================================================================
- * PANEL TWO — the graph, with a run laid over it
- * ====================================================================== */
-
-/**
- * The run overlay was KEPT, and rebuilt.
- *
- * It was a row of seven chips truncated to `Victor Ama…`, with nothing saying
- * what picking one did — which is a fair thing for an operator to ask about. It
- * survives because laying a real run over the descriptor is the one thing this
- * page can do that no other surface can, and because the failure was the
- * control, not the idea. What replaced it:
- *
- *  - a real **select**, one line, each option naming the run, what it ended as
- *    and when — plus a `Descriptor only` option, because reading the shape
- *    without a run over it is a legitimate thing to want;
- *  - the overlaid run stated **once** beside it — status, coverage, and the
- *    node it stopped on;
- *  - a graph that shows the PATH: which nodes it reached, which it skipped,
- *    where it stopped, and — in the node panel — the values it actually moved.
- */
 function GraphPanel({
   graph,
   runs,
@@ -375,8 +282,6 @@ function GraphPanel({
 }) {
   const posture = dryRunPosture(graph);
   const totals = contractTotals(graph);
-  // A dry run skips a SET of nodes, not a suffix. The ones above the line get
-  // their own mark, because the line alone would claim they run.
   const earlySkips = skippedAboveBoundary(graph);
   let lane = "";
 
@@ -397,10 +302,6 @@ function GraphPanel({
 
       <PanelToolbar label="Lay a run over the graph">
         <span className={cn(dsText.meta, "shrink-0 text-[color:var(--ds-fg-muted)]")}>Run</span>
-        {/* The width lives on the WRAPPER, not on the `<select>`: the primitive's
-            own shell is `flex min-w-0`, so a width set on the control alone
-            overflows a shell that is free to shrink — and the pill beside it
-            ends up sitting on top of the run's name. */}
         <span className="w-[36ch] shrink-0">
           <Select
             aria-label="Run to lay over the graph"
@@ -426,10 +327,6 @@ function GraphPanel({
         {run && overlay && (
           <>
             <StatusPill status={effectiveStatus(run)} size="sm" />
-            {/* The trace id, and nothing else. Coverage is already in the
-                option the operator is reading, and WHERE the run stopped is on
-                the graph three inches below — both restated here would only be
-                a bar that truncates the one fact nothing else carries. */}
             <MetaLine className="min-w-0 shrink truncate" items={[overlay.traceId]} />
             {run.dryRun && <Chip tone="info">dry run</Chip>}
           </>
@@ -437,8 +334,6 @@ function GraphPanel({
       </PanelToolbar>
 
       <PanelBody className="flex flex-col gap-[var(--ds-space-cozy)] p-[var(--ds-space-cozy)]">
-        {/* A HAZARD, not teaching: this workflow changes a system of record and
-            has no rehearsal, so there is no safe way to try it. */}
         {posture === "no-rehearsal" && (
           <Banner
             tone="warning"
@@ -446,9 +341,6 @@ function GraphPanel({
           />
         )}
 
-        {/* A FACT about this graph. The absence of a boundary line has to be
-            readable as an answer rather than as a rendering that did not
-            happen. */}
         {posture === "no-system-write" && (
           <div className="flex min-w-0 flex-wrap items-center gap-[var(--ds-space-snug)]">
             <Chip label="changes">no system of record</Chip>
@@ -494,14 +386,6 @@ function GraphPanel({
   );
 }
 
-/**
- * `Maria Lopez-Garcia · Waiting on you · 5/7 · 2:02 PM` — a selectable line,
- * not a truncated chip.
- *
- * The status word is `dsStatusText`, the SAME label the pill beside it renders.
- * Reaching for the raw key instead put `doneWarnings` in a control an operator
- * reads — the one place a status vocabulary must never leak.
- */
 export function runOptionLabel(option: { row: DemoRow; reached: number; total: number; offGraph: boolean }): string {
   const name = option.row.displayName ?? option.row.title;
   const when = option.row.startedAt ? fmtClock(option.row.startedAt) : fmtClock(option.row.enqueuedAt);
@@ -571,7 +455,6 @@ function GraphNodeRow({
   node: ExplorerNode;
   overlay?: OverlayNode;
   hasRun: boolean;
-  /** a dry run skips this node even though it sits above the boundary line */
   earlySkip: boolean;
   selected: boolean;
   onSelect: () => void;
@@ -591,9 +474,6 @@ function GraphNodeRow({
         selected
           ? "border-[color:var(--ds-border-loud)] bg-[var(--ds-surface-selected)]"
           : "border-[color:var(--ds-border)] bg-[var(--ds-surface-1)] hover:bg-[var(--ds-surface-2)]",
-        // The run's path, drawn on the row itself: a node it reached keeps the
-        // full ink, a node it did not recedes. Never colour alone — the state
-        // word on the right says the same thing.
         hasRun && !onPath && "border-dashed",
       )}
     >
@@ -652,35 +532,6 @@ function GraphNodeRow({
   );
 }
 
-/* =========================================================================
- * PANEL THREE — the node's contract
- * ====================================================================== */
-
-/**
- * The node panel, rebuilt around the ONE question an operator has when they
- * click a step: *what does this read and write, and from where*.
- *
- * The contract is the spine. What used to sit around it and does not any more:
- *
- *  - the **prose sentence** describing the node — it is the descriptor's own
- *    words about the node, not a fact about the run in front of you, so it
- *    moved into the ⓘ;
- *  - the **`UI IDS` box** — semantic ids are developer detail an operator never
- *    types. Also the ⓘ;
- *  - the **`EDITABLE AT A CHECKPOINT` box** — editability is a property of a
- *    FIELD, so it is a mark on the field's own row;
- *  - the **`DATA REUSE ON THIS RUN` block and its paragraph** — "was this value
- *    read live or replayed" is a real question with real consequences, so it
- *    survives as a mark on the rows it is true of plus one meta line, not as a
- *    card with an explanation in it;
- *  - the two **banners** — "this node writes" and "this node delegates" are
- *    facts, and a fact is a chip.
- *
- * What was ADDED is the half that makes the contract worth being the spine: the
- * value the run actually recorded for each row, joined off the row's own data
- * ledger. The descriptor promises `Last day worked` out of Kuali; the run says
- * it was `07/15/2026`. One table now holds both.
- */
 function NodeDetail({
   graph,
   node,
@@ -708,8 +559,6 @@ function NodeDetail({
         actions={<NodeInfo graph={graph} node={node} />}
       />
       <PanelBody className="flex flex-col gap-[var(--ds-space-cozy)] p-[var(--ds-space-cozy)]">
-        {/* Facts about the node, as chips. Each of these used to be a banner or
-            a card of its own. */}
         <div className="flex min-w-0 flex-wrap items-center gap-[var(--ds-space-snug)]">
           <Badge tone={KIND_TONE[node.kind]}>{NODE_KIND_LABEL[node.kind]}</Badge>
           {node.system && <Chip label="system">{node.system}</Chip>}
@@ -770,9 +619,6 @@ function NodeDetail({
           <MetaLine tone="faint" items={["no value moves here"]} />
         )}
 
-        {/* Provenance as a FACT, not a paragraph. It only prints when this run
-            replayed or corrected something — an attempt that read everything
-            live has nothing to say here and says nothing. */}
         {runOverlay && (runOverlay.provenance.replayed.length > 0 || runOverlay.provenance.corrected.length > 0) && (
           <MetaLine
             items={[
@@ -787,9 +633,6 @@ function NodeDetail({
           />
         )}
 
-        {/* The heading is the run's NAME. It used to be
-            `WHAT THIS RUN RECORDED HERE — MARIA LOPEZ-GARCIA`, which announced
-            in caps what the two lines under it already said. */}
         {overlay?.keyLines && overlay.keyLines.length > 0 && runOverlay && (
           <div className="flex min-w-0 flex-col gap-[var(--ds-space-tight)]">
             <span className={cn(dsText.ui, dsClip.text, "font-semibold text-[color:var(--ds-fg)]")}>
@@ -807,7 +650,6 @@ function NodeDetail({
   );
 }
 
-/** the read / write band inside the contract table — the direction axis, once */
 function DirHeaderRow({ dir }: { dir: "read" | "write" }) {
   const Icon = dir === "read" ? ArrowDownToLine : ArrowUpFromLine;
   return (
@@ -879,10 +721,6 @@ function RecordedCell({
         ) : (
           <span className={cn(dsText.body, "text-[color:var(--ds-fg-faint)]")}>—</span>
         )}
-        {/* Nothing may claim an outcome it did not achieve: a staged value was
-            filled and not submitted, an unconfirmed one was submitted and never
-            read back. Both are the difference between a safe retry and a
-            duplicate. */}
         {recorded?.staged && <Chip tone="warning">staged</Chip>}
         {recorded?.unconfirmed && <Chip tone="warning">not read back</Chip>}
         {provenance === "replayed" && <Chip tone="warning">replayed</Chip>}
@@ -895,12 +733,6 @@ function RecordedCell({
   );
 }
 
-/**
- * A value the run recorded that the descriptor does not list. It is shown
- * rather than dropped — a ledger the panel silently filtered would be a panel
- * that can hide a write — and its field reads muted, because the contract did
- * not promise it.
- */
 function RecordedOnlyRow({ entry }: { entry: OverlayRecorded }) {
   return (
     <TR className="h-auto align-top">
@@ -922,10 +754,6 @@ function RecordedOnlyRow({ entry }: { entry: OverlayRecorded }) {
     </TR>
   );
 }
-
-/* =========================================================================
- * The ⓘs — where everything this page has to TEACH lives
- * ====================================================================== */
 
 const POSTURE_NOTE: Record<ReturnType<typeof dryRunPosture>, string> = {
   boundary:

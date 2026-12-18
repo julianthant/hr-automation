@@ -8,15 +8,6 @@ export interface EmptyPagePlaceholderProps {
   marked: boolean;
 }
 
-/**
- * Renders on the right side of a PrepReviewPair when OCR succeeded on a
- * page but extracted zero records. The page image is on the left (via
- * PrepReviewPair), so the operator can compare and decide whether to add
- * a row manually or mark the page as blank/non-form.
- *
- * "Mark as blank" is a session-local flag — no tracker mutation. Reload
- * restores the placeholder.
- */
 export function EmptyPagePlaceholder({
   page,
   totalPages,

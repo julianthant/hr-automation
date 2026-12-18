@@ -9,11 +9,8 @@ import { findEnabledAction } from "@/lib/workflow-action-utils";
 interface RetryButtonProps {
   workflow: string;
   id: string;
-  /** When set, targets this run for SQLite-backed daemon retries. */
   runId?: string;
-  /** Tracker date selected in the dashboard. */
   date?: string;
-  /** Projection action descriptors — when set, retry renders only when enabled. */
   actions?: WorkflowActionDescriptor[];
   size?: "sm" | "md";
   className?: string;

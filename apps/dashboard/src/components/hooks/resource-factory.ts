@@ -8,41 +8,19 @@ export interface PolledResource<T> {
   observe: Subscribe;
   dispose: () => void;
   useResource: (enabled?: boolean) => T;
-  /** Force an immediate fetch outside the interval cadence. */
   refresh: () => void;
-  /** Read the current cached value synchronously (no subscription). */
   peek: () => T;
 }
 
 export interface PolledResourceConfig<T> {
-  /** One-shot fetch of the current value. Errors are swallowed (last value retained). */
   fetcher: (signal: AbortSignal) => Promise<T> | T;
-  /** Poll cadence in milliseconds. */
   intervalMs: number;
-  /** Pause display-only updates while hidden and refresh immediately on return. */
   visibleOnly?: boolean;
-  /** Seed value served before the first fetch resolves. */
   initial: T;
-  /**
-   * Optional shallow/identity comparator. When it returns true the new value is
-   * dropped (subscribers are NOT notified), so an unchanged payload doesn't
-   * re-render every tick. Defaults to `Object.is`.
-   */
   equals?: (a: T, b: T) => boolean;
-  /**
-   * When true, the resource resets its cache to `initial` and stops polling once
-   * no ENABLED subscriber remains. Used by gated resources (SharePoint status)
-   * that should go quiet when their modal closes. Defaults to false (the poll
-   * runs whenever any subscriber is mounted).
-   */
   resetWhenIdle?: boolean;
 }
 
-/**
- * Build an interval-polled singleton resource. One timer + one inflight fetch
- * are shared across every subscriber; the timer runs while ≥1 enabled
- * subscriber is mounted.
- */
 export function createPolledResource<T>(config: PolledResourceConfig<T>): PolledResource<T> {
   const equals = config.equals ?? Object.is;
   const listeners = new Set<Listener>();
@@ -131,47 +109,18 @@ export interface CachedResource<T> {
   dispose: () => void;
   useResource: (revalidate?: boolean) => T | null;
   subscribeFresh: Subscribe;
-  /** Kick off the fetch eagerly (idempotent). Call from App mount. */
   prefetch: () => void;
-  /** Force a refetch (e.g. after a mutation that changed the underlying data). */
   refresh: () => void;
-  /** Read the current cache synchronously (`null` until first fetch resolves). */
   peek: () => T | null;
-  /**
-   * Subscribe to whether the MOST RECENT fetch attempt failed. A `null`/empty
-   * cache can mean either "we asked and there's genuinely nothing" or "the
-   * request itself failed and we don't actually know" — those are NOT the same
-   * state (fail-loud: no unverified silent fallbacks). Any consumer that treats
-   * an empty/absent cache as a meaningful result (e.g. "no roster on disk, fall
-   * back to downloading one") must check this first. Clears back to `false` on
-   * the next successful fetch.
-   */
   useError: () => boolean;
-  /** Synchronous (non-reactive) read of the same failure flag as {@link useError}. */
   peekError: () => boolean;
 }
 
 export interface CachedResourceConfig<T> {
-  /** Fetch the value once. */
   fetcher: (signal: AbortSignal) => Promise<T>;
-  /**
-   * Value used only as the resolved-promise result when a fetch fails and
-   * nothing has ever been cached yet. It is NEVER written into the cache — a
-   * failed fetch leaves the cache exactly as it was (`null` if nothing has
-   * succeeded yet) and flags {@link CachedResource.useError} instead, so an
-   * empty cache always means a genuinely-confirmed empty result, never a
-   * swallowed error.
-   */
   fallback: T;
 }
 
-/**
- * Build a fetch-once-with-refresh singleton resource. The cache is `null` until
- * the first fetch resolves. A failed fetch does NOT settle the cache to
- * `fallback` (that would be indistinguishable from a genuinely empty/absent
- * result) — it leaves the cache untouched and flips {@link CachedResource.useError}
- * so callers can tell "confirmed empty" apart from "unknown, the request failed".
- */
 export function createCachedResource<T>(config: CachedResourceConfig<T>): CachedResource<T> {
   let cache: T | null = null;
   let hasError = false;

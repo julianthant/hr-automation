@@ -12,11 +12,6 @@ interface TokenTemplateInputProps {
   onChange: (next: string) => void;
 }
 
-/**
- * Monospace template editor for the `custom-template` scheme. Below the field, a
- * palette of `{token}` chips inserts at the caret (or appends, falling back when
- * the field isn't focused), so an operator never has to remember the vocabulary.
- */
 export function TokenTemplateInput({
   id,
   value,
@@ -37,7 +32,6 @@ export function TokenTemplateInput({
     const end = el.selectionEnd ?? value.length;
     const next = `${value.slice(0, start)}${snippet}${value.slice(end)}`;
     onChange(next);
-    // Restore caret just after the inserted token on the next tick.
     requestAnimationFrame(() => {
       const caret = start + snippet.length;
       el.focus();

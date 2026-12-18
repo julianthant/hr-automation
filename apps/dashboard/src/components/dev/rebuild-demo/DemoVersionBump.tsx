@@ -42,29 +42,6 @@ import {
 import { plural } from "./demo-wire";
 import type { DemoWorkflowId } from "./demo-wire";
 
-/**
- * DEV-ONLY — the VERSION BUMP flow, its refusal, and its two arms.
- *
- * **The arms are the wave-12 change.** Every bump used to archive everything
- * terminal in scope, and the dialog asked *why* without doing anything with the
- * answer beyond requiring it non-empty. There is exactly one distinction that
- * changes what somebody does:
- *
- *  - **Major** — the run's shape moved. Runs started under the old descriptor
- *    cannot be rendered by the new one, so this ARCHIVES, and a non-terminal run
- *    blocks it.
- *  - **Minor** — presentation only. Nothing is archived, in-flight runs carry
- *    on, and old runs still render — so there is nothing a run could be doing
- *    that would block it, and the plan preview says so rather than showing an
- *    empty blocker table.
- *
- * The discipline that made the original surface worth having is unchanged: the
- * primary button is never disabled when there are blockers, because pressing it
- * returns the SERVER's refusal with the blocking runs named, and a greyed-out
- * button would have hidden the one rule this flow exists to enforce. There is
- * no force arm.
- */
-
 export interface BumpTarget {
   scope: BumpScope;
   workflowIds: DemoWorkflowId[];
@@ -138,7 +115,6 @@ function BumpDialogBody({
             </Banner>
           ))}
 
-        {/* ---- which kind, and what it costs ---- */}
         <RadioGroup<BumpKind>
           label="What kind of change is this?"
           name="bump-kind"
@@ -153,7 +129,6 @@ function BumpDialogBody({
           ]}
         />
 
-        {/* ---- targets ---- */}
         <div className="flex min-w-0 flex-wrap items-center gap-[var(--ds-space-tight)]">
           {plan.targets.map((entry) => (
             <Badge key={entry.workflowId} tone="info">
@@ -162,7 +137,6 @@ function BumpDialogBody({
           ))}
         </div>
 
-        {/* ---- the safety carve-out, which only a MAJOR bump has ---- */}
         {!isMajor ? (
           <Banner tone="success" title="Nothing can block a minor bump, because nothing is archived">
             Every run stays exactly where it is — in the queue, in the counts, in its filters — and every run already on disk
@@ -221,7 +195,6 @@ function BumpDialogBody({
           </div>
         )}
 
-        {/* ---- what would be archived ---- */}
         <div className="min-w-0">
           <SectionLabel className="mb-[var(--ds-space-snug)]">
             {isMajor ? `Would be archived — ${plan.archivable.length} run${plan.archivable.length === 1 ? "" : "s"}` : "Would be archived — nothing"}
@@ -255,7 +228,6 @@ function BumpDialogBody({
           )}
         </div>
 
-        {/* ---- the change record ---- */}
         <div className="grid grid-cols-1 gap-[var(--ds-space-base)] min-[720px]:grid-cols-2">
           <Field label="What changed" description="Recorded beside the version, in the same store as fix records." required>
             <Input

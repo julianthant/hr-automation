@@ -1,16 +1,13 @@
 @import "tailwindcss" source("./");
 @import "@heroui/styles";
-/* React Flow base styles MUST come after the tailwindcss import (Tailwind v4
-   ordering rule) and never be imported from a .tsx — see the Workflow Graph
-   Editor. We remap its --xy-* variables to our design tokens at the end of this
-   file so the built-in chrome (Background / Controls / MiniMap / handles /
-   default edges) tracks the theme instead of React Flow's stock palette. */
 @import "@xyflow/react/dist/style.css";
 
 @import "./relay/dashboard-theme.css";
 @import "./relay/tokens.css";
 @import "./relay/shell.css";
 @import "./relay/workspace.css";
+
+@source inline("invisible mt-[snug] min-w-4 flex-grow scrollbar self-center rounded-[5px] blur invert ease-out-expo contain-style");
 
 @custom-variant dark (&:is(.dark *));
 
@@ -31,14 +28,12 @@
   --accent-foreground: hsl(21.3158 55.0725% 27.0588%);
   --destructive: hsl(0 68.3761% 45.8824%);
   --destructive-foreground: hsl(0 0% 100%);
-  /* Semantic state tokens (audit 2026-06-04) — light. danger == --destructive. */
   --info: hsl(211 80% 43%);
   --info-foreground: hsl(0 0% 100%);
   --success: hsl(142 60% 33%);
   --success-foreground: hsl(0 0% 100%);
   --warning: hsl(38 92% 40%);
   --warning-foreground: hsl(0 0% 100%);
-  /* Categorical log/event accents — distinct hues, theme-managed (light). */
   --log-cyan: hsl(190 80% 36%);
   --log-teal: hsl(172 66% 33%);
   --log-violet: hsl(258 60% 54%);
@@ -99,7 +94,6 @@
   --destructive: hsl(0 58% 62%);
   --destructive-foreground: hsl(0 0% 98%);
 
-  /* HeroUI component overrides (Calendar, etc.) */
   --surface: hsl(240 4% 7%);
   --surface-foreground: hsl(240 5% 96%);
   --overlay: hsl(240 4% 5%);
@@ -112,10 +106,6 @@
   --success-foreground: hsl(142 40% 8%);
   --warning: hsl(38 55% 58%);
   --warning-foreground: hsl(38 60% 8%);
-  /* Semantic + categorical accents — muted to sit on near-black
-     (audit 2026-06-04, retoned neutral 2026-06-04). Solid text-<token>
-     stays legible (~AA+) on the #0a0a0b background.
-     --success/--warning already defined above; danger == --destructive. */
   --info: hsl(211 62% 64%);
   --info-foreground: hsl(211 60% 10%);
   --log-cyan: hsl(189 58% 58%);
@@ -128,8 +118,6 @@
   --border: hsl(240 3% 14%);
   --input: hsl(240 4% 16%);
   --ring: hsl(240 4% 50%);
-  /* Categorical chart ramp: neutral light → muted info/success/warning/violet,
-     derived from the retoned status accents so charts read on-theme. */
   --chart-1: hsl(240 5% 78%);
   --chart-2: hsl(211 62% 64%);
   --chart-3: hsl(142 48% 55%);
@@ -163,7 +151,6 @@
   --shadow-2xl: 0 1px 4px 0px hsl(0 100.0000% 0.1961% / 1.00);
 }
 
-/* Original dashboard @theme inline block (unchanged) */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -235,10 +222,6 @@
     @apply bg-background text-foreground;
   }
 
-  /* Themed native scrollbars — the consistency net for scroll regions still on
-     native overflow (the virtualized log stream, queue list, etc.). Regions
-     migrated to the Radix `ScrollArea` render their own overlay scrollbar and
-     hide the native one, so these rules don't double up. Token-driven. */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
@@ -265,8 +248,6 @@
 }
 
 @layer components {
-  /* Search history dropdown — fixed width avoids Tailwind arbitrary `w-*` not
-     winning over other layout in some builds; breakpoints mirror QueuePanel. */
   .dashboard-search-results-panel {
     box-sizing: border-box;
     width: 300px;
@@ -282,18 +263,12 @@
     }
   }
 
-  /* Shared input style for the prep review pane forms (EcReviewForm,
-     OathReviewForm). Tighter than the search input — these grids are
-     dense and the operator scans many fields per record. */
   .form-input {
     @apply h-8 w-full rounded-md border border-border bg-secondary px-2.5 text-sm text-foreground;
     @apply outline-none focus:border-primary;
   }
 }
 
-/* HeroUI Calendar dark mode fixes
-   HeroUI uses --accent for interactive (today, selected) and --muted for subdued text.
-   Our shadcn theme uses these differently, so we scope overrides to the calendar. */
 .dark .calendar {
   --accent: hsl(240 5% 90%);
   --accent-foreground: hsl(240 6% 10%);
@@ -315,20 +290,12 @@
   .terminal-drawer { transition: none !important; }
 }
 
-/* Workflow Modifier blueprint canvas — faint engineering grid-paper behind the
-   plates. Dot color is the theme border token, so it tracks light/dark. */
 .blueprint-grid {
   background-image: radial-gradient(var(--border) 1px, transparent 0);
   background-size: 22px 22px;
   background-position: -1px -1px;
 }
 
-/* Workflow Graph Editor — remap React Flow's stock --xy-* palette to our design
-   tokens so the canvas chrome (background, default handles/edges, Controls &
-   MiniMap panels) reads as part of the dark monochrome theme. Custom node/edge
-   visuals are owned by their components' Tailwind token classes; these defaults
-   cover the built-in elements we don't fully replace. Token refs only — no raw
-   color, no keyframes (architecture-guarded). */
 .react-flow {
   --xy-background-color: var(--background);
   --xy-node-background-color-default: var(--card);
@@ -355,7 +322,6 @@
   --xy-minimap-mask-background-color-default: color-mix(in srgb, var(--background) 70%, transparent);
 }
 
-/* HR Relay's toast stack is above the dashboard overlays. */
 .ds-layer-toast-viewport { z-index: var(--ds-layer-toast-viewport); }
 .ds-layer-toast-card { z-index: calc(var(--ds-layer-toast-card) - var(--toast-index)); }
 @media (prefers-reduced-motion: reduce) {

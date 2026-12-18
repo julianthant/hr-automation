@@ -11,13 +11,6 @@ import {
 
 import { cn } from "@/lib/utils";
 
-/**
- * "AI Assist" settings section — on-demand LLM tools backed by the shared
- * free-tier pool (`/api/ai-assist/*`). Each tool takes a bit of pasted text and
- * returns a structured result; nothing runs automatically and no run state is
- * touched. A rate-limited provider transparently falls through to the next.
- */
-
 type ToolId = "triage" | "sanity" | "selector" | "summarize";
 
 interface ToolMeta {
@@ -35,14 +28,11 @@ const TOOLS: ToolMeta[] = [
 ];
 
 function apiUrl(path: string): string {
-  // Backend is same-origin in prod; Vite dev (:5173) proxies /api to :3838.
   if (typeof window !== "undefined" && window.location.port === "5173") {
     return `${window.location.protocol}//${window.location.hostname}:3838${path}`;
   }
   return path;
 }
-
-// ── Small shared field primitives (token-compliant) ──────────────────────────
 
 function Field({
   id,
@@ -65,8 +55,6 @@ function Field({
 
 const inputClass =
   "w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring";
-
-// ── Result rendering ─────────────────────────────────────────────────────────
 
 interface TriageResult {
   category: string;
@@ -100,12 +88,9 @@ function ResultCard({ children }: { children: React.ReactNode }): React.ReactEle
   );
 }
 
-// ── Section ──────────────────────────────────────────────────────────────────
-
 export function AiAssistSection(): React.ReactElement {
   const [tool, setTool] = useState<ToolId>("triage");
 
-  // Per-tool inputs (kept independently so switching tools preserves them).
   const [triageError, setTriageError] = useState("");
   const [triageWorkflow, setTriageWorkflow] = useState("");
   const [triageStep, setTriageStep] = useState("");
@@ -204,7 +189,6 @@ export function AiAssistSection(): React.ReactElement {
         </p>
       </div>
 
-      {/* Tool picker */}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="AI assist tools">
         {TOOLS.map((t) => {
           const Icon = t.icon;
@@ -237,7 +221,6 @@ export function AiAssistSection(): React.ReactElement {
 
       <p className="text-xs text-muted-foreground">{active.blurb}</p>
 
-      {/* Per-tool form */}
       <div className="flex flex-col gap-3">
         {tool === "triage" && (
           <>
@@ -293,7 +276,6 @@ export function AiAssistSection(): React.ReactElement {
         </div>
       </div>
 
-      {/* Result */}
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/12 p-3 text-sm text-foreground">
           <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />

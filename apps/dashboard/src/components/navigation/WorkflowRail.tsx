@@ -8,21 +8,11 @@ interface WorkflowRailProps {
   collapsed?: boolean;
   onStart?: (wf:string) => void;
   workflow: string;
-  /** Workflow names seen via SSE (file-on-disk discovery). */
   workflows: string[];
   entryCounts: Record<string, number>;
-  /**
-   * Per-workflow collapsed top-level QUEUED surface count (backend
-   * `wfQueuedCounts`). This is the SAME collapse model as the total
-   * (`entryCounts`), so the queued sub-badge is always `<= total` — unlike the
-   * old raw `useQueueDepth` SQLite task count, which counted every delegated
-   * member and could exceed the collapsed total (ISS-002: "53 queued / 18").
-   */
   queuedCounts: Record<string, number>;
   onWorkflowChange: (wf: string) => void;
-  /** When true, the Overview entry is highlighted (queue panels are hidden). */
   overviewActive?: boolean;
-  /** Opens the cross-workflow Overview landing. Omit to hide the entry. */
   onShowOverview?: () => void;
 }
 
@@ -31,15 +21,6 @@ interface Group {
   members: string[];
 }
 
-/**
- * Preferred display order for category groups in the rail. Categories not
- * listed here are appended in the order they're first seen. Members within
- * each group preserve their order of registration in `useWorkflows()`.
- *
- * Workflows that omit `category` in `defineWorkflow` fall into the trailing
- * "Other" group automatically, so a missing declaration never hides a
- * workflow — just downgrades its placement.
- */
 const PREFERRED_CATEGORY_ORDER: readonly string[] = [
   "Onboarding",
   "OnBase",
@@ -114,20 +95,6 @@ export function WorkflowRail({
   </nav>;
 }
 
-/**
- * Build the rendered group list from the registry + the SSE-discovered set.
- * Pure helper, exported indirectly via tests if ever needed.
- *
- * - Each registered workflow's `category` (declared in `defineWorkflow`) bins
- *   it into a group; missing categories bin into "Other".
- * - SSE-discovered workflows that aren't in the registry yet (race during
- *   first paint) also bin into "Other" so they never disappear.
- * - Group order: every entry in `PREFERRED_CATEGORY_ORDER` (including those
- *   with zero members today, dropped at render), followed by any newly-seen
- *   categories in first-seen order, with "Other" always last.
- * - Member order within a group: registration order from `useWorkflows()`,
- *   then any SSE-only names appended at the end.
- */
 function computeDisplayGroups(args: {
   registered: WorkflowMetadata[];
   seen: string[];

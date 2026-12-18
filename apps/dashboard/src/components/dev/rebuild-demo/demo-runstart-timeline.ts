@@ -3,16 +3,10 @@ import type {
   StartTimelineWire,
 } from "./demo-wire";
 
-/** Every declared step starts selected: the ordinary path asks for no overrides. */
 export function defaultSelectedSteps(timeline: StartTimelineWire | undefined): string[] {
   return timeline?.steps.map((step) => step.key) ?? [];
 }
 
-/**
- * Fold replacement inputs from skipped steps into one stable form. Two skipped
- * steps can require the same value (for example EID); the operator fills it
- * once, at the earliest point it becomes necessary.
- */
 export function replacementInputsForSelection(
   timeline: StartTimelineWire | undefined,
   selectedSteps: readonly string[],
@@ -54,11 +48,6 @@ const CUSTOMIZATION_STAGE_LABEL: Record<RunStartCustomizationSection, RunStartSt
   options: "Options",
 };
 
-/**
- * Progressive launcher sections, in causal order. Options is always visible;
- * it is where the operator opts into step customization. Steps then appears,
- * followed by Values only when a skipped step needs replacements.
- */
 export function runStartCustomizationSections({
   timeline,
   customizeSteps,
@@ -76,11 +65,6 @@ export function runStartCustomizationSections({
   return sections;
 }
 
-/**
- * The compact launch path is a real wizard. Input and Options never move,
- * opt-in step customization follows Options, and Confirm is always the
- * terminal step where the consequential command lives.
- */
 export function runStartStages(sections: readonly RunStartCustomizationSection[]): RunStartStage[] {
   return [
     { number: 1, label: "Input" },
@@ -107,11 +91,6 @@ const RUN_START_STAGE_ORDER: readonly RunStartStage["label"][] = [
   "Confirm",
 ];
 
-/**
- * A dynamic stage can disappear when step customization is switched off. Keep
- * the wizard on the nearest still-present earlier step instead of stranding it
- * on a page that no longer exists.
- */
 export function reconcileRunStartStage(
   stages: readonly RunStartStage[],
   current: RunStartStage["label"],

@@ -63,14 +63,11 @@ import { overlayServerOwnedPrepFields } from "./prep-record-overlay";
 
 export interface OcrReviewPaneProps {
   entry: TrackerEntry;
-  /** Operator dismissed the pane (only used by the legacy back-button path). */
   onClose: () => void;
-  /** Open the reupload modal carrying forward this row's resolved EIDs. */
   onReupload?: (args: { sessionId: string; previousRunId: string }) => void;
 }
 
 export interface OcrReviewPrepProviderProps {
-  /** When false, hooks stay idle and toolbar/body render nothing (single provider instance for the dashboard). */
   active: boolean;
   entry: TrackerEntry | null;
   onClose: () => void;
@@ -110,14 +107,12 @@ function PrepSession({
   );
 }
 
-/** OCR prep chrome row — rendered in {@link LogPanel}'s Preview header slot (below tabs). */
 export function OcrReviewPrepToolbar() {
   const api = useContext(OcrReviewPrepApiContext);
   if (!api?.active || api.toolbar === null) return null;
   return api.toolbar;
 }
 
-/** OCR prep two-column scroll body — {@link LogPanel} Preview tab slot. */
 export function OcrReviewPrepBody() {
   const api = useContext(OcrReviewPrepApiContext);
   if (!api?.active || api.body === null) return null;
@@ -154,13 +149,6 @@ function mergePrepRecordRows(
         ? overlayServerOwnedPrepFields(baseRow, edited)
         : baseRow;
     if (merged === undefined) continue;
-    // Inactive / unknown must never stay selected — Select all and stale
-    // localStorage used to leave them checked while Approve N ignored them
-    // (count looked frozen when the operator "selected everything").
-    //
-    // Promotion happens HERE, not in the edit handler, so an EID typed in an
-    // earlier session (restored from localStorage) is promoted on load too —
-    // otherwise a stored edit stays `unresolved` and can never be approved.
     out.push({
       originalIndex,
       record: scrubHardBlockedSelection(promoteManualEidMatch(baseRow, merged)),
@@ -169,16 +157,6 @@ function mergePrepRecordRows(
   return out;
 }
 
-// Wire the per-record editor renderers into the registry once at module
-// load. Done here (not in the registry file) so the registry stays a plain
-// `.ts` and avoids a circular dep on `components/ocr/`.
-// Narrow on record.formKind so the unknown-formType fallthrough in
-// resolveOcrConfigForEntry (which defaults to the EC config when
-// data.formType is missing or unrecognized) doesn't route an oath-shaped
-// record into EcRecordView and crash on record.employee.name. The
-// "ocr" registration is the fallback used by direct OCR-workflow rows;
-// the per-variant registrations are picked when the OCR row has a known
-// downstream workflow.
 setOcrDownstreamRenderer("ocr", ({ record, onChange, onForceResearch, isResearching }) => {
   if (record.formKind === "oath" && isOathPreviewRecord(record)) {
     return (
@@ -250,19 +228,12 @@ setOcrDownstreamRenderer("verify", ({ record, onRelookup, relookupPending, looku
     />
   ) : null,
 );
-// i9 renders the same read-only completeness report — its records carry the
-// same `checks`/`matchState`/`warnings` shape. No relookup wiring: the
-// per-check retry route (`/api/ocr/verify-relookup`) is verify-only.
 setOcrDownstreamRenderer("i9", ({ record, lookupTracker }) =>
   "checks" in record ? (
     <VerifyRecordView record={record} lookupTracker={lookupTracker} />
   ) : null,
 );
 
-/**
- * Legacy stacked layout (toolbar + body). Prefer {@link OcrReviewPrepProvider} +
- * {@link OcrReviewPrepToolbar} / {@link OcrReviewPrepBody} so the toolbar can sit in LogPanel's Preview header.
- */
 export function OcrReviewPane(props: OcrReviewPaneProps) {
   return <StackedReview key={reviewKey(props.entry)} {...props} />;
 }
@@ -289,15 +260,6 @@ function useOcrReviewPrepApi(
     if (!prepActive || !entry) return null;
     return resolveOcrConfigForEntry(entry);
   }, [prepActive, entry]);
-  // Show Approve ONLY when the OCR row is a DELEGATION — a target workflow
-  // (oath-signature / oath-upload / emergency-contact) ran OCR as a sub-step and
-  // set `parentRunId`, so downstream steps consume the approved data. A
-  // STANDALONE OCR run (operator uploaded straight to the OCR panel, no
-  // `parentRunId`) is inspect-and-discard only: nothing downstream consumes its
-  // output, so there is nothing to approve — the operator reads the extraction
-  // and ×-discards. Real fan-out (signers / EC fills / tickets) is reached
-  // exclusively through a target panel, never a standalone OCR approve. (This is
-  // the form-spec-agnostic rule: approval ≡ delegation, not `hasApproveFanOut`.)
   const isDelegation = Boolean(prepActive && entry && entry.parentRunId);
   const data = useMemo(
     () => (cfg && entry ? cfg.parseRow(entry.data) ?? null : null),
@@ -313,7 +275,6 @@ function useOcrReviewPrepApi(
 
   const [submitting, setSubmitting] = useState(false);
   const [researchingIndices, setResearchingIndices] = useState<Set<number>>(new Set());
-  // verify per-check relookup pending — keyed `${recordIndex}:${lookup}`.
   const [relookupPending, setRelookupPending] = useState<Set<string>>(new Set());
   const [markedBlankPages, setMarkedBlankPages] = useState<Set<number>>(new Set());
   const {
@@ -322,19 +283,9 @@ function useOcrReviewPrepApi(
     unknown: dependenciesUnknown,
   } = useTaskDependencies(prepActive && entry ? (entry.runId ?? entry.id) : undefined);
 
-  // Per-page "did the scanned source image actually render" status, fed by
-  // PdfPagePreview via onPreviewStatusChange (PrepReviewPair / PrepReviewMultiPair
-  // below). Feeds derivePreviewApprovalGate so Approve stays blocked until the
-  // operator can actually SEE the source they're approving against. Reset per
-  // prep session so a stale status from a previous OCR run can't leak in.
   const [previewStatusByPage, setPreviewStatusByPage] = useState<
     Record<number, PreviewPageStatus | undefined>
   >({});
-  // Operator opt-in: fetch every source page now instead of waiting for the
-  // scroll to bring each one near the viewport. Approval gates on every page
-  // having RENDERED, so on a 30+ page pile the gate otherwise costs a full
-  // manual scroll. This does not weaken the gate — a page that fails to
-  // render still blocks approval, it just stops being busywork to find out.
   const [eagerLoadPreviews, setEagerLoadPreviews] = useState(false);
   const handlePreviewStatusChange = useCallback((page: number, status: PreviewPageStatus) => {
     setPreviewStatusByPage((prev) => (prev[page] === status ? prev : { ...prev, [page]: status }));
@@ -350,9 +301,6 @@ function useOcrReviewPrepApi(
     [recordRows],
   );
 
-  // Derive the per-record lookup tracker ONCE per record. The pane re-renders on
-  // every SSE event during enrichment; keying on records + dependency children +
-  // parent status/step keeps the hottest path from recomputing the tracker twice.
   const entryStatusForLookup = entry?.status ?? "";
   const entryStepForLookup = entry?.step;
   const lookupTrackerByIndex = useMemo(() => {
@@ -373,8 +321,6 @@ function useOcrReviewPrepApi(
   }, [recordRows, dependencyChildren, entryStatusForLookup, entryStepForLookup]);
 
   const setRecord = (index: number, next: AnyPreviewRecord): void => {
-    // The manual-EID promotion is applied by mergePrepRecordRows, so it covers
-    // both a fresh edit and one restored from localStorage.
     setLocalEdits((prev) => ({ ...prev, [index]: next }));
   };
 
@@ -399,11 +345,6 @@ function useOcrReviewPrepApi(
     draft,
   });
 
-  // Group records for rendering. Generic forms group by sourcePage
-  // (one section per page); an i9 run groups by PERSON instead — one section
-  // holding BOTH of a person's pages (Section 2 + Section 1, often
-  // non-adjacent in the scan) beside a single record card. Failed/empty pages
-  // interleave either way, sorted by page number.
   type PageRender = I9RenderEntry<AnyPreviewRecord, FailedPage>;
 
   const failedPages = useMemo(() => data?.failedPages ?? [], [data]);
@@ -432,8 +373,6 @@ function useOcrReviewPrepApi(
     const list: PageRender[] = [];
     for (const [page, group] of recordsByPage) list.push({ kind: "records", page, group });
     for (const fp of failedPages) list.push({ kind: "failed", page: fp.page, failedPage: fp });
-    // Empty pages: orchestrator's emptyPages is "OCR succeeded, 0 records".
-    // Skip if the operator added a manual row for that page or marked blank.
     for (const p of emptyPages) {
       if (recordsByPage.has(p)) continue;
       if (markedBlankPages.has(p)) continue;
@@ -469,10 +408,6 @@ function useOcrReviewPrepApi(
     () => records.some((r) => r.selected),
     [records],
   );
-  // Selectable = same as the per-row checkbox (only unknown pages disabled —
-  // inactive employees are submittable, operator decision 2026-07-27).
-  // Select All covers every checkbox-enabled row — not only isApprovable
-  // (matched/resolved) — so form-EID / still-verifying records aren't skipped.
   const unselectedSelectableCount = useMemo(
     () =>
       recordRows.filter(
@@ -482,9 +417,6 @@ function useOcrReviewPrepApi(
   );
   const hasPendingDependencies = (dependencySummary?.pending ?? 0) > 0;
 
-  // Pages that render a source-page preview and therefore gate approval —
-  // per-page sections AND every page inside an i9 person section (a Section 2
-  // page must render before its person can be trusted, not just Section 1).
   const requiredPreviewPages = useMemo(() => i9SectionPages(renderList), [renderList]);
   const previewApprovalGate = useMemo(
     () => derivePreviewApprovalGate({
@@ -495,12 +427,6 @@ function useOcrReviewPrepApi(
     [requiredPreviewPages, previewStatusByPage, selectedCount],
   );
 
-  // Single coherent Approve-disabled condition. Priority order (most severe /
-  // most "we genuinely don't know" first): unresolved or FAILED background
-  // lookups (fail loud — a poll error must never read as "0 pending" and
-  // silently unblock), OCR extraction failures on this run, then the
-  // source-preview render gate (blocks until every required page has actually
-  // rendered, not just been requested).
   const approveBlockedReason: string | undefined = dependenciesUnknown
     ? "Couldn't confirm background lookup status — wait for a successful check before approving."
     : hasPendingDependencies
@@ -534,11 +460,6 @@ function useOcrReviewPrepApi(
     void handleForceResearch([originalIndex]);
   }
 
-  // verify: re-run ONE background lookup (person | i9) for ONE record. The
-  // request stays open for the whole lookup; the row re-emits with patched
-  // `data.records` when it resolves, so the spinner clears as the new value
-  // streams back in. Keyed by `${recordIndex}:${lookup}` so person + i9 (and
-  // distinct records) track independently.
   const handleRelookup = useCallback(
     async (recordIndex: number, lookup: VerifyLookupKind): Promise<void> => {
       const key = `${recordIndex}:${lookup}`;
@@ -583,12 +504,6 @@ function useOcrReviewPrepApi(
       if (Number.isFinite(i)) indexSet.add(i);
     }
     const nextIndex = Math.max(-1, ...indexSet) + 1;
-    // Per-variant blank: oath rows expect printedName / employeeSigned / etc.;
-    // EC rows expect employee / emergencyContact subtrees. Mixing them
-    // (the pre-2026-05-18 single-shape blank) injected oath-shaped rows into
-    // EC sessions and the server then rejected the approve. `satisfies` here
-    // forces TS to verify each branch against its variant's full required
-    // field set — do NOT downgrade to `as` if a future field is added.
     let blank: AnyPreviewRecord;
     if (cfg.formKind === "oath") {
       blank = {
@@ -609,11 +524,6 @@ function useOcrReviewPrepApi(
         warnings: [],
       } satisfies OathPreviewRecord;
     } else {
-      // EC's PreviewRecord.matchSource union excludes "manual" / "form-eid"
-      // (backend Zod is `z.enum(["form", "roster", "eid-lookup", "llm"])`),
-      // so leave matchSource undefined on operator-added blanks — the
-      // operator fills the EID/name and the next eid-lookup or approve
-      // path sets the real matchSource.
       blank = {
         formKind: "emergency-contact",
         sourcePage: page,
@@ -664,11 +574,6 @@ function useOcrReviewPrepApi(
 
   async function handleApprove() {
     if (submitting || !cfg) return;
-    // Fail loud: one coherent gate. approveBlockedReason is set whenever a
-    // background lookup status is unknown/pending, an OCR page failed
-    // extraction, no record is selected, or a source-page preview hasn't
-    // rendered — never let Approve fire a real downstream write on
-    // unconfirmed/incomplete data.
     if (approveBlockedReason) {
       toast.error(approveBlockedReason);
       return;
@@ -754,8 +659,6 @@ function useOcrReviewPrepApi(
                 onSuccess={draft.clear}
               />
             )}
-            {/* Approval gates on every source page having rendered. Rather than
-                scroll a 30+ page pile by hand to satisfy it, load them all. */}
             {isDelegation && previewApprovalGate.pendingPages.length > 0 && (
               <button
                 type="button"
@@ -785,8 +688,6 @@ function useOcrReviewPrepApi(
                 </span>
               </button>
             )}
-            {/* Variant B — one connected pill: Select all | Unselect all | Reupload | Approve.
-                Selection segments only on delegated approve runs. */}
             {(onReupload || isDelegation) && (
               <div className="inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-secondary/40 p-0.5">
                 {isDelegation && (
@@ -1031,7 +932,6 @@ function useOcrReviewPrepApi(
                         removeBusy: submitting,
                         hideHeader: true,
                         readOnly: !isDelegation,
-                        // Strip is lifted to the pair block above — don't render it in the card.
                         omitScreenshotStrip: true,
                         onChange: (next) => setRecord(originalIndex, next),
                       })}
@@ -1169,12 +1069,6 @@ function ReocrWholePdfButton({ sessionId, runId, onSuccess }: { sessionId: strin
   );
 }
 
-/**
- * Returns the subset of `["person", "i9"]` lookup kinds that are currently
- * pending for `idx` inside the global `${idx}:${kind}` pending set.
- * Single source for the kind list used by both `renderFormCard` and
- * `recordScreenshotStrip`.
- */
 function pendingLookupKeysFor(keys: ReadonlySet<string>, idx: number): VerifyLookupKind[] {
   return (["person", "i9"] as VerifyLookupKind[]).filter((lk) => keys.has(`${idx}:${lk}`));
 }
@@ -1185,24 +1079,18 @@ function renderFormCard(args: {
   totalPages: number;
   originalIndex: number;
   rowOrdinal: number;
-  /** OCR prep run id — addresses the per-record lookup screenshots (verify). */
   ocrRunId: string;
-  /** Pre-derived once per record by the pane (see `lookupTrackerByIndex`). */
   lookupTracker: OcrRecordLookupTracker;
   researchingIndices: ReadonlySet<number>;
   onForceResearchSingle?: (index: number) => void;
-  /** verify: re-run ONE lookup for this record. */
   onRelookup?: (index: number, lookup: VerifyLookupKind) => void;
-  /** verify: pending relookup keys (`${index}:${lookup}`) across all records. */
   relookupPendingKeys?: ReadonlySet<string>;
   onRemoveRecord: (index: number) => void;
   removeBusy: boolean;
   hideHeader?: boolean;
   rowOnPage?: number;
   totalRowsOnPage?: number;
-  /** Standalone (non-delegated) run → render the read-only ✓/✗ checklist, not the editable form. */
   readOnly: boolean;
-  /** Single-record pair lifts the screenshot strip to the pair block — don't render it in the card. */
   omitScreenshotStrip?: boolean;
   onChange: (r: AnyPreviewRecord) => void;
 }): ReactNode {
@@ -1218,8 +1106,6 @@ function renderFormCard(args: {
   const matchStateBadge = renderLookupTrackerBadge(lookupTracker);
   const isUnknown = r.documentType === "unknown";
   const isResearching = args.researchingIndices.has(args.originalIndex);
-  // verify: which lookups are re-running for THIS record (derived from the
-  // global `${index}:${lookup}` pending set).
   const recordRelookupPending: ReadonlySet<VerifyLookupKind> | undefined =
     args.relookupPendingKeys
       ? new Set(pendingLookupKeysFor(args.relookupPendingKeys, args.originalIndex))
@@ -1233,15 +1119,7 @@ function renderFormCard(args: {
   ) : undefined;
   const signatureBanner = renderOathSignatureBanner(r, args.cfg.hasSignature);
 
-  // verify: the footer "retry" re-runs PERSON LOOKUP for this one record,
-  // reusing the run (no new row) via /api/ocr/verify-relookup; oath/EC keep the
-  // force-research button. The screenshot strip (verify only) renders the
-  // record's per-lookup PNGs between the header and the body.
   const isVerify = args.cfg.formKind === "verify";
-  // i9 is read-only like verify but has no per-record relookup route and no
-  // force-research — its enrichment is the person-match fan-out, re-run only
-  // via reupload. So it renders through its own registered renderer (below)
-  // with no footer action.
   const isI9 = args.cfg.formKind === "i9";
   const personRelookupPending = recordRelookupPending?.has("person") ?? false;
   const footerActionNode: ReactNode = isI9
@@ -1283,10 +1161,6 @@ function renderFormCard(args: {
         </button>
       )
       : undefined;
-  // Read-only review rows (verify + standalone oath/EC) get the lookup
-  // screenshot strip. In the single-record pair it is LIFTED to its own
-  // full-width block (omitScreenshotStrip) so only the multi-record card renders
-  // it inline here.
   const screenshotStripNode: ReactNode =
     args.readOnly && !args.omitScreenshotStrip ? (
       <RecordScreenshotStrip
@@ -1298,11 +1172,6 @@ function renderFormCard(args: {
       />
     ) : undefined;
 
-  // The body: a standalone oath/EC run is READ-ONLY (no downstream consumer, so
-  // nothing to edit) — render the same ✓/✗ completeness checklist as a verify
-  // card via `VerifyRecordView`. A delegated run keeps the editable form (its
-  // edits feed the downstream write), and `verify` uses its own read-only
-  // renderer (which also wires the per-check relookup).
   const recordBody: ReactNode =
     args.readOnly && !isVerify && !isI9 ? (
       <VerifyRecordView
@@ -1333,7 +1202,6 @@ function renderFormCard(args: {
       screenshotStrip={screenshotStripNode}
       onDeleteRecord={() => {
         if (args.removeBusy) return;
-        // Confirm happens inside onRemoveRecord (useConfirm dialog).
         void args.onRemoveRecord(args.originalIndex);
       }}
       deleteDisabled={args.removeBusy}
@@ -1359,11 +1227,6 @@ function renderFormCard(args: {
   );
 }
 
-/**
- * Build the lookup-screenshot strip for a read-only review record. Lifted to its
- * own full-width block in the single-record pair (between the header and the
- * PDF/checklist columns); self-hides when the record has no captured shots.
- */
 function recordScreenshotStrip(args: {
   ocrRunId: string;
   recordIndex: number;
@@ -1390,7 +1253,6 @@ function renderFormCardNav(args: {
   cfg: OcrDownstreamConfigType;
   totalPages: number;
   rowOrdinal: number;
-  /** Pre-derived once per record by the pane (see `lookupTrackerByIndex`). */
   lookupTracker: OcrRecordLookupTracker;
   rowOnPage?: number;
   totalRowsOnPage?: number;
@@ -1450,10 +1312,6 @@ function renderLookupTrackerBadge(tracker: OcrRecordLookupTracker): ReactNode {
   );
 }
 
-/**
- * Doc-kind chip for the prep-review row title (replaces the old `#ordinal`).
- * Falls back to undefined for unknown so the ordinal badge remains.
- */
 function renderDocumentKindChip(formKind: string): ReactNode {
   if (formKind === "oath") {
     return (
@@ -1485,7 +1343,6 @@ function renderOathSignatureBanner(
 ): ReactNode {
   if (!hasSignature) return undefined;
   if (r.formKind !== "oath") return null;
-  // Verify + oath records both carry the signature pair; EC/i9 shapes don't.
   if (!("employeeSigned" in r)) return undefined;
   const oath = r;
   if (oath.employeeSigned === false) {

@@ -1,20 +1,3 @@
-/**
- * DEV-ONLY — the rebuild demo's world model (`?view=rebuild-demo`).
- *
- * One typed source of truth: every queue row — the 3 ratified row types
- * (run / group / member) across all 8 ratified statuses — carries its OWN
- * pipeline, log stream, data ledger, gate, receipt, and screenshot set, so the
- * demo log panel derives entirely per-row. Deterministic content only (stable
- * screenshots, no randomness).
- *
- * The rows here are the WIRE shape (`demo-wire.ts`), not a view model. A fixture
- * authors facts — instants, statuses, recorded durations — and `projectRow`
- * below plays the mock server: it derives the trace id, the clock label, the
- * elapsed timer, the run duration, the queue wait, the rollup and the whole
- * `actions[]` set. Nothing in this file hand-writes a value that a backend
- * would have computed.
- */
-
 import { PROPOSED_STATUS, type ProposedStatus } from "./demo-status";
 import {
   agoSeconds,
@@ -47,20 +30,6 @@ import {
 export type { SystemKey } from "./demo-wire";
 export { fmtElapsed } from "./demo-wire";
 
-/**
- * A system chip is NEUTRAL, in every system.
- *
- * Seven systems used to be painted with four categorical hues, on top of the
- * four status hues already in play — and the chip says the system's NAME, so
- * the colour was carrying nothing the label did not. One treatment, and the
- * live palette gets four hues back.
- *
- * It carries the hairline too (item 3). This is the densest chip in the
- * product — it sits INSIDE a log line, inline with the text — and it was the
- * one place a borderless recessed fill genuinely disappeared: a four-letter
- * tinted block mid-sentence with no edge reads as a highlight on the words,
- * not as a token you can point at.
- */
 export const SYSTEM_CHIP =
   "border border-[color:var(--ds-recess-border)] bg-[var(--ds-recess-bg)] text-[color:var(--ds-recess-fg)]";
 
@@ -74,12 +43,6 @@ export const SYSTEM_ACCENT: Record<SystemKey, string> = {
   i9: SYSTEM_CHIP,
 };
 
-/**
- * The waterfall is the one place a per-system difference has to survive
- * WITHOUT a label — two touching segments must be tellable apart. So this is a
- * neutral ink RAMP, not a set of hues: adjacent systems get different weights,
- * which reads at 4px and costs the palette nothing.
- */
 export const WATERFALL_ACCENT: Record<SystemKey, string> = {
   kuali: "bg-foreground/70",
   ucpath: "bg-foreground/45",
@@ -96,7 +59,6 @@ export interface DemoStep {
   label: string;
   state: StepState;
   system?: SystemKey;
-  /** seconds — feeds the chip suffix + the waterfall */
   durationSec?: number;
   attempts?: number;
   keyLines?: string[];
@@ -119,9 +81,7 @@ export interface DemoLine {
   pills?: DemoPill[];
   attempt?: number;
   duration?: string;
-  /** render the row's gate / failure card immediately after this line */
   card?: "gate" | "failure";
-  /** step this line belongs to — drives the L2 dividers */
   step?: string;
 }
 
@@ -132,33 +92,16 @@ export interface DemoDataPoint {
   value: string;
   system: SystemKey;
   ts: string;
-  /** filled and verified, deliberately NOT submitted yet */
   staged?: boolean;
-  /** submitted, but we could not read the outcome back — the Write-parked case */
   unconfirmed?: boolean;
 }
 
 export interface DemoGate {
   kind: "identity" | "parked" | "approval";
   title: string;
-  /** the instant the gate opened — the ONLY input to the waiting age (D-Q7) */
   openedAt: string;
-  /**
-   * The people the gate is asking the operator to choose between. A LIST, not a
-   * pair: a name search returns as many rows as it returns, and each carries
-   * its own retained capture (`captureId`) so the choice is made against what
-   * the source system showed, not against two strings.
-   */
   candidates?: GateCandidateSpec[];
   staged?: { field: string; value: string; system: SystemKey; unconfirmed?: boolean }[];
-  /**
-   * The typed answers this gate accepts. They become placement-scoped entries in
-   * the row's `actions[]` — there is no second list of gate buttons anywhere.
-   * Most live in the banner; OCR approval lives only inside Review.
-   * A Write-parked gate's two options (`resolve-write-present` /
-   * `resolve-write-absent`) are the ONLY two exits it has; there is no Resume,
-   * because resuming an unknown write is how you terminate somebody twice.
-   */
   options: GateOptionSpec[];
   note: string;
 }
@@ -167,11 +110,6 @@ export interface DemoReceipt {
   tone: "success" | "warning" | "muted" | "destructive";
   headline: string;
   lines?: { label: string; value: string; verified?: boolean }[];
-  /**
-   * Per-member confirmation numbers, INLINE. A packet receipt is one artefact —
-   * the operator reads every confirmation number here rather than opening N
-   * member rows to collect them one link at a time.
-   */
   members?: { name: string; value: string; verified?: boolean; failed?: boolean }[];
   note?: string;
 }
@@ -179,7 +117,6 @@ export interface DemoReceipt {
 export interface DemoShot {
   label: string;
   kind: "step" | "error" | "form";
-  /** Workflow step this frame was taken on — optional when CAPTURE_META supplies it. */
   step?: string;
 }
 
@@ -188,33 +125,18 @@ export interface DemoFact {
   value: string;
   arrowTo?: string;
   warn?: boolean;
-  /** Give a sentence-like fact its own complete line in the queue summary. */
   fullRow?: boolean;
 }
 
-/**
- * The one-line verdict. It carries NO button of its own — the thing to do about
- * the row is the `outcome`-placement entry in `actions[]`, so the queue subline
- * and the log panel's outcome bar offer exactly the same command.
- */
 export interface DemoOutcome {
   tone: "warning" | "violet" | "info" | "success" | "destructive" | "muted";
   text: string;
 }
 
-/** One extracted person on an OCR packet — the unit of "review each person before approving". */
 export interface DemoRecordField {
   label: string;
   value: string;
-  /**
-   * Where the value came from — drives the provenance chip. `operator` is a
-   * value a HUMAN typed over the machine's; a fixture never authors it, because
-   * it only becomes true the moment the operator corrects the field, and at
-   * that moment the model confidence stops applying and is dropped rather than
-   * inherited.
-   */
   source: RecordFieldSource;
-  /** LLM confidence for a paper-read value (0–1); omitted for looked-up values */
   confidence?: number;
   editable?: boolean;
   warn?: string;
@@ -226,12 +148,6 @@ export interface DemoRecordCheck {
   value: string;
 }
 
-/**
- * A depth-2 delegated lookup — the OCR run delegating a person lookup for ONE
- * record. Deliberately reachable ONLY from the review row that owns the record:
- * surfacing it on the packet group would put a third level of run in a queue
- * that is already two deep.
- */
 export interface DemoRecordLookup {
   trace: string;
   status: ProposedStatus;
@@ -242,85 +158,32 @@ export interface DemoRecord {
   id: string;
   name: string;
   eid?: string;
-  /** page of the source PDF this person was read from */
   page: number;
   pageNote: string;
-  /** ready = approvable · warn = approvable but flagged · blocked = cannot be approved */
   state: "ready" | "warn" | "blocked";
   fields: DemoRecordField[];
   checks: DemoRecordCheck[];
-  /** why this record is blocked / what the warning means */
   note?: string;
-  /** depth-2 delegated person lookup for this record — review row only */
   lookup?: DemoRecordLookup;
-  /**
-   * WHEN THE EXTRACTION EMITTED THIS RECORD.
-   *
-   * The old count chip (`12 lookups`) only ever meant something once the whole
-   * document had been read, so it was removed from the header. The member list
-   * itself now appears as records arrive. The operator: *"the 12 should also
-   * appear like [a member list] as they get read. so i can see in the queue
-   * panel as well in the ocr."*
-   *
-   * **This is a wire change, not a UI trick.** The run reports each person AS IT
-   * READS THEM — one record, one instant — instead of batching the set at
-   * completion, and the surface renders whatever has arrived. Nothing is
-   * animated and nothing is predicted: a record with no instant yet is a person
-   * the run has not read, and the row says so with a count rather than drawing
-   * a placeholder for somebody who may turn out not to be on the page.
-   *
-   * Absent means "already here" — every archived and completed run in the
-   * corpus predates the stream and arrived whole. A run that is STILL READING
-   * must stamp every record, which `rebuild-demo-record-stream.test.ts` pins.
-   */
   readAt?: string;
 }
 
-/**
- * How a child row is contained by its parent — the ONE field that decides where
- * a child lives and whether it is counted.
- *
- *  - `member`   created by the parent fanning out. Renders ONLY nested in the
- *               group. Counts toward the group.
- *  - `linked`   an independently meaningful sub-run the parent waits on. Keeps
- *               its OWN row in its OWN panel; the parent shows a chip, never a
- *               copy. NEVER counted as a member.
- *  - `rejected` the parent could not turn it into work. A Member Row,
- *               delete-only, counted separately, excluded from the rollup.
- */
 export type Containment = "member" | "linked" | "rejected";
 
-/** the parent's pointer at a set of `linked` children living in another panel */
 export interface DemoLinkedGroup {
   ids: string[];
-  /** "signers" / "contacts" / "person lookup" — what the linked runs are */
   noun: string;
-  /** the Workflow Panel entry the chip jumps to */
   panel: string;
-  /**
-   * When the children were collapsed into ONE Group Row in their own panel
-   * (S7), this is that group — the chip jumps to the group, not to a member
-   * buried inside it.
-   */
   groupId?: string;
 }
 
-/**
- * What the PARENT will do with a delegated run's answer. Without this line a
- * helper run seen from its own panel is context-free: you can read what it
- * looked up but not why anyone wanted it (delegation §5-S7).
- */
 export interface DemoFeedsInto {
-  /** `Oath_Packet_Summer.pdf · record 3 (Ben Brooks) EID` */
   label: string;
-  /** the row that consumes the answer — the Data line links to it */
   targetRunId?: string;
 }
 
-/** one prior (or current) attempt of the same work — the RunSelector's items */
 export interface DemoAttempt {
   n: number;
-  /** the log-greppable tail; the trace id is DERIVED from this + startedAt */
   runId4: string;
   status: ProposedStatus;
   startedAt: string;
@@ -328,11 +191,6 @@ export interface DemoAttempt {
   summary: string;
 }
 
-/**
- * What changed between two attempts. `kind` is load-bearing: replayed data must
- * never be presented as newly observed (12 §2.4), so a reused checkpoint and a
- * fresh read are different rows with different words.
- */
 export interface DemoRerunDiffEntry {
   kind: "input" | "checkpoint" | "correction" | "proof";
   label: string;
@@ -346,10 +204,8 @@ export interface DemoAttemptLineage {
   diff: DemoRerunDiffEntry[];
 }
 
-/** a saved input preset merged into this run's typed values at enqueue */
 export interface DemoPreset {
   name: string;
-  /** where the preset came from — a saved mapping, a workflow constant set, … */
   source: string;
   merged: { field: string; value: string }[];
 }
@@ -357,81 +213,40 @@ export interface DemoPreset {
 export interface DemoEvidenceWire {
   receiptId?: string;
   failureId?: string;
-  /**
-   * How much of this row's outcome was read back from the system of record.
-   * `verified` = read back · `partial` = some of it · `unknown` = none.
-   */
   confidence: "verified" | "partial" | "unknown";
 }
 
-/**
- * What a FIXTURE authors: facts only. Everything presentational — trace id,
- * clock label, elapsed, duration, rollup, actions — is derived in `projectRow`.
- */
 export interface DemoRowSpec {
   id: string;
   rowType: "run" | "group" | "member";
-  /** what the row is ABOUT — drives title/subtitle and the Run Row variant name */
   subjectKind?: "person" | "file" | "catalog";
-  /** the registry entry; `workflow`, `wfLabel` and the trace prefix all come from it */
   workflowId: DemoWorkflowId;
   title: string;
-  /** the operator's own name for this run — rides the row and the receipt */
   displayName?: string;
   eid?: string;
-  /** first 4 chars of the runId — the trace id's log-greppable tail */
   runId4: string;
-  /** the run's stable business key in the source system */
   itemId?: string;
   status: ProposedStatus;
   run: number;
-  /** attempt number of this run; >1 means `retryOf` points at the prior one */
   attempt?: number;
   retryOf?: string;
-  /** the server's CURRENT version of this row (CAS target) */
   version?: number;
-  /**
-   * The version the surface the operator is HOLDING was projected at. Lower
-   * than `version` means the view is stale and every command on it will come
-   * back `conflict` — the demo authors one row that way on purpose.
-   */
   projectedVersion?: number;
-  /** the rehearsal/real separator — a dry run writes nothing anywhere */
   dryRun?: boolean;
   priority?: "interactive" | "bulk";
-  /** per-system prod/test resolution; a system left out resolved to prod */
   instance?: Partial<Record<SystemKey, "prod" | "test">>;
-  /** the descriptor MAJOR this run executed under (defaults to the registry's current) */
   workflowVersion?: number;
-  /**
-   * The descriptor MINOR. A run stamped at an older MAJOR is authored with its
-   * own minor; one at the current major inherits the registry's, because a
-   * minor bump does not move a run — it only changes how the same run reads.
-   */
   workflowMinorVersion?: number;
-  /** actor attribution — every row and every command records one */
   requestedBy?: string;
-  /** accepted into the queue */
   enqueuedAt: string;
-  /** a worker picked it up — absent while queued */
   startedAt?: string;
-  /** reached a terminal state — absent while live */
   endedAt?: string;
   evidence?: DemoEvidenceWire;
-  /**
-   * Curated queue summary of values this run ALREADY knows. Never derive this
-   * automatically from the full Data ledger or author a future result merely
-   * because a later step is expected to produce one.
-   */
   facts?: DemoFact[];
   warnings?: { count: number; first: string };
-  /** cross-run retry lineage shown as a chip — `retryOf` is the id it replays */
   attemptHistory?: { n: number; prior: string };
-  /** the full attempt list + what changed between the last two (RunSelector) */
   lineage?: DemoAttemptLineage;
-  /** a saved preset merged into this run's inputs at enqueue */
   preset?: DemoPreset;
-  /** what the parent will do with this delegated run's answer (S7) */
   feedsInto?: DemoFeedsInto;
   failShots?: number;
   receiptShield?: string;
@@ -445,72 +260,31 @@ export interface DemoRowSpec {
   receipt: DemoReceipt;
   shots: DemoShot[];
   failCard?: { title: string; meta: string };
-  /** group only */
   memberIds?: string[];
-  /**
-   * group only — the noun a COUNTED anchor titles itself with (`lookups`,
-   * `separations`). The count is derived from the member set at projection, so
-   * a title can never claim a number the group does not hold.
-   */
   groupNoun?: string;
   ocrPhase?: string;
-  /**
-   * group only — how many people the OCR read out of the packet, BEFORE any
-   * member row exists. A packet parked at review has zero members (nothing has
-   * fanned out yet) but it still knows how many people are in the document.
-   */
   extractedCount?: number;
-  /** group only — the delegated OCR Review Row that owns this packet's records */
   reviewRunId?: string;
-  /** review run only — the records the operator works through, and the group they belong to */
   records?: DemoRecord[];
   reviewOf?: string;
-  /** how this row is contained by its parent — undefined on a root row */
   containment?: Containment;
-  /** `linked` rows only — the row that is waiting on this one */
   linkedParentId?: string;
-  /** the parent's pointer at its set of `linked` children in another panel */
   linkedGroup?: DemoLinkedGroup;
-  /**
-   * this row failed because a `linked` child failed — the child's error is
-   * mirrored up so the operator never has to open the child to learn why.
-   */
   mirroredFrom?: string;
-  /** member only */
   parentId?: string;
   memberFact?: string;
-  /**
-   * member only — WHAT THIS MEMBER FOUND, as a key in the vocabulary its
-   * workflow declares (`DemoWorkflowRef.memberOutcomes`).
-   *
-   * Orthogonal to `status`, which answers whether it RAN. A member is routinely
-   * `verifiedDone` with the outcome `not-found`; a member that has not finished
-   * looking (queued, running) carries no outcome at all, because it has not
-   * found anything yet and inventing one would be the loudest kind of lie a
-   * queue can tell.
-   */
   memberOutcome?: string;
-  /** member only — the OCR record this member was fanned out from */
   recordId?: string;
   displayOnly?: boolean;
   checkedByDefault?: boolean;
 }
 
-/**
- * `QueueSurfaceWire` — one Queue Row as the backend will serve it. Every field
- * the spec left optional is resolved here, and every presentational value is
- * DERIVED. The React components consume only this.
- */
 export interface DemoRow extends DemoRowSpec {
-  /** identity — stamped once at enqueue, immutable */
   runId: string;
   itemId: string;
   workflow: DemoWorkflowRef;
-  /** convenience mirror of `workflow.label` — the rail and the row chip read it */
   wfLabel: string;
-  /** `<code>-<HHMMSS>-<runId4>`, frozen at enqueue */
   trace: string;
-  /** the "EID if present, else the trace id" rule, resolved server-side */
   subtitle: string;
   parentRunId?: string;
 
@@ -526,48 +300,22 @@ export interface DemoRow extends DemoRowSpec {
   requestedBy: string;
   evidence: DemoEvidenceWire;
 
-  /** footer/banner/outcome/menu controls — the ONLY source of buttons */
   actions: ActionDescriptorWire[];
-  /** capability-driven tabs for this row's panel kind */
   detailSurfaces: DemoTab[];
 
-  /**
-   * member only — the resolved outcome, looked up in the workflow's declared
-   * vocabulary at projection so no surface ever has to know a workflow's words.
-   * Absent when the member sent no outcome (it has not finished looking).
-   */
   memberOutcomeSpec?: MemberOutcomeSpec;
 
-  /** derived clock label of the moment the row became real */
   time: string;
-  /** derived from startedAt→endedAt; absent while the run is live */
   duration?: string;
-  /** derived from startedAt→now; absent once the run ends. The shell adds its tick. */
   elapsedSec?: number;
-  /** derived from enqueuedAt→startedAt — how long the row sat in the queue */
   queueWaitSec?: number;
 
-  /** group only — ids, never nested trees (D10) */
   memberRunIds?: string[];
   memberRollup?: { status: ProposedStatus; count: number }[];
-  /** excluded from the rollup — a rejected page is work that never existed (D3) */
   rejectedCount?: number;
-  /**
-   * group only — the first few member names, so a counted anchor with no title
-   * of its own ("5 separations") still says WHO is in it. Derived, never typed.
-   */
   memberPreview?: string;
 }
 
-// ---------------------------------------------------------------------------
-// Rollup — ONE function, never recomputed per surface
-// ---------------------------------------------------------------------------
-
-/**
- * Ratified precedence. Read it as "what does this group most need from me":
- * a decision beats a breakage beats an unknown write beats work in flight.
- * Cancelled is last because a group nobody stopped is never cancelled.
- */
 export const ROLLUP_PRECEDENCE: ProposedStatus[] = [
   "waiting",
   "failed",
@@ -579,33 +327,11 @@ export const ROLLUP_PRECEDENCE: ProposedStatus[] = [
   "cancelled",
 ];
 
-/**
- * `rejected` rows are excluded from the rollup — they never became work, so
- * they cannot count toward done. But they must not read as clean either, so an
- * otherwise-verified group with a rejected page settles at Done with warnings
- * until each rejection is deleted or acknowledged.
- */
 export function rollupStatus(memberStatuses: ProposedStatus[], rejected: number, fallback: ProposedStatus): ProposedStatus {
   const winner = memberStatuses.length === 0 ? fallback : (ROLLUP_PRECEDENCE.find((s) => memberStatuses.includes(s)) ?? fallback);
   return rejected > 0 && winner === "verifiedDone" ? "doneWarnings" : winner;
 }
 
-// ---------------------------------------------------------------------------
-// The projection — the mock server turning facts into a surface
-// ---------------------------------------------------------------------------
-
-/**
- * Everything a fixture did NOT write. Run once per row, at assembly, with the
- * whole raw corpus in hand so a group can roll its members up.
- *
- * This is the seam that makes the demo honest: if a component wants something
- * that cannot be computed here from served facts, the contract is missing a
- * field and we find out now instead of in production.
- *
- * Exported so the prior-day corpus (`demo-days.ts`) projects through the SAME
- * function: a row from Wednesday and a row from today are the same shape,
- * derived the same way, or date navigation would be showing a second model.
- */
 export function projectRow(spec: DemoRowSpec, rawById: Map<string, DemoRowSpec>): DemoRow {
   const workflow = DEMO_WORKFLOWS[spec.workflowId];
   const version = spec.version ?? 1;
@@ -626,15 +352,6 @@ export function projectRow(spec: DemoRowSpec, rawById: Map<string, DemoRowSpec>)
 
   const stagedWrites = spec.data.filter((d) => d.dir === "write" && d.staged).length;
 
-  // A counted anchor without a parent titles itself from the member set —
-  // "5 separations". The number is never typed into a fixture, so a title
-  // cannot drift from the group.
-  //
-  // A DELEGATED group (linkedParentId) takes the PARENT'S name instead —
-  // operator: instead of "6 lookups", use the parent. The back chip already
-  // says which PANEL it came from (`← OCR`); the title names the packet the
-  // lookups are for. Printing `6 lookups · Oath_Packet_Summer.pdf` used to
-  // truncate the only unique part; naming the parent alone keeps that.
   const namedByParent = Boolean(spec.linkedParentId);
   const title = spec.groupNoun
     ? namedByParent
@@ -683,9 +400,6 @@ export function projectRow(spec: DemoRowSpec, rawById: Map<string, DemoRowSpec>)
     }),
     detailSurfaces: tabsFor(spec),
 
-    // The outcome is resolved HERE, against the workflow's own vocabulary, so a
-    // key no workflow declares throws at assembly rather than rendering as a
-    // silently blank column forty rows down a scroll well.
     memberOutcomeSpec: spec.memberOutcome ? resolveMemberOutcome(workflow, spec.memberOutcome) : undefined,
 
     time: fmtClock(bornAt),
@@ -699,10 +413,6 @@ export function projectRow(spec: DemoRowSpec, rawById: Map<string, DemoRowSpec>)
   };
 }
 
-// ===========================================================================
-// Synthetic-name pool (shared by the row fixtures and the member factories)
-// ===========================================================================
-
 const FIRST = [
   "Ana", "Ben", "Carla", "Diego", "Emma", "Felix", "Grace", "Hugo", "Iris", "Jonah",
   "Kara", "Liam", "Mona", "Noel", "Opal", "Pablo", "Quinn", "Rita", "Sam", "Tara",
@@ -713,10 +423,6 @@ const LAST = ["Alvarez", "Brooks", "Chen", "Diaz", "Egan", "Flores", "Garcia", "
 function pad(n: number, w: number): string {
   return String(n).padStart(w, "0");
 }
-
-// ===========================================================================
-// Top-level rows — every ratified status appears at least once.
-// ===========================================================================
 
 const sepMaria: DemoRowSpec = {
   id: "sep-maria",
@@ -814,20 +520,6 @@ const sepMaria: DemoRowSpec = {
   failCard: { title: "Step failed — retried automatically", meta: "Timeout in Kronos employee search (30s). Attempt 2 started 2:05:12." },
 };
 
-/**
- * The Write-parked specimen.
- *
- * Parked means ONE thing: a write was attempted and we cannot tell whether it
- * landed. It is NOT "filled but held before submitting" — that is an operator
- * decision, i.e. a gate, i.e. Waiting on you. Getting this wrong is dangerous in
- * both directions: a resumable hold dressed as parked invites a second submit
- * (duplicate termination), and a genuine unknown dressed as a hold invites
- * "Resume" on a write that already exists.
- *
- * So there is no Resume here. There are exactly two exits, and both are the
- * operator reporting what they SAW in UCPath: confirmed-present or
- * confirmed-absent.
- */
 const sepRosa: DemoRowSpec = {
   id: "sep-rosa",
   rowType: "run",
@@ -841,7 +533,6 @@ const sepRosa: DemoRowSpec = {
   version: 6,
   enqueuedAt: at("13:47:55"),
   startedAt: at("13:48:02"),
-  // the write was attempted and never read back — that IS the unknown
   evidence: { confidence: "unknown" },
   facts: [
     { label: "separation", value: "07/18/2026" },
@@ -984,7 +675,6 @@ const plDaniel: DemoRowSpec = {
   shots: [{ label: "UCPath search", kind: "step" }],
 };
 
-/** canned live-sim lines the shell appends on a timer for the running row */
 export const LIVE_SEQUENCE: DemoLine[] = [
   { ts: "2:26:00", kind: "read", system: "crm", pills: [{ dir: "read", label: "start date", value: "07/01/2026" }], step: "Cross-verification" },
   { ts: "2:26:03", kind: "ok", text: "CRM record matched by start date", step: "Cross-verification" },
@@ -1043,15 +733,12 @@ const oathBatch: DemoRowSpec = {
   workflowId: "oath-signature",
   title: "Oath_Packet_Spring.pdf",
   runId4: "c2f0",
-  // authored as a fallback only — with members present the badge comes from the
-  // shared rollup (one failed member outranks eleven verified ones)
   status: "failed",
   run: 4,
   version: 14,
   priority: "bulk",
   enqueuedAt: at("11:05:22"),
   startedAt: at("11:05:31"),
-  // span covers the steps — see the rule on the oath member factory
   endedAt: at("11:24:20"),
   evidence: { receiptId: "rcpt-os-c2f0", failureId: "fail-os-c2f0-m2", confidence: "partial" },
   memberIds: oathMemberIds,
@@ -1082,9 +769,6 @@ const oathBatch: DemoRowSpec = {
       { label: "Failed", value: "Grace Egan — signature field never rendered" },
       { label: "Source packet", value: "Oath_Packet_Spring.pdf · 12 pages" },
     ],
-    // Decision: per-member confirmation numbers are INLINE. The alternative —
-    // one "open member" link per person — makes the operator collect twelve
-    // numbers from twelve screens to file one packet.
     members: oathMemberIds.map((_, i) => {
       const name = `${FIRST[(i * 3) % 25]} ${LAST[(i * 7) % 10]}`;
       return i === 2
@@ -1173,8 +857,6 @@ const kpMarcus: DemoRowSpec = {
   status: "verifiedDone",
   run: 6,
   version: 5,
-  // the one row that ran against a TEST instance — the badge exists so a
-  // rehearsal against a test system can never be mistaken for a real filing
   instance: { kronos: "test" },
   enqueuedAt: at("10:14:55"),
   startedAt: at("10:15:02"),
@@ -1280,12 +962,6 @@ const cdSamuel: DemoRowSpec = {
   endedAt: at("13:12:50"),
   evidence: { failureId: "fail-cd-5e19", confidence: "unknown" },
   attemptHistory: { n: 2, prior: "Attempt 1 failed 12:58 PM — timeout" },
-  /**
-   * The full lineage behind that chip. `diff` is what a rerun MUST say out
-   * loud: which inputs changed, what was replayed from a checkpoint rather
-   * than observed again, and which operator correction is in play. Replayed
-   * data is never labelled as newly observed.
-   */
   lineage: {
     attempts: [
       {
@@ -1374,13 +1050,8 @@ const wsPriya: DemoRowSpec = {
   runId4: "e8c3",
   status: "queued",
   run: 5,
-  // THE STALE-VIEW SPECIMEN. The server is at version 5; the surface the
-  // operator is holding was projected at 3, because two members were bumped
-  // ahead of this row after it was pushed. Every command carries
-  // expectedVersion 3 and comes back `conflict` until the row is refreshed.
   version: 5,
   projectedVersion: 3,
-  // a rehearsal: this run will read UCPath and write nothing
   dryRun: true,
   enqueuedAt: at("14:24:01"),
   evidence: { confidence: "unknown" },
@@ -1398,18 +1069,6 @@ const wsPriya: DemoRowSpec = {
   shots: [],
 };
 
-/**
- * SharePoint Download, as a ROOT run rather than only as a delegated one.
- *
- * Its production start path is orphaned — `SharePointDownloadButton.tsx` has no
- * importers — so today the only way to reach it is an OCR orchestrator
- * delegating it via `rosterMode: download | wait`. Wave 10 gives it a real start
- * path, and a panel with a start path and no rows would be a start path nobody
- * could believe. These two rows are also the referents the Run Modal's roster
- * choices point at: the morning download IS `UCSD_Roster_2026-07-25.xlsx`, the
- * file the "track the latest" option resolves to, and the queued one is what
- * "wait for the queued SharePoint download" waits for.
- */
 const spMorning: DemoRowSpec = {
   id: "sp-morning",
   rowType: "run",
@@ -1494,8 +1153,6 @@ const ecTomas: DemoRowSpec = {
   status: "cancelled",
   run: 1,
   version: 3,
-  // ran under the PREVIOUS descriptor — the version chip is how an archived
-  // run tells you it is not comparable with today's
   workflowVersion: 3,
   enqueuedAt: at("09:14:52"),
   startedAt: at("09:15:00"),
@@ -1520,10 +1177,6 @@ const ecTomas: DemoRowSpec = {
   },
   shots: [],
 };
-
-// ===========================================================================
-// Member factories
-// ===========================================================================
 
 const I9_SPECIAL: Record<number, ProposedStatus> = {
   4: "failed",
@@ -1556,8 +1209,6 @@ function i9Member(i: number): DemoRowSpec {
     run: 1,
     version: 2,
     priority: "bulk",
-    // the whole fan-out was accepted at once; workers picked people up one at a
-    // time, which is why the queue wait differs per member
     enqueuedAt: at("13:44:10"),
     startedAt,
     data: [],
@@ -1567,16 +1218,9 @@ function i9Member(i: number): DemoRowSpec {
   if (i === I9_REJECTED_INDEX) {
     return {
       ...base,
-      // A rejected page never became a task, so it has no start and no end,
-      // and there is no person on it — so no EID either, and the subtitle falls
-      // back to the trace id by the same rule every other row uses.
       startedAt: undefined,
       eid: undefined,
       displayOnly: true,
-      // DETAIL ONLY. The outcome word already says "no name to search on";
-      // what it cannot say is WHICH page, which is the one fact that tells the
-      // operator where to look. A detail column that repeats the outcome is the
-      // crammed string the vocabulary replaced.
       memberFact: "page 31",
       memberOutcome: "not-searchable",
       outcome: { tone: "muted", text: "Rejected page — no searchable name on the form. Display-only: no task exists, delete is the only action." },
@@ -1594,7 +1238,6 @@ function i9Member(i: number): DemoRowSpec {
     case "failed":
       return {
         ...base,
-        // detail: which roster row was left unmatched — "Not found" says the rest
         memberFact: `roster row ${i + 1}`,
         memberOutcome: "not-found",
         endedAt: plusSeconds(startedAt, 41),
@@ -1616,7 +1259,6 @@ function i9Member(i: number): DemoRowSpec {
     case "waiting":
       return {
         ...base,
-        // detail: HOW MANY, which is what decides whether this is a quick pick
         memberFact: "3 candidates",
         memberOutcome: "unsure",
         outcome: { tone: "warning", text: "Three active UCPath people match this name — pick one" },
@@ -1632,8 +1274,6 @@ function i9Member(i: number): DemoRowSpec {
           kind: "identity",
           title: "Which person is on the form?",
           openedAt: plusSeconds(startedAt, 12),
-          // THREE, not two. A name search returns what it returns, and a gate
-          // that can only draw a pair would have to drop the third person.
           candidates: [
             {
               heading: "Candidate A",
@@ -1686,7 +1326,6 @@ function i9Member(i: number): DemoRowSpec {
     case "doneWarnings":
       return {
         ...base,
-        // detail: WHICH section is missing — "Incomplete" says that one is
         memberFact: "Section 2 missing",
         memberOutcome: "incomplete",
         endedAt: plusSeconds(startedAt, 34 + (i % 5) * 7),
@@ -1744,13 +1383,8 @@ function i9Member(i: number): DemoRowSpec {
         shots: [],
       };
     default:
-      // `running` and `queued` deliberately fall through WITHOUT an outcome:
-      // neither has finished looking, and a member that has not looked yet has
-      // not found anything.
       return {
         ...base,
-        // detail: the retention period. "Found" already asserts both sections
-        // were located, so repeating "S1 + S2" here spent the column twice.
         memberFact: "retain 3y",
         memberOutcome: "found",
         endedAt: plusSeconds(startedAt, 34 + (i % 5) * 7),
@@ -1802,13 +1436,6 @@ function oathMember(i: number): DemoRowSpec {
     priority: "bulk",
     enqueuedAt: at("11:12:02"),
     startedAt,
-    // THE SPAN COVERS THE STEPS. A run's total is derived from
-    // `startedAt`→`endedAt` and its step durations are authored on the steps —
-    // two independent sources for one fact, and they had drifted: several
-    // members reported finishing in less time than the work they say they did.
-    // A wall clock may legitimately EXCEED the sum of the steps (handoffs,
-    // launches, lease waits belong to no step); it may never fall short of it.
-    // Pinned for every fixture by `rebuild-demo-duration-reconciles.test.ts`.
     endedAt: plusSeconds(startedAt, failed ? 62 : 41 + (i % 6)),
     evidence: failed
       ? { failureId: `fail-os-m${pad(i, 3)}`, confidence: "unknown" }
@@ -1853,19 +1480,6 @@ function oathMember(i: number): DemoRowSpec {
   };
 }
 
-// ===========================================================================
-// Packet at approval — the "review each person before approving" flow.
-//
-// A Packet Group Row (oath-summer) that has NO member rows yet: members are
-// created by the parent fanning out, and nothing has fanned out because nothing
-// has been approved. What the packet knows is how many people the OCR read out
-// of it — so it shows an extracted count, not an invented member list.
-//
-// Beside it, the delegated OCR Review Row (ocr-summer) OWNS the per-person
-// records. It is `linked`, not `member`: it keeps its own row in the OCR panel
-// and the two point at each other instead of the same run appearing twice.
-// ===========================================================================
-
 const SUMMER_PEOPLE: { name: string; eid: string; page: number; state: DemoRecord["state"] }[] = [
   { name: "Ana Alvarez", eid: "10510221", page: 2, state: "ready" },
   { name: "Ben Brooks", eid: "10538744", page: 3, state: "warn" },
@@ -1898,8 +1512,6 @@ function summerRecord(i: number): DemoRecord {
       { label: "Employee signed", state: "ok", value: "yes — on paper" },
       { label: "Officer signed", state: "ok", value: "yes — on paper" },
     ],
-    // Depth 2. This lookup ran UNDER the OCR run, for this record only. It is
-    // shown here and nowhere else — the packet group never lists it.
     lookup: {
       trace: `pl-1423${pad(20 + i * 3, 2)}-${pad(i, 2)}a1`,
       status: p.state === "blocked" ? "doneWarnings" : "verifiedDone",
@@ -1943,12 +1555,6 @@ function summerRecord(i: number): DemoRecord {
 
 const SUMMER_RECORDS: DemoRecord[] = SUMMER_PEOPLE.map((_, i) => summerRecord(i));
 
-/**
- * The delegated lookups, one per record. Declared here (not beside their
- * fixtures) because `ocr-summer` points at them — a module const referenced
- * before its declaration is a TDZ crash at page load, which typecheck cannot
- * see.
- */
 const PL_SUMMER_IDS = SUMMER_PEOPLE.map((_, i) => `pls-m-${i}`);
 
 const oathSummer: DemoRowSpec = {
@@ -1966,9 +1572,6 @@ const oathSummer: DemoRowSpec = {
   startedAt: at("14:20:12"),
   evidence: { confidence: "unknown" },
   ocrPhase: "6 people extracted — waiting on your review",
-  // No members yet, on purpose: member rows are created by the fan-out, and the
-  // fan-out is what approval releases. Until then the packet reports what it
-  // KNOWS — how many people came off the pages.
   memberIds: [],
   extractedCount: 6,
   reviewRunId: "ocr-summer",
@@ -2046,9 +1649,6 @@ const ocrSummer: DemoRowSpec = {
   linkedParentId: "oath-summer",
   reviewOf: "oath-summer",
   records: SUMMER_RECORDS,
-  // Depth 2 — the lookups this run delegated, collapsed into ONE Group Row in
-  // the Person Lookup panel (S7). Visible from HERE and from that panel, never
-  // from the packet (D10).
   linkedGroup: { ids: PL_SUMMER_IDS, noun: "lookups", panel: "Person Lookup", groupId: "pl-summer" },
   outcome: {
     tone: "warning",
@@ -2115,12 +1715,6 @@ const ocrSummer: DemoRowSpec = {
     { label: "Page 5 · Diaz", kind: "form" },
   ],
 };
-
-// ===========================================================================
-// The completed packet's OCR review row — `linked` to oath-batch, terminal.
-// It exists so a finished packet's member rows still have a page to point back
-// at, and so the OCR panel shows a delegated run in a terminal state.
-// ===========================================================================
 
 function springRecord(i: number): DemoRecord {
   const name = `${FIRST[(i * 3) % 25]} ${LAST[(i * 7) % 10]}`;
@@ -2196,33 +1790,12 @@ const ocrSpring: DemoRowSpec = {
   shots: [{ label: "Page 1 · Alvarez", kind: "form" }],
 };
 
-// ===========================================================================
-// An OCR run MID-READ — the streaming-records fixture.
-//
-// Every other OCR row in the corpus is terminal, which hid the original defect:
-// a finished run's `12 lookups` badge and its list of twelve said the same thing.
-// The badge is gone; this fixture proves the member list itself stays useful
-// while the document is still being read.
-//
-// Each record carries its own `readAt`, staggered around the demo clock, so the
-// queue row genuinely fills in on the shell's heartbeat: at the fixed demo NOW
-// five of nine have arrived and four have not. Nothing is animated — the four
-// are simply people the extraction has not reported yet, and the row says how
-// many rather than drawing a placeholder for somebody who may not be there.
-// ===========================================================================
-
 const FALL_PEOPLE: { name: string; eid: string; readOffset: number }[] = [
   { name: "Amara Osei", eid: "10620114", readOffset: -212 },
   { name: "Bruno Kessler", eid: "10620558", readOffset: -168 },
   { name: "Cheng Wei", eid: "10621007", readOffset: -121 },
   { name: "Dalia Haddad", eid: "10621442", readOffset: -74 },
   { name: "Ewan Doyle", eid: "10621890", readOffset: -19 },
-  // …and the four the run has not reached. Their instants are in the future of
-  // the demo clock, so they arrive as the shell ticks — spaced minutes apart,
-  // not seconds, because a nine-page tier-1 read genuinely takes that long and
-  // a state that resolves itself in twenty seconds is a state nobody can look
-  // at. Five of nine is what the row reads for the first three minutes after
-  // the demo is opened.
   { name: "Farrah Nabil", eid: "10622335", readOffset: 190 },
   { name: "Gustav Lind", eid: "10622781", readOffset: 425 },
   { name: "Hana Ito", eid: "10623220", readOffset: 703 },
@@ -2289,24 +1862,8 @@ const ocrFall: DemoRowSpec = {
   shots: [{ label: "Page 1 · Osei", kind: "form" }],
 };
 
-// ===========================================================================
-// Oath Upload — ONE Run Row, not a group.
-//
-// The document files ONE ServiceNow ticket, so the row is the document. Its
-// signers are `linked`, not `member`: each one is an Oath Signature run with
-// its own row in the Oath Signature panel. The upload row shows a chip that
-// jumps there. Copying those signers under the upload row would double both
-// the rows and the counts, and would put the same person in two panels.
-// ===========================================================================
-
 const OU_SIGNER_IDS = Array.from({ length: 6 }, (_, i) => `ou-s-${i}`);
 
-/**
- * The signers a single uploaded PDF fanned out to. Each one is a REAL Oath
- * Signature run that lives in the Oath Signature panel (D6: oath-upload is ONE
- * Run Row and its signers are `linked` children, never a member list) — so each
- * carries its own start instant and its own recorded duration.
- */
 const OU_SIGNERS: { name: string; eid: string; status: ProposedStatus; startedAt?: string; durationSec?: number }[] = [
   { name: "Nadia Osei", eid: "10612004", status: "verifiedDone", startedAt: at("14:19:02"), durationSec: 28 },
   { name: "Ravi Chandran", eid: "10598337", status: "verifiedDone", startedAt: at("14:21:14"), durationSec: 31 },
@@ -2333,8 +1890,6 @@ function ouSigner(i: number): DemoRowSpec {
     run: 1,
     version: 2,
     priority: "bulk",
-    // linked, not member: this row is the signer's own run and lives here, in
-    // the Oath Signature panel, exactly once.
     containment: "linked",
     linkedParentId: "ou-packet",
     enqueuedAt: at("14:18:40"),
@@ -2396,11 +1951,6 @@ function ouSigner(i: number): DemoRowSpec {
   };
 }
 
-// ===========================================================================
-// Document + catalog Run Rows — the two Run Row variants the rest of the demo
-// does not otherwise exercise.
-// ===========================================================================
-
 const ouPacket: DemoRowSpec = {
   id: "ou-packet",
   rowType: "run",
@@ -2416,8 +1966,6 @@ const ouPacket: DemoRowSpec = {
   startedAt: at("14:12:04"),
   evidence: { confidence: "unknown" },
   liveText: "Waiting on signatures — 3 of 6 signers done",
-  // The signers are LINKED runs in the Oath Signature panel. This is a chip,
-  // not a member list: one row, one home, one count.
   linkedGroup: { ids: OU_SIGNER_IDS, noun: "signers", panel: "Oath Signature" },
   facts: [
     { label: "pages", value: "6" },
@@ -2466,8 +2014,6 @@ const krReports: DemoRowSpec = {
   subjectKind: "catalog",
   workflowId: "old-kronos-reports",
   title: "Pay-period exception reports",
-  // THE RENAMED SPECIMEN — the operator's own name rides the row and the
-  // receipt; the trace id underneath is untouched, so history still matches.
   displayName: "Friday exception pack",
   runId4: "6c22",
   status: "running",
@@ -2502,12 +2048,6 @@ const krReports: DemoRowSpec = {
   receipt: { tone: "muted", headline: "Receipt — pending", note: "Lists every file saved with its size and the pay period it covers, once all 7 finish." },
   shots: [{ label: "Report picker", kind: "form" }],
 };
-
-// ===========================================================================
-// Roster Group Row at the scroll-well rung — too many for a readable inline
-// list. The well keeps the row a fixed height; the 50-person I-9 roster below
-// renders in exactly this shape, at exactly this height.
-// ===========================================================================
 
 const wsMemberIds = Array.from({ length: 18 }, (_, i) => `ws-m-${i}`);
 
@@ -2592,13 +2132,6 @@ function wsMember(i: number): DemoRowSpec {
   }
   return {
     ...base,
-    // THE SPAN COVERS THE STEPS. A run's total is derived from
-    // `startedAt`→`endedAt` and its step durations are authored on the steps —
-    // two independent sources for one fact, and they had drifted: several
-    // members reported finishing in less time than the work they say they did.
-    // A wall clock may legitimately EXCEED the sum of the steps (handoffs,
-    // launches, lease waits belong to no step); it may never fall short of it.
-    // Pinned for every fixture by `rebuild-demo-duration-reconciles.test.ts`.
     endedAt: plusSeconds(startedAt, 31 + (i % 7)),
     evidence: { receiptId: `rcpt-ws-w${pad(i, 3)}`, confidence: "verified" },
     memberFact: `award $${2000 + i * 100}`,
@@ -2648,13 +2181,6 @@ const wsBatch: DemoRowSpec = {
   shots: [],
 };
 
-// ===========================================================================
-// A packet whose only remaining problem is a rejected page. Rejected rows are
-// counted separately and excluded from the rollup — but they still stop the
-// packet reading as clean, so it settles at Done with warnings until each one
-// is deleted or acknowledged.
-// ===========================================================================
-
 const ecPacketMemberIds = Array.from({ length: 6 }, (_, i) => `ecp-m-${i}`);
 const EC_REJECTED_INDEX = 5;
 
@@ -2677,7 +2203,6 @@ function ecPacketMember(i: number): DemoRowSpec {
       status: "failed",
       run: 1,
       version: 1,
-      // no task, no start, no end — a rejected page is work that never existed
       enqueuedAt: at("11:29:44"),
       evidence: { confidence: "unknown" },
       memberFact: "no contact block on the page",
@@ -2790,12 +2315,6 @@ const ecPacket: DemoRowSpec = {
   ],
 };
 
-// ===========================================================================
-// A group of exactly one. It stays a Group Row: collapsing it to a plain Run
-// Row would make an upload of one person look structurally different from an
-// upload of six, and would hide the packet the person came from.
-// ===========================================================================
-
 const ecSingleMember: DemoRowSpec = {
   id: "ecs-m-0",
   rowType: "member",
@@ -2866,12 +2385,6 @@ const ecSingle: DemoRowSpec = {
   },
   shots: [{ label: "Page 1", kind: "step" }],
 };
-
-// ===========================================================================
-// A packet that FAILED because its linked OCR child failed. The parent takes
-// the child's status and mirrors its error — Waiting on you would be a lie
-// here, because nobody is being asked to decide anything: something broke.
-// ===========================================================================
 
 const ocrOnbase: DemoRowSpec = {
   id: "ocr-onbase",
@@ -2977,21 +2490,6 @@ const obPacket: DemoRowSpec = {
   },
 };
 
-// ===========================================================================
-// S7 — the helper run seen from ITS OWN panel.
-//
-// Six person lookups delegated by one OCR run do NOT become six loose rows in
-// the Person Lookup panel: they collapse into ONE Group Row titled by the
-// parent, carrying a back chip to it. Each member says, in its Data tab, what
-// the parent will do with the answer — without that line a delegated lookup is
-// context-free.
-//
-// The member trace ids are the SAME ids the OCR review row prints against each
-// record (`summerRecord`): both are `pl-<HHMMSS>-<runId4>` over the same
-// instants, so the two surfaces cannot tell different stories about which run
-// answered which record.
-// ===========================================================================
-
 function plSummerMember(i: number): DemoRowSpec {
   const p = SUMMER_PEOPLE[i];
   const startedAt = at(`14:23:${pad(20 + i * 3, 2)}`);
@@ -3014,11 +2512,6 @@ function plSummerMember(i: number): DemoRowSpec {
     startedAt,
     endedAt: plusSeconds(startedAt, 6 + (i % 3)),
     evidence: { receiptId: `rcpt-pl-${pad(i, 2)}a1`, confidence: "verified" },
-    // The DETAIL axis only — the outcome word carries the answer, so this
-    // carries the fact the word cannot: where the name came from, or when the
-    // employment ended. It must never restate the outcome (pinned by
-    // `rebuild-demo-member-outcome.test.ts`), which is exactly what
-    // `resolved 10510221` and `found · INACTIVE` were doing.
     memberFact: blocked ? "inactive 06/30/2026" : `read off page ${p.page}`,
     memberOutcome: blocked ? "separated" : "resolved",
     warnings: blocked ? { count: 1, first: "person is separated — the packet cannot sign them" } : undefined,
@@ -3061,7 +2554,6 @@ const plSummer: DemoRowSpec = {
   rowType: "group",
   subjectKind: "person",
   workflowId: "person-lookup",
-  // Parent packet name is the card title when linked (operator: not "N lookups")
   title: "Oath_Packet_Summer.pdf",
   groupNoun: "lookups",
   runId4: "8c30",
@@ -3073,13 +2565,9 @@ const plSummer: DemoRowSpec = {
   linkedParentId: "ocr-summer",
   enqueuedAt: at("14:23:12"),
   startedAt: at("14:23:18"),
-  // span covers the steps — see the rule on the oath member factory
   endedAt: at("14:24:02"),
   evidence: { confidence: "verified" },
   memberIds: PL_SUMMER_IDS,
-  // One member finished Separated — the group is Done with that warning count
-  // on the triangle chip beside the status pill (same shape as every other
-  // warned Done card).
   warnings: { count: 1, first: "Diego Diaz — found inactive (separated); the packet cannot sign them" },
   feedsInto: {
     label: "Oath_Packet_Summer.pdf · one EID per extracted record",
@@ -3112,15 +2600,6 @@ const plSummer: DemoRowSpec = {
   },
   shots: [],
 };
-
-// ===========================================================================
-// S1 — looked someone up mid-run (separations, CONDITIONAL).
-//
-// The happy path never delegates at all; this is the branch that does. The run
-// pauses, hands ONE sub-job to another workflow as a `linked` child (own row,
-// own panel), and resumes with the answer. The parent shows a chip, never a
-// copy of the child.
-// ===========================================================================
 
 const plNathan: DemoRowSpec = {
   id: "pl-nathan",
@@ -3169,8 +2648,6 @@ const sepNathan: DemoRowSpec = {
   startedAt: at("14:24:38"),
   evidence: { confidence: "unknown" },
   facts: [{ label: "last day", value: "08/01/2026" }],
-  // ONE linked child. Same mechanism the Oath Upload row uses for six signers —
-  // a set of one is still a set, and it still lives in its own panel.
   linkedGroup: { ids: ["pl-nathan"], noun: "person lookup", panel: "Person Lookup" },
   liveText: "Paused at Identity check — waiting on the delegated person lookup",
   outcome: { tone: "info", text: "Handed the identity check to Person Lookup, waiting for the EID" },
@@ -3263,9 +2740,6 @@ const sepDana: DemoRowSpec = {
   evidence: { failureId: "fail-se-31c6", confidence: "unknown" },
   facts: [{ label: "last day", value: "07/31/2026" }],
   linkedGroup: { ids: ["pl-dana"], noun: "person lookup", panel: "Person Lookup" },
-  // D13: a failed linked child makes the parent Failed — never "Waiting on you",
-  // because nobody is being asked to decide anything — and the child's error is
-  // mirrored verbatim so the parent never says "Unknown error".
   mirroredFrom: "pl-dana",
   error: "Person lookup failed — UCPath person search returned 0 matches for “Dana Whitmore”",
   outcome: {
@@ -3307,18 +2781,6 @@ const sepDana: DemoRowSpec = {
     meta: "pl-131847-e88f searched “Dana Whitmore” in UCPath: 0 results on the name and 0 on last-name + dept 000371.",
   },
 };
-
-// ===========================================================================
-// S5 — a list you typed.
-//
-// Five separations from five typed inputs: a Group Row with no OCR, no linked
-// child and no packet. Every member runs the IDENTICAL step list, which is the
-// one legitimate case of a group strip being a member aggregate — the strip is
-// the shared pipeline with a per-step fill bar (`Identity check 3/5`).
-//
-// One member trips the identity gate, which flips the group to Waiting on you
-// and auto-expands it (D5): you never have to open a row to find that out.
-// ===========================================================================
 
 const SEP_LIST_PEOPLE = ["Grace Egan", "Hugo Flores", "Iris Garcia", "Jonah Hahn", "Kara Ito"];
 const SEP_LIST_IDS = SEP_LIST_PEOPLE.map((_, i) => `sep-l-${i}`);
@@ -3373,9 +2835,6 @@ function sepListMember(i: number): DemoRowSpec {
         title: "Which person is on this record?",
         openedAt: at("13:53:20"),
         candidates: [
-          // No `captureId`, and that is the honest answer rather than an
-          // omission: a name typed into the input panel was never on a page, so
-          // there is no capture of it to retain. The surface says exactly that.
           { heading: "As you typed it", name, sub: "no EID · typed into the input panel", matchedOn: "your keystrokes" },
           {
             heading: "UCPath name match (proposed)",
@@ -3427,7 +2886,6 @@ function sepListMember(i: number): DemoRowSpec {
   }
   return {
     ...base,
-    // span covers the steps — see the rule on the oath member factory
     endedAt: plusSeconds(startedAt, 226 + i * 9),
     evidence: { receiptId: `rcpt-se-l${pad(i, 2)}`, confidence: "verified" },
     memberFact: `TXN-09${pad(11400 + i * 13, 5)}`,
@@ -3464,8 +2922,6 @@ const sepList: DemoRowSpec = {
   rowType: "group",
   subjectKind: "person",
   workflowId: "separations",
-  // deliberately empty: the anchor of a typed list has no subject of its own,
-  // so its title is the derived count and the member-name preview under it
   title: "",
   groupNoun: "separations",
   runId4: "6ff2",
@@ -3508,16 +2964,6 @@ const sepList: DemoRowSpec = {
   },
   shots: [],
 };
-
-// ===========================================================================
-// S6 — a read-only packet report (standalone OCR).
-//
-// A Run Row, never a group. It fans out lookups and finishes. There is NO
-// approve flow at all: approval IS delegation, and nothing is delegated to,
-// so the Review surface is read-only and the row can never be Waiting on you
-// or Write parked. It authors no gate, so the contract sends no approve action
-// and the button is structurally absent rather than merely hidden.
-// ===========================================================================
 
 const VERIFY_PEOPLE: { name: string; eid: string; page: number; state: DemoRecord["state"] }[] = [
   { name: "Liam Jones", eid: "10604411", page: 1, state: "ready" },
@@ -3656,8 +3102,6 @@ const ocrVerify: DemoRowSpec = {
   evidence: { receiptId: "rcpt-oc-9a15", confidence: "partial" },
   warnings: { count: 2, first: "page 2 — document list unreadable, Section 2 undated" },
   records: VERIFY_PEOPLE.map((_, i) => verifyRecord(i)),
-  // no `reviewOf` and no `linkedParentId`: nobody delegated this run, so there
-  // is nothing for an approval to release. The Review surface is read-only.
   linkedGroup: { ids: PL_VERIFY_IDS, noun: "lookups", panel: "Person Lookup", groupId: "pl-verify" },
   outcome: {
     tone: "warning",
@@ -3717,7 +3161,6 @@ interface CompactRunArgs {
   gate?: DemoGate;
 }
 
-/** Compact but complete run fixtures used to broaden state/outcome coverage. */
 function compactRun(args: CompactRunArgs): DemoRowSpec {
   const failed = args.status === "failed";
   const cancelled = args.status === "cancelled";
@@ -3991,24 +3434,13 @@ const thinCoverageRuns: DemoRowSpec[] = [
   }),
 ];
 
-// ===========================================================================
-// Assembly + ordering helpers
-// ===========================================================================
-
-/**
- * The raw corpus — facts as the fixtures authored them, before projection.
- * Kept separate so a group can be rolled up from its members' statuses while
- * the projected map is still being built.
- */
 const RAW_ROWS: DemoRowSpec[] = [
   [
-    // needs you
     oathSummer,
     ocrSummer,
     sepMaria,
     sepRosa,
     sepList,
-    // active
     i9Batch,
     ouPacket,
     wsBatch,
@@ -4016,10 +3448,8 @@ const RAW_ROWS: DemoRowSpec[] = [
     krReports,
     sepNathan,
     plNathan,
-    // queued
     wsPriya,
     spRefresh,
-    // finished
     spMorning,
     oathBatch,
     ocrSpring,
@@ -4041,7 +3471,6 @@ const RAW_ROWS: DemoRowSpec[] = [
     ...i9LookupRuns,
     ...personLookupMatchRuns,
     ...thinCoverageRuns,
-    // members + linked children
     ...i9MemberIds.map((_, i) => i9Member(i)),
     ...oathMemberIds.map((_, i) => oathMember(i)),
     ...wsMemberIds.map((_, i) => wsMember(i)),
@@ -4056,10 +3485,8 @@ const RAW_ROWS: DemoRowSpec[] = [
 
 const RAW_BY_ID = new Map(RAW_ROWS.map((r) => [r.id, r]));
 
-/** the projected wire surfaces — the ONLY thing any component reads */
 export const DEMO_ROWS: Record<string, DemoRow> = Object.fromEntries(RAW_ROWS.map((spec) => [spec.id, projectRow(spec, RAW_BY_ID)]));
 
-/** the status every surface renders — a group's is always the rollup */
 export function effectiveStatus(row: DemoRow): ProposedStatus {
   if (row.rowType !== "group") return row.status;
   const ids = row.memberIds ?? [];
@@ -4071,12 +3498,6 @@ export function effectiveStatus(row: DemoRow): ProposedStatus {
   );
 }
 
-/**
- * The age of the decision this row is sitting on — DERIVED from the instant the
- * gate opened, never a stored string. This is the whole triage signal on a
- * collapsed row, and it is also the width of the timeline's waiting wedge, so
- * the two can never tell different stories.
- */
 export function gateWaitSec(row: DemoRow, tick = 0): number | undefined {
   return row.gate ? secondsSince(row.gate.openedAt, tick) : undefined;
 }
@@ -4085,11 +3506,6 @@ export function gateAge(row: DemoRow, tick = 0): string | undefined {
   const sec = gateWaitSec(row, tick);
   return sec === undefined ? undefined : fmtElapsed(sec);
 }
-
-// ---------------------------------------------------------------------------
-// Bands — derived from the SAME effective status the counts use, so a row can
-// never be counted in one place and rendered in another.
-// ---------------------------------------------------------------------------
 
 export type BandKey = "attention" | "active" | "queued" | "finished";
 
@@ -4116,71 +3532,27 @@ export function bandsFor(rows: DemoRow[]): { key: BandKey; label: string; rows: 
   }));
 }
 
-// ---------------------------------------------------------------------------
-// Terminality — the predicate the archive, the bump and the queue all share
-// ---------------------------------------------------------------------------
-
 export const TERMINAL_STATUSES: ProposedStatus[] = ["verifiedDone", "doneWarnings", "failed", "cancelled"];
 
 export function isTerminal(status: ProposedStatus): boolean {
   return TERMINAL_STATUSES.includes(status);
 }
 
-// ---------------------------------------------------------------------------
-// Streaming records — the member list fills in as the document is read
-// ---------------------------------------------------------------------------
-
 export interface RecordStream {
-  /** the records the run has actually emitted, in the order it read them */
   read: DemoRecord[];
-  /** how many the run says the document holds */
   total: number;
-  /** true while the run is non-terminal and has records it has not emitted yet */
   streaming: boolean;
 }
 
-/**
- * WHAT THE RUN HAS READ SO FAR.
- *
- * The old header chip said `12 lookups` and nothing else until the whole
- * document was through, which on a fifteen-minute extraction is fifteen
- * minutes of a number that could not be acted on. That redundant badge is now
- * removed; the operator: *"the 12 should also appear like [a member list] as
- * they get read."*
- *
- * A record is on screen when its own `readAt` instant has passed — the run
- * reports each person as it reads them, and the surface renders what has
- * arrived. There is deliberately NO placeholder for the ones that have not:
- * drawing a row for somebody the extraction may yet find is not on the page
- * would be exactly the fabrication the count was hiding behind. The remainder
- * is a number, because a number is all the run actually knows.
- *
- * A record with no instant is one that arrived before this view opened — every
- * completed run in the corpus predates the stream. A run that is STILL READING
- * must stamp every record; `rebuild-demo-record-stream.test.ts` pins that, so
- * "unstamped" can never quietly mean "already read" on a live run.
- */
 export function recordStream(row: DemoRow, tick = 0): RecordStream {
   const records = row.records ?? [];
   if (records.length === 0) return { read: [], total: 0, streaming: false };
-  // ONLY a `running` run is still reading. `Waiting on you` and `Write parked`
-  // are non-terminal too, and both of them happen AFTER the document is
-  // through — a row parked at review that renders a partial list is claiming
-  // the extraction is still going, which is the opposite lie to the one this
-  // was built to fix.
   const reading = effectiveStatus(row) === "running";
   const now = demoNowMs(tick);
   const read = reading ? records.filter((r) => r.readAt === undefined || Date.parse(r.readAt) <= now) : records;
   return { read, total: records.length, streaming: reading && read.length < records.length };
 }
 
-/**
- * Map an OCR record stream onto the SAME tally buckets a group's member strip
- * uses, so the queue can render both with one counts component.
- *
- * `ready` → done · `warn` → warnings · `blocked` → rejected (never approvable)
- * · unread pages while streaming → running (still being reported).
- */
 export function recordCountsFromStream(stream: RecordStream): GroupCounts {
   const out: GroupCounts = { done: 0, running: 0, queued: 0, failed: 0, warnings: 0, waiting: 0, parked: 0, rejected: 0 };
   for (const rec of stream.read) {
@@ -4192,60 +3564,15 @@ export function recordCountsFromStream(stream: RecordStream): GroupCounts {
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// ONE member shape, at every count.
-//
-// There is no density ladder any more. There were four rungs, then three, and
-// now there is one, because every cut was the same finding arriving again: the
-// operator reads a change of SHAPE as a change of KIND. The 41+ status matrix
-// went first — fifty coloured cells share nothing with the eighteen named lines
-// above them, so the same object looked like two objects depending on how many
-// people were in it. Then, shown a 2-member group as full inline cards beside a
-// 6-member group as compact lines: *"why are some like this and some like that?
-// keep the design like above. ditch the bottom design completely."*
-//
-// So: count strip → compact member lines in a scroll well → drill-in. At three
-// people the well is three lines tall and does not scroll; at fifty it is the
-// same height with a scrollbar. Scale changes the container's OVERFLOW and
-// nothing else, which is the only kind of scaling that does not teach the
-// operator a second vocabulary.
-//
-// Nothing is lost by that: the well is capped by `--ds-h-member-well` (136px ≈
-// 5.67 rows — the deliberate half-cut row IS the depth cue), members are
-// ordered attention-first so the top of the well IS the attention list, and
-// `Open all N` still opens the drill-in, which is where a set that size is
-// actually worked.
-// ---------------------------------------------------------------------------
-
-/**
- * The one shape, described once, for the catalog. It is a single entry on
- * purpose — a "ladder" with one rung is a ladder that has finished being one.
- */
 export const MEMBER_LIST_SHAPE = {
   range: "1 member or 50",
   what: "Compact person lines in a fixed-height scroll well, attention first, with Open all N into the drill-in. The row is the same height at 3 people and at 50 — the count changes, the shape never does.",
   exampleId: "i9-batch",
 } as const;
 
-/**
- * Which of a group's members are actually ON SCREEN — and therefore which ones
- * j/k should walk.
- *
- * Deriving traversal from the same rule that renders them is what keeps the
- * keyboard and the eye in the same place. A second opinion about what is
- * visible is a keyboard that walks into rows nobody can see.
- *
- * Groups no longer collapse shut when settled. The well always lists every
- * member; height is what changes (5 → 20), not presence. `expandedGroups` stays
- * on the signature so callers remain stable, and is ignored.
- */
 export function visibleMemberIds(row: DemoRow, _expandedGroups: ReadonlySet<string>): string[] {
   return orderedMemberIds(row.id);
 }
-
-// ---------------------------------------------------------------------------
-// Sort — applied WITHIN the attention bands, never across them
-// ---------------------------------------------------------------------------
 
 export type DemoSortKey = "attention" | "newest" | "oldest" | "longest";
 
@@ -4267,17 +3594,12 @@ const SORT_STATUS_RANK: Record<ProposedStatus, number> = {
   cancelled: 7,
 };
 
-/** how long this row has been working — recorded when it ended, live while it runs */
 export function runSeconds(row: DemoRow, tick = 0): number {
   if (row.startedAt && row.endedAt) return secondsBetween(row.startedAt, row.endedAt);
   if (row.startedAt) return secondsSince(row.startedAt, tick);
   return 0;
 }
 
-/**
- * Sorting is a view over the SAME row set the bands and the counts use — it
- * reorders, it never filters, so no sort can change what a badge says.
- */
 export function sortDemoRows(rows: DemoRow[], key: DemoSortKey, tick = 0): DemoRow[] {
   const born = (r: DemoRow) => Date.parse(r.startedAt ?? r.enqueuedAt);
   return [...rows].sort((a, b) => {
@@ -4294,7 +3616,6 @@ export function sortDemoRows(rows: DemoRow[], key: DemoSortKey, tick = 0): DemoR
   });
 }
 
-/** a group auto-expands when a member is stuck on you or has broken */
 export function groupNeedsExpanding(row: DemoRow): boolean {
   return (row.memberIds ?? []).some((id) => {
     const m = DEMO_ROWS[id];
@@ -4302,25 +3623,15 @@ export function groupNeedsExpanding(row: DemoRow): boolean {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Linked children — the parent shows a chip, never a copy
-// ---------------------------------------------------------------------------
-
 export interface LinkedGroupSummary {
   total: number;
   done: number;
   label: string;
-  /** where the chip jumps: the collapsed Group Row if there is one, else the first child */
   targetId: string;
   panel: string;
   noun: string;
 }
 
-/**
- * The chip a parent shows for its `linked` children. A set of ONE is still a
- * set — it just reads as a state ("person lookup · running") instead of a
- * tally, because "1 person lookup · 0 done" tells you nothing you wanted.
- */
 export function linkedGroupSummary(row: DemoRow): LinkedGroupSummary | null {
   const g = row.linkedGroup;
   if (!g || g.ids.length === 0) return null;
@@ -4334,26 +3645,14 @@ export function linkedGroupSummary(row: DemoRow): LinkedGroupSummary | null {
   return { total: rows.length, done, label, targetId: g.groupId ?? g.ids[0], panel: g.panel, noun: g.noun };
 }
 
-// ---------------------------------------------------------------------------
-// The shared member pipeline — the one legitimate group-as-aggregate strip
-// ---------------------------------------------------------------------------
-
 export interface SharedStepFill {
   label: string;
   done: number;
   total: number;
-  /** a member is actively in this step right now */
   running: number;
-  /** a member is stuck on you (or has broken) in this step */
   attention: number;
 }
 
-/**
- * When every member of a group runs the IDENTICAL step list — a typed list
- * (S5), not a packet — the group's strip is that shared pipeline with a
- * per-step fill bar. Returns null the moment two members disagree about their
- * steps, because an aggregate over different pipelines would be a fiction.
- */
 export function sharedMemberPipeline(row: DemoRow): SharedStepFill[] | null {
   if (row.rowType !== "group") return null;
   const members = (row.memberIds ?? []).map((id) => DEMO_ROWS[id]).filter((m) => m && m.containment !== "rejected");
@@ -4370,10 +3669,6 @@ export function sharedMemberPipeline(row: DemoRow): SharedStepFill[] | null {
     total: members.length,
   }));
 }
-
-// ---------------------------------------------------------------------------
-// Attempt lineage — a prior attempt's trace id is DERIVED, never stored
-// ---------------------------------------------------------------------------
 
 export function attemptTrace(row: DemoRow, attempt: DemoAttempt): string {
   return `${row.workflow.code}-${traceClock(attempt.startedAt)}-${attempt.runId4}`;
@@ -4396,7 +3691,6 @@ const MEMBER_ATTENTION_RANK: Record<ProposedStatus, number> = {
   verifiedDone: 6,
 };
 
-/** attention-first member ordering for a group (rejected pages sink just above done) */
 export function orderedMemberIds(groupId: string): string[] {
   const group = DEMO_ROWS[groupId];
   if (!group?.memberIds) return [];
@@ -4424,7 +3718,6 @@ export interface GroupCounts {
   warnings: number;
   waiting: number;
   parked: number;
-  /** never folded into done — a rejected page is work that never existed */
   rejected: number;
 }
 
@@ -4444,25 +3737,6 @@ export function groupCounts(groupId: string): GroupCounts {
   return out;
 }
 
-/**
- * Is this row DONE, and quiet about it?
- *
- * This is the one predicate the queue's density policy turns on, so it lives
- * here beside the rollup rather than inside a component — a second opinion
- * about "is this row finished" is exactly how a row comes to show a settled
- * status and an unsettled body.
- *
- * The operator: *"for some forms, having more detail in the queue row, makes it
- * look worse and harder to read from."* A row still asking for something
- * (`Waiting on you`, `Failed`, `Write parked`) or still moving (`Running`,
- * `Queued`) keeps every band it has — each answers a live question. A row whose
- * outcome is SETTLED has one job left, which is to report that outcome.
- *
- * A settled ROLLUP over a member that still wants something is NOT settled: the
- * rollup precedence already surfaces those, and re-checking the member counts
- * here means a future precedence change cannot quietly hush a group that is
- * still blocking on somebody.
- */
 export function isSettledRow(row: DemoRow): boolean {
   const status = effectiveStatus(row);
   if (status !== "verifiedDone" && status !== "doneWarnings" && status !== "cancelled") return false;

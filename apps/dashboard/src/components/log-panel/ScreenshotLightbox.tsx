@@ -1,19 +1,11 @@
 import type { ScreenshotEntry } from "@/components/hooks/useRunScreenshots";
 import { MediaLightbox } from "@/components/shared/MediaLightbox";
 
-/** One flattened (entry, file-within-entry) pair in the lightbox queue. */
 export interface LightboxItem {
   entry: ScreenshotEntry;
   fileIdx: number;
 }
 
-/**
- * Fixed-size, WIDE viewer box. Every screenshot renders into the same box and
- * `object-contain`s to fit, so the prev/next buttons that flank it never shift
- * between images (the whole point — wide chunk captures fill the width without
- * shrinking, and the nav stays put for fast clicking). For a `paged` capture
- * this steps chunk-to-chunk; otherwise it's one image per capture.
- */
 function ScreenshotView({ src, alt }: { src: string; alt: string }) {
   return (
     <div
@@ -77,8 +69,6 @@ export function ScreenshotLightbox({
       renderCaption={(item, itemIndex) => {
         const file = item.entry.files[item.fileIdx];
         if (!file) return null;
-        // A `paged` capture is one entry with several chunk files — show the
-        // chunk position within the capture so the operator knows where they are.
         const chunkCount = item.entry.files.length;
         return (
           <>

@@ -3,14 +3,6 @@ import type { HotImportMeta } from "./hot-import-meta.js";
 type Listener = (data: unknown, event: string | undefined, connection: number) => void;
 type ErrorHandler = () => void;
 
-/**
- * Multiplexes dashboard SSE topics over one EventSource. Subscription changes
- * intentionally rebuild the connection instead of sending subscribe deltas:
- * the backend's first tick for every topic is a full history snapshot, and
- * consumers reset their first-tick guards in `onError`, so reconnect replay
- * replaces local history rather than appending duplicate rows.
- */
-
 interface Sub {
   id: string;
   topic: string;
@@ -94,7 +86,6 @@ export class SseHub {
       try {
         parsed = JSON.parse(ev.data as string) as unknown;
       } catch {
-        // malformed envelope — ignore
         console.warn("SseHub: malformed envelope (could not parse JSON), ignoring.");
         return;
       }
@@ -109,14 +100,12 @@ export class SseHub {
         sub.listener(env.data, env.event, connection);
       } catch (err) {
         console.error(`SseHub listener threw for topic '${sub.topic}':`, err);
-        // Do NOT crash the connection — other listeners still need delivery.
       }
     };
     es.onerror = () => {
       if (this.es !== es) return;
       for (const sub of this.subs.values()) sub.onError?.();
       if (es.readyState === EventSource.CLOSED) {
-        // The browser gave up entirely; rebuild through the normal batched path.
         this.scheduleRebuild();
       }
     };

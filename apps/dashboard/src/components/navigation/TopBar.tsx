@@ -39,7 +39,6 @@ interface WorkspaceRailProps {
   failureCounts: Record<string, number>;
 }
 
-// Relay's workspace header and footer flank the independently scrolling workflow list.
 export function WorkspaceRail({date, tools, sessionRef, children, palette, onOpenNotification, failureCounts}: WorkspaceRailProps) {
   const [collapsed,setCollapsed] = useState(() => localStorage.getItem("hr-rail-collapsed")==="true");
   const [search,setSearch] = useState(false);

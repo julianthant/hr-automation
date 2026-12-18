@@ -16,11 +16,6 @@ export async function readDesign(name: string, signal: AbortSignal) {
   return body.spec ?? null;
 }
 
-/**
- * Fetch/save the design-intent scaffold for a workflow. The spec's `generatedAt`
- * is stamped server-side, so the client may send a placeholder. Save returns the
- * written file paths so the UI can surface them.
- */
 export function useWorkflowDesign(workflowName: string | null): {
   spec: WorkflowDesignSpec | null;
   loaded: boolean;

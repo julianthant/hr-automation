@@ -26,15 +26,9 @@ interface DataBankOpDialogProps {
   op: DataBankOperation | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Place the customized op on the canvas (standalone action node). */
   onAddToCanvas: (op: DataBankOperation) => void;
 }
 
-/**
- * Detail + customization dialog for a Data Bank operation. Opens when the
- * operator clicks an op row in the sidebar — explains what it locates/does and
- * lets them tweak data-flow vars before placing it on the graph.
- */
 export function DataBankOpDialog({
   op,
   open,

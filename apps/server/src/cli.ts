@@ -19,8 +19,6 @@ program
   .description("UCPath HR Automation Tool")
   .version("0.1.0");
 
-// ─── test-login ───
-
 const DEFAULT_DUO_FLOW_KEYS = ["ucpath", "crm"];
 
 function resolveDuoFlows(opts: {
@@ -54,11 +52,6 @@ async function runLogin(label: string, fn: () => Promise<boolean>): Promise<bool
   return false;
 }
 
-/**
- * Run the selected Duo SSO flows, each in a fresh browser, and print a
- * per-system pass/fail table. Returns true only if every flow passed. Unlike a
- * fail-fast loop, every flow is attempted so one failure doesn't mask the rest.
- */
 async function runAuthSweep(flows: typeof DUO_LOGIN_FLOWS): Promise<boolean> {
   const handsOff = isDuoWebAuthnEnabled();
   log.step(
@@ -118,16 +111,12 @@ program
     }
   });
 
-// ─── dashboard ───
-
 let resolveDataBankIndex: ((path: string) => string) | undefined;
 if (typeof __HRAUTO_BUNDLED__ === "undefined") {
   resolveDataBankIndex = (await import("@hr-automation/platform/private-data")).readPrivateIfListed;
 }
 registerDashboardCommand(program, (workflow, port, options) =>
   startDashboard(workflow, port, { ...options, resolveDataBankIndex }));
-
-// ─── export ───
 
 program
   .command("export <workflow>")
@@ -136,8 +125,6 @@ program
   .action(async (workflow: string, opts: { output?: string }) => {
     await exportToExcel(workflow, opts.output);
   });
-
-// ─── daemon lifecycle (stop only) ───
 
 program
   .command("daemon-stop <workflow>")

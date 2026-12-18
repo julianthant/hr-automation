@@ -30,47 +30,6 @@ import {
   type DemoRunReceipt,
 } from "./demo-evidence-wire";
 
-/**
- * DEV-ONLY — the full `RunEvidenceReceipt` (doc 12 §2.3).
- *
- * The acceptance test this is built against (§6.6 Q8): **the operator can
- * double-check the run without opening UCPath.** So it leads with the identity
- * the system showed at the moment of the commit, then every write with its
- * confirmation number and the read-back that proved it, then the per-member
- * confirmations INLINE (D17), then the completion criteria — and only after all
- * of that, what was read, what was decided and where the values came from.
- *
- * Two rules it will not bend:
- *
- *  - **A write with no read-back says so in those words.** `unsupported` /
- *    `not-attempted` / `failed` each render their served reason. Silence would
- *    read as verification, which is the failure mode this whole rebuild exists
- *    to prevent.
- *  - **The verdict is checked, not trusted.** `receiptInvariant` re-applies doc
- *    12's rule at render time; a `verified-done` this evidence cannot justify is
- *    reported as a defect instead of printed as a result.
- */
-
-/**
- * The receipt's verdict WORD, and where it comes from.
- *
- * Four of the five verdicts are the same verdict the row's chip renders, so
- * they read their word from `DS_STATUS` rather than restating it. That is the
- * whole point: a chip saying `Done` beside a receipt saying `Verified done` was
- * two names for one verdict, and the only reason it could happen is that the
- * word was typed twice. Now it is typed once — rename the status and the
- * receipt follows.
- *
- * **The GUARANTEE did not shorten with the word.** `verified-done` is still the
- * key, it is still only reachable through `deriveReceiptResult`, and
- * `receiptInvariant` still refuses to print it without verified confidence,
- * every criterion met and no unfinished member. The read-back column below is
- * what earns it.
- *
- * `partial` is the one verdict with no status of its own — a run can be
- * partially filed without the row being able to say so — so it carries its own
- * word here, deliberately.
- */
 const RESULT_COPY: Record<DemoRunReceipt["result"], { word: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
   "verified-done": { word: DS_STATUS.verifiedDone.label, tone: "success" },
   "done-with-warnings": { word: DS_STATUS.doneWarnings.label, tone: "warning" },
@@ -190,7 +149,6 @@ export function ReceiptView({ receipt, row }: { receipt: DemoRunReceipt; row: De
 
   return (
     <div className="flex flex-col gap-[var(--ds-space-loose)] p-[var(--ds-space-cozy)]">
-      {/* the verdict, and the two things that qualify it */}
       <div
         className={cn(
           "flex flex-col gap-[var(--ds-space-snug)] border px-[var(--ds-space-cozy)] py-[var(--ds-space-base)]",
@@ -251,7 +209,6 @@ export function ReceiptView({ receipt, row }: { receipt: DemoRunReceipt; row: De
         </Banner>
       )}
 
-      {/* Q8: who the system said the person was AT the commit */}
       {receipt.subjectAtCommit && (
         <ReceiptSection label="Who the system said this was, at the moment of the write">
           <Well className="flex flex-col gap-[var(--ds-space-snug)]">
@@ -279,7 +236,6 @@ export function ReceiptView({ receipt, row }: { receipt: DemoRunReceipt; row: De
         </ReceiptSection>
       )}
 
-      {/* D17 — per-member confirmation numbers INLINE, never one link per member */}
       {receipt.members && receipt.members.length > 0 && (
         <ReceiptSection label={`Per-person confirmations (${receipt.members.length})`}>
           <div className="overflow-x-auto rounded-[var(--ds-radius-md)] border border-[color:var(--ds-border)]">
@@ -486,7 +442,6 @@ export function ReceiptView({ receipt, row }: { receipt: DemoRunReceipt; row: De
   );
 }
 
-/** the row's receipt, if one is served — the Log Panel asks this, not the store */
 export function runReceiptFor(row: DemoRow): DemoRunReceipt | null {
   return receiptFor(row);
 }

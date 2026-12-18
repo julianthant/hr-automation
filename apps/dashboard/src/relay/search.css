@@ -1,5 +1,3 @@
-/* Adapted from hr-relay f543db9. See LICENSE. */
-/* Search palette: input first, then a list that is a whole number of 36px rows, then the filter row. */
 .search-palette { --pal-row: 36px; --pal-text: color-mix(in srgb, var(--ds-fg) 76%, var(--ds-surface-1)); --pal-label: color-mix(in srgb, var(--ds-fg) 50%, var(--ds-surface-1)); --pal-faint: color-mix(in srgb, var(--ds-fg) 38%, var(--ds-surface-1)); --palette-fill: color-mix(in srgb, var(--ds-fg) 8%, var(--ds-surface-1)); border-color: var(--palette-fill); background: var(--ds-surface-1); box-shadow: 0 12px 40px rgb(0 0 0 / 0.12); }
 [data-demo-theme="dark"] .search-palette { box-shadow: 0 12px 40px rgb(0 0 0 / 0.45); }
 .search-palette-scrim { position: fixed; inset: 0; background: var(--ds-surface-scrim); }

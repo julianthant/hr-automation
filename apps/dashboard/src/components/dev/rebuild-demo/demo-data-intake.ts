@@ -1,42 +1,5 @@
-/**
- * DEV-ONLY — the spreadsheet INTAKE world model (`docs/rebuild/06-data-intake-and-edit-data.md`).
- *
- * The demo could show a run's whole life and had no way to say where its input
- * came from. This file is that missing pipeline, modelled as the backend will
- * serve it: sniffed header candidates, detected columns with samples, an
- * operator-built `ColumnMapping`, per-cell coercion with LOUD typed rejects,
- * and one immutable `IntakePlanManifest` that is the rerun/explanation
- * authority.
- *
- * The same rule as the rest of the demo: **fixtures author FACTS, the engine
- * derives everything else.** A fixture writes a raw grid of cells; it never
- * writes "6 valid, 5 rejected" — those totals come out of `validateIntake`
- * running real coercion over the real cells, so a fixture cannot claim an
- * outcome the rules would not produce.
- *
- * Two doc rules are load-bearing here and are implemented, not described:
- *
- *  - **§2.5 — fuzzy header matches are SUGGESTIONS, never applied.** The
- *    scorer returns proposals; nothing in this file writes a binding. Only an
- *    operator action (accept / manual pick / a saved-mapping load) does.
- *  - **§2.3 — a saved mapping is re-resolved by normalized header + occurrence,
- *    never by stored position.** A bound column that is gone reverts to unmapped
- *    and says so; a binding that involves a duplicate header needs visible
- *    confirmation before Run unlocks.
- */
-
 import { at, DEMO_WORKFLOWS, plural, type DemoWorkflowId } from "./demo-wire";
 
-// ---------------------------------------------------------------------------
-// Small deterministic hashes — stand-ins for the sha256 the backend serves
-// ---------------------------------------------------------------------------
-
-/**
- * FNV-1a, hex, 16 chars. The real pipeline uses sha256 over canonical JSON
- * (§2.3); this is a browser-safe stand-in with the property that actually
- * matters for the demo: the SAME header set always produces the same
- * fingerprint, and a different one never collides.
- */
 function hash16(input: string): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
@@ -51,21 +14,15 @@ export function normalizeHeader(header: string): string {
   return header.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-// ---------------------------------------------------------------------------
-// Canonical fields + the target-field projection (doc 06 §1, §2.1)
-// ---------------------------------------------------------------------------
-
 export type FieldKind = "eid" | "name" | "money" | "date" | "text" | "email";
 
 export interface TargetField {
-  /** stable target id — the mapping binds THIS, not the canonical concept */
   id: string;
   label: string;
   canonicalId: string;
   canonicalLabel: string;
   kind: FieldKind;
   required: boolean;
-  /** aliases live on the CanonicalField; the scorer consumes them (§9.4) */
   aliases: string[];
   rule: string;
 }
@@ -137,14 +94,9 @@ export const INTAKE_FIELDS: Partial<Record<DemoWorkflowId, TargetField[]>> = {
   "work-study": WORK_STUDY_FIELDS,
 };
 
-/** the contract every parsed row is validated against — bumping it forces a diff */
 export const WORKFLOW_CONTRACT_FINGERPRINT: Record<string, string> = {
   "work-study": `ws-v${DEMO_WORKFLOWS["work-study"].version}-${hash16("work-study-canonical-input").slice(0, 4)}`,
 };
-
-// ---------------------------------------------------------------------------
-// The source corpus — raw grids, exactly what the parser hands back
-// ---------------------------------------------------------------------------
 
 export interface SourceSheet {
   id: string;
@@ -153,13 +105,9 @@ export interface SourceSheet {
   sizeLabel: string;
   modifiedAt: string;
   workflow: DemoWorkflowId;
-  /** the sample grid the parser returns — row 0 of this array is SHEET ROW 1 */
   grid: string[][];
-  /** candidate header rows with the parser's own confidence + reasoning */
   headerCandidates: { row: number; confidence: number; why: string }[];
-  /** what the parser would pick — a proposal the operator confirms */
   suggestedHeaderRow: number;
-  /** true when the corpus already holds a mapping for this layout */
   savedMappingHint?: string;
 }
 
@@ -247,20 +195,13 @@ export const SOURCE_SHEETS: SourceSheet[] = [
 
 export const SHEET_BY_ID = new Map(SOURCE_SHEETS.map((s) => [s.id, s]));
 
-// ---------------------------------------------------------------------------
-// Detected columns (doc 06 §2.1 — bound by normalized header + occurrence)
-// ---------------------------------------------------------------------------
-
 export interface DetectedColumn {
-  /** `base64url(canonicalJson({normalizedHeader, occurrence}))` in production */
   sourceColumnId: string;
   header: string;
   normalizedHeader: string;
   occurrence: number;
-  /** diagnostic only — a mapping NEVER re-resolves by index (§2.3) */
   currentIndex: number;
   samples: string[];
-  /** more than one column shares this normalized header */
   duplicated: boolean;
 }
 
@@ -292,7 +233,6 @@ export interface ColumnRef {
   occurrence: number;
 }
 
-/** order-insensitive over {normalized header, occurrence} — §2.3 */
 export function headerFingerprint(columns: ColumnRef[]): string {
   const canonical = columns
     .map((c) => `${c.normalizedHeader}|${c.occurrence}`)
@@ -300,10 +240,6 @@ export function headerFingerprint(columns: ColumnRef[]): string {
     .join(",");
   return hash16(canonical);
 }
-
-// ---------------------------------------------------------------------------
-// Suggestions — proposals ONLY (§2.5)
-// ---------------------------------------------------------------------------
 
 export interface Suggestion {
   targetFieldId: string;
@@ -331,12 +267,6 @@ function scoreHeader(column: DetectedColumn, field: TargetField): { score: numbe
   return { score: 0, why: "" };
 }
 
-/**
- * Best proposal per target field. This returns HINTS — nothing here writes a
- * binding, and the grid starts unbound. A confident-but-wrong guess ("Name" →
- * `fullName` when the real name is in "Legal Name") is exactly the silent
- * substitution the charter bans.
- */
 export function suggestBindings(columns: DetectedColumn[], fields: TargetField[]): Suggestion[] {
   const out: Suggestion[] = [];
   for (const field of fields) {
@@ -352,19 +282,12 @@ export function suggestBindings(columns: DetectedColumn[], fields: TargetField[]
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Saved mappings (§2.3) — stored bindings + the loud re-resolution
-// ---------------------------------------------------------------------------
-
 export interface SavedMapping {
   id: string;
   savedAt: string;
   headerRowIndex: number;
-  /** the exact column set this mapping was saved against — its fingerprint */
   columns: ColumnRef[];
-  /** stored by normalized header + occurrence, exactly as it will be re-resolved */
   bindings: { targetFieldId: string; normalizedHeader: string; occurrence: number }[];
-  /** why a stored binding may not resolve — operator-editable config (§9.2) */
   note: string;
 }
 
@@ -383,14 +306,9 @@ export const SAVED_MAPPINGS: SavedMapping[] = [
       { normalizedHeader: "campus email", occurrence: 1 },
     ],
     bindings: [
-      // hand-carried over from an older export whose id column was "Employee ID#".
-      // The heading is not in this layout, so the field reverts LOUD — the stored
-      // position is never used as a fallback (§2.3).
       { targetFieldId: "eid", normalizedHeader: "employee id#", occurrence: 1 },
-      // two columns share this heading → confirmation required before Run
       { targetFieldId: "fullName", normalizedHeader: "name", occurrence: 1 },
       { targetFieldId: "awardAmount", normalizedHeader: "award $", occurrence: 1 },
-      // a genuinely WRONG saved binding — every row will fail date coercion
       { targetFieldId: "effectiveDate", normalizedHeader: "dept code", occurrence: 1 },
       { targetFieldId: "email", normalizedHeader: "campus email", occurrence: 1 },
     ],
@@ -398,11 +316,6 @@ export const SAVED_MAPPINGS: SavedMapping[] = [
   },
 ];
 
-/**
- * A saved mapping is found by the fingerprint of the WHOLE detected column set
- * — never by filename, never by a near-miss. A near-miss layout can never
- * partially reuse a stale mapping (§2.3).
- */
 export function findSavedMapping(columns: DetectedColumn[]): SavedMapping | null {
   const fingerprint = headerFingerprint(columns);
   return SAVED_MAPPINGS.find((m) => headerFingerprint(m.columns) === fingerprint) ?? null;
@@ -414,24 +327,16 @@ export interface Binding {
   targetFieldId: string;
   sourceColumnId: string;
   origin: BindingOrigin;
-  /** duplicate-header reuse — Run stays blocked until the operator confirms */
   confirmationRequired?: boolean;
 }
 
 export interface SavedMappingLoad {
   mapping: SavedMapping;
   bindings: Binding[];
-  /** a bound column that is no longer present — reverted, never guessed */
   reverted: { targetFieldId: string; wantedHeader: string }[];
   needsConfirmation: string[];
 }
 
-/**
- * Re-resolve a saved mapping against THIS parse. Each binding is looked up by
- * normalized header + occurrence; a column that is gone reverts the field to
- * unmapped and says which heading it wanted. The stored index is never used as
- * a fallback — a column insertion would then map the wrong column silently.
- */
 export function loadSavedMapping(mapping: SavedMapping, columns: DetectedColumn[]): SavedMappingLoad {
   const bindings: Binding[] = [];
   const reverted: { targetFieldId: string; wantedHeader: string }[] = [];
@@ -450,10 +355,6 @@ export function loadSavedMapping(mapping: SavedMapping, columns: DetectedColumn[
 
   return { mapping, bindings, reverted, needsConfirmation };
 }
-
-// ---------------------------------------------------------------------------
-// Coercion (§2.4) — a bad cell is a NAMED rejection, never a substituted value
-// ---------------------------------------------------------------------------
 
 export type CoercionResult =
   | { ok: true; value: string }
@@ -497,7 +398,6 @@ export function coerceCell(field: TargetField, raw: string): CoercionResult {
       return { ok: true, value: `${m[3]}-${m[1]}-${m[2]}` };
     }
     case "name": {
-      // "Delgado, Maria" → "Maria Delgado", title-cased
       const parts = value.includes(",") ? value.split(",").map((p) => p.trim()).reverse() : [value];
       const joined = parts.join(" ").replace(/\s+/g, " ").trim();
       if (joined.split(" ").length < 2) {
@@ -515,10 +415,6 @@ export function coerceCell(field: TargetField, raw: string): CoercionResult {
       return { ok: true, value };
   }
 }
-
-// ---------------------------------------------------------------------------
-// The manifest (§5) — the rerun/explanation authority
-// ---------------------------------------------------------------------------
 
 export type RejectKind =
   | "unmapped-required"
@@ -590,7 +486,6 @@ export interface MisMapHint {
 export interface ValidationResult {
   manifest: IntakePlanManifest;
   misMapHints: MisMapHint[];
-  /** the one reason Run is refused, or null when it may proceed */
   block: { code: string; message: string } | null;
 }
 
@@ -604,12 +499,6 @@ export interface ValidateInput {
   createdAt: string;
 }
 
-/**
- * Coerce + parse every data row against the bound target fields, then assemble
- * the immutable manifest. Every source row lands in EXACTLY ONE current
- * disposition (`valid | rejected | excluded`) and the totals are derived from
- * those dispositions — never summed from the historical event arrays.
- */
 export function validateIntake(input: ValidateInput): ValidationResult {
   const { sheet, headerRow, fields, bindings, corrections, exclusions } = input;
   const columns = detectColumns(sheet, headerRow);
@@ -673,7 +562,6 @@ export function validateIntake(input: ValidateInput): ValidationResult {
       parsed[field.id] = result.value;
     }
 
-    // cross-field: a zero award cannot carry an effective date in a closed period
     if (!rowFailed && parsed.awardAmount === "0.00" && parsed.effectiveDate && parsed.effectiveDate < "2026-07-01") {
       rowFailed = true;
       pushReject({
@@ -688,8 +576,6 @@ export function validateIntake(input: ValidateInput): ValidationResult {
     if (!rowFailed) parsedByRow.set(sourceRow, parsed);
   });
 
-  // duplicate identity — computed AFTER exclusions, so excluding one copy
-  // genuinely un-rejects the other.
   const byItem = new Map<string, number[]>();
   for (const [sourceRow, parsed] of parsedByRow) {
     const key = parsed.eid ?? `row-${sourceRow}`;
@@ -799,10 +685,6 @@ export function validateIntake(input: ValidateInput): ValidationResult {
   return { manifest, misMapHints, block };
 }
 
-// ---------------------------------------------------------------------------
-// Rerun diff (§5) — "never label replayed data as newly observed"
-// ---------------------------------------------------------------------------
-
 export interface PriorManifestFacts {
   sheetId: string;
   planId: string;
@@ -813,10 +695,6 @@ export interface PriorManifestFacts {
   excludedCount: number;
 }
 
-/**
- * A prior intake of the same source, as it was recorded. Authored facts only —
- * the diff below is derived by comparing this with a freshly built manifest.
- */
 export const PRIOR_MANIFESTS: PriorManifestFacts[] = [
   {
     sheetId: "ws-week-30",
@@ -859,7 +737,6 @@ export interface RerunDiff {
   unchanged: number;
   mappingChanged: boolean;
   contractChanged: boolean;
-  /** the one sentence that decides whether a rerun is a replay or a migration */
   verdict: string;
 }
 

@@ -18,19 +18,11 @@ interface WorkerStepperProps {
   value: WorkerChoice;
   onChange: (next: WorkerChoice) => void;
   disabled?: boolean;
-  /** Group aria-label; the gear and footer pass the same default. */
   ariaLabel?: string;
-  /**
-   * `compact` — gear-popover row: h-8, rounded-lg, filled (bg-secondary).
-   * `footer`  — modal action row: matches the Run/Cancel buttons (taller,
-   *             transparent/outlined, rounded-[7px]) so the footer reads as one
-   *             family.
-   */
   variant?: "compact" | "footer";
   className?: string;
 }
 
-/** Run-modal footer row — stepper, Run, and Cancel share this height. */
 export const MODAL_FOOTER_CONTROL_HEIGHT = "h-[38px]";
 
 const VARIANTS = {

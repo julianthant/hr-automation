@@ -28,16 +28,6 @@ export function browserHealthTracker() {
   };
 }
 
-/**
- * Cheap structural fingerprint compare to avoid re-rendering when the SSE
- * payload is structurally identical. The actual comparison logic lives in
- * `session-state-equal.ts` so it can be unit-tested without React.
- *
- * This replaces the previous `JSON.stringify` short-circuit (1-5ms per tick
- * on large payloads) and the briefly-broken "no dedupe" variant (Tier 3
- * Task 10B) which caused TerminalDrawer's filter() to produce fresh array
- * refs on every tick, defeating React.memo on children.
- */
 export function createSessionsStore(hub: Pick<typeof sseHub, "subscribe">) {
   const listeners = new Set<() => void>();
   const initial = { state: EMPTY_STATE, connected: false };

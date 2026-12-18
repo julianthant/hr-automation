@@ -26,13 +26,6 @@ function buildRunEventParams({
   return compact({ workflow, runId, date });
 }
 
-/**
- * SSE consumer for /events/run-events. Twin of useLogs: one stream, delta
- * semantics, full history on first tick.
- *
- * Returns { events, loading }. Events are accumulated in arrival order;
- * the consumer handles sorting/filtering.
- */
 export function useRunEvents(
   workflow: string,
   itemId: string | null,
@@ -48,8 +41,6 @@ export function useRunEvents(
     enabled: Boolean(itemId && runId),
     replaceFn: capRunEventWindow,
     appendFn: appendCappedRunEvents,
-    // The run-events topic keys on workflow/runId/date; `id` is intentionally
-    // omitted to match the backend topic contract.
     buildParams: buildRunEventParams,
   });
 

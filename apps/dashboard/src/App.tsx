@@ -113,11 +113,9 @@ export function App() {
   const { entries, groups: mergeGroups, entriesKey, workflows, wfCounts, wfQueuedCounts, failureCounts, connected, loading } =
     useEntries(workflow, date, receive);
 
-  // Queue-display entries: one per merge group (the primary).
   const dedupedEntries = useMemo<TrackerEntry[]>(
     () => {
       const primaries = mergeGroups.map((g) => g.primary);
-      // Match useEntries' newest-first sort so position is stable.
       return [...primaries].sort((a, b) => {
         const aStart = queueSortStartTs(a);
         const bStart = queueSortStartTs(b);
@@ -130,13 +128,11 @@ export function App() {
     [mergeGroups],
   );
 
-  /** Merged primaries Operator still cares about (excludes approved/discarded prep, etc.). */
   const statPanelEntries = useMemo(
     () => dedupedEntries.filter((e) => !isResolvedPrepEntry(e as TrackerEntryJsonl)),
     [dedupedEntries],
   );
 
-  /** Tracker item ids delegated under the active batch-queue parent (if any). */
   const operationMemberIds = useMemo(() => {
     if (!operationQueueParentRunId) return null;
     const ids = new Set<string>();
@@ -189,7 +185,6 @@ export function App() {
     [presentationByWorkflow],
   );
 
-  /** Matches QueuePanel group cards + flat rows (not strip-collapse primaries). */
   const queuePanelTopLevelCount = useMemo(
     () =>
       countQueuePanelTopLevelRows({
@@ -202,10 +197,6 @@ export function App() {
     [dedupedEntries, entries, workflow, wfLabel, runtimePolicies],
   );
 
-  // Per-entry base-name labels for the queue / log header / toasts. Stamped
-  // rows resolve their title from queue row kind (resolveQueueRowPresentation)
-  // before this map is consulted; the map supplies bare base names for legacy /
-  // unstamped rows and delegated-label inheritance. No session-local ordinals.
   const displayNameEntries = useMemo(
     () =>
       buildDisplayNameEntries({
@@ -236,22 +227,17 @@ export function App() {
     navigate({ workflow: wf, selectedId: id, parent: null, ...(nextDate && { date: nextDate }) });
   }, [setShowSettings, navigate]);
 
-  // Rail "Dashboard" entry — land on the cross-workflow Overview.
   const handleShowOverview = useCallback(() => {
     setShowOverview(true);
     setShowSettings(false);
   }, [setShowSettings]);
 
-  // Navbar gear — open the Settings overlay. Entering is free (the draft
-  // persists across open/close; Save commits, Revert discards).
   const handleShowSettings = useCallback(() => show(), [show]);
 
   const handleDateChange = useCallback((d: string) => {
     navigate({ date: d, parent: null });
   }, [navigate]);
 
-  // Global keyboard shortcuts (row-level ↑/↓/r/x live in QueuePanel). A "g t"
-  // sequence jumps to today; "?" toggles the reference guide.
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const gPressedAtRef = useRef(0);
 
@@ -283,7 +269,6 @@ export function App() {
       }
       gPressedAtRef.current = 0;
     } else if (e.key === "Escape") {
-      // Let any open dialog own Escape; otherwise close the guide.
       if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       setShortcutsOpen(false);
     }
@@ -300,11 +285,6 @@ export function App() {
   const handleOpenReview = useCallback((runId: string) => {
     setReviewingPrepId(runId);
   }, []);
-  // Operation coordinator rows link to their OCR review row, which lives in the
-  // OCR panel. Switch to the OCR workflow, select the OCR row (by its id =
-  // sessionId), and arm the Preview/review gate by setting reviewingPrepId to
-  // the OCR run's id — the gate compares `reviewingPrepId === selectedEntry.runId`,
-  // so selecting alone would land on the default Events tab, not the review tab.
   const handleOpenOcrReview = useCallback(
     (target: { sessionId: string; runId: string }) => {
       if (workflow !== "ocr") handleWorkflowChange("ocr", target.sessionId);
@@ -317,8 +297,6 @@ export function App() {
     (target: { sessionId: string; previousRunId: string }) => setRunModalReuploadFor(target), [],
   );
   const handleEnterOperationQueue = useCallback((parentRunId: string) => {
-    // One batch view at a time — drilling into another batch while scoped would
-    // nest batch context and break toolbar / bulk actions expectations.
     if (operationQueueParentRunId !== null) {
       if (operationQueueParentRunId === parentRunId) return;
       toast.warning("Already viewing a batch", {
@@ -327,7 +305,6 @@ export function App() {
       });
       return;
     }
-    // Batch queue mode exits any open prep review and clears any selected child.
     setReviewingPrepId(null);
     navigate({ selectedId: null, parent: parentRunId });
   }, [operationQueueParentRunId, navigate]);
@@ -394,7 +371,6 @@ export function App() {
     [mergeGroups, primariesForBulkActions],
   );
 
-  /** All item ids in the same scope as Delete all / Stop — any status (done, not-found, failed, …). */
   const retryAllIds = useMemo(() => {
     const entries = bulkActionEntries.filter((e) => !isResolvedPrepRow(e));
     return [...new Set(entries.map((e) => e.id))];
@@ -552,12 +528,6 @@ export function App() {
             );
           }
 
-          // The OCR review surface lives as the Preview tab inside the
-          // LogPanel. Keep that tab separate from the batch screenshot
-          // preview panel above.
-          // Downstream workflows (oath-signature, emergency-contact) get
-          // their own kernel queue rows after Approve and must NOT show the
-          // Preview tab — only the OCR parent row owns the review UI.
           const isPrepEntry =
             selectedEntry?.workflow === "ocr" &&
             selectedEntry?.data?.mode === "prepare";
@@ -604,7 +574,6 @@ export function App() {
         notifySettings={notifySettings}
         onNotifySettingsChange={changeNotifications}
       />
-      {/* Reupload RunModal — opened by the Reupload action in the OCR review toolbar */}
       {runModalReuploadFor && <RunModal
         open
         onOpenChange={open => { if (!open) setRunModalReuploadFor(undefined); }}

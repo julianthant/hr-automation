@@ -12,18 +12,11 @@ interface BumpButtonProps {
   id: string;
   runId?: string;
   subject?: string;
-  /** Projection action descriptors — when set, bump renders only when enabled. */
   actions?: WorkflowActionDescriptor[];
   size?: "sm" | "md";
   className?: string;
 }
 
-/**
- * Footer bump (▲) — move a queued row to the head of its priority queue. Self-
- * hides like the other footer buttons: only the kernel `bump` descriptor (which
- * the projection enables for `pending` rows) makes it render. A 409 means the
- * daemon claimed the item between the click and the SQLite priority update.
- */
 export function BumpButton({ workflow, id, runId, subject, actions, size = "sm", className }: BumpButtonProps) {
   const [pending, setPending] = useState(false);
   const bumpAction = findEnabledAction(actions, "bump");

@@ -2,7 +2,6 @@ import type { JSX } from "react";
 import { cn } from "@/lib/utils";
 import type { KeyboardShortcut } from "@hr-automation/domain/settings/reference";
 
-/** Renders a list of keyboard shortcuts with kbd chips. */
 export function ShortcutList({
   shortcuts,
   className,

@@ -1,15 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { toast, type ToastOptions } from "./notify";
 
-/**
- * Severity aligned to the toast facade's types (`@/lib/notify`). `message` is
- * the neutral tone (`toast.message`, no accent) used for non-event
- * outcomes like "not found". `loading` is intentionally absent — progress
- * spinners are transient and belong on `toast.loading` directly, not the bell.
- */
 export type NotificationSeverity = "success" | "info" | "warning" | "error" | "message";
 
-/** Canonical `domain.event` kind catalog. Add a key here before using a new kind. */
 export const NOTIFY_KINDS = {
   runCompleted: "run.completed",
   runFailed: "run.failed",
@@ -18,10 +11,8 @@ export const NOTIFY_KINDS = {
   ocrAwaitingReview: "ocr.awaiting_review",
 } as const;
 
-/** A known catalog kind, or any `domain.event` string a future call site coins. */
 export type NotificationKind = (typeof NOTIFY_KINDS)[keyof typeof NOTIFY_KINDS] | (string & {});
 
-/** Default severity per kind. A call site can still override per-call. */
 const KIND_SEVERITY: Record<string, NotificationSeverity> = {
   [NOTIFY_KINDS.runCompleted]: "success",
   [NOTIFY_KINDS.runFailed]: "error",
@@ -30,12 +21,10 @@ const KIND_SEVERITY: Record<string, NotificationSeverity> = {
   [NOTIFY_KINDS.ocrAwaitingReview]: "info",
 };
 
-/** Resolve a kind's severity, honouring an explicit per-call override. */
 export function severityForKind(kind: string, override?: NotificationSeverity): NotificationSeverity {
   return override ?? KIND_SEVERITY[kind] ?? "info";
 }
 
-/** Locator for the row a notification is about — enables click-to-open. */
 export interface NotificationEntityRef {
   workflow: string;
   id: string;
@@ -43,46 +32,28 @@ export interface NotificationEntityRef {
   date?: string;
 }
 
-/** A recorded notification as the bell consumes it. */
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
   severity: NotificationSeverity;
-  /** Outcome line — `subject + verb`. */
   title: string;
-  /** Detail / why / next step. */
   description?: string;
-  /** Originating workflow name (for the label kicker). */
   source?: string;
-  /** Operator subject (person name / filename), when distinct from the title. */
   subject?: string;
-  /** Deep-link target for the card. */
   entityRef?: NotificationEntityRef;
-  /** Greppable trace code for the card footer (`data.__traceId`). */
   traceId?: string;
-  /** Collapses repeats of the same event for the same row. */
   dedupeKey?: string;
-  /** Epoch ms the notification was recorded. */
   ts: number;
-  /** When true (and `entityRef` set), the card offers an inline Re-run. */
   rerunnable?: boolean;
 }
 
-/** Default dedupe key: one card per (row, kind). */
 export function defaultDedupeKey(kind: string, ref?: NotificationEntityRef): string | undefined {
   if (!ref) return undefined;
   return `${ref.workflow}:${ref.id}:${ref.runId ?? ""}:${kind}`;
 }
 
-// ── Pure list operations (unit-tested) ─────────────────────────────────────
-
-/** Max notifications retained in the in-memory store. */
 export const NOTIFICATION_CAP = 100;
 
-/**
- * Insert `n` into `list`: drop any prior entry sharing its `dedupeKey`, prepend,
- * sort newest-first, and cap. Pure — the store calls this on every record.
- */
 export function mergeNotification(
   list: AppNotification[],
   n: AppNotification,
@@ -93,11 +64,6 @@ export function mergeNotification(
   return next.length > cap ? next.slice(0, cap) : next;
 }
 
-/**
- * Merge two lists (live store + `/api/failures` backfill) into one feed.
- * `primary` wins on a collision (same `dedupeKey`, else same `id`) so a live
- * record supersedes its backfilled twin. Newest-first, capped.
- */
 export function mergeNotificationLists(
   primary: AppNotification[],
   secondary: AppNotification[],
@@ -115,12 +81,9 @@ export function mergeNotificationLists(
   return out.length > cap ? out.slice(0, cap) : out;
 }
 
-/** Count entries newer than the `lastSeenAt` watermark (epoch ms). */
 export function countUnread(list: AppNotification[], lastSeenAt: number): number {
   return list.reduce((c, n) => (n.ts > lastSeenAt ? c + 1 : c), 0);
 }
-
-// ── In-memory store (module-scope; one global feed) ─────────────────────────
 
 let store: AppNotification[] = [];
 const listeners = new Set<() => void>();
@@ -129,7 +92,6 @@ function emit(): void {
   for (const l of [...listeners]) l();
 }
 
-/** Subscribe to store changes (for `useSyncExternalStore`). */
 export function subscribeNotifications(cb: () => void): () => void {
   listeners.add(cb);
   return () => {
@@ -137,19 +99,16 @@ export function subscribeNotifications(cb: () => void): () => void {
   };
 }
 
-/** Current store snapshot — referentially stable until the next record. */
 export function getNotificationsSnapshot(): AppNotification[] {
   return store;
 }
 
-/** Append a fully-formed notification to the store. Prefer `notify()`. */
 export function recordNotification(n: AppNotification): void {
   store = mergeNotification(store, n);
   updateInbox("record", [n]);
   emit();
 }
 
-/** Test helper — clear the store. */
 export function __resetNotifications(): void {
   store = [];
   emit();
@@ -181,11 +140,8 @@ function toastBySeverity(
   }
 }
 
-// ── The single entry point ──────────────────────────────────────────────────
-
 export interface NotifySpec {
   kind: NotificationKind;
-  /** Override the kind's default severity (rare). */
   severity?: NotificationSeverity;
   title: string;
   description?: string;
@@ -193,23 +149,13 @@ export interface NotifySpec {
   subject?: string;
   entityRef?: NotificationEntityRef;
   traceId?: string;
-  /** Override the default `<workflow>:<id>:<runId>:<kind>` dedupe key. */
   dedupeKey?: string;
   rerunnable?: boolean;
-  /** Show a transient toast. Default true. */
   toast?: boolean;
-  /** Record in the notification center. Default true. */
   inbox?: boolean;
-  /** Toast overrides for duration, id and description. */
   toastOptions?: ToastOptions;
 }
 
-/**
- * Record an inbox-worthy event: push it to the notification center AND fire a
- * toast. Returns the toast id (so a `loading → notify` resolve can reuse it via
- * `toastOptions.id`). Set `toast:false` to record silently or `inbox:false` to
- * toast without keeping it.
- */
 export function notify(spec: NotifySpec): string | number | undefined {
   const severity = severityForKind(spec.kind, spec.severity);
   const dedupeKey = spec.dedupeKey ?? defaultDedupeKey(spec.kind, spec.entityRef);
@@ -236,7 +182,6 @@ export function notify(spec: NotifySpec): string | number | undefined {
   return toastBySeverity(severity, spec.title, opts);
 }
 
-/** Subscribe a component to the live notification feed. */
 export function useNotificationFeed(): AppNotification[] {
   return useSyncExternalStore(
     subscribeNotifications,

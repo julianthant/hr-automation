@@ -1,16 +1,7 @@
-/**
- * Web Notifications for the dashboard — fires an OS notification when a run
- * fails or an OCR run reaches "awaiting review", but only while the tab is
- * backgrounded (no spam while the operator is watching). Permission must be
- * requested from a user gesture (the settings popover), per browser policy.
- */
-
 const SETTINGS_KEY = "dashboard.notifySettings";
 
 export interface NotifySettings {
-  /** Notify when a run fails. */
   failure: boolean;
-  /** Notify when an OCR run is awaiting operator review. */
   awaitingReview: boolean;
 }
 
@@ -55,10 +46,6 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   }
 }
 
-/**
- * Fire a notification if supported, permitted, and the tab is hidden. The `tag`
- * coalesces repeats for the same row; `onClick` focuses the tab + selects.
- */
 export function fireDesktopNotification(opts: {
   title: string;
   body: string;

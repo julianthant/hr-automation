@@ -1,58 +1,16 @@
-/**
- * DEV-ONLY — the TRUST half of the wire contract: `RunEvidenceReceipt`,
- * `FailureRecord` and the evidence captures rendered inside Receipt.
- *
- * `docs/rebuild/12-operator-trust-and-authoring.md` §2.1–2.4 owns these shapes;
- * `docs/rebuild/reviews/demo-feature-plan-2026-07-25.md` §1.2 says they are
- * fetched ON DEMAND by id (`evidence.receiptId` / `evidence.failureId` ride the
- * queue row; the record itself lives in SQLite/diagnostic storage). That is
- * exactly how this module is shaped: the row carries the id, this store answers
- * the fetch.
- *
- * The same three rules as `demo-wire.ts` hold, and one more that only matters
- * here:
- *
- *  1. **A fixture authors FACTS; the projection derives the rest.** A receipt
- *     spec never writes its own trace id, attempt, actor, result or confidence —
- *     those are read off the row it belongs to, so a receipt cannot claim to be
- *     about a run it does not match.
- *  2. **Every write states its read-back.** `DemoActionEvidence` is a
- *     discriminated union: a `commit` or a `prepare` CANNOT be authored without
- *     a `readBack`, and every non-verified read-back is forced by the type to
- *     carry the reason it could not be verified. "We could not check" is a fact
- *     the operator gets told, never an absence they have to notice.
- *  3. **`Done` is earned, not typed.** `deriveReceiptResult` computes
- *     the verdict from the row's status and its members; `receiptInvariant`
- *     re-checks doc 12's rule (verified-done requires verified confidence, every
- *     mandatory criterion met and zero failed members) and the surface refuses
- *     to print a green verdict it cannot justify.
- *  4. **No live document becomes a demo asset.** The real corpus is used only
- *     to learn record shape and page geometry. Evidence pages are synthetic
- *     facsimiles derived from synthetic fixture values and marked as such; a
- *     browser capture without a facsimile renders its served metadata, never a
- *     fabricated screenshot of a live system.
- */
-
 import { DEMO_ROWS, type DemoRecord, type DemoRow, type SystemKey } from "./demo-data";
 import { effectiveStatus } from "./demo-data";
 import type { ProposedStatus } from "./demo-status";
 import { at, type DemoWorkflowId } from "./demo-wire";
 
-// ===========================================================================
-// 1. RunEvidenceReceipt (doc 12 §2.3)
-// ===========================================================================
-
-/** where a value came from — the provenance lane, never inferred at render time */
 export type DemoFactSource = "input" | "live" | "checkpoint" | "operator" | "derived";
 
 export interface DemoEvidenceFact {
   key: string;
   value: string;
   system?: SystemKey;
-  /** when it was observed / written */
   at?: string;
   source?: DemoFactSource;
-  /** the canonical value is redacted at capture time, never in the UI */
   redacted?: boolean;
   note?: string;
 }
@@ -65,17 +23,6 @@ export interface DemoDecisionEvidence {
   by: "rule" | "operator";
 }
 
-/**
- * The read-back, typed so it cannot be omitted or fudged.
- *
- *  - `verified`      we re-read the system of record and saw the write.
- *  - `unsupported`   the system cannot be read back for this fact — the reason
- *                    is REQUIRED, because "no read-back" must never render as
- *                    the same thing as a successful one.
- *  - `not-attempted` we could have read it back and did not (say why).
- *  - `failed`        we tried and the check itself failed — which is NOT the
- *                    same as "the write is absent".
- */
 export type DemoReadBack =
   | { state: "verified"; at: string; observed: string }
   | { state: "unsupported" | "not-attempted" | "failed"; note: string; at?: string };
@@ -88,17 +35,11 @@ interface ActionCommon {
   detail?: string;
 }
 
-/**
- * One external interaction. `read` and `local` touch nothing in a system of
- * record, so they carry no read-back; `prepare` and `commit` cannot be authored
- * without one.
- */
 export type DemoActionEvidence =
   | (ActionCommon & { kind: "read" | "local"; observed?: string })
   | (ActionCommon & {
       kind: "prepare" | "commit";
       wrote: { field: string; value: string }[];
-      /** the system's own identifier for the transaction, when it issues one */
       confirmation?: { label: string; value: string };
       readBack: DemoReadBack;
     });
@@ -122,14 +63,9 @@ export interface DemoReuseEvidence {
 export interface DemoUncertaintyEvidence {
   key: string;
   text: string;
-  /**
-   * doc 12 §2.3: `done-with-warnings` is legal ONLY for declared,
-   * non-load-bearing observations. A load-bearing uncertainty forces a partial.
-   */
   loadBearing: boolean;
 }
 
-/** D17 — per-member confirmations are listed INLINE, never one link per member */
 export interface DemoReceiptMember {
   rowId: string;
   name: string;
@@ -141,7 +77,6 @@ export interface DemoReceiptMember {
 
 export type DemoReceiptResult = "verified-done" | "done-with-warnings" | "failed" | "cancelled" | "partial";
 
-/** what the operator saw was on screen at the moment of the commit (Q8) */
 export interface DemoSubjectAtCommit {
   name: string;
   eid: string;
@@ -150,13 +85,11 @@ export interface DemoSubjectAtCommit {
   proof: string;
 }
 
-/** what a FIXTURE authors — identity, actor, result and confidence are derived */
 interface DemoReceiptSpec {
   receiptId: string;
   generatedAt: string;
   descriptorFingerprint: string;
   configFingerprint: string;
-  /** the immutable hash of the run's input, doc 12 §2.3 */
   inputHash: string;
   input: DemoEvidenceFact[];
   decisions: DemoDecisionEvidence[];
@@ -165,9 +98,7 @@ interface DemoReceiptSpec {
   reuse: DemoReuseEvidence[];
   warnings: DemoUncertaintyEvidence[];
   subjectAtCommit?: DemoSubjectAtCommit;
-  /** keyed by MEMBER ROW ID — names and EIDs come from the member rows */
   memberConfirmations?: Record<string, { confirmation?: string; readBack: DemoReceiptMember["readBack"]; note?: string }>;
-  /** the closing sentence — what the operator should do with this receipt */
   note?: string;
 }
 
@@ -180,7 +111,6 @@ export interface DemoRunReceipt extends Omit<DemoReceiptSpec, "memberConfirmatio
   attempt: number;
   retryOf?: string;
   actor: string;
-  /** per-system prod/test — a test-instance write is not a filing */
   resolvedInstance: Partial<Record<SystemKey, "prod" | "test">>;
   observations: DemoEvidenceFact[];
   output: DemoEvidenceFact[];
@@ -188,10 +118,6 @@ export interface DemoRunReceipt extends Omit<DemoReceiptSpec, "memberConfirmatio
   confidence: "verified" | "partial" | "unknown";
   result: DemoReceiptResult;
 }
-
-// ===========================================================================
-// 2. FailureRecord (doc 12 §2.1) + the diagnostic bundle (§2.2)
-// ===========================================================================
 
 export interface DemoFailureCause {
   layer: "input" | "page" | "driver" | "data" | "system";
@@ -203,20 +129,13 @@ export interface DemoRemediation {
   key: string;
   label: string;
   detail: string;
-  /**
-   * What is safe to retry — the question the operator is actually asking. A
-   * `blocked` remediation is listed WITH its reason rather than hidden, because
-   * "why can I not just retry this" is the thing they need answered.
-   */
   safety: "safe" | "needs-input" | "blocked";
 }
 
-/** what had already happened when it failed — the half-done question */
 export interface DemoFailureProgressStep {
   step: string;
   state: "done" | "failed" | "never-ran";
   system?: SystemKey;
-  /** what it left behind in a real system — `undefined` means it wrote nothing */
   left?: string;
 }
 
@@ -248,97 +167,40 @@ export interface DemoFailureRecord {
   action?: { elementId?: string; operation?: string; sequence?: number };
   causeChain: DemoFailureCause[];
   progress: DemoFailureProgressStep[];
-  /** the plain-language answer to "what is half-done" */
   writeState: { tone: "none" | "partial" | "unknown"; text: string };
   remediation: DemoRemediation[];
   bundle: DemoDiagnosticBundle;
-  /** fingerprint-matched history, never message text */
   seenBefore: { count: number; window: string; lastTrace: string; lastAt: string; note: string } | null;
-  /** D13 — the failure is a linked child's, mirrored here verbatim */
   mirrored?: { childRowId: string; childTrace: string; childWorkflow: string; verbatim: string };
-  /** the failure belongs to another row (a group showing its member's failure) */
   ownerRowId?: string;
 }
 
-/**
- * What a FIXTURE authors. Identity (`runId`/`traceId`/`attempt`/workflow) is
- * derived from the row the failure belongs to — `ownerRowId` when the record is
- * fetched from a parent that carries a member's failure id.
- */
 type DemoFailureSpec = Omit<DemoFailureRecord, "runId" | "rowId" | "traceId" | "attempt" | "workflowId" | "workflowLabel">;
 
-// ===========================================================================
-// 3. Evidence captures (doc 03 §2.1, doc 12 §2.2)
-// ===========================================================================
-
-/**
- * `confirmation` is a real fourth kind, not a step with a nicer label: it is the
- * frame that proves a write LANDED, and on an archived run it is the one thing
- * an auditor opens. Widened in the primitive rather than mapped onto `step` at
- * one call site, so the archive and the live rail name the same artefact the
- * same way.
- */
 export type DemoCaptureKind = "step" | "error" | "form" | "confirmation";
 
-/**
- * WHAT THE PAGE GAVE UP — one extracted field, as the extractor reports it.
- *
- * The shape is taken from this repo's own extraction output
- * (`data/i9/extracted/*.records.json`: `lastName`, `firstName`, `middleInitial`,
- * `dateOfBirth`, `ssn`, `hireDate`, `documentType`, plus the three arrays
- * `originallyMissing` / `illegible` / `notes`). The STRUCTURE and the VOCABULARY
- * are real; every VALUE here is synthetic. Nothing in this file is copied from a
- * scan — those are live HR documents with live PII, and they are read for their
- * schema and nothing else.
- */
 export interface DemoExtractedField {
   key: string;
-  /** absent when the extractor nulled it — see `state` for why */
   value?: string;
-  /** `read` = on the page; `missing` = the page left it blank; `illegible` = it is there and could not be trusted */
   state: "read" | "missing" | "illegible";
-  /** 0–1, as the model reported it. Absent on a field that was not read. */
   confidence?: number;
-  /** what the value was taken from — `PAPER` for handwriting, a system for a looked-up value */
   source: string;
-  /** why a field is missing or illegible, in the extractor's own words */
   reason?: string;
 }
 
-/**
- * ONE PAGE'S EXTRACTION RECORD — the thing the `What was recorded` panel exists
- * to show, and the thing it had nothing of. A packet capture served no metadata
- * at all, so 70% of a full-screen viewer was empty beside a frame that said the
- * bytes were missing.
- */
 export interface DemoPageExtraction {
   formKind: string;
   sourcePdf: string;
   sourcePage: number;
   pageCount: number;
   fields: DemoExtractedField[];
-  /** the extractor's free-text observations — the real corpus carries these verbatim */
   notes: string[];
 }
 
-/**
- * A DEMO-ONLY, SYNTHETIC rendering of the page — never a picture of a real one.
- *
- * The rule this respects is the one already written into `CaptureFrame`: a drawn
- * approximation of a REAL system page on an evidence surface is a fabrication,
- * and the demo must not commit scans of live HR documents either. So this is
- * neither: it is a facsimile built from the SYNTHETIC record beside it, marked
- * as synthetic on its face, and it stands in for the page's LAYOUT so the viewer
- * can be designed and judged at full size. A capture with no facsimile keeps the
- * honest "no bytes here" frame.
- */
 export interface DemoPageFacsimile {
-  /** the printed heading across the top of the form */
   formTitle: string;
   agency: string;
-  /** the boxed sections, each with its own printed fields */
   sections: { heading: string; fields: { label: string; value: string; hand?: boolean }[] }[];
-  /** the signature block along the bottom */
   signatures: { label: string; signedBy?: string; date?: string }[];
 }
 
@@ -346,12 +208,10 @@ export interface DemoCapture {
   id: string;
   label: string;
   kind: DemoCaptureKind;
-  /** a failure capture carries a red frame (D19b) */
   failure: boolean;
   step?: string;
   system?: SystemKey;
   capturedAt?: string;
-  /** content-addressed ref — what the backend actually stores */
   ref?: string;
   screen?: string;
   pageState?: string;
@@ -376,17 +236,9 @@ interface DemoCaptureMeta {
   facsimile?: DemoPageFacsimile;
 }
 
-// ===========================================================================
-// 4. The store — authored facts, keyed the way the backend keys them
-// ===========================================================================
-
 const VIEWPORT = { w: 1600, h: 1000 };
 
 const RECEIPT_SPECS: Record<string, DemoReceiptSpec> = {
-  // -------------------------------------------------------------------------
-  // The Q8 acceptance specimen: a UCPath-writing run the operator can
-  // double-check WITHOUT opening UCPath.
-  // -------------------------------------------------------------------------
   "rcpt-on-4f9b": {
     receiptId: "rcpt-on-4f9b",
     generatedAt: at("11:48:46"),
@@ -512,9 +364,6 @@ const RECEIPT_SPECS: Record<string, DemoReceiptSpec> = {
     note: "Everything a double-check needs is on this page: the transaction number, the values as UCPath echoed them back, and who UCPath said the person was when Submit was pressed.",
   },
 
-  // -------------------------------------------------------------------------
-  // D17 — a packet receipt lists every member's confirmation INLINE.
-  // -------------------------------------------------------------------------
   "rcpt-os-c2f0": {
     receiptId: "rcpt-os-c2f0",
     generatedAt: at("11:24:13"),
@@ -600,9 +449,6 @@ const RECEIPT_SPECS: Record<string, DemoReceiptSpec> = {
     note: "Twelve confirmation numbers on one page is the whole point: filing this packet is one read, not twelve member rows opened one at a time.",
   },
 
-  // -------------------------------------------------------------------------
-  // The system that CANNOT be read back — said out loud, not implied.
-  // -------------------------------------------------------------------------
   "rcpt-ob-77b2": {
     receiptId: "rcpt-ob-77b2",
     generatedAt: at("09:55:01"),
@@ -687,9 +533,6 @@ const RECEIPT_SPECS: Record<string, DemoReceiptSpec> = {
     note: "Open OB-8841203 and glance at the keyword panel. That one look is the read-back this workflow cannot do for you.",
   },
 
-  // -------------------------------------------------------------------------
-  // A verified write that is NOT a filing — it landed on the test instance.
-  // -------------------------------------------------------------------------
   "rcpt-kp-d6a0": {
     receiptId: "rcpt-kp-d6a0",
     generatedAt: at("10:16:16"),
@@ -750,9 +593,6 @@ const RECEIPT_SPECS: Record<string, DemoReceiptSpec> = {
 };
 
 const FAILURE_SPECS: Record<string, DemoFailureSpec> = {
-  // -------------------------------------------------------------------------
-  // A permanent, input-caused failure that wrote nothing.
-  // -------------------------------------------------------------------------
   "fail-cd-5e19": {
     failureId: "fail-cd-5e19",
     fingerprint: "crm/onboarding-search/no-results/email",
@@ -836,10 +676,6 @@ const FAILURE_SPECS: Record<string, DemoFailureSpec> = {
     },
   },
 
-  // -------------------------------------------------------------------------
-  // D13 — a linked child failed, so the parent is Failed and mirrors the child's
-  // error verbatim. Never "Waiting on you", never "Unknown error".
-  // -------------------------------------------------------------------------
   "fail-se-31c6": {
     failureId: "fail-se-31c6",
     fingerprint: "ucpath/person-search/no-results/name",
@@ -921,9 +757,6 @@ const FAILURE_SPECS: Record<string, DemoFailureSpec> = {
     seenBefore: null,
   },
 
-  // -------------------------------------------------------------------------
-  // A member's failure, fetched from the PACKET row that carries its id.
-  // -------------------------------------------------------------------------
   "fail-os-c2f0-m2": {
     failureId: "fail-os-c2f0-m2",
     ownerRowId: "oath-m-2",
@@ -997,11 +830,6 @@ const FAILURE_SPECS: Record<string, DemoFailureSpec> = {
   },
 };
 
-/**
- * The i9 fan-out's failures are generated the same way its member rows are —
- * one shape, 50 people. Authoring 50 near-identical records would only invite
- * them to drift from the rows they belong to.
- */
 function i9MemberFailure(row: DemoRow, failureId: string): DemoFailureSpec {
   const name = row.title;
   return {
@@ -1063,23 +891,8 @@ function i9MemberFailure(row: DemoRow, failureId: string): DemoFailureSpec {
   };
 }
 
-/**
- * Capture metadata, keyed `<rowId>::<capture label>` so it can never bind to the
- * wrong image by position. A capture with no entry still renders — it just shows
- * only what the row itself serves, rather than inventing the rest.
- */
-/**
- * PAGE COUNTS for the two packets the demo pages through. Named because the
- * facsimile, the extraction record and the review pane all print them, and a
- * capture that says "page 2 of 8" beside a strip of three is the kind of
- * disagreement a fixture is supposed to make impossible.
- */
 const SUMMER_PACKET_PAGES = 8;
 
-/**
- * The oath form as it is PRINTED — the layout every page of a summer packet
- * shares. The per-person values are filled in beside it; this is the paper.
- */
 function oathFacsimile(person: { name: string; eid: string; date: string }): DemoPageFacsimile {
   return {
     formTitle: "Oath or Affirmation of Allegiance",
@@ -1108,15 +921,6 @@ function oathFacsimile(person: { name: string; eid: string; date: string }): Dem
   };
 }
 
-/**
- * The page beside an OCR review record.
- *
- * Every value comes from the synthetic record already being reviewed. Paper
- * fields become printed form rows; system lookups stay in the extracted-data
- * column and never get painted onto the page. The builder throws when a review
- * record serves no paper facts, because an empty facsimile would put the old
- * placeholder back under a more reassuring name.
- */
 export function reviewPageFacsimile(record: DemoRecord): DemoPageFacsimile {
   const paperFields = record.fields.filter((field) => field.source === "paper");
   if (paperFields.length === 0) {
@@ -1157,16 +961,6 @@ export function reviewPageFacsimile(record: DemoRecord): DemoPageFacsimile {
 }
 
 const CAPTURE_META: Record<string, DemoCaptureMeta> = {
-  // -------------------------------------------------------------------------
-  // THE PACKET PAGES. These carried NO metadata at all, which is why the
-  // lightbox's `What was recorded` panel opened empty on the one capture the
-  // operator was most likely to open. They now serve the same things a real
-  // extraction serves — and the SHAPE of that record is this repo's own
-  // (`data/i9/extracted/*.records.json`: per-field values, the three
-  // `originallyMissing` / `illegible` / `notes` arrays, `sourcePdf`,
-  // `sourcePage`). Every VALUE is synthetic; the scans are live HR documents
-  // and are read for their schema and never for their contents.
-  // -------------------------------------------------------------------------
   "oath-summer::Packet page 1": {
     step: "OCR extraction",
     system: "i9",
@@ -1356,8 +1150,6 @@ const CAPTURE_META: Record<string, DemoCaptureMeta> = {
       ],
     },
   },
-  // An I-9 SECTION 1 page, so the viewer is exercised against the other form
-  // kind the corpus knows. Same synthetic-values rule.
   "i9-m-19::Section 1 p22": {
     step: "Roster match",
     system: "i9",
@@ -1588,7 +1380,6 @@ const CAPTURE_META: Record<string, DemoCaptureMeta> = {
     size: VIEWPORT,
   },
 
-  // EC packet — both frames from OCR extraction; the rejected page never left that step.
   "ec-packet::Packet page 1": {
     step: "OCR extraction",
     system: "i9",
@@ -1611,10 +1402,6 @@ const CAPTURE_META: Record<string, DemoCaptureMeta> = {
   },
 };
 
-// ===========================================================================
-// 5. The projection — fetch by id, derive identity from the row
-// ===========================================================================
-
 const RESULT_BY_STATUS: Partial<Record<ProposedStatus, DemoReceiptResult>> = {
   verifiedDone: "verified-done",
   doneWarnings: "done-with-warnings",
@@ -1622,24 +1409,12 @@ const RESULT_BY_STATUS: Partial<Record<ProposedStatus, DemoReceiptResult>> = {
   failed: "failed",
 };
 
-/**
- * The verdict is DERIVED, never authored. A run that failed after landing real
- * writes is a PARTIAL outcome — doc 12's enum has that word precisely so a
- * packet with 11 confirmations and 1 casualty cannot be filed under "failed"
- * (which reads as "nothing happened") or under "done" (which reads as a lie).
- */
 export function deriveReceiptResult(status: ProposedStatus, members: DemoReceiptMember[] | undefined): DemoReceiptResult {
   const base = RESULT_BY_STATUS[status] ?? "partial";
   if (base === "failed" && members?.some((m) => m.readBack === "verified")) return "partial";
   return base;
 }
 
-/**
- * doc 12 §2.3's receipt invariant, re-checked at render time: `verified-done`
- * requires verified confidence, every mandatory criterion met, and no member
- * left unfinished. The surface calls this and refuses to print a green verdict
- * that fails it, rather than trusting the fixture that produced it.
- */
 export function receiptInvariant(receipt: DemoRunReceipt): string | null {
   if (receipt.result !== "verified-done") return null;
   if (receipt.confidence !== "verified") {
@@ -1655,12 +1430,10 @@ export function receiptInvariant(receipt: DemoRunReceipt): string | null {
   return null;
 }
 
-/** how much of this receipt is a claim about a TEST instance rather than a filing */
 export function testInstanceSystems(receipt: DemoRunReceipt): SystemKey[] {
   return (Object.keys(receipt.resolvedInstance) as SystemKey[]).filter((s) => receipt.resolvedInstance[s] === "test");
 }
 
-/** `evidence.receiptId` on the row → the full record. Null when none is served. */
 export function receiptFor(row: DemoRow): DemoRunReceipt | null {
   const id = row.evidence.receiptId;
   if (!id) return null;
@@ -1716,15 +1489,11 @@ export function receiptFor(row: DemoRow): DemoRunReceipt | null {
   };
 }
 
-/** `evidence.failureId` on the row → the full record. Null when none is served. */
 export function failureFor(row: DemoRow): DemoFailureRecord | null {
   const id = row.evidence.failureId;
   if (!id) return null;
   const spec = FAILURE_SPECS[id] ?? (id.startsWith("fail-ic-m") ? i9MemberFailure(row, id) : undefined);
   if (!spec) return null;
-  // A group can carry a MEMBER's failure id (the packet's `evidence.failureId`
-  // points at the signer that failed). Identity comes from the row the failure
-  // actually happened on, so a mirrored record never claims the parent's trace.
   const owner = spec.ownerRowId ? (DEMO_ROWS[spec.ownerRowId] ?? row) : row;
   return {
     ...spec,
@@ -1737,11 +1506,6 @@ export function failureFor(row: DemoRow): DemoFailureRecord | null {
   };
 }
 
-/**
- * The receipt capture gallery's model. Built from the row's OWN `shots` so the
- * gallery and lightbox can never show different sets, enriched with whatever
- * the capture store serves for that row and label.
- */
 export function capturesFor(row: DemoRow): DemoCapture[] {
   return row.shots.map((shot, i) => {
     const meta = CAPTURE_META[`${row.id}::${shot.label}`];
@@ -1751,24 +1515,13 @@ export function capturesFor(row: DemoRow): DemoCapture[] {
       kind: shot.kind,
       failure: shot.kind === "error",
       ...meta,
-      // Fixture `step` wins when meta is absent; meta wins when both exist
-      // (richer CAPTURE_META stays authoritative for authored captures).
       step: meta?.step ?? shot.step,
     };
   });
 }
 
-/** Captures with no authored workflow step — kept last, never invent a fake name. */
 export const CAPTURE_STEP_UNSCOPED = "Unscoped";
 
-/**
- * Group captures by the workflow step they were taken on — same order idea as
- * the Data ledger: the run's own `steps[]` first, then any leftover step names
- * in first-seen order, with unscoped frames last.
- *
- * Kind filters (All / Errors / Steps) stay orthogonal — call this on the
- * already-filtered list.
- */
 export function groupCapturesByStep(
   captures: readonly DemoCapture[],
   stepOrder?: readonly string[],
@@ -1808,25 +1561,6 @@ export const CAPTURE_KIND_LABEL: Record<DemoCaptureKind, string> = {
   confirmation: "Confirmations",
 };
 
-// ---------------------------------------------------------------------------
-// Identity-candidate captures — fetch by id, like every other record here
-// ---------------------------------------------------------------------------
-
-/**
- * The capture of ONE candidate as it appeared in the source system at the
- * moment the run stopped to ask.
- *
- * An identity gate that shows two names and no pictures is asking the operator
- * to choose between two strings. These are what makes that a choice between two
- * PEOPLE: the search result, the person page, the document the name was typed
- * off. They are captured at identity-resolution time — the page is gone by the
- * time anybody reads the gate — and retained with the run for as long as the
- * run's evidence is retained.
- *
- * Keyed by `captureId` and fetched by id, exactly like `receiptFor` and
- * `failureFor`: a candidate whose id resolves to nothing has NO capture and the
- * surface says so. It never borrows a neighbour's.
- */
 const CANDIDATE_CAPTURES: Record<string, DemoCapture> = {
   "cap-ident-sep-maria-input": {
     id: "cap-ident-sep-maria-input",
@@ -1916,19 +1650,10 @@ const CANDIDATE_CAPTURES: Record<string, DemoCapture> = {
   },
 };
 
-/** the identity-candidate capture behind a `captureId`, or nothing */
 export function candidateCaptureFor(captureId: string | undefined): DemoCapture | undefined {
   return captureId ? CANDIDATE_CAPTURES[captureId] : undefined;
 }
 
-// ===========================================================================
-// 6. Export — the three exports the operator actually asked for
-// ===========================================================================
-
-/**
- * The run as text: what a bug report gets pasted into. Built from the row's own
- * served lines, so it cannot say anything the Logs tab does not.
- */
 export function exportRunLogsText(row: DemoRow): string {
   const head = [
     `# ${row.displayName ?? row.title} — ${row.workflow.label}`,
@@ -1946,7 +1671,6 @@ export function exportRunLogsText(row: DemoRow): string {
   return [...head, ...body, ""].join("\n");
 }
 
-/** the run as JSON — the row, its receipt and its failure record, exactly as served */
 export function exportRunJson(row: DemoRow): string {
   return JSON.stringify(
     {
@@ -1983,7 +1707,6 @@ export function exportRunJson(row: DemoRow): string {
   );
 }
 
-/** the bundle manifest as JSON — what `explain run --bundle` would write */
 export function exportBundleJson(failure: DemoFailureRecord): string {
   return JSON.stringify({ exportedAt: new Date().toISOString(), failure }, null, 2);
 }

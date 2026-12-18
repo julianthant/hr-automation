@@ -1,10 +1,6 @@
 import { Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * Was this field blank on the paper form? Shared by every record view that
- * renders `RecordField` (oath + EC twins, extracted 2026-06-11).
- */
 export function recordFieldMissing(
   record: { originallyMissing?: string[] | null },
   fieldKey: string,

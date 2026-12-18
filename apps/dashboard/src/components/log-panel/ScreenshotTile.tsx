@@ -35,16 +35,6 @@ function formatTileTime(ts: number): { short: string; full: string } {
   };
 }
 
-/**
- * One image-forward gallery tile representing a whole capture event. A
- * single-file capture is an ordinary tile; a multi-slice capture (a tall Kuali
- * form, a long grid) is a FOLDER — the cover is the first slice, a persistent
- * `Layers · N` badge marks it as a stack, and a bottom strip invites opening
- * the gallery. Clicking either opens the lightbox: a folder lands on its first
- * slice and the operator pages down through all of them; the whole capture
- * shows as one tile so it never floods the grid. Error captures keep a
- * persistent destructive ring so they stay visible even in the "All" view.
- */
 export function ScreenshotTile({
   group,
   onOpen,

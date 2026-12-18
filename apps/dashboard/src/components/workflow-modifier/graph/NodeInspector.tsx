@@ -66,15 +66,10 @@ interface NodeInspectorProps {
   draft: WorkflowOverride;
   onChange: (next: WorkflowOverride) => void;
   onClose: () => void;
-  /** Patch an intent (custom/note/group) node's data. */
   onUpdateIntent: (id: string, patch: Record<string, unknown>) => void;
-  /** Remove an intent node from the canvas. */
   onRemoveIntent: (id: string) => void;
-  /** Edit a step lane's dropped op (data-flow vars / note). */
   onUpdateAddedOp: (step: string, addedId: string, patch: Partial<ActionNodeData>) => void;
-  /** Remove a step lane's dropped op. */
   onRemoveAddedOp: (step: string, addedId: string) => void;
-  /** `dialog` = centered modal (leaves the Data Bank sidebar visible). */
   presentation?: "overlay" | "dialog";
 }
 
@@ -91,11 +86,6 @@ const INSPECTOR_TITLES: Record<string, string> = {
   [NODE_GROUP]: "Group",
 };
 
-/**
- * Right-side editor panel for the selected node. It reuses the blueprint's
- * SchemeHotspot + sparse setters verbatim — editing here mutates the same draft
- * override the blueprint did, so the live preview + save path are unchanged.
- */
 export function NodeInspector({
   node,
   data,
@@ -187,7 +177,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-// ── Row ─────────────────────────────────────────────────────────────────────
 function RowInspector({
   data,
   draft,
@@ -281,7 +270,6 @@ function RowInspector({
   );
 }
 
-// ── Step ────────────────────────────────────────────────────────────────────
 function StepInspector({
   node,
   data,
@@ -428,7 +416,6 @@ function StepInspector({
   );
 }
 
-// ── Rich review detail (shared by step + ops lanes) ────────────────────────────
 function SectionLabel({ children, hint }: { children: React.ReactNode; hint?: string }): JSX.Element {
   return (
     <div className="space-y-0.5">
@@ -438,7 +425,6 @@ function SectionLabel({ children, hint }: { children: React.ReactNode; hint?: st
   );
 }
 
-/** The "what this step actually does" block: stats, data flow, every op in full, notes, source. */
 function StepReviewDetail({
   ops,
   bankNote,
@@ -454,8 +440,6 @@ function StepReviewDetail({
 
   return (
     <div className="space-y-4">
-      {/* Data flow — the consolidated vars crossing this step's boundary. The card
-          already lists the ops (with per-op pills); this is the rollup view. */}
       {reads.length || writes.length ? (
         <section className="space-y-2">
           <SectionLabel>Data flow</SectionLabel>
@@ -512,7 +496,6 @@ function DataFlowRow({ dir, varName, label }: { dir: "in" | "out"; varName: stri
   );
 }
 
-// ── Ops lane (display-only mined step with no presentation step) ────────────────
 function OpsLaneInspector({ node }: { node: GraphNode }): JSX.Element | null {
   if (node.type !== NODE_OPS_LANE) return null;
   return (
@@ -532,7 +515,6 @@ function OpsLaneInspector({ node }: { node: GraphNode }): JSX.Element | null {
   );
 }
 
-// ── Coordinator ───────────────────────────────────────────────────────────────
 function CoordinatorInspector({
   data,
   draft,
@@ -576,7 +558,6 @@ function CoordinatorInspector({
   );
 }
 
-// ── Prep ────────────────────────────────────────────────────────────────────
 function PrepInspector({
   data,
   draft,
@@ -620,7 +601,6 @@ function PrepInspector({
   );
 }
 
-// ── Member ──────────────────────────────────────────────────────────────────
 function MemberInspector({
   data,
   draft,
@@ -699,7 +679,6 @@ function MemberInspector({
   );
 }
 
-// ── Action primitive (from the Data Bank) ─────────────────────────────────────
 function ActionInspector({
   node,
   onUpdate,
@@ -783,11 +762,9 @@ function ActionInspector({
   );
 }
 
-// ── Design-intent nodes (custom / note / group) ───────────────────────────────
 const TEXT_INPUT_CLASS =
   "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
-// ── A dropped-in op, edited inline from its step's inspector ───────────────────
 function AddedOpEditor({
   op,
   onUpdate,

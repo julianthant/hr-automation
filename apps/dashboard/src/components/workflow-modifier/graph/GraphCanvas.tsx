@@ -49,16 +49,12 @@ import {
   type AddedLaneOp,
 } from "./graph-types.js";
 
-/** The bare step under a drag/drop, via the React Flow node DOM wrapper's
- *  `data-id` — null when the event isn't over a step lane (empty pane, a palette,
- *  the row/coordinator). */
 function stepNodeIdAtTarget(target: EventTarget | null): string | null {
   const el = target instanceof HTMLElement ? target.closest(".react-flow__node") : null;
   const id = el?.getAttribute("data-id");
   return id ? parseStepNodeId(id) : null;
 }
 
-/** Canvas actions the page registers for the permanent Data Bank sidebar. */
 export interface GraphCanvasActions {
   getModel: () => GraphModel;
   addActionNode: (op: DataBankOperation) => void;
@@ -67,12 +63,9 @@ export interface GraphCanvasActions {
   addAnnotation: (kind: AnnotateKind) => void;
 }
 
-/** The lifted, page-owned view controller — focus / collapse / data-flow / fit
- *  state shared between the merged sidebar and the canvas. */
 export interface CanvasViewState {
   bank: DataBank | null;
   dataFlowOn: boolean;
-  /** Dry-run overlay: annotate where a dry run diverges from a live run. */
   dryRunOn: boolean;
   collapsedIds: Set<string>;
   onToggleCollapsed: (id: string) => void;
@@ -85,21 +78,14 @@ interface GraphCanvasProps extends CanvasViewState {
   workflowName: string;
   draft: WorkflowOverride;
   onDraftChange: (next: WorkflowOverride) => void;
-  /** Intent nodes + positions from the saved design spec (null = none/loading done). */
   designOverlay: DesignOverlay | null;
-  /** Ops the operator dropped into step lanes, keyed by bare step (page-owned). */
   addedOps: Record<string, AddedLaneOp[]>;
-  /** Drop a Data Bank op into a step lane. */
   onAddOpToStep: (step: string, op: DataBankOperation) => void;
-  /** Remove a dropped op from a step lane. */
   onRemoveAddedOp: (step: string, addedId: string) => void;
-  /** Edit a dropped op's data-flow vars / note. */
   onUpdateAddedOp: (step: string, addedId: string, patch: Partial<ActionNodeData>) => void;
-  /** Expose add-node helpers to the page's Data Bank sidebar. */
   actionsRef: RefObject<GraphCanvasActions | null>;
 }
 
-/** Lanes + the presentation spine round-trip to the override; ops lanes are display. */
 function isConfigType(t?: string): boolean {
   return (
     t === NODE_ROW ||
@@ -115,7 +101,6 @@ function isLaneType(t?: string): boolean {
   return t === NODE_STEP || t === NODE_OPS_LANE;
 }
 
-/** MiniMap dot color by node family — token vars only (no raw color). */
 function miniMapNodeColor(node: GraphNode): string {
   if (node.type === NODE_OPS_LANE) return "var(--log-violet)";
   if (node.type === NODE_ACTION) return "var(--log-cyan)";
@@ -131,7 +116,6 @@ function miniMapNodeColor(node: GraphNode): string {
   return "var(--muted-foreground)";
 }
 
-/** Seed: config nodes (positions overlaid from the saved spec) + saved intent nodes. */
 function buildInitial(configNodes: GraphNode[], overlay: DesignOverlay | null): GraphNode[] {
   const pos = overlay?.positions ?? {};
   const config = configNodes.map((n) => (pos[n.id] ? { ...n, position: pos[n.id] } : n));
@@ -142,8 +126,6 @@ function buildInitialEdges(configEdges: GraphEdge[], overlay: DesignOverlay | nu
   return overlay?.customEdges?.length ? [...configEdges, ...overlay.customEdges] : configEdges;
 }
 
-/** Re-sync config-node data from a fresh projection; preserve intent nodes +
- *  selection + manual positions (lanes follow layout so reorder visibly moves). */
 function syncNodes(curr: GraphNode[], nextConfig: GraphNode[]): GraphNode[] {
   const currIntent = curr.filter((n) => !isConfigType(n.type));
   const byId = new Map(curr.map((n) => [n.id, n]));
@@ -190,7 +172,6 @@ function GraphCanvasInner({
   const { screenToFlowPosition, fitView, getNode, setCenter } = useReactFlow();
   const [dropTargetStep, setDropTargetStep] = useState<string | null>(null);
 
-  // The workflow's REAL mined automation, grouped by presentation step.
   const workflowBank = useMemo(
     () => bank?.workflows.find((w) => w.workflow === workflowName),
     [bank, workflowName],
@@ -200,23 +181,16 @@ function GraphCanvasInner({
     [workflowBank, data.base.steps],
   );
 
-  // Where a dry run diverges from a live run (gate / skipped steps + the verbatim
-  // boundary), derived from the same mined bank. Drives the "Dry run" overlay.
   const dryRunDiff = useMemo(() => deriveWorkflowDryRunDiff(workflowBank), [workflowBank]);
 
-  // Per-step data-bank metadata (note / source file) for the inspector detail.
   const stepMeta = useMemo(() => {
     const m = new Map<string, { note?: string; sourceRef?: string }>();
     for (const s of workflowBank?.steps ?? []) m.set(s.step, { note: s.note, sourceRef: s.sourceRef });
     return m;
   }, [workflowBank]);
 
-  // Project the config + nest each step's mined ops into its lane; append any
-  // unmapped mined step as a read-only ops lane to the right of the pipeline.
   const configModel = useMemo<GraphModel>(() => {
     const projected = overrideToGraph(data.base, draft, workflowName);
-    // Config nodes (the pipeline spine) are NOT deletable — only operator-placed
-    // action/intent nodes + drawn edges can be removed with the Delete key.
     const nodes: GraphNode[] = projected.nodes.map((n) =>
       n.type === NODE_STEP
         ? ({
@@ -253,9 +227,6 @@ function GraphCanvasInner({
   );
   const dropCount = useRef(0);
 
-  // Keep config nodes in sync with the projected model (driven by the draft).
-  // Operator-drawn custom edges are NOT derived from the config, so preserve them
-  // across the re-sync (a draft keystroke must not wipe a hand-drawn link).
   const [projection, setProjection] = useState(configModel);
   if (projection !== configModel) {
     setProjection(configModel);
@@ -263,7 +234,6 @@ function GraphCanvasInner({
     setEdges([...configModel.edges, ...edges.filter(edge => edge.type === EDGE_CUSTOM)]);
   }
 
-  // Hand-drawn connections become custom (design-intent) edges.
   const onConnect = useCallback(
     (c: Connection) => {
       setEdges((eds) =>
@@ -277,7 +247,6 @@ function GraphCanvasInner({
   );
 
 
-  // ── Focus (sidebar → frame a lane, dim the rest) ───────────────────────────────
   const focusNode = useCallback(
     (id: string) => {
       setNodes((curr) => curr.map((n) => ({ ...n, selected: n.id === id })));
@@ -298,7 +267,6 @@ function GraphCanvasInner({
     [getNode, setCenter, fitView, setNodes, reducedMotion, wrapperRef],
   );
 
-  // ── Data-flow overlay (lane→lane var links; toggled from the sidebar) ───────────
   const dataFlowEdges = useMemo(() => {
     const lanes: { nodeId: string; ops: ActionNodeData[] }[] = [];
     const steps = configModel.nodes.filter((n): n is StepGraphNode => n.type === NODE_STEP);
@@ -321,7 +289,6 @@ function GraphCanvasInner({
     [edges, dataFlowOn, dataFlowEdges],
   );
 
-  // ── Inspector (single-selection) ──────────────────────────────────────────────
   const selectedNode = useMemo(() => {
     const sel = nodes.filter((n) => n.selected);
     return sel.length === 1 ? sel[0] : null;
@@ -378,9 +345,6 @@ function GraphCanvasInner({
     addAnnotation: addIntentNode,
   }), [nodes, edges, addActionNode, addIntentNode, focusNode, fitView, reducedMotion]);
 
-  // ── Drag-and-drop from the Data Bank palette ───────────────────────────────────
-  // Drop ON a step lane → the op joins that step (an "added" row); drop on empty
-  // canvas → a standalone, connectable action node at the cursor.
   const onDragOver = useCallback((e: React.DragEvent) => {
     if (!e.dataTransfer.types.includes(DATA_BANK_DRAG_MIME)) return;
     e.preventDefault();
@@ -536,15 +500,6 @@ function GraphCanvasInner({
   );
 }
 
-/**
- * The step-lane canvas for one workflow. The presentation spine (row → step lanes
- * → delegation) is the editable object; each lane NESTS the step's real mined ops
- * as collapsible rows, and lane→lane data-flow links can be toggled on. The merged
- * sidebar (in the page) navigates + focuses and owns the view controller; the
- * inspector edits the selected node; config edits flow through the sparse `draft`
- * override (live preview). The parent keys this by workflow + design-loaded so it
- * mounts once with the saved overlay applied.
- */
 export function GraphCanvas(props: GraphCanvasProps): JSX.Element {
   const wrapperRef = useRef<HTMLDivElement>(null);
   return (

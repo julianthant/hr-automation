@@ -9,22 +9,11 @@ import { computeVisibleIds, DemoQueue, type DemoFilter, type DemoQueueState, typ
 import { DemoCatalogView } from "./DemoCatalogView";
 import { DemoUiKit } from "./DemoUiKit";
 import { CommandResultFeed, ConfirmCommandDialog, toastAppliedCommandResult, type PendingCommand } from "./DemoActions";
-/* The run-START half: ONE Run Modal for every workflow, plus the spreadsheet
-   intake it hands off to. It is mounted at the SHELL ROOT rather than in the
-   queue toolbar, because "start any workflow from anywhere" has to hold on the
-   Settings / Archive / Explorer / Report takeovers too — none of which draw a
-   toolbar. Everything the modal renders comes off the workflow descriptor's own
-   `start` capability (`demo-wire.ts`). */
 import { DemoRunStartButton, DemoRunStartSurfaces } from "./DemoRunStart";
 import { RenameRunDialog, type PendingRename } from "./DemoRunIdentity";
 import { submitDemoCommand, type DemoCommandResult } from "./demo-commands";
 import type { ActionDescriptorWire } from "./demo-wire";
 import { DemoQueueToolbar, runBulkCommand, type BulkOutcome } from "./DemoBulkBar";
-/* Tier 4b: the periphery — Settings (provenance · System URLs · budgets ·
-   doctor · storage health · version registry), the read-only Archive, the
-   Explorer and the activity report. Self-contained: everything they need
-   lives in Demo{Settings,VersionBump,Archive,Explorer,ActivityReport}.tsx and
-   demo-{settings,archive,explorer,report}-wire.ts. */
 import { DemoSettingsPage, DemoStorageBanner, type SettingsSectionKey } from "./DemoSettings";
 import { DemoArchivePage } from "./DemoArchive";
 import { DemoExplorerPage } from "./DemoExplorer";
@@ -45,8 +34,6 @@ import {
   topLevelRows,
   useWorkflowPanelMode,
 } from "./DemoShell";
-// Row lookups go through the ALL-DAYS map: a row selected from a prior day must
-// open exactly like a row from today.
 import { ALL_DEMO_ROWS as DEMO_ROWS, DEMO_DAY, dayOfRow } from "./demo-days";
 import {
   canGoBack,
@@ -82,23 +69,7 @@ import {
   memberAttentionIds,
 } from "./demo-data";
 
-/**
- * DEV-ONLY — `?view=rebuild-demo`. The rebuild's target frontend as a living
- * demo: the full shell (Top Bar · Workflow Panel · Status Bar · Queue · Log
- * Panel · Session Panel) over one typed world model, where every surface
- * derives from the row you selected.
- *
- * Selecting a Workflow Panel entry genuinely scopes the view: the Status Bar
- * counts, the queue rows and the rail badge all read the same scoped row set
- * through the same counting path, so no two of them can disagree.
- *
- * Keyboard: j/k move · n next attention · Enter open group / drill-in ·
- * Esc back · c mark member checked · 1–4 switch tabs.
- */
-
 export function RebuildDemo() {
-  // Graphite Warm / Paper Ink — one product, two compositions. Owned here
-  // because the attribute belongs on the demo's root, not on a leaf.
   const { theme, toggleTheme } = useDemoTheme();
   const [navHistory, setNavHistory] = useState<DemoNavHistory>(() =>
     initNavHistory({ workflow: DEFAULT_WORKFLOW, rowId: "oath-summer", tab: null }),
@@ -109,65 +80,29 @@ export function RebuildDemo() {
     setNavHistory(prev => pushPlace(prev, { ...prev.places[prev.index], tab: next }));
   }, []);
   const [shellView, setShellView] = useState<DemoShellView>("queue");
-  /**
-   * Which Settings section the gear opens on. The gear itself always lands on
-   * the first one; the Top Bar's keyboard popover has its own route straight to
-   * Help → Keyboard, so a control that shows the shortcut list can reach the
-   * page that holds the same list.
-   */
   const [settingsSection] = useState<SettingsSectionKey>("general");
-  // Floating window · icon · docked sidebar, persisted. The 200px column is a
-  // choice now rather than a tax, and the default costs the panels nothing.
   const { mode: panelMode, setMode: setPanelMode, cycleMode: cyclePanelMode, opened: panelOpened } = useWorkflowPanelMode();
-  // the day partition every surface reads — the top bar's date IS this value
   const [day, setDay] = useState(DEMO_DAY);
   const [view, setView] = useState<DemoView>({ kind: "queue" });
   const [filter, setFilter] = useState<DemoFilter>("all");
-  // Groups default collapsed, but a group auto-expands when a member is stuck
-  // on you or has broken — you should never have to open a row to find that
-  // out. The seed used to be gated on the member count as well, which is a
-  // condition that no longer exists: there is ONE member shape now, so what a
-  // group is holding decides whether it opens, never how much of it.
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
     () => new Set(Object.values(DEMO_ROWS).filter((r) => r.rowType === "group" && groupNeedsExpanding(r)).map((r) => r.id)),
   );
   const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(
     () => new Set(Object.values(DEMO_ROWS).filter((r) => r.checkedByDefault).map((r) => r.id)),
   );
-  /**
-   * Which member wells are grown to their tall shape. Empty at rest, because a
-   * queue that boots with three 20-line wells open is a queue with no rows on
-   * screen — expansion is a thing the operator asks for, per row.
-   */
   const [openWells, setOpenWells] = useState<ReadonlySet<string>>(() => new Set());
-  /* Which storage snapshot the mock server is serving. Degraded is a real
-     served state, not a UI mood — it drives the app-wide banner AND the
-     server's refusal of every settings write. Switched from Settings →
-     Storage health. */
   const [storage, setStorage] = useState<StorageMode>("read-write");
-  /* The one Run Modal. Shell-owned so `r` reaches it from every view, and so it
-     always opens on the panel the operator is standing in. */
   const [runStartOpen, setRunStartOpen] = useState(false);
-  /* Radix traps FOCUS while a dialog is open, but a window keydown listener
-     still fires — so j/k kept moving the queue selection behind an open modal
-     and the operator came back to a different row than the one they left. */
   const modalOpen = useDsModalOpen();
   const queue = useToastQueue();
   const { toast } = queue.value;
 
-  // ---- sort + bulk selection --------------------------------------------
   const [sort, setSort] = useState<DemoSortKey>("attention");
   const [selectMode, setSelectMode] = useState(false);
   const [bulkIds, setBulkIds] = useScopedState<ReadonlySet<string>>(JSON.stringify([activeWorkflow, filter]), new Set());
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
 
-  /**
-   * Operator-given names. The demo's mock server would persist `displayName`
-   * on the row; here the projection is a module constant, so the rename is
-   * applied as an OVERLAY at read time — which is also why the overlay patches
-   * the rename descriptor's own label. The client still renders only what the
-   * (mock) server sent; this function IS that server.
-   */
   const [renames, setRenames] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [pendingRename, setPendingRename] = useState<PendingRename | null>(null);
   const withIdentity = useCallback(
@@ -183,19 +118,14 @@ export function RebuildDemo() {
     [renames],
   );
 
-  // ---- command state -----------------------------------------------------
-  // Results are kept, never collapsed: a conflict and a rejection are outcomes
-  // the operator has to SEE, and a partial vector may never read as "Done".
   const [results, setResults] = useState<DemoCommandResult[]>([]);
   const [pending, setPending] = useState<PendingCommand | null>(null);
-  // rows the operator force-refreshed after a conflict — the new CAS token
   const [refreshedVersions, setRefreshedVersions] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   const select = useCallback((id: string, workflow?: string) => {
     setNavHistory(prev => selectPlace(prev, workflow ?? prev.places[prev.index].workflow, id, DEMO_ROWS[id]?.wfLabel, null));
   }, []);
 
-  /** open another Workflow Panel entry and land on a specific row inside it */
   const openPanel = useCallback(
     (workflow: string, id: string) => {
       setFilter("all");
@@ -205,12 +135,6 @@ export function RebuildDemo() {
     [select],
   );
 
-  /**
-   * A link from search or a notification. It carries the row's DAY as well as
-   * its panel, because a row from Wednesday cannot be selected while the app is
-   * looking at Friday — the date has to move with the selection or the operator
-   * lands on an empty queue.
-   */
   const navigateTo = useCallback(
     (workflow: string, id: string, rowDay: string) => {
       setDay(rowDay);
@@ -236,12 +160,6 @@ export function RebuildDemo() {
     [refreshedVersions, tick, toast],
   );
 
-  /**
-   * The ONE entry point for every control in the demo. Navigation moves the
-   * view; a command with server-authored confirm copy asks first; everything
-   * else goes straight to the mock service. Note what is NOT here: no status
-   * check, no per-button special case. The descriptor decides.
-   */
   const runAction = useCallback(
     (row: DemoRow, action: ActionDescriptorWire): DemoCommandResult | void => {
       if (action.kind === "navigation") {
@@ -253,14 +171,10 @@ export function RebuildDemo() {
         } else select(row.id);
         return;
       }
-      // Rename is the one command that asks for a VALUE rather than a
-      // confirmation, so it opens its own dialog before it is submitted.
       if (action.command === "rename") {
         setPendingRename({ row, action });
         return;
       }
-      // D16 keeps group cancel exempt from confirmation by construction: the
-      // cancel-tree descriptor carries no `confirm`, so it lands here directly.
       if (action.confirm) {
         setPending({ row, action });
         return;
@@ -270,10 +184,6 @@ export function RebuildDemo() {
     [dispatchCommand, select],
   );
 
-  // ONE scoped row set, for ONE day. The rail badge, the Status Bar and the
-  // queue are all computed from this, through `countRows` — so changing the
-  // date moves every count with the rows, never one without the other.
-  // Operator renames ride along as a read-time overlay.
   const dayRows = useMemo(() => topLevelRows(day).map(withIdentity), [day, withIdentity]);
   const scopedRows = useMemo(() => rowsForWorkflow(dayRows, activeWorkflow), [dayRows, activeWorkflow]);
   const counts = useMemo(() => countRows(scopedRows), [scopedRows]);
@@ -295,16 +205,8 @@ export function RebuildDemo() {
     [view, filter, selectedId, checkedIds, expandedGroups, openWells, sort, selectMode, bulkIds, tick, activeWorkflow],
   );
 
-  /** the top-level rows on screen right now — all Select all may ever take */
   const bulkCandidates = useMemo(() => scopedRows.filter((r) => rowInBucket(r, filter)), [scopedRows, filter]);
 
-  /**
-   * Moving the date re-anchors the selection inside the new day's corpus.
-   * The selection has to stay inside the panel you are looking at, or the
-   * detail panel describes a row the queue does not hold — so it lands on this
-   * workflow's first row for the new day, and only follows the day elsewhere
-   * when this workflow has nothing on it.
-   */
   const changeDay = useCallback(
     (next: string) => {
       setDay(next);
@@ -380,11 +282,9 @@ export function RebuildDemo() {
     setNavHistory(next);
   }, [navHistory]);
 
-  /** what each control will actually do, named on its face rather than guessed at */
   const navBackTo = navDestinationLabel(navHistory, "back", (id) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title);
   const navForwardTo = navDestinationLabel(navHistory, "forward", (id) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title);
 
-  // ---- keyboard flow -----------------------------------------------------
   const navigateRows = useCallback((e: KeyboardEvent) => {
     const visible = computeVisibleIds(scopedRows, { view, filter, expandedGroups, sort });
     const idx = visible.indexOf(selectedId);
@@ -409,8 +309,6 @@ export function RebuildDemo() {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    // A dialog owns the keyboard while it is open — including Escape, which
-    // Radix answers itself. Nothing behind it may move.
     if (modalOpen || target?.closest("[data-ds-toast-viewport]")) return;
 
     if (e.key === "r") {
@@ -432,10 +330,6 @@ export function RebuildDemo() {
         setView({ kind: "drill", groupId: row.id });
       }
     } else if (e.key === "Escape") {
-      // Escape dismisses the INNERMOST thing: back out of a drill-in first,
-      // and only once you are at the top level does it minimise the panel.
-      // Reversing that would make drill-out unreachable while the panel is
-      // showing, which is its default state.
       if (view.kind === "drill") {
         e.preventDefault();
         setView({ kind: "queue" });
@@ -468,8 +362,6 @@ export function RebuildDemo() {
   const openExample = useCallback(
     (id: string) => {
       setShellView("queue");
-      // Land in the example's OWN panel. With no all-workflows view there is
-      // nowhere neutral to open it, and the row's workflow is the honest one.
       setFilter("all");
       setView({ kind: "queue" });
       setDay(DEMO_ROWS[id]?.enqueuedAt.slice(0, 10) ?? DEMO_DAY);
@@ -478,36 +370,9 @@ export function RebuildDemo() {
     [select],
   );
 
-  // The theme attribute rides the demo's own root so the DOM says which of the
-  // pair is showing; `useDemoTheme` has already stamped <html> and <body> for
-  // the portalled overlays (see `ds/theme.ts`).
-  //
-  // THAT ROOT IS ALSO THE OUTERMOST NODE, above both providers, and that is
-  // load-bearing rather than tidy: `ToastProvider` renders its viewport as a
-  // FRAGMENT sibling of its children, so with the providers on the outside the
-  // viewport was not a descendant of this element and inherited none of its
-  // custom properties. `--ds-toast-inset-bottom` therefore resolved to nothing
-  // and every toast sat on top of the Sessions bar — visible the moment the
-  // page was booted, and invisible to typecheck.
   return (
     <div ref={shortcuts}
       data-demo-theme={theme}
-      // THE TOAST FLOOR, and it clears the app's OWN chrome and nothing else.
-      //
-      // The viewport is `fixed` at the bottom of the WINDOW, and this shell is
-      // the only thing that knows what it has parked down there: the Session
-      // bar. That is one term, it is app-level, and it is the same on every
-      // view.
-      //
-      // It used to carry a second term — the band the run-detail panel's
-      // decision notice occupies — so that the two could never collide with a
-      // collapsed context rail. That term is GONE, and its absence is the fix
-      // the operator asked for: *"why is the toast notification affected by the
-      // notification in the log panel?"* Every toast in the product was riding
-      // 100px high because a panel-local reminder might exist. The notice now
-      // hangs off its panel's bottom-LEFT and the stack off the viewport's
-      // bottom-right, so they cannot converge on any layout and neither owes
-      // the other a pixel.
       style={
         { "--ds-toast-inset-bottom": "calc(var(--ds-h-bar) + var(--ds-space-loose))" } as CSSProperties
       }
@@ -536,8 +401,6 @@ export function RebuildDemo() {
         }}
       />
 
-      {/* A degraded dashboard says so on every view, not only on the page that
-          explains it — the operator has to know before they click, not after. */}
       <DemoStorageBanner storage={storage} onOpenSettings={() => setShellView("settings")} />
 
       {shellView === "settings" ? (
@@ -555,8 +418,6 @@ export function RebuildDemo() {
       ) : shellView === "report" ? (
         <DemoActivityReportPage day={day} />
       ) : shellView === "kit" ? (
-        /* every primitive in every state — the thing a builder skims BEFORE
-           choosing a component, so no surface hand-rolls one that exists */
         <div className="min-h-0 flex-1 overflow-y-auto">
           <DemoUiKit />
         </div>
@@ -564,8 +425,6 @@ export function RebuildDemo() {
         <DemoCatalogView onOpenExample={openExample} />
       ) : (
         <div className="flex min-h-0 flex-1">
-          {/* Docked only in `sidebar`. In the other two modes the panel costs
-              the queue and the detail panel no width at all. */}
           {panelMode === "sidebar" && (
             <DemoWorkflowSidebar
               mode={panelMode}
@@ -577,12 +436,6 @@ export function RebuildDemo() {
           )}
 
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {/* ONE bar above the panels now, not two. The Status Bar's ten
-                pills were a band of their own directly above a band of
-                unrelated controls; they are the middle GROUP of a single
-                composed bar — where you are and what you start on the left,
-                what you are looking at in the middle, how you are looking at it
-                on the right. Select mode adds a second band while it is on. */}
             <DemoQueueToolbar
               sort={sort}
               onSort={setSort}
@@ -608,7 +461,6 @@ export function RebuildDemo() {
               filters={<DemoStatusFilters counts={counts} active={filter} onSelect={setFilter} />}
             />
 
-            {/* conflict · rejected — persistent band; applied toasts instead */}
             <CommandResultFeed
               results={results}
               onDismiss={(id) => setResults((prev) => prev.filter((r) => r.id !== id))}
@@ -619,18 +471,6 @@ export function RebuildDemo() {
               }}
             />
 
-            {/* The panel REGION. It is the positioning context for the floating
-                Workflow Panel, so the window can overlay the panels without
-                ever covering the bars above them.
-                TWO thresholds, and they are deliberately different. THIS one
-                (1180) splits queue | detail. The DETAIL cell splits itself
-                again into shape · detail · context at 1280 (see `PanelRegion`).
-
-                In the three-panel layout, Queue and Context share one 376px
-                resting width. That is 28px wider than the former Context rail,
-                but narrower than the former 400/470px Queue, so the centre Logs
-                panel stays the largest column. The shared token is the contract:
-                neither side panel grows independently at wider viewports. */}
             <div className="relative min-h-0 flex-1">
             <div className="grid h-full grid-cols-1 gap-[var(--ds-shell-inset)] p-[var(--ds-shell-inset)] min-[1180px]:grid-cols-[var(--ds-w-side-panel)_minmax(0,1fr)]">
               <DemoQueue
@@ -641,10 +481,6 @@ export function RebuildDemo() {
                 day={day}
               />
 
-              {/* Nothing selected is a STATE, and it says the three things an
-                  empty state owes: what would be here, why it is not, and what
-                  to do. It is reached by switching workflows, so the reason is
-                  the switch — not a shrug. */}
               {selectedRow ? (
                 <DemoLogPanel
                   row={row}
@@ -688,13 +524,8 @@ export function RebuildDemo() {
 
       <DemoSessionPanel tick={tick} />
 
-      {/* ONE Run Modal, at the root, defaulting to the panel you are standing
-          in. Reachable by the toolbar's primary control and by `r` from every
-          view — including the takeovers, which have no toolbar at all. */}
       <DemoRunStartSurfaces open={runStartOpen} onOpenChange={setRunStartOpen} panelWorkflowLabel={activeWorkflow} />
 
-      {/* Destructive commands ask first — with the SERVER's own description of
-          the blast radius. Group cancel is deliberately not in this flow. */}
       <ConfirmCommandDialog
         pending={pending}
         onCancel={() => setPending(null)}
@@ -704,9 +535,6 @@ export function RebuildDemo() {
         }}
       />
 
-      {/* Rename asks for a value, then goes through the SAME command service as
-          everything else — so a stale view renaming a row still comes back a
-          conflict, exactly like a retry would. */}
       <RenameRunDialog
         pending={pendingRename}
         onCancel={() => setPendingRename(null)}

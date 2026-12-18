@@ -8,30 +8,12 @@ import { postWorkflowActionRequest } from "@/components/hooks/useWorkflowActionD
 import { buildOperationTreeCancelRequest } from "@/lib/row-cancel-request";
 
 interface OperationCancelButtonProps {
-  /** Coordinator's workflow id. */
   workflow: string;
-  /** Coordinator's item id. */
   id: string;
-  /** Coordinator's runId — BFS root for the tree-cancel. */
   runId?: string;
-  /** Display subject for the toast (falls back to id). */
   subject?: string;
 }
 
-/**
- * "Cancel remaining" button for an operation coordinator (E2E-102).
- *
- * Posts `/api/cancel-queued` with `scope: "tree"` so the backend BFS
- * (`collectDescendants` in resolve-targets.ts) cancels every non-terminal
- * member linked by `parent_run_id` — queued members get the queued handler,
- * running members get the running handler — without touching sibling
- * operations. Terminal members (done/failed/skipped) are skipped by the BFS
- * automatically.
- *
- * The coordinator is a display row with no daemon task of its own; this
- * button is the ONE action that cancels the whole fan-out in a single click.
- * It is only rendered when non-terminal members exist (caller's gate).
- */
 export function OperationCancelButton({
   workflow,
   id,

@@ -4,7 +4,6 @@ import {
   type OperatorSettingsOverride,
 } from "@hr-automation/domain/settings/types";
 
-// Search uses the same labels and targets as the inputs, never their values.
 export const FIELDS = {
   general: {
     workspace: { id: "workspace-location", label: "Workspace folder" },
@@ -21,8 +20,6 @@ export const FIELDS = {
   },
 };
 
-/** POST replaces the override document. Update only edited keys so that hidden
- * preferences survive, including explicit defaults within an edited group. */
 export function settingsOverride(
   draft: OperatorSettings,
   saved: OperatorSettings,

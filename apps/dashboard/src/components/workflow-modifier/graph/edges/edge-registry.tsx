@@ -1,9 +1,3 @@
-// Custom edges + the module-constant edgeTypes registry. Edge `type` drives both
-// semantics and styling: sequence = pipeline order, delegation = fan-out,
-// fold = a step folded into a host, custom = an operator-drawn intent link.
-// Strokes are token vars (no raw color — architecture-guarded). Like nodeTypes,
-// edgeTypes MUST be a stable module-scope reference.
-
 import type { JSX } from "react";
 import { memo } from "react";
 import {
@@ -50,7 +44,6 @@ const DelegationEdge = memo((props: EdgeProps) => bezierEdge(props, DELEGATION_S
 const FoldEdge = memo((props: EdgeProps) => bezierEdge(props, FOLD_STYLE));
 const CustomEdge = memo((props: EdgeProps) => bezierEdge(props, CUSTOM_STYLE));
 
-/** A data-flow link carries the `{var}` as a small pill at its midpoint. */
 const DataFlowEdge = memo((props: EdgeProps) => {
   const [path, labelX, labelY] = getBezierPath({
     sourceX: props.sourceX,

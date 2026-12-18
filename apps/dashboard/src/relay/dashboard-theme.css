@@ -1,4 +1,3 @@
-/* Canonical semantic palette shared by Tailwind and dashboard DS aliases. */
 :root, [data-demo-theme="light"] {
   --ui-canvas: #f9f9f9;
   --ui-panel: #fdfdfd;
@@ -74,7 +73,6 @@
   --container-log-capture: 28.75rem;
 }
 
-/* Existing DS controls inherit the new palette only inside migrated surfaces. */
 .ui-theme-scope {
   --ds-fg: var(--ui-primary);
   --ds-fg-secondary: var(--ui-secondary);

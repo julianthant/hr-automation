@@ -1,19 +1,3 @@
-/**
- * Minimal multipart/form-data parser for one-shot file uploads.
- *
- * Reads the entire request body into memory (capped by `maxBytes`), then
- * splits on the boundary derived from the `Content-Type` header. Returns a
- * map of named parts; binary parts retain `filename` + `contentType` and
- * the raw bytes.
- *
- * Not streaming. Not RFC-complete (no nested multipart, no encoded
- * filenames). Sufficient for "PDF + a couple of small text fields" use
- * cases like the emergency-contact /api/prepare endpoint.
- *
- * Why not a dependency: busboy/formidable would add ~200KB of
- * transitive deps for ~80 lines of work. The dashboard server already
- * hand-rolls a JSON body parser inline; this matches that style.
- */
 import type { IncomingMessage } from "http";
 
 export interface MultipartFilePart {
@@ -41,10 +25,6 @@ export interface ParsedMultipart {
 const CRLF = Buffer.from("\r\n");
 const DOUBLE_CRLF = Buffer.from("\r\n\r\n");
 
-/**
- * Pull the boundary token out of a Content-Type header. Returns `undefined`
- * if the header is missing, isn't multipart, or has no boundary parameter.
- */
 export function parseBoundary(contentType: string | undefined): string | undefined {
   if (!contentType) return undefined;
   if (!/^multipart\/form-data\b/i.test(contentType.trim())) return undefined;
@@ -53,10 +33,6 @@ export function parseBoundary(contentType: string | undefined): string | undefin
   return m[2] ?? m[3];
 }
 
-/**
- * Find every occurrence of `needle` in `hay`. Returns a sorted list of
- * starting offsets. Used to slice the body on the boundary marker.
- */
 function findAll(hay: Buffer, needle: Buffer): number[] {
   const out: number[] = [];
   let from = 0;
@@ -69,7 +45,6 @@ function findAll(hay: Buffer, needle: Buffer): number[] {
   return out;
 }
 
-/** Parse one part's headers into a map (lowercased keys). */
 function parsePartHeaders(headerBuf: Buffer): Record<string, string> {
   const lines = headerBuf.toString("utf8").split("\r\n");
   const out: Record<string, string> = {};
@@ -82,11 +57,6 @@ function parsePartHeaders(headerBuf: Buffer): Record<string, string> {
   return out;
 }
 
-/**
- * Pull a parameter value out of a Content-Disposition header.
- * Example: `form-data; name="pdf"; filename="scan.pdf"` → `name` → `pdf`.
- * Tolerates both quoted and unquoted forms.
- */
 const DISPOSITION_PARAM_CACHE = new Map<string, RegExp>();
 function getDispositionParam(disposition: string, key: string): string | undefined {
   let re = DISPOSITION_PARAM_CACHE.get(key);
@@ -99,11 +69,6 @@ function getDispositionParam(disposition: string, key: string): string | undefin
   return m[1] ?? m[2];
 }
 
-/**
- * Parse a Buffer of `Content-Type: multipart/form-data; boundary=…` body
- * into named parts. Empty body or non-matching boundary returns an empty
- * result (no throw).
- */
 export function parseMultipartBuffer(body: Buffer, boundary: string): ParsedMultipart {
   const result: ParsedMultipart = { parts: [], files: {}, fields: {} };
   const dashBoundary = Buffer.from(`--${boundary}`);
@@ -111,8 +76,6 @@ export function parseMultipartBuffer(body: Buffer, boundary: string): ParsedMult
   if (offsets.length < 2) return result;
 
   for (let i = 0; i < offsets.length - 1; i++) {
-    // The bytes after the boundary marker can be either CRLF (a real part
-    // follows) or "--" (terminator). Skip terminator slices.
     const after = body.slice(
       offsets[i] + dashBoundary.length,
       offsets[i] + dashBoundary.length + 2,
@@ -157,11 +120,6 @@ export function parseMultipartBuffer(body: Buffer, boundary: string): ParsedMult
   return result;
 }
 
-/**
- * Read the entire request body into a Buffer with a hard size cap. Throws
- * if the request exceeds `maxBytes` (the cap protects against a runaway
- * upload swamping the SSE server).
- */
 export async function readRequestBuffer(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -176,11 +134,6 @@ export async function readRequestBuffer(req: IncomingMessage, maxBytes: number):
   return Buffer.concat(chunks);
 }
 
-/**
- * Convenience wrapper: read the body and parse as multipart. Returns
- * `{ ok: false, error }` for unparseable / mistyped requests so the route
- * handler can write a clean 400 instead of throwing.
- */
 export async function readMultipart(
   req: IncomingMessage,
   maxBytes: number,

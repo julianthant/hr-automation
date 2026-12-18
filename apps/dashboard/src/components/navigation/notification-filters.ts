@@ -4,7 +4,6 @@ export const ALL_FILTER = "all";
 export const ERRORS_FILTER = "errors";
 const CATEGORY_PREFIX = "category:";
 
-/** Chip id for a per-category filter (round-trips through `filterNotifications`). */
 export function categoryFilterId(category: string): string {
   return `${CATEGORY_PREFIX}${category}`;
 }
@@ -14,7 +13,6 @@ export function categoryForNotification(n: AppNotification): string {
   return dot > 0 ? n.kind.slice(0, dot) : n.kind;
 }
 
-/** Human label for a category key. Falls back to a capitalized key for new domains. */
 export function categoryLabel(category: string): string {
   switch (category) {
     case "run":
@@ -30,15 +28,9 @@ export interface NotificationFilterChip {
   id: string;
   label: string;
   count: number;
-  /** `error` chips carry the destructive tone so failures stay prominent. */
   tone: "default" | "error";
 }
 
-/**
- * Build the ordered chip set: `All`, then `Errors` (only when an error
- * notification exists), then one chip per category present — most-populated
- * first, ties broken alphabetically so the bar is stable across re-renders.
- */
 export function buildNotificationFilters(
   list: AppNotification[],
 ): NotificationFilterChip[] {
@@ -68,11 +60,6 @@ export function buildNotificationFilters(
   return [...chips, ...categoryChips];
 }
 
-/**
- * Apply a chip id to the notification list. An unknown id — e.g. a chip that
- * vanished after the feed changed (errors cleared, a category emptied) — falls
- * back to the full list rather than showing an empty center.
- */
 export function filterNotifications(
   list: AppNotification[],
   filterId: string,

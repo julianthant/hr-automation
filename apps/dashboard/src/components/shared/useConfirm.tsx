@@ -11,13 +11,6 @@ interface ConfirmOptions {
   icon?: ReactNode;
 }
 
-/**
- * Promise-based replacement for `window.confirm`. Returns `confirm(opts)` —
- * which resolves true/false — plus a `confirmDialog` node to render once in the
- * component. Lets existing `if (!window.confirm(msg)) return;` sites become
- * `if (!(await confirm({...}))) return;` with an on-theme dialog instead of OS
- * chrome.
- */
 export function useConfirm() {
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const resolverRef = useRef<((ok: boolean) => void) | null>(null);

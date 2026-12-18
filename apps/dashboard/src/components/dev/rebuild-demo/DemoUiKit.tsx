@@ -99,18 +99,6 @@ import {
   type DsStatus,
 } from "./demo-ui";
 
-/**
- * DEV-ONLY — the design-system specimen page.
- *
- * Every primitive in `demo-ui.tsx`, in every state, on one scrollable page.
- * Two jobs: it is the visual proof that the system renders, and it is the
- * catalogue a builder agent skims before choosing a component.
- *
- * Not wired into the demo's view switch (that lives in files this pass may not
- * touch) — render `<DemoUiKit />` from anywhere, or open `kit.html` on the
- * Vite dev server.
- */
-
 const KIT_SECTIONS = [
   "Status",
   "Actions",
@@ -193,7 +181,6 @@ function Section({
   );
 }
 
-/** five facts of five different widths — the case a bare `flex-wrap` gets wrong */
 const CHIP_ROW_SPECIMEN: { label: string; value: string }[] = [
   { label: "wage", value: "$18.50/hr" },
   { label: "effective", value: "07/01" },
@@ -210,8 +197,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
-
-/* ---------------------------------------------------------------- Status */
 
 const QUEUE_SAMPLE: { name: string; trace: string; status: DsStatus; age?: string }[] = [
   { name: "Alvarez, Marisol", trace: "se-140211-9f3a", status: "waiting", age: "12m" },
@@ -296,8 +281,6 @@ function StatusSection() {
   );
 }
 
-/* --------------------------------------------------------------- Actions */
-
 function ActionsSection() {
   const [loading, setLoading] = useState(false);
   return (
@@ -353,8 +336,6 @@ function ActionsSection() {
     </Section>
   );
 }
-
-/* --------------------------------------------------------------- Display */
 
 const SAMPLE_STEPS = [
   { label: "Kuali extraction", state: "done" as const, detail: "4.1s" },
@@ -425,9 +406,6 @@ function DisplaySection() {
             <ProgressBar label="Retries used" value={80} tone="warning" showValue />
             <ProgressBar label="Failed writes" value={22} tone="danger" showValue />
             <ProgressBar label="Waiting on UCPath" />
-            {/* The caveat belongs to the CARD, so it sits on the card's bottom
-                edge rather than floating in the middle of it beside a taller
-                neighbour. */}
             <CardBase>
               <span className={cn(dsText.meta, "text-[color:var(--ds-fg-faint)]")}>
                 The last bar is indeterminate — never fake a denominator you do not have.
@@ -449,8 +427,6 @@ function DisplaySection() {
     </Section>
   );
 }
-
-/* ------------------------------------------------------------ Containers */
 
 function ContainersSection() {
   const [tab, setTab] = useState("log");
@@ -564,9 +540,6 @@ function ContainersSection() {
           </Banner>
           <Banner tone="success" title="12 records verified" />
 
-          {/* A REFUSAL is not a failure. The triangle means something broke;
-              the shield means the product declined, on purpose, with a rule
-              behind it — and always with the code that names the rule. */}
           <Refusal
             title="Nothing was enqueued — this form was built on a stale contract"
             code="workflow-version-conflict"
@@ -597,12 +570,6 @@ function ContainersSection() {
             />
           </Well>
 
-          {/* ChipRow — the same five facts twice. The top row is a bare
-              `flex-wrap`, which is what every chip row in this demo used to be:
-              line one ends at the container edge, line two ends wherever its
-              last chip stopped, and the set reads as four-plus-one. The bottom
-              row lays them on the shared track, so both lines end on the same
-              edge and it reads as one block. */}
           <div className="flex flex-col gap-[var(--ds-space-snug)]">
             <SectionLabel>ChipRow — a wrapping row of peer facts</SectionLabel>
             <div className="flex flex-wrap gap-[var(--ds-space-tight)] opacity-60">
@@ -623,11 +590,6 @@ function ContainersSection() {
         </div>
       </div>
 
-      {/* CardBody grow + CardBase — the sibling-alignment pair.
-          The three descriptions are deliberately one, two and three lines long:
-          without `grow` on the body nothing claims the row's slack, and without
-          `CardBase` the button hangs off the end of each card's own text, so
-          the middle card's control sits a line below its neighbours'. */}
       <div className="flex flex-col gap-[var(--ds-space-snug)]">
         <SectionLabel>CardBase — a trailing control on the row&apos;s bottom edge, not on its own card&apos;s</SectionLabel>
         <div className="grid grid-cols-3 gap-[var(--ds-space-cozy)]">
@@ -656,12 +618,6 @@ function ContainersSection() {
         </div>
       </div>
 
-      {/* CompareGrid + CompareCard — the OTHER half of sibling alignment.
-          Same three candidates as the specimen above, and the difference is
-          visible at a glance: there, only the buttons agree; here every line
-          does, because the cards share the row's tracks rather than just its
-          bottom edge. The third card has no reason at all and still holds the
-          space its neighbours' reasons need. */}
       <div className="flex flex-col gap-[var(--ds-space-snug)]">
         <SectionLabel>CompareGrid — cards read ACROSS: name with name, reason with reason</SectionLabel>
         <CompareGrid rows={4} min="14rem">
@@ -754,8 +710,6 @@ function ContainersSection() {
   );
 }
 
-/* ----------------------------------------------------------------- Forms */
-
 function FormsSection() {
   const [checked, setChecked] = useState<boolean | "indeterminate">("indeterminate");
   const [mode, setMode] = useState<"dry" | "live">("dry");
@@ -786,10 +740,6 @@ function FormsSection() {
           <Field label="Disabled" description="Locked while a run is in flight" disabled>
             <Input defaultValue="se-140211-9f3a" />
           </Field>
-          {/* The toolbar variant, shown on a bar with two `--ds-h-toolbar`
-              siblings — because the defect it exists to prevent is only visible
-              beside them: a bare `<select>` sits on a baseline, so it lands
-              1.25px below controls it shares a height token with. */}
           <div className="flex flex-col gap-[var(--ds-space-tight)]">
             <span className={cn(dsText.meta, "font-medium text-[color:var(--ds-fg-secondary)]")}>
               Toolbar variant
@@ -821,13 +771,6 @@ function FormsSection() {
             shortcut={<Kbd>/</Kbd>}
           />
 
-          {/* A RECORDED value, which is a different thing from a form input:
-              the run observed it, and the only question is whether the operator
-              may correct it. The pair is told apart by SHAPE — a box takes
-              typing, flat text with a lock does not — because on a surface that
-              files real HR transactions, "you may change this" and "you may
-              not" is the load-bearing distinction. Both the Data ledger and the
-              OCR review draw these; do not hand-roll a third. */}
           <SectionLabel>Recorded value</SectionLabel>
           <div className="flex flex-col gap-[var(--ds-space-base)]">
             <ValueField ariaLabel="Separation date — correctable" value={corrected} onChange={setCorrected} />
@@ -888,8 +831,6 @@ function FormsSection() {
   );
 }
 
-/* -------------------------------------------------------------- Overlays */
-
 function OverlaysSection() {
   const [dialog, setDialog] = useState(false);
   const [danger, setDanger] = useState(false);
@@ -913,11 +854,6 @@ function OverlaysSection() {
           Open drawer
         </Button>
       </Row>
-      {/* ContextMenu — an object's own commands, ON the object. There is no
-          `⋯` in this system: a button whose only job is to admit there are more
-          buttons costs a slot on every row in a queue. Right-click the panel
-          below, or focus it and press the platform's Menu / Shift+F10 key —
-          a shell binds its own shortcut through `openContextMenuFor`. */}
       <Row label="ContextMenu">
         <ContextMenu>
           <ContextMenuTrigger asChild>
@@ -990,11 +926,6 @@ function OverlaysSection() {
           <Button variant="ghost">Hover me</Button>
         </Tooltip>
       </Row>
-      {/* The Tooltip's counterpart. Anything the operator has to be able to
-          READ belongs here, not in a hover-only surface: this one opens on
-          CLICK, so it is reachable by pointer, touch and keyboard. It flips
-          when it would overflow, Escape and outside-click dismiss it, focus
-          enters on open and returns to the trigger on close. */}
       <Row label="Popover">
         <Popover>
           <PopoverTrigger asChild>
@@ -1084,8 +1015,6 @@ function OverlaysSection() {
   );
 }
 
-/* ----------------------------------------------------------- Foundations */
-
 const TYPE_SPECIMENS: { name: string; cls: string }[] = [
   { name: "display · 20px", cls: dsText.display },
   { name: "section · 16px", cls: dsText.section },
@@ -1166,8 +1095,6 @@ function FoundationsSection() {
             <CardHeader>
               <span className={cn(dsText.title, "font-semibold")}>Elevation</span>
             </CardHeader>
-            {/* on the darkest surface — a black shadow is invisible on the
-                plane it is cast from */}
             <CardBody className="m-[var(--ds-space-cozy)] mt-0 flex items-end gap-[var(--ds-space-cozy)] rounded-[var(--ds-radius-md)] bg-[var(--ds-surface-page)]">
               {ELEVATIONS.map((item) => (
                 <span key={item.name} className="flex flex-col items-center gap-[var(--ds-space-snug)]">

@@ -2,15 +2,6 @@ import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "@/lib/utils";
 
-/**
- * Radix Tooltip wrapper — the hover-native counterpart to ./popover. Tooltip
- * is designed for pointer-driven ephemeral UI (open on hover/focus, close on
- * blur/pointerleave), so it handles the open/close semantics correctly
- * without the mouseenter/mouseleave scheduler the Popover version required.
- * See AuthSuperChip for the call site that switched off Popover because the
- * click-primitive's focus capture was looping open ↔ close after leave.
- */
-
 const TooltipProvider = TooltipPrimitive.Provider;
 const Tooltip = TooltipPrimitive.Root;
 const TooltipTrigger = TooltipPrimitive.Trigger;

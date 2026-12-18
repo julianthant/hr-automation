@@ -1,7 +1,3 @@
-// Shared icon + token accent per Data Bank operation kind. Token classes only
-// (no raw color — architecture-guarded); reused by the action node + the palette
-// so a kind reads identically wherever it appears.
-
 import {
   Compass,
   MousePointerClick,
@@ -18,14 +14,9 @@ import type { DataBankOpKind } from "@hr-automation/domain/workflow-design/data-
 
 export interface OpKindVisual {
   icon: LucideIcon;
-  /** Token text class for the glyph. */
   accent: string;
-  /** Token background class for the lane op-row stripe (same hue as `accent`). */
   bgClass: string;
-  /** Tinted pill classes (house tint: `bg-<token>/15` + solid `text-<token>`) for
-   *  the kind TAG shown beside a palette op label. */
   chip: string;
-  /** Short verb for the node/palette label prefix. */
   verb: string;
 }
 

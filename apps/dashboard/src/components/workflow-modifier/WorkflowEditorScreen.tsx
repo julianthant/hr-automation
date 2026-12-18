@@ -3,20 +3,10 @@ import { ChevronLeft } from "lucide-react";
 import { WorkflowModifierPage } from "./WorkflowModifierPage.js";
 
 interface WorkflowEditorScreenProps {
-  /** Leave the editor and return to the dashboard (guarded against unsaved edits by the host). */
   onBack: () => void;
-  /** Reports the editor's unsaved-draft state up to the host for the leave guard. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-/**
- * Full-page takeover host for the Workflow Editor. Launched from the Settings
- * dialog ("Workflow Editor →"), it hides the global top bar + workflow rail +
- * session drawer and gives the editor the whole screen, with a slim header
- * carrying the "Back to dashboard" affordance. The editor's own Save / Generate
- * controls live inside {@link WorkflowModifierPage}; this host only owns the
- * takeover chrome.
- */
 export function WorkflowEditorScreen({
   onBack,
   onDirtyChange,

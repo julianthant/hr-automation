@@ -29,28 +29,6 @@ import type { DemoRow } from "./demo-data";
 import { downloadDemoFile } from "./DemoEvidence";
 import { exportBundleJson, failureFor, type DemoFailureRecord } from "./demo-evidence-wire";
 
-/**
- * DEV-ONLY — the full `FailureRecord` (doc 12 §2.1) and its diagnostic bundle
- * (§2.2), pinned above the Log Panel's tabs.
- *
- * A failed run raises exactly three questions, and they are answered in this
- * order because that is the order they matter in:
- *
- *  1. **What is half-done?** The most dangerous state in this product is a run
- *     that wrote something and stopped. `writeState` answers it in one line,
- *     before anything has to be expanded.
- *  2. **What is safe to retry?** Every remediation carries its own safety
- *     verdict — including the BLOCKED ones, listed with their reason, because
- *     "why can I not just retry this" is a question a hidden button never
- *     answers.
- *  3. **Why did it fail?** Classification, the progress ledger, the cause chain,
- *     the fingerprint's history, and the bundle to attach to a bug report.
- *
- * D13: when a `linked` child failed, the child's error is mirrored here
- * VERBATIM, so this row never says "unknown error" about a failure somebody
- * else already explained.
- */
-
 const SAFETY_COPY = {
   safe: { word: "safe", tone: "success" as const },
   "needs-input": { word: "needs a fix first", tone: "warning" as const },
@@ -107,37 +85,6 @@ function BundleDialog({ failure, onClose }: { failure: DemoFailureRecord; onClos
   );
 }
 
-/**
- * THE FAILURE RECORD, in the stream, at the line the run died on.
- *
- * It used to be a block pinned above the tabs, and it had grown into six bands:
- * the outcome line, a bold restatement of the failure, a code chip, a permanence
- * chip, a disclosure, and the write-state summary — all of it sitting on top of
- * the log stream the operator opened the panel to read. The operator's
- * instruction was the same one that killed the gate banner in wave 6: *"one line
- * summary should do. the main context should be in the log body."*
- *
- * So the panel top keeps ONE line — the outcome bar's sentence and its action —
- * and the record lives here, hanging off the error line that produced it, where
- * the lines above it are the evidence for it.
- *
- * What is NOT behind the disclosure, ever:
- *
- *  - **the write state.** On a failed run this is the most important sentence on
- *    screen: it is the difference between a safe retry and a duplicate
- *    termination. It gets its own labelled block, unconditionally.
- *  - **the mirrored child error** (D13) — this row never says "unknown error"
- *    about a failure somebody else already explained.
- *  - **what is safe to retry**, including the BLOCKED options with their
- *    reasons, because "why can I not just retry this" is a question a hidden
- *    button never answers.
- *
- * Behind it: the diagnostic record — the progress ledger, the classification,
- * the cause chain and the bundle. Those answer "why", which matters, but not
- * before the operator knows what is half-done and what is safe to do next; and
- * always-expanding a 400px diagnostic dump into a log stream buries the lines
- * after it.
- */
 export function InlineFailureRecord({
   failure,
   open,
@@ -149,7 +96,6 @@ export function InlineFailureRecord({
   open: boolean;
   onOpen: (open: boolean) => void;
   onOpenRow: (rowId: string) => void;
-  /** so the outcome bar's `Open failure` can travel here from any tab */
   anchorRef?: (node: HTMLElement | null) => void;
 }) {
   const [bundle, setBundle] = useState(false);
@@ -167,8 +113,6 @@ export function InlineFailureRecord({
       data-demo-failure-record=""
       aria-label={`Failure record — ${failure.summary}`}
       className={cn(
-        // same geometry as the inline decision: indented to the log stream's
-        // hanging indent, a rail in its own tone, and loud where it sits
         "mx-[var(--ds-space-cozy)] my-[var(--ds-space-base)] ml-5 border p-[var(--ds-space-cozy)]",
         dsRadius.lg,
         dsFocus,
@@ -187,10 +131,6 @@ export function InlineFailureRecord({
         </Chip>
       </div>
 
-      {/* THE SENTENCE. It is given its own labelled block rather than a line of
-          body copy because it answers the only question that decides what the
-          operator may safely do next, and a run that wrote half a termination
-          reads exactly like one that wrote none until this is read. */}
       <div
         className={cn(
           "mt-[var(--ds-space-base)] ml-5 border p-[var(--ds-space-base)]",
@@ -389,10 +329,6 @@ export function InlineFailureRecord({
   );
 }
 
-/**
- * The row's failure record, if one is served. Exported so the Log Panel asks
- * this question instead of reaching into the evidence store itself.
- */
 export function failureRecordFor(row: DemoRow): DemoFailureRecord | null {
   return failureFor(row);
 }

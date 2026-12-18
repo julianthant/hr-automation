@@ -1,62 +1,6 @@
-/**
- * DEV-ONLY — the EXPLORER's wire shapes: a workflow DESCRIPTOR GRAPH, and a
- * run overlaid on it.
- *
- * `demo-feature-plan-2026-07-25.md` §1.6 (Explorer, Phase A) + second-look
- * §5.1: descriptor graph (nodes / edges / branches / gates / delegation +
- * per-task contracts, UI ids, dry-run boundary, editable fields) and a
- * selected-run timeline overlay (timings, attempts, checkpoint reuse, failures,
- * children, evidence).
- *
- * **Read-only-first is ratified (Q14).** There is deliberately no authoring
- * arm here — no node creation, no edge editing, no DSL. The graph answers
- * "what does this workflow DO, where does it write, and what did this run
- * actually do on it"; changing behaviour stays a code change with a version
- * bump and a change record.
- *
- * Four rules this file follows:
- *
- *  1. **The graph is authored, the overlay is DERIVED.** Node ids are the
- *     descriptor's own step labels, so a run is matched from its real
- *     `DemoRow.steps` array — recorded durations, attempts and outcomes —
- *     instead of being a second hand-authored story about the same run. A node
- *     the run never reached renders `pending`; a node it skipped says so.
- *  2. **A contract row is joined to what the run RECORDED.** `DemoRow.data` is
- *     the run's own read/write ledger, stamped with the step it happened in, so
- *     the descriptor's "this step reads Last day worked out of Kuali" sits
- *     beside "and on this run that was 07/15/2026". Neither half is authored
- *     twice.
- *  3. **Every workflow in the registry serves a graph.** A page that could only
- *     draw two of sixteen is a page about two workflows. Where a workflow's
- *     runs take more than one shape — a per-person path and a multi-value
- *     coordinator that fans out to it — both shapes are LANES of one graph,
- *     because they are one descriptor.
- *  4. **The dry-run posture is SERVED, never inferred from a missing line.**
- *     There are three of them and they are not degrees of each other: a
- *     workflow whose rehearsal stops at a boundary, a workflow that writes to a
- *     system of record and honours NO rehearsal at all, and a workflow that
- *     changes no system of record so has nothing to stop short of. The middle
- *     one is a hazard; drawing it as "no boundary" beside the third would hide
- *     it.
- */
-
 import { isTerminal, type DemoDataPoint, type DemoRow, type DemoStep } from "./demo-data";
 import type { DemoWorkflowId, SystemKey } from "./demo-wire";
 
-// ---------------------------------------------------------------------------
-// The descriptor graph
-// ---------------------------------------------------------------------------
-
-/**
- * What a node IS.
- *
- * `write` and `output` are deliberately separate. Both send a value out of the
- * run, but only one of them can change a system of record — and it is the one a
- * rehearsal exists for. A workflow whose whole product is a file on disk (a
- * roster export, a timekeeping report, a downloaded packet) has nothing a dry
- * run needs to stop short of, and calling its download a `write` would put a
- * safety question on the page that its code does not have.
- */
 export type ExplorerNodeKind = "task" | "branch" | "gate" | "delegation" | "fanout" | "write" | "output";
 
 export const NODE_KIND_LABEL: Record<ExplorerNodeKind, string> = {
@@ -69,103 +13,46 @@ export const NODE_KIND_LABEL: Record<ExplorerNodeKind, string> = {
   output: "Output",
 };
 
-/**
- * ONE row of a task's contract: a value moving in one direction, between the
- * run and one named system.
- *
- * Reads and writes used to be two arrays with different fields, which is what
- * made the panel render a table, an id box AND an "editable at a checkpoint"
- * box for what is one question — *what does this step read and write, and from
- * where*. One row shape means one table.
- */
 export interface ExplorerContractRow {
   dir: "read" | "write";
-  /**
-   * The operator's word for the value — deliberately the SAME label the run's
-   * data ledger stamps (`DemoDataPoint.field`), because that is the join key
-   * that puts the recorded value in the row beside the contract that promised
-   * it.
-   */
   field: string;
   system: SystemKey;
-  /** writes only — how the outcome is proved once it has been sent */
   proof?: string;
-  /** descriptor-allowlisted as correctable at a checkpoint (06 §6) */
   editable?: boolean;
-  /** a row that only moves under a condition states it */
   when?: string;
 }
 
 export interface ExplorerNode {
-  /** the descriptor's step label — the join key with a run's recorded steps */
   id: string;
-  /**
-   * Step labels an older descriptor recorded for the same node. A run stamped
-   * under an earlier version still lays over this graph where the step was only
-   * renamed; the alternative to carrying them is a node that reads "not on this
-   * run's path" about a step the run demonstrably ran.
-   */
   aliases?: string[];
   kind: ExplorerNodeKind;
   system?: SystemKey;
-  /** the descriptor's own words for what this node is for — shown in the ⓘ */
   purpose: string;
-  /** a dry run does not execute this node at all */
   skippedInDryRun: boolean;
-  /** a conditional node states its condition in the descriptor's own words */
   when?: string;
-  /** a node that hands work to another workflow */
   delegatesTo?: DemoWorkflowId;
-  /**
-   * Which shape of this workflow the node belongs to. Absent = the workflow has
-   * one shape and the graph is one list.
-   */
   lane?: string;
   contract: ExplorerContractRow[];
-  /**
-   * Semantic UI ids, never raw selectors. Developer detail: an operator never
-   * types one, so it lives behind the ⓘ rather than costing a box on the panel.
-   */
   uiIds: string[];
 }
 
 export interface ExplorerEdge {
   from: string;
   to: string;
-  /** what has to be true to take this edge; absent means unconditional */
   condition?: string;
 }
 
 export interface ExplorerGraph {
   workflowId: DemoWorkflowId;
   label: string;
-  /** the descriptor MAJOR this graph draws — a graph IS the run's shape */
   version: number;
-  /** the presentation half, so the graph prints the same two-part tag as the row */
   minorVersion: number;
-  /**
-   * The first node a dry run does NOT execute — where a rehearsal stops.
-   *
-   * Absent means one of two very different things, and `dryRunPosture` is what
-   * tells them apart: either the workflow changes no system of record, or it
-   * changes one and honours no rehearsal.
-   */
   dryRunBoundaryNodeId?: string;
-  /** the descriptor's one-line summary of itself — shown in the ⓘ, never on the page */
   summary: string;
   nodes: ExplorerNode[];
   edges: ExplorerEdge[];
 }
 
-/**
- * What a rehearsal of this workflow is worth.
- *
- *  - `boundary` — a dry run runs the reads and stops at a drawn line.
- *  - `no-rehearsal` — it changes a system of record and has NO dry run. A
- *    hazard: there is no safe way to try it.
- *  - `no-system-write` — it changes no system of record, so every run of it is
- *    already a rehearsal and there is no line to draw.
- */
 export type DryRunPosture = "boundary" | "no-rehearsal" | "no-system-write";
 
 export function dryRunPosture(graph: ExplorerGraph): DryRunPosture {
@@ -173,15 +60,6 @@ export function dryRunPosture(graph: ExplorerGraph): DryRunPosture {
   return graph.nodes.some((node) => node.kind === "write") ? "no-rehearsal" : "no-system-write";
 }
 
-/**
- * Nodes a dry run skips that sit ABOVE the boundary line.
- *
- * A dry run skips a SET of nodes, not a suffix — separations' Job summary fills
- * the Kuali form, so a rehearsal skips it three nodes before it reaches the
- * UCPath transaction. Drawing only the line would quietly claim that everything
- * above it runs, so the graph marks these individually and this is the function
- * that finds them.
- */
 export function skippedAboveBoundary(graph: ExplorerGraph): string[] {
   if (!graph.dryRunBoundaryNodeId) return [];
   const boundary = graph.nodes.findIndex((node) => node.id === graph.dryRunBoundaryNodeId);
@@ -189,12 +67,10 @@ export function skippedAboveBoundary(graph: ExplorerGraph): string[] {
   return graph.nodes.slice(0, boundary).filter((node) => node.skippedInDryRun).map((node) => node.id);
 }
 
-/** the lane a node belongs to, or the graph's single implicit lane */
 export function laneOf(node: ExplorerNode): string {
   return node.lane ?? "";
 }
 
-/** every lane in the graph, in node order, with no duplicates */
 export function lanesOf(graph: ExplorerGraph): string[] {
   const seen: string[] = [];
   for (const node of graph.nodes) {
@@ -204,7 +80,6 @@ export function lanesOf(graph: ExplorerGraph): string[] {
   return seen;
 }
 
-/** the systems any node of this graph touches, in first-seen order */
 export function systemsOf(graph: ExplorerGraph): SystemKey[] {
   const seen: SystemKey[] = [];
   for (const node of graph.nodes) {
@@ -215,14 +90,6 @@ export function systemsOf(graph: ExplorerGraph): SystemKey[] {
   return seen;
 }
 
-/**
- * How many contract rows the whole graph moves, split by where they LAND.
- *
- * `writes` and `files` are counted apart on purpose: a graph that says
- * "changes no system of record" beside a header reading "1 write" reads as a
- * contradiction, and it is not one — that write is a row appended to a file on
- * disk. Counting them together would make the honest chip look like a lie.
- */
 export function contractTotals(graph: ExplorerGraph): { reads: number; writes: number; files: number } {
   let reads = 0;
   let writes = 0;
@@ -236,10 +103,6 @@ export function contractTotals(graph: ExplorerGraph): { reads: number; writes: n
   }
   return { reads, writes, files };
 }
-
-// ---------------------------------------------------------------------------
-// Authoring helpers — a linear path is by far the commonest shape
-// ---------------------------------------------------------------------------
 
 function chain(ids: string[]): ExplorerEdge[] {
   const edges: ExplorerEdge[] = [];
@@ -256,10 +119,6 @@ const MATCH = "Match mode";
 const PER_PACKET = "Per packet";
 const PER_SIGNER = "Per signer";
 
-// ---------------------------------------------------------------------------
-// 1 · Separations
-// ---------------------------------------------------------------------------
-
 export const SEPARATIONS_GRAPH: ExplorerGraph = {
   workflowId: "separations",
   label: "Separations",
@@ -268,10 +127,6 @@ export const SEPARATIONS_GRAPH: ExplorerGraph = {
   dryRunBoundaryNodeId: "UCPath transaction",
   summary:
     "Reads the separation out of Kuali, proves who the person is in UCPath, checks their timekeeping, files the UCPath transaction, then finalizes the Kuali document. Everything before the UCPath transaction is read-only; a dry run stops exactly there.",
-  // The coordinator lane comes FIRST and the writing lane LAST, so the dry-run
-  // boundary is the last line on the graph. Drawn the other way round, the
-  // fan-out lane would render below a dashed line that says everything under it
-  // can change a real system — which is not true of it.
   nodes: [
     {
       id: "Parse typed input",
@@ -432,10 +287,6 @@ export const SEPARATIONS_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 2 · Onboarding
-// ---------------------------------------------------------------------------
-
 export const ONBOARDING_GRAPH: ExplorerGraph = {
   workflowId: "onboarding",
   label: "Onboarding",
@@ -536,10 +387,6 @@ export const ONBOARDING_GRAPH: ExplorerGraph = {
     { from: "I-9 creation", to: "SmartHR transaction" },
   ],
 };
-
-// ---------------------------------------------------------------------------
-// 3 · Person Lookup
-// ---------------------------------------------------------------------------
 
 export const PERSON_LOOKUP_GRAPH: ExplorerGraph = {
   workflowId: "person-lookup",
@@ -682,10 +529,6 @@ export const PERSON_LOOKUP_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 5 · I-9 Lookup — one step, delegated only
-// ---------------------------------------------------------------------------
-
 export const I9_LOOKUP_GRAPH: ExplorerGraph = {
   workflowId: "i9-lookup",
   label: "I-9 Lookup",
@@ -711,10 +554,6 @@ export const I9_LOOKUP_GRAPH: ExplorerGraph = {
   ],
   edges: [],
 };
-
-// ---------------------------------------------------------------------------
-// 6 · Work-Study — writes, and honours NO dry run
-// ---------------------------------------------------------------------------
 
 export const WORK_STUDY_GRAPH: ExplorerGraph = {
   workflowId: "work-study",
@@ -790,10 +629,6 @@ export const WORK_STUDY_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 7 · Kronos Pay Rule — writes, and honours NO dry run
-// ---------------------------------------------------------------------------
-
 export const KRONOS_PAY_RULE_GRAPH: ExplorerGraph = {
   workflowId: "kronos-pay-rule",
   label: "Kronos Pay Rule",
@@ -845,10 +680,6 @@ export const KRONOS_PAY_RULE_GRAPH: ExplorerGraph = {
     { from: "Determine action", to: "Update pay rule", condition: "the rule has to change" },
   ],
 };
-
-// ---------------------------------------------------------------------------
-// 8 · OCR — reads a document, changes nothing
-// ---------------------------------------------------------------------------
 
 export const OCR_GRAPH: ExplorerGraph = {
   workflowId: "ocr",
@@ -933,10 +764,6 @@ export const OCR_GRAPH: ExplorerGraph = {
     { from: "Person lookup", to: "Done", condition: "read-only spec — nothing to approve" },
   ],
 };
-
-// ---------------------------------------------------------------------------
-// 9 · Oath Signature
-// ---------------------------------------------------------------------------
 
 export const OATH_SIGNATURE_GRAPH: ExplorerGraph = {
   workflowId: "oath-signature",
@@ -1068,10 +895,6 @@ export const OATH_SIGNATURE_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 10 · Oath Upload
-// ---------------------------------------------------------------------------
-
 export const OATH_UPLOAD_GRAPH: ExplorerGraph = {
   workflowId: "oath-upload",
   label: "Oath Upload",
@@ -1129,10 +952,6 @@ export const OATH_UPLOAD_GRAPH: ExplorerGraph = {
   ],
   edges: chain(["OCR prep", "Your review", "Wait signatures", "File ticket"]),
 };
-
-// ---------------------------------------------------------------------------
-// 11 · Emergency Contact
-// ---------------------------------------------------------------------------
 
 export const EMERGENCY_CONTACT_GRAPH: ExplorerGraph = {
   workflowId: "emergency-contact",
@@ -1257,10 +1076,6 @@ export const EMERGENCY_CONTACT_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 12 · OnBase
-// ---------------------------------------------------------------------------
-
 export const ONBASE_GRAPH: ExplorerGraph = {
   workflowId: "onbase",
   label: "OnBase",
@@ -1376,10 +1191,6 @@ export const ONBASE_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 13 · I-9 Check — searches and records, changes no system of record
-// ---------------------------------------------------------------------------
-
 export const I9_CHECK_GRAPH: ExplorerGraph = {
   workflowId: "i9-check",
   label: "I-9 Check",
@@ -1483,10 +1294,6 @@ export const I9_CHECK_GRAPH: ExplorerGraph = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 14 · CRM Doc Download — the product is a file
-// ---------------------------------------------------------------------------
-
 export const CRM_DOC_DOWNLOAD_GRAPH: ExplorerGraph = {
   workflowId: "crm-doc-download",
   label: "CRM Doc Download",
@@ -1551,10 +1358,6 @@ export const CRM_DOC_DOWNLOAD_GRAPH: ExplorerGraph = {
   edges: chain(["CRM auth", "Search record", "Download", "Archive"]),
 };
 
-// ---------------------------------------------------------------------------
-// 15 · SharePoint Download — the product is a file
-// ---------------------------------------------------------------------------
-
 export const SHAREPOINT_DOWNLOAD_GRAPH: ExplorerGraph = {
   workflowId: "sharepoint-download",
   label: "SharePoint Download",
@@ -1606,10 +1409,6 @@ export const SHAREPOINT_DOWNLOAD_GRAPH: ExplorerGraph = {
   ],
   edges: chain(["SharePoint auth", "Locate export", "Download", "Verify"]),
 };
-
-// ---------------------------------------------------------------------------
-// 16 · Old Kronos Reports — the product is a file
-// ---------------------------------------------------------------------------
 
 export const OLD_KRONOS_REPORTS_GRAPH: ExplorerGraph = {
   workflowId: "old-kronos-reports",
@@ -1682,11 +1481,6 @@ export const OLD_KRONOS_REPORTS_GRAPH: ExplorerGraph = {
   ],
 };
 
-/**
- * Every graph the Explorer serves — one per workflow the registry holds. The
- * page used to serve two, which made it a page about two workflows rather than
- * a page about the product.
- */
 export const EXPLORER_GRAPHS: ExplorerGraph[] = [
   ONBOARDING_GRAPH,
   OATH_SIGNATURE_GRAPH,
@@ -1717,21 +1511,14 @@ export function edgesFrom(graph: ExplorerGraph, id: string): ExplorerEdge[] {
   return graph.edges.filter((edge) => edge.from === id);
 }
 
-// ---------------------------------------------------------------------------
-// The run overlay — DERIVED from a real row's recorded steps and data ledger
-// ---------------------------------------------------------------------------
-
 export type OverlayState = "done" | "current" | "waiting" | "failed" | "skipped" | "pending" | "cancelled";
 
-/** one value this run actually moved at this node, off the row's own ledger */
 export interface OverlayRecorded {
   dir: "read" | "write";
   field: string;
   value: string;
   system: SystemKey;
-  /** filled and verified, deliberately NOT submitted yet */
   staged?: boolean;
-  /** submitted, but the outcome could not be read back */
   unconfirmed?: boolean;
 }
 
@@ -1740,24 +1527,13 @@ export interface OverlayNode {
   state: OverlayState;
   durationSec?: number;
   attempts?: number;
-  /** the recorded key lines for this step — real log output, not a summary */
   keyLines?: string[];
   hasEvidence?: boolean;
-  /** set on a delegating node whose child is the reason this node is where it is */
   childNote?: string;
-  /** why a node the descriptor has never ran */
   skippedBecause?: string;
-  /** what the run recorded here, joined by step label */
   recorded: OverlayRecorded[];
 }
 
-/**
- * Where this run's values came from.
- *
- * A replayed value may never be presented as a newly observed one — that is the
- * whole reason this exists. `replayed` names the checkpointed values and
- * `corrected` names the ones the operator changed by hand between attempts.
- */
 export interface OverlayProvenance {
   attempt: number;
   replayed: string[];
@@ -1769,28 +1545,14 @@ export interface ExplorerOverlay {
   traceId: string;
   title: string;
   nodes: OverlayNode[];
-  /** how many of the graph's nodes this run actually got to */
   reached: number;
-  /**
-   * How many of the graph's nodes this run recorded a step for AT ALL, whether
-   * or not it got to them.
-   *
-   * Separate from `reached` because a QUEUED run has every step recorded and
-   * none of them reached — and collapsing the two would report it as a run
-   * whose shape this descriptor does not hold, which is a very different and
-   * much louder claim than "it has not started".
-   */
   matched: number;
-  /** the graph's node count, so a coverage claim can never disagree with the graph */
   total: number;
-  /** the run has not ended — a node with no step is NOT REACHED, not off-path */
   inFlight: boolean;
-  /** the node the run is sitting on or stopped at, when it is not simply done */
   stoppedAtNodeId?: string;
   provenance: OverlayProvenance;
 }
 
-/** case- and qualifier-insensitive field key, so `Contact name (input)` joins `Contact name` */
 export function fieldKey(field: string): string {
   return field
     .toLowerCase()
@@ -1821,7 +1583,6 @@ function recordedFor(data: DemoDataPoint[] | undefined, node: ExplorerNode): Ove
     }));
 }
 
-/** the recorded value that answers a contract row, when the run recorded one */
 export function recordedForContractRow(
   recorded: readonly OverlayRecorded[],
   row: ExplorerContractRow,
@@ -1830,7 +1591,6 @@ export function recordedForContractRow(
   return recorded.find((entry) => entry.dir === row.dir && fieldKey(entry.field) === key);
 }
 
-/** recorded values with no contract row of their own — never dropped, always shown last */
 export function recordedBeyondContract(
   recorded: readonly OverlayRecorded[],
   contract: readonly ExplorerContractRow[],
@@ -1840,7 +1600,6 @@ export function recordedBeyondContract(
   );
 }
 
-/** does a lineage entry name this contract row's value? */
 export function provenanceOfRow(
   provenance: OverlayProvenance | undefined,
   row: ExplorerContractRow,
@@ -1854,18 +1613,6 @@ export function provenanceOfRow(
 
 const STOPPED_STATES: OverlayState[] = ["failed", "waiting", "cancelled", "current"];
 
-/**
- * Lay a run over the graph. Every fact here comes off the row: the state, the
- * recorded duration, the attempt count, the key log lines, the values moved,
- * whether evidence was captured. The only thing this function decides is what
- * to say about a node the run has no step for — and it keeps the two genuinely
- * different answers apart rather than collapsing them:
- *
- *  - the run is still in flight → **not reached yet**;
- *  - the run ended without recording it → **not on this run's path**.
- *
- * It never says "done".
- */
 export function overlayForRun(graph: ExplorerGraph, row: DemoRow): ExplorerOverlay {
   const gateOpen = Boolean(row.gate);
   const inFlight = !isTerminal(row.status);
@@ -1876,11 +1623,6 @@ export function overlayForRun(graph: ExplorerGraph, row: DemoRow): ExplorerOverl
     const recorded = recordedFor(row.data, node);
 
     if (node.kind === "gate") {
-      // A RECORDED STEP ALWAYS WINS. Most gates have no step of their own and
-      // are inferred from the run's `gate`, but some workflows do record one
-      // (an approval a packet walked through and closed) — and inferring from a
-      // gate object that is no longer there reported a step the run
-      // demonstrably ran as "off this path".
       const gateStep = stepFor(row.steps, node);
       if (gateStep) {
         matched += 1;
@@ -1895,9 +1637,6 @@ export function overlayForRun(graph: ExplorerGraph, row: DemoRow): ExplorerOverl
           recorded,
         };
       }
-      // No step: the state is the run's own gate, which is why a run with no
-      // gate shows it skipped rather than pending — the condition was evaluated
-      // and came back false.
       const touched = row.steps.some((step) => step.state !== "pending");
       if (gateOpen) {
         reached += 1;
@@ -1964,37 +1703,13 @@ export function overlayForRun(graph: ExplorerGraph, row: DemoRow): ExplorerOverl
   };
 }
 
-// ---------------------------------------------------------------------------
-// The run selector
-// ---------------------------------------------------------------------------
-
-/**
- * One run offered for overlay, with the two facts the selector needs to be
- * honest about it: how much of THIS graph it covers, and whether it took a
- * shape the graph does not hold at all.
- */
 export interface ExplorerRunOption {
   row: DemoRow;
   reached: number;
   total: number;
-  /**
-   * The run recorded no step this graph draws — a shape this descriptor lost.
-   *
-   * Keyed on `matched`, not `reached`: a QUEUED run has recorded every step and
-   * got to none of them, and calling that "off this shape" would be a much
-   * louder claim than the true one, which is that it has not started.
-   */
   offGraph: boolean;
 }
 
-/**
- * Every run in the corpus that can be laid over this graph, most-covered first.
- *
- * A run is OFFERED even when it covers nothing: a run whose shape the descriptor
- * no longer holds is a real thing that happened, and dropping it from the list
- * would teach the operator the workflow had fewer runs than it did. The selector
- * marks it instead.
- */
 export function explorerRunOptions(graph: ExplorerGraph, rows: readonly DemoRow[]): ExplorerRunOption[] {
   return rows
     .filter((row) => row.workflow.id === graph.workflowId && row.steps.length > 0)

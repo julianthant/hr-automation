@@ -1,15 +1,3 @@
-// The two pure graph↔config projections (the spec's testable seam — there is no
-// component harness). They mirror the blueprint plates' derivations exactly, so
-// the canvas edits the SAME effective values the blueprint did:
-//   • overrideToGraph(base, draft) → nodes/edges: per-part `draft ?? base ?? default`
-//     for display + the sparse override slice each node owns for the inverse.
-//   • graphToOverride(model, baseSteps) → the sparse WorkflowOverride, routed
-//     through `prune` so it stays sparse (defaults collapse to undefined).
-//
-//   row ──seq──▶ step0 ──seq──▶ step1 ──▶ …            (the pipeline)
-//    └──delegation──▶ coordinator ──▶ prep              (the fan-out, if delegating)
-//                                  └──▶ member
-
 import type { WorkflowMetadata } from "../../../lib/workflows-context.js";
 import type {
   WorkflowOverride,
@@ -50,8 +38,6 @@ import {
   type MemberGraphNode,
 } from "./graph-types.js";
 
-// ── Deterministic layout (px). Horizontal pipeline of LANES (wide + tall, they
-//    nest their ops), delegation drops below the lane band. ─────────────────────
 const ROW_POS = { x: 0, y: 40 };
 export const STEP_X0 = 360;
 export const STEP_DX = 384;
@@ -60,20 +46,15 @@ const COORD_POS = { x: 360, y: 660 };
 const PREP_POS = { x: 744, y: 600 };
 const MEMBER_POS = { x: 744, y: 760 };
 
-/** Stable node ids — the projections key on these, so keep them deterministic. */
 export const ROW_NODE_ID = "row";
 export const COORDINATOR_NODE_ID = "coordinator";
 export const PREP_NODE_ID = "prep";
 export const MEMBER_NODE_ID = "member";
 export const stepNodeId = (step: string): string => `step:${step}`;
 const stepFromNodeId = (id: string): string => id.slice("step:".length);
-/** Parse a step node id (`step:<step>`) back to the bare step, or null if `id`
- *  isn't a step node — the drop-target + scaffold-routing test for "is this a
- *  step lane?" (a row/coordinator/opslane id returns null). */
 export function parseStepNodeId(id: string): string | null {
   return id.startsWith("step:") ? id.slice("step:".length) : null;
 }
-/** Display-only lane id for a mined step with no presentation step. */
 export const opsLaneNodeId = (step: string): string => `opslane:${step}`;
 
 function seqEdge(source: string, target: string): GraphEdge {
@@ -86,11 +67,6 @@ function foldEdge(host: string, folded: string): GraphEdge {
   return { id: `fold:${host}->${folded}`, source: host, target: folded, sourceHandle: "out", targetHandle: "in", type: EDGE_FOLD };
 }
 
-/**
- * Project a workflow's base metadata + the current sparse draft override into
- * the React Flow graph. Per-part fallback (`draft ?? base ?? default`) mirrors
- * the blueprint plates so the canvas previews byte-identically.
- */
 export function overrideToGraph(
   base: WorkflowMetadata,
   draft: WorkflowOverride,
@@ -105,7 +81,6 @@ export function overrideToGraph(
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
 
-  // ── Row (queue-row naming) ────────────────────────────────────────────────
   const rowNode: RowGraphNode = {
     id: ROW_NODE_ID,
     type: NODE_ROW,
@@ -124,7 +99,6 @@ export function overrideToGraph(
   };
   nodes.push(rowNode);
 
-  // ── Steps (order + rules mirror StepPipelinePlate) ────────────────────────
   const order = draft.presentation?.steps?.order ?? [...base.steps];
   const draftRules = draft.presentation?.steps?.rules ?? [];
   const baseRules = base.presentation?.steps?.rules ?? [];
@@ -153,7 +127,6 @@ export function overrideToGraph(
     nodes.push(node);
   });
 
-  // ── Sequence wiring: row → step0 → step1 → … ──────────────────────────────
   if (order.length) {
     edges.push(seqEdge(ROW_NODE_ID, stepNodeId(order[0])));
     for (let i = 0; i < order.length - 1; i++) {
@@ -161,7 +134,6 @@ export function overrideToGraph(
     }
   }
 
-  // ── Fold wiring: host ⇢ folded step (dashed warning, on top of the chain) ──
   for (const step of order) {
     const host = ruleFor(step).foldInto;
     if (host && order.includes(host)) {
@@ -169,7 +141,6 @@ export function overrideToGraph(
     }
   }
 
-  // ── Delegation branch (coordinator → prep + member) ───────────────────────
   if (isDelegatingWorkflow(workflowName) || countDelegation(draft) > 0) {
     const del = draft.presentation?.delegation ?? {};
     const baseDel = base.presentation?.delegation ?? {};
@@ -218,12 +189,6 @@ export function overrideToGraph(
   return { nodes, edges };
 }
 
-/**
- * Inverse projection: the graph's config-backed nodes → the sparse override.
- * Collects each node's owned override slice + reconstructs step order from the
- * node sequence (vs `baseSteps`), then routes through `prune` so the result is
- * byte-identical to what the blueprint setters would have produced.
- */
 export function graphToOverride(
   model: GraphModel,
   _workflowName: string,
@@ -266,11 +231,10 @@ export function graphToOverride(
         break;
       }
       default:
-        break; // design-intent nodes carry no override
+        break;
     }
   }
 
-  // Step order is an override only when it diverges from the declared base order.
   if (stepOrder.length !== baseSteps.length) {
     console.warn(
       `graphToOverride: step count mismatch (${stepOrder.length} vs ${baseSteps.length}); dropping order override`,

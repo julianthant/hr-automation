@@ -5,51 +5,14 @@ import { CONTAINMENT_KINDS, MEMBER_SHAPE, PANEL_KINDS, ROLLUP_STEPS, ROW_VARIANT
 import { DEMO_ROWS } from "./demo-data";
 import { Button, CardBase, dsBorder, dsClip, dsIcon, dsRadius, dsSurface, dsText } from "./demo-ui";
 
-/**
- * DEV-ONLY — the catalog view of `?view=rebuild-demo`.
- *
- * The ratified model gives us three row types and one Log Panel. That is the
- * right structure but the wrong vocabulary to plan with: it cannot answer
- * "what does an oath packet look like versus a 50-person I-9 roster", and it
- * cannot tell you which tabs you get. This view is the missing layer — every
- * named row variant and Log Panel kind, what makes it different, which
- * workflows use it, and a jump straight to a live example in the demo.
- */
-
-/**
- * Three row types, one treatment. These chips used to be three hues (info /
- * violet / teal) for three CATEGORIES — and a category is exactly what a hue
- * must not be spent on here, because the same screen uses hue for status. The
- * chip already carries the type's name; weight is all the separation it needs.
- */
 const TYPE_TONE: Record<RowVariantSpec["rowType"], string> = {
-  // One plane, three INKS. The three row types were being told apart by border
-  // STRENGTH on a fill that was the same in all three — which is a distinction
-  // nobody can see, drawn with the one channel the recessed plane does not use.
-  // Ink weight is the channel that was already carrying it.
   "Run Row": "border-[color:var(--ds-recess-border)] bg-[var(--ds-recess-bg)] text-[color:var(--ds-fg)]",
   "Group Row": "border-[color:var(--ds-recess-border)] bg-[var(--ds-recess-bg)] text-[color:var(--ds-recess-fg)]",
   "Member Row": "border-[color:var(--ds-recess-border)] bg-[var(--ds-recess-bg)] text-[color:var(--ds-recess-fg-quiet)]",
 };
 
-/**
- * One specimen card — every section builds the same object.
- *
- * It is a flex COLUMN because the cards sit in grids and stretch to their row's
- * tallest sibling; whatever must land on the row's bottom edge goes in a
- * `CardBase` inside it. Without that, a specimen whose prose ran a line longer
- * than its neighbour's pushed its own trailing block a line lower, and a page
- * whose whole job is to be compared across cannot be read across.
- */
 const specimenCard = cn("flex flex-col border p-[var(--ds-space-cozy)]", dsRadius.lg, dsBorder.base, dsSurface.card);
 
-/**
- * `Lives` and `Counts` are the two facts an operator reads STRAIGHT ACROSS the
- * three containment kinds — "where does this child render" against "does it
- * count". They were two prose paragraphs with the label inlined and a different
- * `mt-*` on each, so neither the labels nor the values lined up with anything.
- * One row shape, one label column, so the pair reads as a matched pair.
- */
 function FactRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className={cn(dsText.meta, "flex min-w-0 gap-[var(--ds-space-base)] leading-relaxed")}>
@@ -59,19 +22,15 @@ function FactRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** the neutral fact chip this page uses everywhere a code or a step is named */
 const catalogChip = cn(
   "inline-flex items-center border text-ellipsis",
   dsClip.token,
   "h-[var(--ds-h-xs)] gap-[var(--ds-space-tight)] px-[var(--ds-space-snug)]",
   dsRadius.sm,
   dsText.micro,
-  // The recessed plane. It was the last outlined-with-its-own-fill chip on a
-  // page whose whole job is to show what the system's shapes ARE.
   "border-[color:var(--ds-recess-border)] bg-[var(--ds-recess-bg)] text-[color:var(--ds-recess-fg)]",
 );
 
-/** the bullet a spec list hangs on — 6px down so it sits on the x-height */
 const specBullet = "mt-[var(--ds-space-snug)] size-1 shrink-0 rounded-full";
 
 function SectionHead({ icon: Icon, title, blurb }: { icon: typeof LayoutList; title: string; blurb: string }) {
@@ -95,7 +54,6 @@ function SectionHead({ icon: Icon, title, blurb }: { icon: typeof LayoutList; ti
   );
 }
 
-/** the "See <a live row> →" jump. It was three copies of one button. */
 function ExampleButton({ id, label, onOpen }: { id: string; label?: string; onOpen: (id: string) => void }) {
   return (
     <Button
@@ -111,8 +69,6 @@ function ExampleButton({ id, label, onOpen }: { id: string; label?: string; onOp
 }
 
 export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string) => void }) {
-  // invert the variant→workflows mapping so the operator can also read it
-  // the way they think about it: "what do MY workflows produce?"
   const byWorkflow = useMemo(() => {
     const map = new Map<string, { code: string; label: string; uses: { variant: string; note: string }[] }>();
     for (const v of ROW_VARIANTS) {
@@ -128,7 +84,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-6xl flex-col gap-[var(--ds-space-page)] px-[var(--ds-space-section)] py-[var(--ds-space-section)]">
-        {/* ---- row variants ---- */}
         <section>
           <SectionHead
             icon={LayoutList}
@@ -165,10 +120,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
                   ))}
                 </ul>
 
-                {/* The gotcha and the workflows that hit it are ONE trailing
-                    block on the card's bottom edge: they are the two things
-                    read across the pair of cards, and the `carries` list above
-                    them is a different length in every variant. */}
                 <CardBase className="gap-[var(--ds-space-base)] pt-[var(--ds-space-base)]">
                   <p
                     className={cn(
@@ -195,7 +146,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
           </div>
         </section>
 
-        {/* ---- containment ---- */}
         <section>
           <SectionHead
             icon={Link2}
@@ -210,18 +160,10 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
                   <span className={cn(dsText.micro, dsText.nums, "text-[color:var(--ds-fg-muted)]")}>{c.key}</span>
                 </div>
                 <p className={cn(dsText.body, "mt-[var(--ds-space-snug)] leading-relaxed text-[color:var(--ds-fg-secondary)]")}>{c.rule}</p>
-                {/* The comparable pair, kept directly under the rule rather
-                    than pushed to the base: the three `rule` paragraphs differ
-                    by at most one line, so this is where the two facts land
-                    closest to level across the three cards. Pinning them to the
-                    bottom instead would hang them off `examples` lists of three,
-                    two and two items — a much larger drift. */}
                 <div className="mt-[var(--ds-space-snug)] flex flex-col gap-[var(--ds-space-tight)]">
                   <FactRow label="Lives">{c.lives}</FactRow>
                   <FactRow label="Counts">{c.counts}</FactRow>
                 </div>
-                {/* Examples are the trailing block, so the three cards end on
-                    one line however many each kind has. */}
                 <CardBase className="pt-[var(--ds-space-base)]">
                   <ul className="flex flex-col gap-[var(--ds-space-hair)]">
                     {c.examples.map((e) => (
@@ -237,7 +179,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
           </div>
         </section>
 
-        {/* ---- rollup + density ---- */}
         <section>
           <SectionHead
             icon={Layers}
@@ -259,9 +200,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
               ))}
             </div>
           </div>
-          {/* ONE entry, because there is one shape. The ladder had four rungs,
-              then three, now none — each cut for the same reason, which is that
-              a change of shape reads as a change of kind. */}
           <div className="mt-[var(--ds-space-cozy)]">
             <article className={specimenCard}>
               <div className="flex items-center gap-[var(--ds-space-base)]">
@@ -275,7 +213,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
           </div>
         </section>
 
-        {/* ---- panel kinds ---- */}
         <section>
           <SectionHead
             icon={PanelRight}
@@ -291,9 +228,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
                 </div>
                 <p className={cn(dsText.meta, "mt-[var(--ds-space-tight)] text-[color:var(--ds-fg-muted)]")}>{p.forRows}</p>
 
-                {/* The SAME tab treatment the real panel uses — an underline on
-                    the default tab, not a filled pill. A specimen that shows a
-                    control the product does not have teaches the wrong thing. */}
                 <div className={cn("mt-[var(--ds-space-base)] flex flex-wrap items-center border-b", dsBorder.subtle)}>
                   {p.tabs.map((t, i) => (
                     <span
@@ -324,12 +258,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
                   ))}
                 </ul>
 
-                {/* Only the LAST section takes the base. Pinning the whole
-                    trailing group put the card's slack directly under the tab
-                    specimen, where a 90px hole reads as something that failed
-                    to render; between two labelled sections it reads as what it
-                    is — this kind has less to say. Bottoms still land on one
-                    line, which is the defect that mattered. */}
                 <CardBase className="gap-[var(--ds-space-tight)] pt-[var(--ds-space-cozy)]">
                   <span className={cn(dsText.caps, "text-[color:var(--ds-fg-muted)]")}>Specifics</span>
                   <ul className="flex flex-col gap-[var(--ds-space-hair)]">
@@ -346,7 +274,6 @@ export function DemoCatalogView({ onOpenExample }: { onOpenExample: (id: string)
           </div>
         </section>
 
-        {/* ---- workflow map ---- */}
         <section>
           <SectionHead
             icon={Workflow}

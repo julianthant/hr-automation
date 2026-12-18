@@ -44,32 +44,12 @@ import {
 } from "./demo-report-wire";
 import { fmtClock, plural, DEMO_NOW, DEMO_APP_VERSION, DEMO_OPERATOR } from "./demo-wire";
 
-/**
- * DEV-ONLY — the ACTIVITY REPORT: the one artifact in this product that leaves
- * the operator's screen and lands in front of a supervisor.
- *
- * That is exactly why it is the easiest surface to lie with, and why this one
- * is built the opposite way round: the honest counterweights come FIRST and are
- * not collapsible. Outstanding work sits beside finished work, the error rate
- * states its denominator, and hours-saved is labelled an operator estimate
- * everywhere it appears — including in the headline tile, not only in a
- * footnote nobody reads.
- *
- * Every number is derived from the same corpus and the same `effectiveStatus`
- * the queue renders, so the report and the dashboard cannot disagree.
- */
-
 export function DemoActivityReportPage({
   day,
 }: {
-  /** the day the nav is on. The report is a VIEW of it, never its own date. */
   day: string;
 }) {
   const [spanKey, setSpanKey] = useState<string>(REPORT_DAY_SPAN);
-  // The spans are rebuilt from the selected day, so the single-day span is
-  // whatever the nav is pointing at — move the date and every number here moves
-  // with it. `spanKey` survives the change, so an operator who chose the
-  // all-days span keeps it.
   const spans = useMemo(() => reportSpansForDay(day), [day]);
   const span = spans.find((entry) => entry.key === spanKey) ?? spans[0];
   const report = useMemo(() => buildActivityReport(span, fmtClock(DEMO_NOW)), [span]);
@@ -77,21 +57,6 @@ export function DemoActivityReportPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* NO `back`, AND NO `Settings`.
-          Operator: *"no need to have this back to dashboard in activity"* and
-          *"the settings will be removed since we already have a settings at the
-          top most navbar."* Both were duplicate doors: the app's own nav bar is
-          above this header on every view, it holds the rail entry that got you
-          here and the gear, and the ← / → history pair added this wave returns
-          you to the exact place you left. The report is not stranded — it is
-          the only takeover with a rail entry of its own.
-
-          Archive, Explorer and Settings KEEP their back button, deliberately.
-          The operator scoped this to "in activity", and the rule is not
-          arbitrary: those three are opened FROM somewhere, this one is a
-          destination in the nav.
-
-          The span selector is the actions slot now — see the note below. */}
       <PageHeader
         title="Activity report"
         icon={<ChartNoAxesColumn aria-hidden className={dsIcon.lg} />}
@@ -130,20 +95,7 @@ export function DemoActivityReportPage({
               </span>
             }
           />
-          {/* THE SPAN TOOLBAR MOVED UP INTO THE PAGE HEADER.
-              Operator, of the day/range strip: *"this part can be added [to the
-              top bar]."* It was a band of its own between the panel head and
-              the numbers, which put the control that CHOOSES the span below the
-              sentence that reports it — so the header said `Sat, Jul 25` and
-              the thing that sets `Sat, Jul 25` was underneath. It is a
-              page-level scope, like the day the rest of the dashboard is on, so
-              it belongs on the page's own bar; and the panel head keeps the
-              span's LABEL, which is now a readout of the chip you pressed one
-              row above rather than a duplicate control. */}
           <PanelBody className="flex flex-col gap-[var(--ds-space-cozy)] p-[var(--ds-space-cozy)]">
-            {/* ---- headline tiles. Counterweights first: OUTSTANDING sits in
-                     the row, not under it, so finished work is never read
-                     without the work that is not. ---- */}
             <div className="grid grid-cols-2 gap-[var(--ds-space-base)] min-[1080px]:grid-cols-5">
               <Tile label="Runs" value={String(report.totals.runs)} note={`${report.totals.people} distinct people touched`} />
               <Tile
@@ -151,9 +103,6 @@ export function DemoActivityReportPage({
                 value={String(report.totals.verified + report.totals.warnings)}
                 note={`${report.totals.verified} read back · ${report.totals.warnings} with warnings`}
               />
-              {/* The four-line amber paragraph is GONE. What it was carrying is
-                  a NUMBER — how much is still open — and a reason, which is the
-                  same on every report and therefore belongs in the ⓘ. */}
               <Tile
                 label="Still open"
                 value={String(report.totals.outstanding)}
@@ -188,7 +137,6 @@ export function DemoActivityReportPage({
               />
             </div>
 
-            {/* ---- what is still open, and what it is waiting ON ---- */}
             {outstanding.length > 0 && (
               <div className="min-w-0">
                 <SectionLabel className="mb-[var(--ds-space-snug)]">Still open — by what it is waiting on</SectionLabel>
@@ -209,7 +157,6 @@ export function DemoActivityReportPage({
               </div>
             )}
 
-            {/* ---- per workflow, grouped by the RAIL's own categories ---- */}
             <div className="min-w-0">
               <SectionLabel className="mb-[var(--ds-space-snug)]">By workflow</SectionLabel>
               <Table label="Activity by workflow, grouped by category">
@@ -231,7 +178,6 @@ export function DemoActivityReportPage({
               </Table>
             </div>
 
-            {/* ---- ledger ---- */}
             <div className="min-w-0">
               <SectionLabel className="mb-[var(--ds-space-snug)]">Write ledger — what was actually filed</SectionLabel>
               {report.ledger.length === 0 ? (
@@ -271,14 +217,6 @@ export function DemoActivityReportPage({
             </div>
 
           </PanelBody>
-          {/* PROVENANCE, not a defence of the design. The five-bullet "How to
-              read this" card and the footer sentence asserting the report could
-              not disagree with the dashboard are both gone: one was teaching
-              that costs a card on every report, the other was the product
-              claiming its own correctness, which is a test's job. The caveats
-              are one press away in the header's ⓘ — this is the artifact that
-              leaves the operator's screen, so they have to be reachable from it
-              — and the footer states who made it, when, and out of what. */}
           <PanelFooter>
             <MetaLine
               items={[
@@ -307,17 +245,11 @@ function Tile({
   value: string;
   note: string;
   tone?: "default" | "warning" | "estimate";
-  /** the REASONING behind the number — a rule of the report, so it lives here */
   info?: ReactNode;
 }) {
   return (
     <Card tone={tone === "warning" ? "attention" : "default"}>
       <CardBody grow className="flex flex-col gap-[var(--ds-space-hair)]">
-        {/* The header row is RESERVED at the badge's own height on every tile.
-            Only `Hours saved` carries a 20px `estimate` badge beside a 13px
-            caps label, and without the reservation that one tile's header grew
-            — dropping its big number, and the note under it, about 7px below
-            its siblings' on the row the eye reads straight across. */}
         <span className="flex min-h-[var(--ds-h-xs)] items-center gap-[var(--ds-space-snug)]">
           <SectionLabel className="min-w-0 truncate">{label}</SectionLabel>
           {tone === "estimate" && <Badge tone="warning">estimate</Badge>}
@@ -338,8 +270,6 @@ function Tile({
           )}
         </span>
         <span className={cn(dsText.display, dsText.nums, "text-[color:var(--ds-fg)]")}>{value}</span>
-        {/* The notes run one and two lines. Pinned, they end on one baseline
-            across the row instead of each stopping wherever its own copy did. */}
         <CardBase className="pt-[var(--ds-space-hair)]">
           <span className={cn(dsText.meta, "text-[color:var(--ds-fg-muted)]")}>{note}</span>
         </CardBase>
@@ -348,15 +278,6 @@ function Tile({
   );
 }
 
-/**
- * One outstanding STATE, its count, and its people one press away.
- *
- * The wall this replaced was seventeen status-pill-plus-name chips wrapping
- * across three lines. It said nothing a supervisor could act on and nothing an
- * operator could count. The state is the question ("how many are waiting on
- * me"), the count is the answer, and the names stay reachable — a Popover
- * rather than a spray, because they are a list you consult, not a list you scan.
- */
 function OutstandingRow({ bucket }: { bucket: OutstandingBucket }) {
   const first = bucket.rows[0];
   return (
@@ -401,17 +322,6 @@ function OutstandingRow({ bucket }: { bucket: OutstandingBucket }) {
   );
 }
 
-/**
- * One CATEGORY block of the per-workflow table: a heading row, its workflows,
- * then its own subtotal — so Onboarding reads as a block against Separations
- * instead of both being scattered through fifteen rows in run-count order.
- *
- * It is its own `<tbody>`, which is what lets a heading and a subtotal live
- * inside one table without breaking the column alignment the whole point rests
- * on. The grouping comes from `buildWorkflowCategoryGroups` — the same
- * projection the rail reads — so the report cannot bin a workflow under a
- * heading the product does not use.
- */
 function CategoryBody({ block, total }: { block: CategoryBlock; total: number }) {
   return (
     <TBody>
@@ -434,11 +344,6 @@ function CategoryBody({ block, total }: { block: CategoryBlock; total: number })
 }
 
 function WorkflowRow({ line, total, subtotal }: { line: WorkflowLine; total: number; subtotal?: boolean }) {
-  // SHARE AS A NUMBER. It was a 110px ProgressBar per row — mostly empty track
-  // with a 4px stub, which compares nothing legibly and, once the table is
-  // grouped, compares a workflow against a total that is no longer the block it
-  // sits in. A tabular percentage in a right-aligned column is a comparison the
-  // eye can actually run down.
   const share = total === 0 ? 0 : Math.round((line.runs / total) * 1000) / 10;
   const cell = subtotal ? "font-semibold text-[color:var(--ds-fg)]" : undefined;
   return (

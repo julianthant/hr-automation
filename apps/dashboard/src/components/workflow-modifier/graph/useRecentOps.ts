@@ -1,7 +1,3 @@
-// Recently-placed data-bank ops, persisted to localStorage so the palette can
-// surface a short "Recently used" shortcut row across editor sessions. Identity
-// is the op id; most-recent first, capped. Storage failures degrade to empty.
-
 import { useCallback, useState } from "react";
 
 const KEY = "workflow-modifier.recent-ops";

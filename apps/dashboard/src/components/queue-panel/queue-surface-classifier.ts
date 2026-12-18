@@ -15,21 +15,10 @@ import type { TrackerEntry as TrackerEntryJsonl } from "@hr-automation/domain/tr
 import type { WorkflowRuntimePolicyLookup } from "@hr-automation/domain/workflow-runtime/registry";
 import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types";
 
-/**
- * Identity cast. `TrackerEntry` (dashboard) is a structural superset of
- * `TrackerEntryJsonl`; passing the original ref through preserves SSE
- * enrichments (_hash, firstLogTs, lastLogTs, lastLogMessage, stepDurations,
- * etc.) so EntryItem's memo and queue sort keep working.
- */
 function toJsonlEntry(entry: TrackerEntry): TrackerEntryJsonl {
   return entry;
 }
 
-/**
- * Identity cast in reverse. Entries that flow through buildTrackerQueueSurfaces
- * originated from useEntries — they still carry dashboard enrichments at
- * runtime even though the JSONL type doesn't surface them.
- */
 function toDashboardEntry(entry: TrackerEntryJsonl): TrackerEntry {
   return entry;
 }
@@ -106,14 +95,6 @@ export interface QueueSurfaces {
 export interface QueueGroupProjectionRow {
   surface: QueueGroupSurface;
   projection: WorkflowRunProjection;
-  /**
-   * Flat single-row projection of a preview surface's parent. A preview with
-   * no delegated members (the OCR review row awaiting approval) renders as a
-   * flat {@link EntryItem} — not the member-summary `DelegationRow` — so it
-   * needs the parent's own status-gated row actions + kind title/subtitle,
-   * exactly like a `single` row. Absent for batch surfaces and for previews
-   * that have fanned out to members.
-   */
   parentProjection?: WorkflowRunProjection;
 }
 
@@ -191,10 +172,6 @@ export function buildQueueProjections(input: BuildQueueSurfacesInput): WorkflowR
   return buildQueueProjectionRows(input).projections;
 }
 
-/**
- * Top-level rows rendered in the queue (group cards + flat rows). Matches
- * WorkflowRail / cross-workflow wfCounts — not {@link collapseMergedPrimariesForQueueStrip}.
- */
 export function countQueuePanelTopLevelRows(input: BuildQueueSurfacesInput): number {
   return countTopLevelQueueSurfaceRows({
     entries: input.entries.map(toJsonlEntry),

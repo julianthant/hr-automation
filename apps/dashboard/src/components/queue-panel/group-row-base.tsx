@@ -27,7 +27,6 @@ const STATUS_ICON: Record<string, { Icon: LucideIcon; color: string; spin: boole
 export type GroupRowVariant = "preview" | "operation";
 
 export interface GroupRowBaseProps {
-  /** Exposed as data-queue-group-kind for visual/debug inspection. */
   variant: GroupRowVariant;
   title: string;
   parentRunId: string;
@@ -36,7 +35,6 @@ export interface GroupRowBaseProps {
   footerRunOrdinal?: number;
   footerSecondaryId?: string;
   firstTimestamp?: string;
-  /** Rows used for footer elapsed time; defaults to {@link members}. */
   elapsedEntries?: TrackerEntry[];
   isFocused: boolean;
   drillInEnabled?: boolean;
@@ -71,9 +69,6 @@ export function GroupRowBase({
     ? footerRunOrdinal
     : getRunNumber(members[0] ?? ({ id: parentRunId, workflow: "", timestamp: "", status: "pending" }));
   const segs = computeProgressSegments(counts);
-  // A person batch anchor carries no title — drop the empty header row and
-  // move the count badge onto the status-counts line (right side, above the
-  // bar). Titled cards (file batches, prep previews) keep the header row.
   const hasTitle = title.trim().length > 0;
   const countBadgeClass = cn(
     "text-[10px] font-medium px-2 py-0.5 rounded-md font-sans tracking-wide shrink-0",
@@ -120,8 +115,6 @@ export function GroupRowBase({
         actions: footerActions,
       }}
     >
-      {/* Body — header + status + member preview. Dividers lead each zone;
-          the divider before the footer is owned by RowFooter. */}
       <div
         {...drillInProps}
         className={cn(
@@ -144,9 +137,6 @@ export function GroupRowBase({
         {hasTitle && <div className="border-t border-border/60" />}
 
         <div className={cn("px-3.5 pb-2.5 bg-secondary/20", hasTitle ? "pt-2" : "pt-3")}>
-          {/* Status counts stay on one line. When the count badge shares this
-              row (no-title anchor), spans are nowrap + shrink-0 and the gap is
-              tightened so 4 counts + badge don't wrap. */}
           <div className="flex flex-nowrap items-center gap-x-2.5 font-mono text-[10.5px] mb-1.5">
             <StatusCounts counts={counts} />
             {!hasTitle && (
@@ -207,7 +197,6 @@ function computeProgressSegments(counts: ReturnType<typeof aggregateOperationCou
   if (counts.running > 0) segs.push({ cls: "bg-primary", flex: counts.running });
   if (counts.queued > 0) segs.push({ cls: "bg-warning", flex: counts.queued });
   if (counts.failed > 0) segs.push({ cls: "bg-destructive", flex: counts.failed });
-  // Cancelled members render amber (operator action, not a system failure).
   if ((counts.cancelled ?? 0) > 0) segs.push({ cls: "bg-warning/60", flex: counts.cancelled ?? 0 });
   if (segs.length === 0) segs.push({ cls: "bg-secondary", flex: 1 });
   return segs;

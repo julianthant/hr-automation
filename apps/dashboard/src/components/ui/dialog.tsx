@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-/** Width presets for `DialogContent`. `className` still overrides if needed. */
 export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
 
 const DIALOG_SIZE: Record<DialogSize, string> = {
@@ -40,9 +39,7 @@ DialogOverlay.displayName = "DialogOverlay";
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
-    /** When true, the default close (X) button is omitted. */
     hideClose?: boolean;
-    /** Width preset (default `md` = 520px). `className` overrides. */
     size?: DialogSize;
   }
 >(({ className, children, hideClose, size = "md", ...props }, ref) => (
@@ -88,11 +85,6 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 );
 DialogHeader.displayName = "DialogHeader";
 
-/**
- * Scrollable body region for tall dialogs — caps at `maxHeight` (default 70vh)
- * and scrolls inside the themed `ScrollArea`, so the header/footer stay pinned.
- * Opt-in: simple dialogs (ConfirmDialog) don't need it.
- */
 const DialogBody = ({
   className,
   viewportClassName,

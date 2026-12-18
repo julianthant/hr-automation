@@ -14,15 +14,6 @@ import { Check, ChevronDown, Lock, Minus, Pencil, Search, TriangleAlert, X } fro
 import { cn } from "@/lib/utils";
 import { dsBorder, dsFocus, dsFocusWithin, dsIcon, dsMotion, dsRadius, dsText } from "./tokens";
 
-/**
- * DEV-ONLY — form primitives.
- *
- * This product types EIDs, names and dates that become real HR transactions,
- * so the field contract is strict: every control has a visible label, an
- * optional description, and an error that is ANNOUNCED, not just coloured.
- * `Field` wires the ids — never hand-roll `aria-describedby`.
- */
-
 interface FieldContextValue {
   inputId: string;
   descriptionId?: string;
@@ -33,7 +24,6 @@ interface FieldContextValue {
 
 const FieldContext = createContext<FieldContextValue | null>(null);
 
-/** The props a control needs to be correctly described by its `Field`. */
 export function useFieldControl(): {
   id?: string;
   "aria-describedby"?: string;
@@ -51,15 +41,6 @@ export function useFieldControl(): {
   };
 }
 
-/**
- * ```tsx
- * <Field label="Employee ID" description="9 digits, no dashes" error={err}>
- *   <Input placeholder="100844120" />
- * </Field>
- * ```
- * Renders label → control → description/error. The error REPLACES the
- * description so the operator never has to choose which line to believe.
- */
 export function Field({
   label,
   description,
@@ -72,10 +53,8 @@ export function Field({
 }: {
   label: ReactNode;
   description?: ReactNode;
-  /** a string turns the field invalid and announces the message */
   error?: string | null;
   required?: boolean;
-  /** right-aligned helper beside the label (a unit, a shortcut, a count) */
   hint?: ReactNode;
   disabled?: boolean;
   className?: string;
@@ -179,30 +158,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   },
 );
 
-/**
- * A native `<select>` — deliberately. The OS picker is keyboard-perfect, works
- * on a touch device, and never traps focus. Reach for a custom listbox only
- * when you need multi-select or per-option rendering, and say why.
- *
- * **The wrapper is a FLEX box, and that is load-bearing.** A `<select>` is
- * `inline-block` with `vertical-align: baseline`, so in a normal-flow wrapper
- * it sits on the baseline of a line box built from the inherited line-height —
- * a 24px control inside a 26.5px line box lands 1.25px low. Beside a row of
- * flex-aligned buttons of exactly the same height, that reads as one control
- * sagging for no reason. `flex` + `items-center` removes the line box entirely,
- * which is why the toolbar variant exists here rather than being hand-rolled at
- * the call site: the height token was already shared, and it was still wrong.
- *
- * `variant="toolbar"` is the `--ds-h-toolbar` control that lives in an action bar;
- * `icon` puts a glyph in the leading gutter so a sort control is ONE control
- * rather than a glyph sitting a gap away from the select it belongs to.
- */
 export const Select = forwardRef<
   HTMLSelectElement,
   SelectHTMLAttributes<HTMLSelectElement> & {
     children: ReactNode;
     variant?: "field" | "toolbar";
-    /** a leading glyph inside the control — pass an already-sized lucide icon */
     icon?: ReactNode;
   }
 >(function Select({ className, children, variant = "field", icon, ...props }, ref) {
@@ -246,9 +206,6 @@ export const Select = forwardRef<
       >
         {children}
       </select>
-      {/* The toolbar variant carries its meaning in the LEADING icon, so a
-          trailing chevron would be a second glyph on a 24px control saying
-          nothing the first one did not. */}
       {!toolbar && (
         <ChevronDown
           aria-hidden
@@ -262,10 +219,6 @@ export const Select = forwardRef<
   );
 });
 
-/**
- * Checkbox (Radix). Supports the indeterminate state a "select all" header
- * needs — pass `checked="indeterminate"`.
- */
 export function Checkbox({
   label,
   description,
@@ -307,10 +260,6 @@ export function Checkbox({
   );
 }
 
-/**
- * Radio group over native inputs — one tab stop, arrow keys between options,
- * for free, in every browser.
- */
 export function RadioGroup<T extends string>({
   label,
   name,
@@ -369,10 +318,6 @@ export function RadioGroup<T extends string>({
   );
 }
 
-/**
- * A binary setting that applies IMMEDIATELY. If the change needs a Save, use a
- * Checkbox instead — a switch that does nothing until you press Save is a lie.
- */
 export function Switch({
   checked,
   onCheckedChange,
@@ -428,7 +373,6 @@ export function Switch({
   );
 }
 
-/** A search field with its icon and a clear control. Used by every list. */
 export const SearchInput = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void; shortcut?: ReactNode }
@@ -472,36 +416,6 @@ export const SearchInput = forwardRef<
   );
 });
 
-/* =========================================================================
- * ValueField / LockedValue — a recorded value the operator may or may not correct
- * ====================================================================== */
-
-/**
- * A value the run OBSERVED, drawn so the operator can see it is correctable.
- *
- * WHY THIS EXISTS AS A PRIMITIVE (2026-07-27). Two surfaces independently grew
- * the same defect and the operator hit it twice: the Data ledger's read values
- * and the Review tab's extracted OCR fields were both real `<input>`s at rest,
- * both styled `border-transparent` on no background, and both therefore looked
- * exactly like the static text around them. Each only became visibly a field
- * once it had already been edited — or once the pointer happened to cross it —
- * which is backwards: hover is not an affordance, because a control you can
- * only discover by sweeping the pointer over the page is a control that does
- * not exist for anyone who did not sweep. Two surfaces had the need, a third
- * will, so the treatment lives here and not in either consumer.
- *
- * What it says, at rest and without interaction: a control-border outline (held
- * to 3:1 — a control's outline is what identifies it as a control), an inset
- * surface, and a pencil. Dirty is a fill and a border, never a text colour:
- * amber text on an amber fill is the one place this system routinely loses
- * contrast, and the amber shell already says it. Every consumer pairs the fill
- * with a WORD as well, because colour is never the only encoding.
- *
- * Label it one of two ways and never both: pass `id` and render your own
- * `<label htmlFor>` where the label is visible (an `aria-label` would silently
- * override that visible text), or pass `ariaLabel` where there is no label
- * element to pair with.
- */
 export function ValueField({
   id,
   ariaLabel,
@@ -511,32 +425,14 @@ export function ValueField({
   title,
   className,
 }: {
-  /** pair with your own `<label htmlFor>` when the label is visible */
   id?: string;
-  /** the accessible name when there is no label element to pair with */
   ariaLabel?: string;
   value: string;
   onChange: (next: string) => void;
-  /** typed over and not yet committed — a fill and a border, never ink */
   dirty?: boolean;
   title?: string;
   className?: string;
 }) {
-  /**
-   * CLICKING A RECORDED VALUE SELECTS IT.
-   *
-   * This field is not a blank form input — it already holds something the run
-   * OBSERVED, and the operator opens it to CORRECT that value, not to append to
-   * it. Dropping the caret at the end turned `6 (8 pages)` into
-   * `6 (8 pages)7 (8 pages)` on the first keystroke, which is a wrong value
-   * typed with no wrong keystroke.
-   *
-   * `onFocus` selects; the `onMouseUp` guard is what makes it survive a mouse
-   * click, because the browser collapses the selection to the click point on
-   * release. The guard is armed only on a click that FOCUSES the field, so an
-   * operator who comes back to drag-select part of an already-focused value
-   * still can — replace-on-entry, refine afterwards.
-   */
   const selectOnRelease = useRef(false);
   return (
     <span className={cn("relative flex min-w-0 items-center", className)}>
@@ -556,9 +452,6 @@ export function ValueField({
           e.preventDefault();
         }}
         className={cn(
-          // The right padding is the pencil's 12px plus its 4px offset plus 4px of
-          // air, composed from tokens rather than guessed — at `loose` the value
-          // ran straight into the glyph on a narrow column.
           "w-full min-w-0 border pl-[var(--ds-space-snug)] pr-[calc(var(--ds-space-loose)+var(--ds-space-tight))]",
           "h-[var(--ds-h-sm)] rounded-[var(--ds-radius-md)]",
           dsText.body,
@@ -574,9 +467,6 @@ export function ValueField({
               ),
         )}
       />
-      {/* Inside the field, not beside it — a value column is the one thing on
-          these surfaces that cannot spare width, and the pencil is what says
-          "this box takes typing" before anything is typed. */}
       <Pencil
         aria-hidden
         className={cn(dsIcon.sm, "pointer-events-none absolute right-[var(--ds-space-tight)] text-[color:var(--ds-fg-muted)]")}
@@ -585,18 +475,6 @@ export function ValueField({
   );
 }
 
-/**
- * A recorded value the operator may NOT correct — `ValueField`'s counterpart.
- *
- * The pair only works because the two are told apart by SHAPE: an editable
- * value is a box, a locked value is flat text with a lock and no box at all.
- * Making everything look like a field to be consistent would erase exactly the
- * distinction that matters here — "you may change this" against "you may not"
- * is load-bearing on a surface that files real HR transactions.
- *
- * `reason` is not optional in spirit. A greyed value with no explanation is how
- * an operator learns to distrust a screen; every consumer says why.
- */
 export function LockedValue({
   value,
   reason,
@@ -604,7 +482,6 @@ export function LockedValue({
   className,
 }: {
   value: ReactNode;
-  /** why it cannot be corrected — shown, never left to be guessed */
   reason?: string;
   tone?: "default" | "warning";
   className?: string;
@@ -612,9 +489,6 @@ export function LockedValue({
   return (
     <span title={reason} className={cn("flex min-w-0 items-start gap-[var(--ds-space-tight)]", className)}>
       <Lock aria-hidden className={cn(dsIcon.sm, "mt-[var(--ds-space-hair)] shrink-0 text-[color:var(--ds-fg-muted)]")} />
-      {/* It WRAPS rather than truncating: half a date is a guess, and a value
-          is the one thing on these rows that cannot be recovered from
-          anywhere else on the surface. */}
       <span
         className={cn(
           dsText.body,

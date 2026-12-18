@@ -27,7 +27,6 @@ export async function searchRuns(term: string, signal: AbortSignal) {
   return rows;
 }
 
-// Only mount the palette while open. A cancelled search can't replace newer results.
 export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStart, recentRuns, close }:
   SearchBarProps & { close: () => void }) {
   const registered = useWorkflows();

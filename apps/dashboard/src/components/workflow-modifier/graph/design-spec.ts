@@ -1,9 +1,3 @@
-// The graph ↔ design-scaffold projections (Phase 3). graphToDesignSpec captures
-// the WHOLE graph — config-backed nodes mirror the override slice they own,
-// design-intent nodes (custom/note/group) carry freeform intent — so a future
-// session reads the full picture. designSpecToGraph rebuilds the intent nodes +
-// a positions map to overlay onto the config nodes that overrideToGraph derives.
-
 import type {
   WorkflowDesignSpec,
   DesignNode,
@@ -64,7 +58,6 @@ const EDGE_TO_DESIGN: Record<string, DesignEdge["type"]> = {
   [EDGE_CUSTOM]: "custom",
 };
 
-/** The override slice a config-backed node owns (omitted keys → not overridden). */
 function configSlice(node: GraphNode): Record<string, unknown> | undefined {
   switch (node.type) {
     case NODE_ROW: {
@@ -95,7 +88,6 @@ function configSlice(node: GraphNode): Record<string, unknown> | undefined {
   }
 }
 
-/** The intent block for an intent-only node (custom/note/group). */
 function intentBlock(node: GraphNode): DesignNode["intent"] | undefined {
   if (node.type === NODE_CUSTOM) {
     const d = node.data;
@@ -117,7 +109,6 @@ function intentBlock(node: GraphNode): DesignNode["intent"] | undefined {
   return undefined;
 }
 
-/** The action op block for an action node (omits undefined fields to stay sparse). */
 function actionBlock(node: GraphNode): DesignActionOp | undefined {
   if (node.type !== NODE_ACTION) return undefined;
   const d = node.data;
@@ -187,24 +178,12 @@ function actionDataFromBlock(a: DesignActionOp): ActionNodeData {
 }
 
 export interface DesignOverlay {
-  /** The intent-only nodes (custom/note/group + free-floating actions) to append
-   *  to the config graph. */
   intentNodes: GraphNode[];
-  /** Saved positions keyed by node id — overlaid onto every node (config + intent). */
   positions: Record<string, { x: number; y: number }>;
-  /** Ops that were DROPPED into a step lane (keyed by bare step), restored from
-   *  action nodes whose `parentGroup` is a `step:<step>` id — the page seeds its
-   *  per-step added-ops state from this so dropped ops survive a reload. */
   addedOps: Record<string, AddedLaneOp[]>;
-  /** Operator-drawn (`custom`) edges to re-seed onto the canvas. Sequence/
-   *  delegation/fold edges are NOT restored — they're re-derived from the config
-   *  by `overrideToGraph`, so re-seeding them would duplicate. */
   customEdges: GraphEdge[];
 }
 
-/** Rebuild the intent nodes + position overlay + restored lane-added ops from a
- *  saved design spec. An action node parented to a step (`parentGroup` = `step:…`)
- *  is restored as a lane-added op; a free action node becomes a standalone node. */
 export function designSpecToGraph(spec: WorkflowDesignSpec): DesignOverlay {
   const positions: Record<string, { x: number; y: number }> = {};
   const intentNodes: GraphNode[] = [];
@@ -214,11 +193,8 @@ export function designSpecToGraph(spec: WorkflowDesignSpec): DesignOverlay {
     if (n.type === "action" && n.action) {
       const step = n.parentGroup ? parseStepNodeId(n.parentGroup) : null;
       if (step) {
-        // A lane-dropped op — restore into the owning step's added-ops list.
         (addedOps[step] ??= []).push({ ...actionDataFromBlock(n.action), addedId: n.id });
       } else {
-        // A free-floating action node — restored like an intent node (so
-        // GraphCanvas's seed gate sees it and does NOT re-seed the mined ops).
         intentNodes.push({
           id: n.id,
           type: NODE_ACTION,
@@ -227,9 +203,6 @@ export function designSpecToGraph(spec: WorkflowDesignSpec): DesignOverlay {
         });
       }
     } else if (n.type === "action" && !n.action) {
-      // An action node without its action block is a schema violation (the
-      // designNode schema enforces this via superRefine). If it somehow reaches
-      // here it is silently dropped — warn so the operator can diagnose.
       console.warn(`design spec: action node "${n.id}" has no action block; skipping`);
     } else if (n.type === "custom") {
       intentNodes.push({
@@ -261,7 +234,6 @@ export function designSpecToGraph(spec: WorkflowDesignSpec): DesignOverlay {
       });
     }
   }
-  // Restore operator-drawn edges only (config edges are re-derived from the override).
   const customEdges: GraphEdge[] = spec.edges
     .filter((e) => e.type === "custom")
     .map((e) => ({
@@ -275,14 +247,6 @@ export function designSpecToGraph(spec: WorkflowDesignSpec): DesignOverlay {
   return { intentNodes, positions, addedOps, customEdges };
 }
 
-/**
- * Fold the per-step lane-added ops into a graph model as `action` nodes parented
- * to their step (`parentId` = `step:<step>`), so the standard `graphToDesignSpec`
- * capture serializes them — and `designSpecToGraph` restores them as lane-added
- * ops on the round trip. Lane-added ops are NOT React Flow nodes (they ride per-
- * step editor state), so this is how they reach the scaffold. Pure: positions are
- * derived from each step node's position (a stable design hint, not load-bearing).
- */
 export function mergeAddedOpsIntoModel(
   model: GraphModel,
   addedOps: Record<string, AddedLaneOp[]>,

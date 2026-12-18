@@ -1,14 +1,3 @@
-/**
- * Read-only SYSTEM REFERENCE panels for the Settings page — the "what exists in
- * the system" surface (row archetypes, queue-row kinds, trace-id format, OCR
- * forms/steps, browser-health verdicts, daemon states, and the live workflow
- * index). These are display-only: nothing here edits operator settings, so the
- * sections render no Save/Revert footer.
- *
- * Content comes from `src/domain/settings/reference.ts` (client-safe, drift-
- * protected against the real domain unions) plus the live `/api/workflow-
- * definitions` registry via `useWorkflows()` for the workflow index.
- */
 import type { JSX } from "react";
 import type { ComponentType } from "react";
 import { BookOpen, Keyboard, Layers, Network } from "lucide-react";
@@ -37,8 +26,6 @@ import {
 } from "@hr-automation/domain/settings/reference";
 
 type RefSectionId = "ref-rows" | "ref-workflows" | "ref-system" | "ref-shortcuts";
-
-// ── Primitives ──────────────────────────────────────────────────────────────
 
 function Card({
   title,
@@ -82,7 +69,6 @@ function SectionHead({
   );
 }
 
-/** A definition list of reference items: mono value (+ optional tag) → label + description. */
 function RefList({ items }: { items: ReferenceItem[] }): JSX.Element {
   return (
     <dl className="flex flex-col divide-y divide-border/60">
@@ -110,7 +96,6 @@ function RefList({ items }: { items: ReferenceItem[] }): JSX.Element {
   );
 }
 
-/** A wrapping list of mono chips (for flat value sets — login patterns, idle systems). */
 function ChipList({ values }: { values: readonly string[] }): JSX.Element {
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -122,8 +107,6 @@ function ChipList({ values }: { values: readonly string[] }): JSX.Element {
     </div>
   );
 }
-
-// ── Workflow index (live from /api/workflow-definitions) ──────────────────────
 
 function WorkflowIndex(): JSX.Element {
   const workflows = useWorkflows();
@@ -162,8 +145,6 @@ function WorkflowIndex(): JSX.Element {
     </div>
   );
 }
-
-// ── Panels ────────────────────────────────────────────────────────────────────
 
 function RowsAndQueuePanel(): JSX.Element {
   return (

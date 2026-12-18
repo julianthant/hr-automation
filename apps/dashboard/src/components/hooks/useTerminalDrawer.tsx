@@ -16,11 +16,6 @@ interface TerminalDrawerCtx {
   shortcutRef: (node: HTMLDivElement | null) => void | (() => void);
   openDrawer: () => void;
   closeDrawer: () => void;
-  /**
-   * Currently-focused session card instance id. Clicking a card sets this;
-   * the value is consumed elsewhere (e.g. the LogPanel) to coordinate
-   * cross-panel focus. `null` when no card is focused.
-   */
   focusedInstance: string | null;
   setFocusedInstance: (id: string | null) => void;
 }
@@ -50,8 +45,6 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
     } catch (ignored) { void ignored; }
   }, []);
 
-  // Cmd+J / Ctrl+J global toggle — VSCode/JetBrains convention. Skip when an
-  // editable element has focus so it doesn't fight with text input shortcuts.
   const shortcutRef = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
     const document = node.ownerDocument;

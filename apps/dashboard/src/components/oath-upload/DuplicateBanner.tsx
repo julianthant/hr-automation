@@ -2,11 +2,6 @@ import type { PriorRunSummary } from "@/components/shared/types";
 
 interface DuplicateBannerProps {
   priorRuns: PriorRunSummary[];
-  /**
-   * When set (multi-file uploads), names the specific duplicate file so the
-   * operator can tell which of several picked PDFs was seen before. Omitted for
-   * a single-file upload — the banner is unambiguous there.
-   */
   fileLabel?: string;
 }
 

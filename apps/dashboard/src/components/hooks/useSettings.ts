@@ -28,22 +28,16 @@ export type SettingsConfigurationState =
   | { state: "fault"; error: string; backupAvailable: boolean };
 
 export interface UseSettings {
-  /** Fully-merged settings (defaults + override), or null while loading. */
   settings: OperatorSettings | null;
-  /** Read-only `.env` credential presence (booleans only). */
   credentials: CredentialStatus | null;
   loading: boolean;
   saving: boolean;
   error: string | null;
   configuration: SettingsConfigurationState | null;
   workspace?: Workspace;
-  /** Persist a sparse override; returns true on success. */
   save: (override: OperatorSettingsOverride, proof?: string) => Promise<boolean>;
-  /** Revert to all defaults (DELETE the override file). */
   reset: () => Promise<boolean>;
-  /** Explicitly restore the last schema-valid backup. */
   recover: () => Promise<boolean>;
-  /** Re-fetch from the server. */
   reload: () => void;
 }
 

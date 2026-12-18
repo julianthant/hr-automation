@@ -1,25 +1,6 @@
-/**
- * DEV-ONLY — the NAMED catalog for the rebuild demo.
- *
- * The ratified model has three row types (Run Row / Group Row / Member Row) and
- * one Log Panel. That is the right structural answer, but it gives the operator
- * no vocabulary: "Run Row" does not tell you whether you are looking at one
- * person, one PDF, or a report selection, and it does not tell you which tabs
- * you will get. This file adds the missing layer — a NAME per row VARIANT and
- * per Log Panel KIND, each mapped to the workflows that use it and the
- * specifics that make it different.
- *
- * Names are derived, never stamped: `rowVariantOf` / `panelKindOf` read the
- * row's existing shape + subject, so nothing new has to be recorded to get one.
- */
-
 import { DEMO_ROWS, MEMBER_LIST_SHAPE, ROLLUP_PRECEDENCE, type Containment, type DemoRow } from "./demo-data";
 import { panelKindOf as panelKind, tabsForPanelKind, TAB_LABEL, type PanelKind as PanelKindKey } from "./demo-wire";
 import { PROPOSED_STATUS } from "./demo-status";
-
-// ---------------------------------------------------------------------------
-// Row variants — 8 names across the 3 ratified row types
-// ---------------------------------------------------------------------------
 
 export type RowVariant =
   | "person-run"
@@ -31,9 +12,6 @@ export type RowVariant =
   | "person-member"
   | "rejected-member";
 
-// The panel kind is part of the CONTRACT — it is what `detailSurfaces` is
-// derived from — so it lives in `demo-wire` and is re-exported here rather than
-// defined a second time.
 export { panelKindOf, type PanelKind } from "./demo-wire";
 
 export function rowVariantOf(row: DemoRow): RowVariant {
@@ -46,10 +24,8 @@ export function rowVariantOf(row: DemoRow): RowVariant {
 }
 
 export interface WorkflowUse {
-  /** 2-char defineWorkflow code */
   code: string;
   label: string;
-  /** how this workflow uses the variant — the "specifics" the operator asked for */
   note: string;
 }
 
@@ -57,13 +33,9 @@ export interface RowVariantSpec {
   key: RowVariant;
   name: string;
   rowType: "Run Row" | "Group Row" | "Member Row";
-  /** one line: what this row is ABOUT */
   subject: string;
-  /** title / subtitle rule */
   titleRule: string;
-  /** what the body of the row carries that the other variants do not */
   carries: string[];
-  /** the trap this variant exists to avoid */
   gotcha: string;
   workflows: WorkflowUse[];
   exampleId?: string;
@@ -230,21 +202,10 @@ export const ROW_VARIANTS: RowVariantSpec[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Log Panel kinds — 4 named panels over the one Log Panel surface
-// ---------------------------------------------------------------------------
-
 export interface PanelKindSpec {
   key: PanelKindKey;
   name: string;
   forRows: string;
-  /**
-   * DERIVED from `tabsForPanelKind` — the same function the panel itself calls
-   * — and labelled from `TAB_LABEL`, the same map the tab bar draws with. It is
-   * not a field a spec may author, because the version of this catalog that let
-   * one still declared a `Data` tab a wave after Data moved to the context rail,
-   * and a catalog that documents a UI which no longer exists is worse than none.
-   */
   readonly tabs: readonly string[];
   defaultTab: string;
   pinned: string[];
@@ -252,7 +213,6 @@ export interface PanelKindSpec {
   exampleId?: string;
 }
 
-/** the tab words for one panel kind, straight off the panel's own derivation */
 export function tabNamesForPanelKind(kind: PanelKindKey): string[] {
   return tabsForPanelKind(kind).map((tab) => TAB_LABEL[tab]);
 }
@@ -337,44 +297,10 @@ export const PANEL_KINDS: PanelKindSpec[] = PANEL_KIND_SPECS.map((spec) => ({
   tabs: tabNamesForPanelKind(spec.key),
 }));
 
-// ---------------------------------------------------------------------------
-// Row explanations — the ⓘ on every queue row
-//
-// The operator's words: "i feel like we have too much clutter right now. maybe
-// its because i dont understand what is being done." That is the diagnosis to
-// take seriously — a row nobody can name reads as clutter even when every pixel
-// on it is earning its place. So each row can say, on demand, what it is doing,
-// what opening it will show, and why it exists as its own row at all.
-//
-// It hangs off the NAMING layer above rather than off the fixtures, for the
-// same reason the names do: a new fixture inherits a correct sentence with
-// nothing to author, and a sentence can never drift from the row it describes.
-// `doing` + `why` come from the row VARIANT (8), `panel` from the panel KIND
-// (4) — so the four axes an operator confuses (delegated review vs. coordinator
-// vs. member vs. standalone run) each read differently by construction.
-//
-// It is an EXPLANATION, never a hiding place: nothing here is a fact about this
-// particular run. Every load-bearing value — status, age, counts, error, trace
-// — stays on the row where it already lives.
-// ---------------------------------------------------------------------------
-
 export interface RowExplanation {
-  /** the work this row stands for */
   doing: string;
-  /** what opening it puts on screen */
   panel: string;
-  /** why it is its own row instead of a line inside something else */
   why: string;
-  /**
-   * A RULE this row's controls obey — present only where the row offers a
-   * control whose limits are not visible from the control itself.
-   *
-   * It is still derived: the sentence is the PRODUCT's policy (identical for
-   * every packet), keyed on the row offering a bulk approval, not copy a
-   * fixture wrote. It lives here because the row used to print it as a
-   * five-line paragraph inside a 400px column, where a rule that never changes
-   * was costing the same space as the facts that do.
-   */
   constraint?: string;
 }
 
@@ -389,8 +315,6 @@ const VARIANT_EXPLANATION: Record<RowVariant, { doing: string; why: string }> = 
   },
   "review-run": {
     doing: "An OCR extraction waiting for you to check each person against the page it was read from.",
-    // replaced below when the run has no parent — approval only means something
-    // when something downstream is waiting to be released
     why: "It keeps its own row so the packet that delegated it is counted once, here, and never a second time under that packet.",
   },
   "catalog-run": {
@@ -422,7 +346,6 @@ const PANEL_EXPLANATION: Record<PanelKindKey, string> = {
   member: "Opening it walks the set — previous, next, and a checked mark so you keep your place in it.",
 };
 
-/** the one case where SCOPE, not shape, changes what the row is for */
 const STANDALONE_REVIEW_WHY =
   "Nobody delegated it, so approving would release no work — this is a read of a document, not a gate in front of one.";
 
@@ -436,12 +359,6 @@ export function rowExplanationOf(row: DemoRow): RowExplanation {
     why: standaloneReview ? STANDALONE_REVIEW_WHY : base.why,
   };
 }
-
-// ---------------------------------------------------------------------------
-// Containment — the one field that decides where a child lives and whether it
-// is counted. Every "why does this run appear twice / why is the badge wrong"
-// question in the old dashboard was really this question, unasked.
-// ---------------------------------------------------------------------------
 
 export interface ContainmentSpec {
   key: Containment;
@@ -486,10 +403,6 @@ export const CONTAINMENT_KINDS: ContainmentSpec[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Rollup + density — both derived, both single-sourced
-// ---------------------------------------------------------------------------
-
 export const ROLLUP_STEPS = ROLLUP_PRECEDENCE.map((s) => PROPOSED_STATUS[s].label);
 
 export const MEMBER_SHAPE = MEMBER_LIST_SHAPE;
@@ -504,7 +417,6 @@ export function panelKindSpec(row: DemoRow): PanelKindSpec {
   return PANEL_KINDS.find((p) => p.key === key) ?? PANEL_KINDS[0];
 }
 
-/** every demo row that renders as a given variant — powers the catalog's example links */
 export function rowsForVariant(key: RowVariant): DemoRow[] {
   return Object.values(DEMO_ROWS).filter((r) => rowVariantOf(r) === key);
 }

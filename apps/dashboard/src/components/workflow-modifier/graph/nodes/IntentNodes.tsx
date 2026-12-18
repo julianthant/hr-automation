@@ -6,7 +6,6 @@ import type { CustomGraphNode, NoteGraphNode, GroupGraphNode } from "../graph-ty
 
 const HANDLE_CLASS = "!h-2.5 !w-2.5 !rounded-full";
 
-/** Design-intent element the runtime schema can't express yet (violet, dashed). */
 function CustomNodeImpl({ data, selected }: NodeProps<CustomGraphNode>): JSX.Element {
   return (
     <div
@@ -37,7 +36,6 @@ function CustomNodeImpl({ data, selected }: NodeProps<CustomGraphNode>): JSX.Ele
   );
 }
 
-/** A sticky annotation / design comment anchored on the canvas. */
 function NoteNodeImpl({ data, selected }: NodeProps<NoteGraphNode>): JSX.Element {
   return (
     <div
@@ -57,7 +55,6 @@ function NoteNodeImpl({ data, selected }: NodeProps<NoteGraphNode>): JSX.Element
   );
 }
 
-/** A labeled frame grouping nodes into a "section / screen" intent. */
 function GroupNodeImpl({ data, selected }: NodeProps<GroupGraphNode>): JSX.Element {
   return (
     <div

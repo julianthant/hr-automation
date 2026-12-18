@@ -6,12 +6,6 @@ import { LaneShell } from "./LaneShell.js";
 import { useLaneInteraction } from "../lane-interaction.js";
 import type { OpsLaneGraphNode } from "../graph-types.js";
 
-/**
- * A display-only lane for mined ops that map to NO presentation step. Same lane
- * chrome, but read-only (no presentation config rides it, and the override
- * projection ignores it). Keeps "show every op" honest when the automation has a
- * phase the presentation pipeline doesn't name.
- */
 function OpsLaneNodeImpl({ id, data, selected }: NodeProps<OpsLaneGraphNode>): JSX.Element {
   const { isCollapsed, toggleCollapsed, dryRun } = useLaneInteraction();
   return (

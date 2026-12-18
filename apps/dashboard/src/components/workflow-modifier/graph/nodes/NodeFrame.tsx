@@ -6,33 +6,19 @@ import { CircleDot } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NodeFrameProps {
-  /** Lucide glyph for the typed header strip. */
   icon: LucideIcon;
-  /** Node-kind label (the header eyebrow), e.g. "Queue row". */
   kind: string;
-  /** Token text class for the header icon (defaults to muted). */
   accentClass?: string;
-  /** React Flow selection — draws the focus ring. */
   selected?: boolean;
-  /** Differs from the workflow default — draws the primary left rail + dot. */
   modified?: boolean;
-  /** Width utility so node positions line up with the projection's layout grid. */
   widthClass?: string;
-  /** Render the left (target) port. */
   hasTarget?: boolean;
-  /** Render the right (source) port. */
   hasSource?: boolean;
   children: ReactNode;
 }
 
 const HANDLE_CLASS = "!h-2.5 !w-2.5 !rounded-full";
 
-/**
- * Shared chrome for every config-backed graph node: a rounded card with a typed
- * header strip and token-styled left/right ports. Selection draws a focus ring;
- * the "modified vs default" state reuses the blueprint's language — a 2px
- * primary left rail + a CircleDot — so a configured node reads at a glance.
- */
 export function NodeFrame({
   icon: Icon,
   kind,

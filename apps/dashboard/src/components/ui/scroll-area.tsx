@@ -2,19 +2,9 @@ import * as React from "react";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { cn } from "@/lib/utils";
 
-/**
- * shadcn-style ScrollArea around Radix — a thin, overlay, token-coloured
- * scrollbar that replaces the native OS scrollbar on the near-black theme.
- *
- * Usage note: the scrolling element is the inner **Viewport**, not the root.
- * For a `@tanstack/react-virtual` list, point `getScrollElement` at the
- * viewport via `viewportRef` rather than wrapping the virtualizer here.
- */
-
 const ScrollArea = React.forwardRef<
   React.ComponentRef<typeof ScrollAreaPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> & {
-    /** Forwarded to the scrolling Viewport (for virtualizers / imperative scroll). */
     viewportRef?: React.Ref<HTMLDivElement>;
     viewportClassName?: string;
   }

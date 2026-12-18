@@ -5,11 +5,6 @@ export interface BuildWorkflowRailEntryCountsInput {
   activeQueuePanelTopLevelCount: number;
 }
 
-/**
- * WorkflowRail badges are backend-authoritative cross-workflow aggregates.
- * The selected queue panel can include scoped or review-only rows, so it must
- * not override the rail count for the active workflow.
- */
 export function buildWorkflowRailEntryCounts(
   input: BuildWorkflowRailEntryCountsInput,
 ): Record<string, number> {

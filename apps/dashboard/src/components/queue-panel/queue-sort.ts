@@ -25,15 +25,10 @@ export function isQueueSortMode(value: string): value is QueueSortMode {
   );
 }
 
-/** Terminal “Not found” rows sink to the end only for name sorts — time sorts order purely by time. */
 function deferTerminalNotFoundToEnd(mode: QueueSortMode): boolean {
   return mode === "label-asc" || mode === "label-desc";
 }
 
-/**
- * Start-time anchor for queue sort — matches {@link EntryItem}'s elapsed/footer
- * chain (`firstLogTs` → `startTimestamp` → `timestamp`).
- */
 export function queueSortStartTs(entry: TrackerEntry): string {
   const start = entry.firstLogTs || entry.startTimestamp || entry.timestamp || "";
   return start;
@@ -103,7 +98,6 @@ function compareByMode(
   }
 }
 
-/** Exported for daemon-batch card ordering (synthetic representatives). */
 export function compareTrackerEntriesForQueueSort(
   a: TrackerEntry,
   b: TrackerEntry,
@@ -113,11 +107,6 @@ export function compareTrackerEntriesForQueueSort(
   return compareByMode(a, b, mode, displayNames);
 }
 
-/**
- * Synthetic row so daemon batch summary cards use the same ordering rules as
- * flat queue rows. `firstLogTs` is the earliest member log anchor; `timestamp`
- * is the earliest member tracker timestamp when no logs exist yet.
- */
 export function buildDaemonOperationSortRepresentative(
   operationParentRunId: string,
   members: TrackerEntry[],
@@ -155,11 +144,6 @@ export function operationMembersAreAllTerminalNotFound(members: TrackerEntry[]):
   return members.every((m) => isTerminalNotFoundEntry(m));
 }
 
-/**
- * Order daemon-batch parent ids like flat rows: same {@link QueueSortMode}.
- * For name sorts, batches whose members are **all** terminal “Not found” sink
- * to the end; for start-time sorts, ordering is by time only.
- */
 export function sortDaemonOperationParentIds(
   parentIds: readonly string[],
   membersByParent: Map<string, TrackerEntry[]>,
@@ -176,14 +160,8 @@ export function sortDaemonOperationParentIds(
   return sortQueueRenderItems(wrapped, mode, displayNames).map((w) => w.pid);
 }
 
-/**
- * Applies queue sort mode. For **name** sorts, terminal **Not found** rows
- * render after other rows, then sort within each tier. For **start time**
- * sorts, every row (including not found) orders by the active time rule only.
- */
 export interface QueueSortRenderItem {
   rep: TrackerEntry;
-  /** Label sorts only: sink all–not-found operation batches after other rows. */
   deferNotFoundBucket?: boolean;
 }
 
@@ -212,7 +190,6 @@ function sortRenderItemsByMode(
   return [...sortBucket(rest), ...sortBucket(deferred)];
 }
 
-/** Sort heterogeneous queue render rows (preview/operation cards + flat singles) together. */
 export function sortQueueRenderItems<T extends QueueSortRenderItem>(
   items: T[],
   mode: QueueSortMode,

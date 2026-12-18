@@ -12,22 +12,13 @@ interface DeleteButtonProps {
   workflow: string;
   id: string;
   date: string;
-  /** Optional run scope. Omit to delete every run for the queue item. */
   runId?: string;
-  /** Projection action descriptors — when set, delete renders only when enabled. */
   actions?: WorkflowActionDescriptor[];
-  /** Called after the delete succeeds so the parent can remove the entry from state. */
   onDeleted: (id: string) => void;
-  /** "sm" = 24×24 for inline queue rows. "md" = 32×32 for the LogPanel header. */
   size?: "sm" | "md";
   className?: string;
 }
 
-/**
- * Permanently removes either a queue item or one scoped run from the JSONL
- * tracker files and the SQLite projection via POST /api/delete-entry.
- * Non-reversible — the tooltip and destructive styling make the intent clear.
- */
 export function DeleteButton({ workflow, id, date, runId, actions, onDeleted, size = "sm", className }: DeleteButtonProps) {
   const [pending, setPending] = useState(false);
   const { dispatchWorkflowAction } = useWorkflowActionDispatcher();

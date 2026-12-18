@@ -57,35 +57,6 @@ import {
 import { deriveTypedPlan, submitDemoEnqueue, type DemoEnqueueResult } from "./demo-runstart-wire";
 import { EnqueueResultBanner, StageRail, type StageSpec } from "./DemoRunStartKit";
 
-/**
- * DEV-ONLY — the spreadsheet INTAKE pipeline (`docs/rebuild/06-data-intake-and-edit-data.md`).
- *
- * A sheet is not an input. It is a grid whose header row has to be chosen,
- * whose columns have to be BOUND by an operator, and whose every cell has to
- * be coerced and then either accepted or rejected BY NAME. This surface is
- * that whole path, and the reason it is long is the reason it exists: each
- * stage is a place a silent substitution could enter, and each one refuses.
- *
- * The stages, and the refusal each one owns:
- *
- *   1. **File** — a saved mapping is found by the fingerprint of the whole
- *      column set. A near-miss layout reuses nothing.
- *   2. **Header row** — the parser proposes with a confidence and a reason; the
- *      operator confirms. Nothing is sniffed into a binding.
- *   3. **Mapping** — fuzzy matches are SUGGESTIONS, never applied. A saved
- *      binding whose column is gone reverts LOUD; a binding that reuses a
- *      duplicated heading blocks Run until it is confirmed with samples on
- *      screen.
- *   4. **Validate** — a bad cell throws a legible reject naming row, column and
- *      value. It is never defaulted, never skipped, never counted as valid. A
- *      whole column that fails on every row is surfaced as a mis-map.
- *   5. **Manifest** — one immutable record of what was accepted, corrected,
- *      excluded and rejected, with exactly one disposition per source row.
- *      Zero valid rows is a BLOCK, not a quiet success.
- *   6. **Rerun diff** — comparing a plan with a prior intake of the same
- *      source, so replayed data is never labelled as newly observed.
- */
-
 type Stage = "file" | "header" | "mapping" | "validate" | "manifest" | "rerun";
 
 const STAGES: StageSpec[] = [
@@ -169,11 +140,6 @@ export function DemoIntakeDialog({
     setFurthest("header");
   }, []);
 
-  /**
-   * Confirming the header row is what makes a saved mapping applicable — the
-   * fingerprint is over the columns detected AT THIS ROW. A hit pre-loads the
-   * bindings VISIBLY; a miss starts unbound with suggestions only.
-   */
   const pickHeaderRow = useCallback(
     (row: number) => {
       if (!sheet) return;
@@ -333,10 +299,6 @@ export function DemoIntakeDialog({
 
           {stage === "rerun" && validation && sheet && <RerunStage manifest={validation.manifest} sheetId={sheet.id} />}
 
-          {/* Nested INSIDE the outer content on purpose: Radix stacks dismissable
-              layers by React tree position, so a confirm rendered as a sibling of
-              the outer content reads as an outside-click and takes the whole
-              intake down with it. */}
           <DuplicateHeaderDialog
             open={confirmField !== null}
             field={fields.find((f) => f.id === confirmField) ?? null}
@@ -404,10 +366,6 @@ export function DemoIntakeDialog({
   );
 }
 
-// ---------------------------------------------------------------------------
-// 1. File
-// ---------------------------------------------------------------------------
-
 function FileStage({ onPick, selectedId }: { onPick: (sheet: SourceSheet) => void; selectedId: string | null }) {
   return (
     <section className="flex flex-col gap-[var(--ds-space-snug)]">
@@ -452,10 +410,6 @@ function FileStage({ onPick, selectedId }: { onPick: (sheet: SourceSheet) => voi
     </section>
   );
 }
-
-// ---------------------------------------------------------------------------
-// 2. Header row
-// ---------------------------------------------------------------------------
 
 function HeaderStage({ sheet, headerRow, onPick }: { sheet: SourceSheet; headerRow: number | null; onPick: (row: number) => void }) {
   const [choice, setChoice] = useState(headerRow ?? sheet.suggestedHeaderRow);
@@ -506,10 +460,6 @@ function HeaderStage({ sheet, headerRow, onPick }: { sheet: SourceSheet; headerR
   );
 }
 
-// ---------------------------------------------------------------------------
-// 3. Mapping grid
-// ---------------------------------------------------------------------------
-
 function columnLabel(column: DetectedColumn): string {
   return column.duplicated ? `${column.header} (#${column.occurrence})` : column.header;
 }
@@ -558,8 +508,6 @@ function MappingStage({
         </Banner>
       ))}
 
-      {/* Live, not historical: once the operator confirms a column the banner
-          goes, or it would keep demanding something already done. */}
       {pendingConfirmations > 0 && (
         <Banner tone="warning" title={`${pendingConfirmations} reused binding needs confirming`}>
           More than one column in this file carries the same heading, so a saved binding to it is ambiguous — two identical headings
@@ -712,10 +660,6 @@ function DuplicateHeaderDialog({
     </Dialog>
   );
 }
-
-// ---------------------------------------------------------------------------
-// 4. Validate — per-cell rejects, corrections, exclusions, the zero-valid block
-// ---------------------------------------------------------------------------
 
 function ValidateStage({
   manifest,
@@ -939,10 +883,6 @@ function ValidateStage({
   );
 }
 
-// ---------------------------------------------------------------------------
-// 5. Manifest receipt
-// ---------------------------------------------------------------------------
-
 function ManifestStage({ manifest, block }: { manifest: IntakePlanManifest; block: { code: string; message: string } | null }) {
   return (
     <section className="flex flex-col gap-[var(--ds-space-cozy)]">
@@ -1019,10 +959,6 @@ function ManifestStage({ manifest, block }: { manifest: IntakePlanManifest; bloc
     </section>
   );
 }
-
-// ---------------------------------------------------------------------------
-// 6. Rerun diff
-// ---------------------------------------------------------------------------
 
 function RerunStage({ manifest, sheetId }: { manifest: IntakePlanManifest; sheetId: string }) {
   const prior = PRIOR_MANIFESTS.find((p) => p.sheetId === sheetId) ?? null;

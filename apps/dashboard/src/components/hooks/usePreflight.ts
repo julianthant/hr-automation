@@ -19,7 +19,7 @@ export async function prepareDashboard(signal: AbortSignal) {
     const { checks } = await response.json() as { checks: PreflightCheck[] };
     if (signal.aborted) return;
     const failed = checks.filter((c) => !c.passed);
-    if (failed.length === 0) return; // pass → silent
+    if (failed.length === 0) return;
 
     const sig = failed.map((c) => c.name).sort().join("|");
     try {

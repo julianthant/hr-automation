@@ -22,11 +22,8 @@ import { useWorkflows, autoLabel } from "@/lib/workflows-context";
 import type { FailureRow } from "@/components/shared/types";
 
 export interface NotificationBellProps {
-  /** From useEntries — Record<workflow, count> of failures for the navbar date. */
   failureCounts: Record<string, number>;
-  /** Current navbar date (YYYY-MM-DD). */
   date: string;
-  /** Deep-link to the row a notification is about. */
   onOpen: (ref: NotificationEntityRef) => void;
 }
 
@@ -34,7 +31,6 @@ const LAST_SEEN_KEY = "notification-bell-last-seen";
 const FAILURES_ACK_KEY = "notification-bell-failures-ack";
 
 
-/** Per-severity card icon + tone — token classes only (no palette/hex). */
 const SEVERITY_CARD: Record<NotificationSeverity, { Icon: LucideIcon; icon: string; dot: string }> = {
   success: { Icon: CheckCircle2, icon: "text-success", dot: "bg-success/80" },
   info: { Icon: Info, icon: "text-info", dot: "bg-info/80" },
@@ -43,7 +39,6 @@ const SEVERITY_CARD: Record<NotificationSeverity, { Icon: LucideIcon; icon: stri
   message: { Icon: Bell, icon: "text-muted-foreground", dot: "bg-muted-foreground/60" },
 };
 
-/** Map a backend `/api/failures` row onto the shared notification shape. */
 function failureRowToNotification(row: FailureRow): AppNotification {
   const hasTitle = Boolean(row.title);
   return {
@@ -118,14 +113,6 @@ function RerunButton({ workflow, id, runId, close }: {
   );
 }
 
-/**
- * Navbar notification center. Aggregates the live in-session notification feed
- * (everything routed through `notify()` — see `@/lib/notifications`) with an
- * on-open `/api/failures` backfill (cross-workflow + historical failures),
- * deduped by key. The unread badge tracks two streams without double-counting:
- * unseen failures (`failureCounts` − ack, the original failure-bell behaviour)
- * plus unseen non-failure notifications (a `lastSeenAt` timestamp watermark).
- */
 export function NotificationBell({ failureCounts, date, onOpen }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [lastSeenAt, setLastSeenAt] = useState<number>(() => readNumber(LAST_SEEN_KEY));
@@ -157,8 +144,6 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
     .slice(0, 100), [merged, dismissed, history]);
   const isUnread = (n: AppNotification) => overrides.get(inboxKey(n)) ?? history?.overrides.get(inboxKey(n)) ?? n.ts > lastSeenAt;
   const knownUnread = feed.filter(isUnread);
-  // Counts can arrive before the corresponding live notification. Include
-  // unseen failures without counting read or dismissed history a second time.
   const accounted = loaded
     ? Math.max(loaded.total, merged.filter(n => n.kind === NOTIFY_KINDS.runFailed && n.entityRef?.date === date).length)
     : failureAck + knownUnread.filter(n => n.kind === NOTIFY_KINDS.runFailed).length;

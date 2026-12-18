@@ -12,38 +12,23 @@ export interface SchemeValue {
 }
 
 interface SchemeHotspotProps {
-  /** Stable id for label/aria wiring. */
   id: string;
-  /** What the control edits, spoken to assistive tech. e.g. "title naming". */
   fieldLabel: string;
-  /** Resolved text rendered in the artifact (the live preview value). */
   displayText: string;
-  /** Shown muted+italic when displayText is empty (e.g. operation-anchor title). */
   emptyLabel?: string;
-  /** Render the trigger value in IBM Plex Mono (trace ids, templates). */
   mono?: boolean;
-  /** Size/weight of the trigger text so it matches its host line. */
   triggerClassName?: string;
   pool: SchemeMeta[];
   value: SchemeValue | undefined;
-  /** When true, a "Default (no override)" choice is offered (delegation parts). */
   allowUnset?: boolean;
   modified: boolean;
-  /** Human label of the default scheme, for the "Default: …" line. */
   defaultLabel: string;
   placeholder?: string;
-  /** Extra caution shown under the template editor (e.g. trace warning). */
   warning?: string;
   onChange: (next: SchemeValue | undefined) => void;
   onReset: () => void;
 }
 
-/**
- * A hotspot is editable text living directly inside the artifact. Reading it
- * shows the live value; clicking it opens a scheme picker anchored to that exact
- * text. Modified state reads at a glance — a filled dot + a solid primary
- * underline — while the popover carries the "Default: …" line and Reset.
- */
 export function SchemeHotspot({
   id,
   fieldLabel,
@@ -66,8 +51,6 @@ export function SchemeHotspot({
   const effectiveScheme = value?.scheme ?? (allowUnset ? "" : pool[0]?.id ?? "");
   const isCustom = effectiveScheme === "custom-template";
 
-  // ~200ms monochrome pulse when the resolved value changes, so the eye catches
-  // the edit. Pure transition utilities (no CSS animation) — token-only tint.
   const trigger = useSchemePulse(displayText);
 
   const selectScheme = (schemeId: string) => {
@@ -78,7 +61,6 @@ export function SchemeHotspot({
     }
     if (schemeId === "custom-template") {
       onChange({ scheme: "custom-template", template: value?.template ?? "" });
-      // Stay open — the operator still needs to type the template.
       return;
     }
     onChange({ scheme: schemeId });

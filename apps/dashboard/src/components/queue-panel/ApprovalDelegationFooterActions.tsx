@@ -15,17 +15,6 @@ export interface ApprovalDelegationFooterActionsProps {
   onDelete?: (id: string) => void;
 }
 
-/**
- * Footer controls for preview group cards. Single-signer (and prep-only) cards
- * reuse the same retry/delete affordances as {@link EntryItem}; multi-member
- * cards keep batch-scoped bulk actions and delete the prep parent together with
- * its delegated children.
- *
- * Retry + delete render uniformly for every single-member / preview state — they
- * self-hide only when the kernel's action descriptor disables them (see
- * {@link RetryButton} / {@link DeleteButton}), never on client-side status. This
- * keeps these footers identical to every other queue footer.
- */
 export function ApprovalDelegationFooterActions({
   parent,
   delegatedEntries,

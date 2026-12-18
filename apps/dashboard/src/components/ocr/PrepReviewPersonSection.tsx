@@ -3,24 +3,15 @@ import { PdfPagePreview } from "@/components/shared/PdfPagePreview";
 import type { I9SectionPage } from "./i9-person-groups";
 
 export interface PrepReviewPersonSectionProps {
-  /** Workflow name passed through to the PdfPagePreview backend route. */
   workflow: string;
   parentRunId: string;
-  /** The person's pages, render order (Section 2 first when paired). */
   pages: I9SectionPage[];
   fileId?: string;
   formCard: ReactNode;
   onPreviewStatusChange?: (page: number, status: "loading" | "ok" | "error") => void;
-  /** Force the page images to fetch now instead of on scroll. */
   eagerLoadPreview?: boolean;
 }
 
-/**
- * One PERSON of an I-9 packet → one section: every page that backs this
- * person (Section 2 + Section 1, often non-adjacent in the scan) stacked in
- * the left column, each labeled, beside the single record card. The i9
- * analogue of `PrepReviewPair` — same grid, multi-page left column.
- */
 export function PrepReviewPersonSection({
   workflow,
   parentRunId,

@@ -1,12 +1,10 @@
 import { cn } from "@/lib/utils";
 
-/** Stream status for the operator profile and open sessions drawer. */
 export function LiveIndicator({
   connected,
   viewingHistory = false,
 }: {
   connected: boolean;
-  /** Viewing a past date — the stream isn't "live", so show a muted History pill. */
   viewingHistory?: boolean;
 }) {
   if (viewingHistory) {

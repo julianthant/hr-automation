@@ -1,37 +1,9 @@
-/**
- * DEV-ONLY — the rebuild demo's MOCK COMMAND SERVICE.
- *
- * Every control in the demo goes through here, because the interesting part of
- * a command protocol is not the happy path. A command returns exactly one of
- * three states and the UI must be able to render all three:
- *
- *  - `applied`   the server accepted it and the row moved.
- *  - `conflict`  the operator acted on a STALE surface. The CAS `expectedVersion`
- *                on the descriptor — the row's own REVISION, which is not the
- *                workflow's descriptor version and is never called one in copy —
- *                no longer matches the server's, so NOTHING was applied. The
- *                only cure is a forced refresh.
- *  - `rejected`  the command is not permitted in this row's current state. Typed
- *                code + message, and again nothing was applied.
- *
- * A UI that only ever shows success teaches the operator that clicking works.
- * These two failure states are the ones that actually protect a real HR
- * transaction, so the demo makes both reachable by click.
- */
-
 import { DEMO_OPERATOR, fmtClock, fmtClockSec, agoSeconds, plusSeconds, type ActionDescriptorWire, type DemoCommandKey } from "./demo-wire";
 import type { DemoRow } from "./demo-data";
 import { applyCheckpointCorrection, checkpointFor, fenceCleared, fenceClearsAt, writeFenceFor } from "./demo-flows-wire";
 
 export type DemoCommandResultState = "applied" | "conflict" | "rejected";
 
-/**
- * A parked write that was OBSERVED absent once has not settled: doc 09 §4
- * requires N qualifying observations separated in time before the intent may
- * become retryable. The command is applied — the observation is recorded — and
- * the row goes back into work while the remaining probes run. This field is how
- * the UI is able to say that without pretending the row is finished.
- */
 export interface DemoCommandSettling {
   observations: number;
   required: number;
@@ -39,16 +11,6 @@ export interface DemoCommandSettling {
   fenceClearedAt: string;
 }
 
-/**
- * A refused result that carries its code — which every refusal does, because a
- * refusal the operator cannot quote is a refusal they cannot get help with.
- *
- * Both result shapes in the demo (`DemoCommandResult`, `DemoEnqueueResult`)
- * keep `code` optional, since `applied` and `conflict` have none. This is what
- * lets a caller reach the code without either a type assertion or a fabricated
- * default — the two things the fail-loud rule forbids. If it ever returns false
- * the mock server has broken its own contract, and the caller says so out loud.
- */
 export function hasRefusalCode<T extends { state: string; code?: string }>(
   result: T,
 ): result is T & { code: string } {
@@ -56,7 +18,6 @@ export function hasRefusalCode<T extends { state: string; code?: string }>(
 }
 
 export interface DemoCommandResult {
-  /** unique per submission, so repeated clicks stack instead of collapsing */
   id: string;
   state: DemoCommandResultState;
   rowId: string;
@@ -66,48 +27,16 @@ export interface DemoCommandResult {
   actionLabel: string;
   headline: string;
   detail: string;
-  /** rejected only — a typed code, never a bare string */
   code?: string;
-  /**
-   * Conflict on the ROW's own REVISION — a counter that ticks every time this
-   * row changes. It is deliberately NOT the workflow's descriptor version: one
-   * integer used to be both, and a refusal that says "version" without saying
-   * which one sends the operator to the wrong page. The feed's refresh acts on
-   * this.
-   */
   expectedVersion?: number;
   serverVersion?: number;
-  /**
-   * Conflict on something other than the row version (today: the checkpoint
-   * generation). Kept separate so the row-refresh affordance is never offered
-   * for a conflict that refreshing the row would not fix.
-   */
   cas?: { kind: "checkpoint-generation"; expected: number; server: number };
-  /** applied-but-not-finished — a recorded absence observation still settling */
   settling?: DemoCommandSettling;
-  /**
-   * Applied checkpoint save only — the generation the server minted for the
-   * patch, and the fields it landed on.
-   *
-   * The client ADOPTS this rather than computing `held + 1`. A surface that
-   * derives the next generation itself is a surface that will disagree with the
-   * server the first time anything else touches the checkpoint, and it would
-   * disagree silently — the next save would come back `conflict` with no edit
-   * on screen to explain it.
-   */
   checkpoint?: { generation: number; corrected: string[] };
   clock: string;
   requestedBy: string;
 }
 
-/**
- * Commands the server refuses OUTRIGHT, keyed `<rowId>:<command>`.
- *
- * These are not "buttons we forgot to hide": the descriptor is genuinely
- * offered (the row IS failed, retry IS in the vocabulary) and the server still
- * says no, because the refusal depends on facts the queue surface does not
- * carry. That gap is exactly why `rejected` exists in the protocol.
- */
 const REJECTIONS: Record<string, { code: string; headline: string; detail: string }> = {
   "oath-batch:retry": {
     code: "not-retryable-at-this-level",
@@ -184,22 +113,12 @@ const APPLIED_COPY: Record<DemoCommandKey, (row: DemoRow) => { headline: string;
   }),
 };
 
-// ---------------------------------------------------------------------------
-// Payload parsing — the server's schemas, not the browser's opinion
-// ---------------------------------------------------------------------------
-
 interface Refusal {
   code: string;
   headline: string;
   detail: string;
 }
 
-/**
- * The DOUBLE FENCE, in code. A resolution for a parked write must bind BOTH
- * the same subject key and the same intent generation as the write it resolves,
- * and an absence must be observed under the settle rules. Anything else is
- * refused outright — nothing is recorded, nothing is unlocked.
- */
 function parkRefusal(row: DemoRow, command: DemoCommandKey, payload: Record<string, string>): Refusal | null {
   const fence = writeFenceFor(row);
   if (!fence) {
@@ -243,7 +162,6 @@ function parkRefusal(row: DemoRow, command: DemoCommandKey, payload: Record<stri
     }
     return null;
   }
-  // resolve-write-absent
   if (payload.observations === "two-adjacent") {
     return {
       code: "observations-not-independent",
@@ -281,26 +199,10 @@ function label(row: DemoRow): string {
 let sequence = 0;
 
 export interface SubmitContext {
-  /**
-   * The version the operator's view is at NOW. Starts as the descriptor's
-   * `expectedVersion` and is replaced when they force a refresh — which is the
-   * only way out of a conflict.
-   */
   knownVersion?: number;
   tick?: number;
 }
 
-/**
- * Submit one command. Deterministic: same row + action + context in, same result
- * out. The point is to make all three result shapes REACHABLE, not to simulate a
- * database.
- *
- * ONE command writes: a checkpoint save lands its patch in the applied-correction
- * store (`demo-flows-wire.ts`) before it returns. That is deliberate and it is
- * the fix for a real defect — the save used to return "Checkpoint saved" over a
- * world that had not moved, so the field stayed dirty forever while the surface
- * claimed it was settled. Everything else here is still read-only.
- */
 export function submitDemoCommand(row: DemoRow, action: ActionDescriptorWire, ctx: SubmitContext = {}): DemoCommandResult {
   if (action.kind !== "command" || !action.command) {
     throw new Error(`demo commands: ${action.key} on ${row.id} is navigation, not a command`);
@@ -318,7 +220,6 @@ export function submitDemoCommand(row: DemoRow, action: ActionDescriptorWire, ct
     requestedBy: DEMO_OPERATOR,
   };
 
-  // 1. CAS first. A stale view can never be allowed to act, whatever it asks for.
   const expectedVersion = ctx.knownVersion ?? action.expectedVersion;
   if (expectedVersion !== undefined && expectedVersion !== row.version) {
     return {
@@ -331,7 +232,6 @@ export function submitDemoCommand(row: DemoRow, action: ActionDescriptorWire, ct
     };
   }
 
-  // 2. State-dependent refusals the surface cannot know about.
   const rejection = REJECTIONS[`${row.id}:${command}`];
   if (rejection) {
     return { ...base, state: "rejected", code: rejection.code, headline: rejection.headline, detail: rejection.detail };
@@ -339,17 +239,11 @@ export function submitDemoCommand(row: DemoRow, action: ActionDescriptorWire, ct
 
   const payload = action.payload;
 
-  // 3. Typed bodies. A parked write's proof and a checkpoint patch are PARSED
-  //    here — the form collects, the server decides. A parse failure changes
-  //    nothing, which is the whole point of doc 09 §4.1.
   if (command === "resolve-write-present" || command === "resolve-write-absent") {
     const refusal = parkRefusal(row, command, payload ?? {});
     if (refusal) return { ...base, state: "rejected", ...refusal };
   }
 
-  // Both save arms carry a checkpoint patch, so both are fenced by the same
-  // generation CAS. Continuing a run on a checkpoint that moved underneath the
-  // operator is the worse of the two — it releases work on values nobody read.
   if (command === "edit-checkpoint" || command === "continue-with-data") {
     const conflict = checkpointConflict(row, payload ?? {});
     if (conflict) {
@@ -365,23 +259,12 @@ export function submitDemoCommand(row: DemoRow, action: ActionDescriptorWire, ct
 
   const copy = APPLIED_COPY[command](row);
 
-  // 3b. A save that says "saved" must have SAVED. Both arms carry the same
-  //     patch, so both land it in the checkpoint before the result is returned,
-  //     and both return the generation the server minted for it. Success copy
-  //     over an unchanged world is the same defect as a green tick over an
-  //     unverified write.
   if (command === "edit-checkpoint" || command === "continue-with-data") {
     const patch: Record<string, string> = {};
     for (const [key, value] of Object.entries(payload ?? {})) {
       if (key === "expectedGeneration") continue;
       patch[key] = value;
     }
-    // An INSTANT, not a formatted clock. `DemoCheckpoint.capturedAt` is fed to
-    // `checkpointAge` and `fmtClock`, both of which parse `<date>T<hh:mm:ss>`
-    // and THROW on anything else — so handing them `2:26:49` took the whole
-    // surface down the first time a save was applied. The demo's own fail-loud
-    // guard caught it, which is the argument for the guard: the alternative is
-    // a checkpoint quietly reporting an age of zero forever.
     const applied = applyCheckpointCorrection(row, patch, agoSeconds(-(ctx.tick ?? 0)));
     return {
       ...base,
@@ -392,8 +275,6 @@ export function submitDemoCommand(row: DemoRow, action: ActionDescriptorWire, ct
     };
   }
 
-  // 4. Applied, but not finished: one absence observation is evidence, not
-  //    authority. The row re-enters work until the fence is satisfied.
   if (command === "resolve-write-absent" && payload?.observations === "one") {
     const fence = writeFenceFor(row);
     const nextProbeAt = fence ? plusSeconds(agoSeconds(-(ctx.tick ?? 0)), fence.minBetweenReadsMin * 60) : agoSeconds(0);
