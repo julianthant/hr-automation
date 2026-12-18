@@ -47,7 +47,7 @@ test("delegated OCR needs-review rows keep normal retry delete and timer footer 
       pdfOriginalName: "Xerox Scan_050420261004.pdf",
     },
     _hash: "needs-review-1",
-  } as TrackerEntry);
+  });
 
   assert.match(html, /awaiting review/);
   assert.doesNotMatch(html, /Review extracted rows/);
@@ -67,7 +67,7 @@ test("dry-run rows render the cross-workflow DRY RUN chip", () => {
     lastLogTs: "2026-05-19T12:54:08.000Z",
     data: { email: privateValue("ucsd:d584e8c08670091b"), dryRun: "true" },
     _hash: "dryrun-1",
-  } as TrackerEntry);
+  });
 
   assert.match(html, /Dry run/);
   assert.match(html, /text-warning/);
@@ -84,7 +84,7 @@ test("live (non-dry-run) rows do NOT render the DRY RUN chip", () => {
     lastLogTs: "2026-05-19T12:54:08.000Z",
     data: { email: privateValue("ucsd:d584e8c08670091b") },
     _hash: "live-1",
-  } as TrackerEntry);
+  });
 
   assert.doesNotMatch(html, /Dry run/);
 });
@@ -104,7 +104,7 @@ test("batch footer actions render retry and delete icon controls for grouped row
           status: "failed",
           timestamp: "2026-05-19T12:54:08.000Z",
           _hash: "batch-0",
-        } as TrackerEntry,
+        },
       ],
     }),
   );

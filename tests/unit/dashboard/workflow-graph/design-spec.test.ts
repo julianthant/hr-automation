@@ -183,7 +183,7 @@ describe("designSpecToGraph", () => {
             position: { x: 360, y: 560 },
             parentId: "step:prepare-import",
             data: { opId: "onbase.import.docType#select", kind: "select", system: "onbase", label: "Select Document Type", inputVar: "documentType" },
-          } as GraphNode,
+          },
         ],
         edges: [],
       },
@@ -233,7 +233,7 @@ describe("mergeAddedOpsIntoModel", () => {
       type: NODE_STEP,
       position: { x, y: 40 },
       data: { step, stepIndex: 0, label: step, hidden: false, foldedSteps: [] },
-    } as GraphNode;
+    };
   }
 
   test("folds per-step added ops in as step-parented action nodes (round-trips to addedOps)", () => {

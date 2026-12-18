@@ -2,7 +2,6 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   detectFailurePattern,
-  type FailurePattern,
 } from "@hr-automation/operations/alerts/failure-detector";
 import type { TrackerEntry } from "@hr-automation/tracker/jsonl";
 
@@ -42,7 +41,7 @@ describe("detectFailurePattern", () => {
     ];
     const out = detectFailurePattern(entries, { now });
     assert.equal(out.length, 1);
-    const p = out[0] as FailurePattern;
+    const p = out[0];
     assert.equal(p.workflow, "onboarding");
     assert.equal(p.error, "Browser closed unexpectedly");
     assert.equal(p.count, 3);

@@ -14,7 +14,6 @@ import {
 import { OcrProviderError } from "@hr-automation/services/ocr/types";
 
 const Sample = z.array(z.object({ name: z.string(), age: z.number().int() }));
-type SampleT = z.infer<typeof Sample>;
 
 function happyResult(data: unknown): OcrResult<never> {
   return {
@@ -104,7 +103,7 @@ describe("ocrDocument — validation retry", () => {
       call: async () => {
         calls += 1;
         if (calls === 1) {
-          return happyResult([{ name: "Alice", age: "not-a-number" }] as unknown as SampleT);
+          return happyResult([{ name: "Alice", age: "not-a-number" }] as unknown);
         }
         return happyResult([{ name: "Alice", age: 30 }]);
       },
@@ -119,7 +118,7 @@ describe("ocrDocument — validation retry", () => {
     const fake: OcrProvider = {
       id: "gemini",
       call: async () =>
-        happyResult([{ name: "Alice", age: "not-a-number" }] as unknown as SampleT),
+        happyResult([{ name: "Alice", age: "not-a-number" }] as unknown),
     };
     __setProviderForTests(fake);
     await assert.rejects(

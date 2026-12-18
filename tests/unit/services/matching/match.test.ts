@@ -154,16 +154,16 @@ describe("evaluateRosterIdentityTrust", () => {
     const roster = [{ eid: "10001234", name: "Maria Garcia" }];
     const trust = evaluateRosterIdentityTrust("Maria Garcia", "10001234", roster);
     assert.ok(trust);
-    assert.equal(trust!.tier, "same");
-    assert.equal(shouldSkipPersonLookupForRosterTrust(trust!.tier), true);
+    assert.equal(trust.tier, "same");
+    assert.equal(shouldSkipPersonLookupForRosterTrust(trust.tier), true);
   });
 
   it("returns similar tier for spelling variants and skips lookup", () => {
     const roster = [{ eid: "10001234", name: "Maria Garcia" }];
     const trust = evaluateRosterIdentityTrust("Maria Garica", "10001234", roster);
     assert.ok(trust);
-    assert.equal(trust!.tier, "similar");
-    assert.equal(shouldSkipPersonLookupForRosterTrust(trust!.tier), true);
+    assert.equal(trust.tier, "similar");
+    assert.equal(shouldSkipPersonLookupForRosterTrust(trust.tier), true);
   });
 });
 

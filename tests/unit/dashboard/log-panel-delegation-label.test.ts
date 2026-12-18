@@ -14,7 +14,7 @@ function entry(overrides: Partial<TrackerEntry> = {}): TrackerEntry {
     status: "done",
     data: { archetype: "single", queueRowKind: "person" },
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 test("shows trace id even when EID is present", () => {

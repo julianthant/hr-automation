@@ -84,7 +84,7 @@ test('a cancelled child keeps its composed span trace id (root trace-id propagat
     SPAN_ID,
     'cancelled child must keep its composed span id (shared prefix + own tail), not regenerate an st-prefixed one',
   )
-  assert.equal(tracePrefix(cancelledData.__traceId as string), 'ou-090553')
+  assert.equal(tracePrefix(cancelledData.__traceId), 'ou-090553')
 })
 
 test('buildShutdownTrackerData omits __traceId (no throw) when no prior row exists', (t) => {

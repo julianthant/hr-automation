@@ -20,7 +20,7 @@ function entry(
     timestamp: "2026-05-16T12:00:00.000Z",
     step: "searching",
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 describe("buildTrackerQueueSurfaces", () => {

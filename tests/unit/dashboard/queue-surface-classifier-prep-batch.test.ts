@@ -19,7 +19,7 @@ function prepParent(overrides: Partial<TrackerEntry> = {}): TrackerEntry {
       pdfOriginalName: "x.pdf",
     },
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 test("pre-approval prep parent renders as preview surface without request child rows", () => {
@@ -30,7 +30,7 @@ test("pre-approval prep parent renders as preview surface without request child 
     workflowLabel: "OCR",
   });
   assert.equal(surfaces.groupRows.length, 1);
-  assert.equal(surfaces.groupRows[0]!.kind, "preview");
+  assert.equal(surfaces.groupRows[0].kind, "preview");
   assert.equal(surfaces.flatEntries.length, 0);
 });
 
@@ -49,7 +49,7 @@ test("post-approval prep parent + multiple kernel children stays grouped", () =>
       emplId: "10874100",
       parentSubject: "Oath Signature · #1234",
     },
-  } as TrackerEntry;
+  };
   const child2: TrackerEntry = {
     workflow: "oath-signature",
     timestamp: "2026-05-14T06:00:00Z",
@@ -63,7 +63,7 @@ test("post-approval prep parent + multiple kernel children stays grouped", () =>
       emplId: "10874101",
       parentSubject: "Oath Signature · #1234",
     },
-  } as TrackerEntry;
+  };
   const surfaces = buildQueueSurfaces({
     entries: [approved, child1, child2],
     delegationSourceEntries: [child1, child2],
@@ -71,7 +71,7 @@ test("post-approval prep parent + multiple kernel children stays grouped", () =>
     workflowLabel: "OCR",
   });
   assert.equal(surfaces.groupRows.length, 1);
-  assert.equal(surfaces.groupRows[0]!.members.length, 2);
+  assert.equal(surfaces.groupRows[0].members.length, 2);
 });
 
 test("post-approval prep parent + single kernel child stays grouped", () => {
@@ -89,7 +89,7 @@ test("post-approval prep parent + single kernel child stays grouped", () => {
       emplId: "10874100",
       parentSubject: "Oath Signature · #1234",
     },
-  } as TrackerEntry;
+  };
   const surfaces = buildQueueSurfaces({
     entries: [approved, child1],
     delegationSourceEntries: [child1],
@@ -97,8 +97,8 @@ test("post-approval prep parent + single kernel child stays grouped", () => {
     workflowLabel: "OCR",
   });
   assert.equal(surfaces.groupRows.length, 1);
-  assert.equal(surfaces.groupRows[0]!.kind, "preview");
-  assert.equal(surfaces.groupRows[0]!.members.length, 1);
+  assert.equal(surfaces.groupRows[0].kind, "preview");
+  assert.equal(surfaces.groupRows[0].members.length, 1);
   assert.equal(surfaces.flatEntries.length, 0);
 });
 
@@ -110,7 +110,7 @@ test("prep parent with 0 members still renders as group surface (not flat)", () 
     workflowLabel: "OCR",
   });
   assert.equal(surfaces.groupRows.length, 1);
-  assert.equal(surfaces.groupRows[0]!.kind, "preview");
+  assert.equal(surfaces.groupRows[0].kind, "preview");
   assert.equal(surfaces.flatEntries.length, 0);
 });
 
@@ -135,7 +135,7 @@ test("ocr-workflow awaiting-approval row renders as a group card (preview archet
     status: "running",
     step: "awaiting-approval",
     data: { archetype: "preview", mode: "prepare", formType: "oath" },
-  } as TrackerEntry;
+  };
   const surfaces = buildQueueSurfaces({
     entries: [ocrRow],
     delegationSourceEntries: [ocrRow],

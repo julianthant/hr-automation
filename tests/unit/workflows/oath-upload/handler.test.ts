@@ -370,7 +370,7 @@ test("oathUploadHandler born-at-upload: a discarded OCR prep throws a CancelledE
 
     assert.ok(thrown instanceof CancelledError, "discard surfaces a kernel CancelledError (Cancel surface)");
     assert.equal(
-      (thrown as InstanceType<typeof CancelledError>).stepName,
+      (thrown).stepName,
       "discarded",
       "the CancelledError carries the `discarded` sentinel step → orange Cancelled, not red Failed",
     );

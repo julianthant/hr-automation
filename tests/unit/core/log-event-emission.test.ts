@@ -120,8 +120,8 @@ test("a delegating parent emits delegation:children-spawned with childWorkflow +
   assert.ok(spawned.length >= 1, "delegation:children-spawned must be emitted on the parent log");
   const fanOut = spawned.find((e) => e.childWorkflow === "log-event-child");
   assert.ok(fanOut, "delegation:children-spawned must carry childWorkflow=log-event-child");
-  assert.equal(fanOut!.count, 2, "count must equal the number of children spawned");
-  assert.equal(fanOut!.runId, parentRunId, "fan-out event carries the parent runId");
+  assert.equal(fanOut.count, 2, "count must equal the number of children spawned");
+  assert.equal(fanOut.runId, parentRunId, "fan-out event carries the parent runId");
 
   const childLogs = readLogs(trackerDir, "log-event-child");
   const childTerminals = eventsNamed(childLogs, "run:terminal");

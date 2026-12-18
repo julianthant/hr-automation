@@ -136,7 +136,7 @@ test('ctx.data: each access returns a fresh copy (mutation does not leak back)',
   })
   ctx.updateData({ name: 'Jane' })
   const snap1 = ctx.data
-  ;(snap1 as Record<string, unknown>).name = 'Mutated'
+  ;(snap1).name = 'Mutated'
   assert.equal(ctx.data.name, 'Jane')
 })
 

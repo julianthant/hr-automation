@@ -77,7 +77,7 @@ export function installStderrWriteCapture(): void {
         : Buffer.from(chunk).toString(encoding);
     drainStderrChunk(text, activeTestFile);
     return origStderrWrite!(chunk, encodingOrCb as never, cb as never);
-  }) as typeof process.stderr.write;
+  });
   stderrHookInstalled = true;
 }
 

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
@@ -82,8 +83,10 @@ describe("KeyRotation", () => {
     r1.flush();
 
     const statePath = join(tmp, "rotation-state-gemini.json");
-    const state = JSON.parse(readFileSync(statePath, "utf-8"));
-    for (const entry of Object.values(state.keys) as { dailyEpochDay: number }[]) {
+    const key = z.looseObject({ dailyEpochDay: z.number() });
+    const schema = z.looseObject({ keys: z.record(z.string(), key) });
+    const state = schema.parse(JSON.parse(readFileSync(statePath, "utf-8")));
+    for (const entry of Object.values(state.keys)) {
       entry.dailyEpochDay -= 1;
     }
     writeFileSync(statePath, JSON.stringify(state));

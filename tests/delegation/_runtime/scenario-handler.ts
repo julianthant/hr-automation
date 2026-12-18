@@ -43,13 +43,13 @@ export function cloneWithScript<TData, TSteps extends readonly string[]>(
       handler: async (ctx, input) => {
         if (customHandler) {
           await customHandler({
-            ctx: ctx as Ctx<TSteps, TData>,
+            ctx: ctx,
             input,
             hooks,
           });
           return;
         }
-        await runBeats(ctx as Ctx<readonly string[], unknown>, beats, hooks);
+        await runBeats(ctx, beats, hooks);
       },
     },
   };
@@ -179,7 +179,7 @@ export function makeGatedWorkflow(
   spec: GatedWorkflowSpec,
   coordinator: GateCoordinator,
 ): RegisteredWorkflow<GatedInput, readonly string[]> {
-  const gated = new Set(spec.gatedStages ?? [spec.stages[spec.stages.length - 1]!]);
+  const gated = new Set(spec.gatedStages ?? [spec.stages[spec.stages.length - 1]]);
   return defineWorkflow({
     name: spec.name,
     ...(spec.code ? { code: spec.code } : {}),
@@ -216,5 +216,5 @@ export function makeGatedWorkflow(
         });
       }
     },
-  }) as unknown as RegisteredWorkflow<GatedInput, readonly string[]>;
+  });
 }

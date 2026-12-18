@@ -48,7 +48,7 @@ test("ISS-002: collapsed-queued count = queued ANCHORS, not raw delegated member
   );
   assert.equal(distribution.length, parentCount, "fixture: 18 parent anchors");
   for (let p = 0; p < parentCount; p++) {
-    for (let m = 0; m < distribution[p]!; m++) {
+    for (let m = 0; m < distribution[p]; m++) {
       memberRows.push({
         workflow: "person-lookup",
         timestamp: `2026-06-16T12:${String(p).padStart(2, "0")}:${String(m).padStart(2, "0")}.000Z`,

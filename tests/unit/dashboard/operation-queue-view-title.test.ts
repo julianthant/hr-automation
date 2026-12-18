@@ -11,7 +11,7 @@ test("resolveDaemonOperationQueueTitle ignores a non-PDF titleOverride (random/p
     timestamp: "2026-05-14",
     status: "done",
     data: { __name: "irrelevant", batchDisplayOrdinal: "" },
-  } as TrackerEntry;
+  };
   assert.equal(
     resolveDaemonOperationQueueTitle("EID Lookup", [member], "1234", "Oath Signature · #1234"),
     "",
@@ -33,7 +33,7 @@ test("resolveDaemonOperationQueueTitle surfaces a member's pdfOriginalName for f
     timestamp: "2026-05-14",
     status: "done",
     data: { pdfOriginalName: "signed-oath.pdf" },
-  } as TrackerEntry;
+  };
   assert.equal(
     resolveDaemonOperationQueueTitle("Oath Upload", [member], "abcd1234"),
     "signed-oath.pdf",
@@ -48,7 +48,7 @@ test("resolveDaemonOperationQueueTitle returns '' for person batches (no overrid
     timestamp: "2026-05-14",
     status: "done",
     data: { batchDisplayOrdinal: "3" },
-  } as TrackerEntry;
+  };
   assert.equal(
     resolveDaemonOperationQueueTitle("Active Check", [member], "00009999"),
     "",

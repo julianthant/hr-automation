@@ -26,7 +26,7 @@ function coordinatorEntry(
       queueRowKind: "file",
       pdfOriginalName: "multiple-oath.pdf",
     },
-  } as TrackerEntry;
+  };
 }
 
 function ocrLink(status: string, step?: string): OperationOcrLink {

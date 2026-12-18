@@ -38,7 +38,7 @@ function readLastRecords(dir: string): Array<Record<string, unknown>> {
   const date = dateLocal();
   const file = rowFilePath("ocr", date, dir);
   const lines = readFileSync(file, "utf-8").split("\n").filter(Boolean);
-  const last = JSON.parse(lines[lines.length - 1]!) as Record<string, unknown>;
+  const last = JSON.parse(lines[lines.length - 1]) as Record<string, unknown>;
   const data = last["data"] as Record<string, string>;
   return JSON.parse(data["records"] ?? "[]") as Array<Record<string, unknown>>;
 }
@@ -79,7 +79,7 @@ describe("runVerifyRelookup — person lookup", () => {
         _watchChildRunsOverride: async (opts): Promise<ChildOutcome[]> => [
           {
             workflow: "person-lookup",
-            itemId: opts.expectedItemIds[0]!,
+            itemId: opts.expectedItemIds[0],
             runId: "pl-1",
             status: "done",
             data: {
@@ -94,7 +94,7 @@ describe("runVerifyRelookup — person lookup", () => {
       },
     );
 
-    const rec = readLastRecords(dir)[0]!;
+    const rec = readLastRecords(dir)[0];
     assert.equal(rec["activeStatus"], "inactive");
     assert.equal(rec["employmentDate"], "11/3/2021");
     assert.equal(rec["oathDate"], "10/26/2021");
@@ -118,7 +118,7 @@ describe("runVerifyRelookup — person lookup", () => {
       },
     );
 
-    const rec = readLastRecords(dir)[0]!;
+    const rec = readLastRecords(dir)[0];
     assert.equal(rec["matchState"], "unresolved");
   });
 });
@@ -138,7 +138,7 @@ describe("runVerifyRelookup — i9 signer lookup", () => {
         _watchChildRunsOverride: async (opts): Promise<ChildOutcome[]> => [
           {
             workflow: "i9-lookup",
-            itemId: opts.expectedItemIds[0]!,
+            itemId: opts.expectedItemIds[0],
             runId: "i9-1",
             status: "done",
             data: { signerName: "Garcia, Maria" },
@@ -147,7 +147,7 @@ describe("runVerifyRelookup — i9 signer lookup", () => {
       },
     );
 
-    const rec = readLastRecords(dir)[0]!;
+    const rec = readLastRecords(dir)[0];
     assert.equal(rec["officialSigner"], "Garcia, Maria");
     const signerCheck = findCheck(rec, "officialSigner");
     assert.equal(signerCheck?.status, "found");
@@ -169,7 +169,7 @@ describe("runVerifyRelookup — i9 signer lookup", () => {
       },
     );
 
-    const rec = readLastRecords(dir)[0]!;
+    const rec = readLastRecords(dir)[0];
     assert.equal(rec["officialSigner"] ?? "", "");
     assert.equal(findCheck(rec, "officialSigner")?.status, "missing");
   });

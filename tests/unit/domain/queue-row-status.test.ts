@@ -175,11 +175,11 @@ describe("resolveQueueRowStatus — secondaryTag (person-lookup A/IA)", () => {
       status: "done",
       data: { formType: "verify", verifiedCount: "0", recordCount: "1" },
     });
-    const tag = tagFor!(verifyEntry, { isDone: true });
+    const tag = tagFor(verifyEntry, { isDone: true });
     assert.equal(tag?.text, "0/1 verified");
-    assert.equal(tagFor!(entry({ workflow: "ocr", status: "done", data: { formType: "verify", verifiedCount: "2", recordCount: "2" } }), { isDone: true }), null);
-    assert.equal(tagFor!(entry({ workflow: "ocr", status: "done", data: { formType: "oath", verifiedCount: "0", recordCount: "1" } }), { isDone: true }), null);
-    assert.equal(tagFor!(verifyEntry, { isDone: false }), null);
+    assert.equal(tagFor(entry({ workflow: "ocr", status: "done", data: { formType: "verify", verifiedCount: "2", recordCount: "2" } }), { isDone: true }), null);
+    assert.equal(tagFor(entry({ workflow: "ocr", status: "done", data: { formType: "oath", verifiedCount: "0", recordCount: "1" } }), { isDone: true }), null);
+    assert.equal(tagFor(verifyEntry, { isDone: false }), null);
   });
 });
 

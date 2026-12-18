@@ -103,30 +103,30 @@ test("OCR → oath-signature approveTo fan-out: projection correct under hold/ca
 
   await rt.waitForEvent("run:terminal", { runId: ocr.runId, occasion: "completed" });
 
-  await rt.cancel(c2!.runId);
+  await rt.cancel(c2.runId);
   await waitForQueue("oath-signature", rt.trackerDir, (st) =>
-    st.failed.some((i) => i.runId === c2!.runId),
+    st.failed.some((i) => i.runId === c2.runId),
   );
-  await rt.waitForEvent("run:terminal", { runId: c2!.runId, occasion: "cancelled" });
+  await rt.waitForEvent("run:terminal", { runId: c2.runId, occasion: "cancelled" });
 
   const midState = await readQueueStateIncludingTerminals("oath-signature", rt.trackerDir);
   assert.equal(
-    midState.done.some((i) => i.runId === c1!.runId || i.runId === c3!.runId),
+    midState.done.some((i) => i.runId === c1.runId || i.runId === c3.runId),
     false,
     "siblings must NOT be done while still held",
   );
   assert.equal(
-    midState.failed.some((i) => i.runId === c1!.runId || i.runId === c3!.runId),
+    midState.failed.some((i) => i.runId === c1.runId || i.runId === c3.runId),
     false,
     "siblings must NOT be failed by the cancel of child2",
   );
 
-  rt.release(c1!.runId, "transaction");
-  rt.release(c3!.runId, "transaction");
-  await rt.waitForEvent("run:terminal", { runId: c1!.runId, occasion: "completed" });
-  await rt.waitForEvent("run:terminal", { runId: c3!.runId, occasion: "completed" });
+  rt.release(c1.runId, "transaction");
+  rt.release(c3.runId, "transaction");
+  await rt.waitForEvent("run:terminal", { runId: c1.runId, occasion: "completed" });
+  await rt.waitForEvent("run:terminal", { runId: c3.runId, occasion: "completed" });
   await waitForQueue("oath-signature", rt.trackerDir, (st) =>
-    [c1!.runId, c3!.runId].every((id) => st.done.some((i) => i.runId === id)),
+    [c1.runId, c3.runId].every((id) => st.done.some((i) => i.runId === id)),
   );
 
   const dash = rt.dashboard();
@@ -136,7 +136,7 @@ test("OCR → oath-signature approveTo fan-out: projection correct under hold/ca
   assert.equal(sigKids.length, 3, "exactly 3 oath-signature children under the OCR run");
   assert.deepEqual(
     new Set(sigKids.map((k) => k.runId)),
-    new Set([c1!.runId, c2!.runId, c3!.runId]),
+    new Set([c1.runId, c2.runId, c3.runId]),
     "children() returns the 3 enqueued signer runs",
   );
 
@@ -153,22 +153,22 @@ test("OCR → oath-signature approveTo fan-out: projection correct under hold/ca
     "10000002": { name: "Richard Roe" },
     "10000003": { name: "Sam Stone" },
   };
-  for (const c of [c1!, c2!, c3!]) {
+  for (const c of [c1, c2, c3]) {
     const row = dash.row("oath-signature", c.runId);
     assert.equal(row.parentRunId, PARENT_RUN, `signer ${c.itemId} parentRunId === the delegating run`);
     assert.equal(row.archetype, "operation-member", `signer ${c.itemId} is a batch-member`);
     const emplId = row.data.emplId;
     assert.ok(emplId && byEid[emplId], `signer ${c.itemId} carries a known EID (got ${emplId})`);
-    assert.equal(row.title, byEid[emplId!]!.name, `signer ${c.itemId} title is the resolved name`);
+    assert.equal(row.title, byEid[emplId].name, `signer ${c.itemId} title is the resolved name`);
     assert.equal(row.subtitle, emplId, `signer ${c.itemId} subtitle is the EID`);
     assert.equal(row.data.__traceId, "<traceId>", `signer ${c.itemId} carries a (scrubbed) trace id`);
   }
 
-  assert.equal(dash.row("oath-signature", c2!.runId).statusLabel, "Cancelled");
-  assert.equal(dash.row("oath-signature", c2!.runId).status, "failed");
-  assert.equal(dash.row("oath-signature", c2!.runId).step, "cancelled");
-  assert.equal(dash.row("oath-signature", c1!.runId).statusLabel, "Done");
-  assert.equal(dash.row("oath-signature", c3!.runId).statusLabel, "Done");
+  assert.equal(dash.row("oath-signature", c2.runId).statusLabel, "Cancelled");
+  assert.equal(dash.row("oath-signature", c2.runId).status, "failed");
+  assert.equal(dash.row("oath-signature", c2.runId).step, "cancelled");
+  assert.equal(dash.row("oath-signature", c1.runId).statusLabel, "Done");
+  assert.equal(dash.row("oath-signature", c3.runId).statusLabel, "Done");
 
   const anchor = dash.groupAnchor("oath-signature", PARENT_RUN);
   assert.equal(anchor.memberCount, 3, "oath-signature group anchor has 3 members");

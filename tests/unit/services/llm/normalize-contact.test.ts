@@ -200,7 +200,7 @@ function censusFetchStub(matchedAddress: string, components: Record<string, stri
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
-  return impl as unknown as typeof fetch;
+  return impl;
 }
 
 test("normalizeEmergencyContactRecord (geocoding ON) never rewrites the house number or drops the unit", async () => {

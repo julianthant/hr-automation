@@ -40,7 +40,7 @@ for (const dir of workflowDirs()) {
       `packages/workflows/src/definitions/${dir}/workflow.ts must declare a 2-char lowercase 'code:' ` +
         `(provenance prefix for trace ids + daemon instance names).`,
     );
-    declaredCodes.push({ dir, code: match![1] });
+    declaredCodes.push({ dir, code: match[1] });
   });
 }
 

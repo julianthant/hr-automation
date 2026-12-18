@@ -88,8 +88,8 @@ describe("rebuildSessionState — workflows", () => {
     const a = byName.get("Person Lookup 1");
     const b = byName.get("Person Lookup 2");
     assert.ok(a && b, "both instances rebuilt");
-    assert.equal(a!.pid, process.pid, "instance 1 carries its workflow_start pid");
-    assert.equal(b!.pid, process.pid, "instance 2 carries its workflow_start pid");
+    assert.equal(a.pid, process.pid, "instance 1 carries its workflow_start pid");
+    assert.equal(b.pid, process.pid, "instance 2 carries its workflow_start pid");
 
     const hasReassignablePeer = (
       instances: typeof state.workflows,
@@ -106,14 +106,14 @@ describe("rebuildSessionState — workflows", () => {
       );
 
     assert.equal(
-      hasReassignablePeer(state.workflows, a!),
+      hasReassignablePeer(state.workflows, a),
       false,
       "same-pid instances are not peers under the pid-based check",
     );
 
-    b!.pid = process.pid + 1;
+    b.pid = process.pid + 1;
     assert.equal(
-      hasReassignablePeer(state.workflows, a!),
+      hasReassignablePeer(state.workflows, a),
       true,
       "distinct-pid instance of the same workflow is a reassignable peer",
     );
@@ -297,8 +297,8 @@ describe("rebuildSessionState — workflows", () => {
     }, dir);
     const state = rebuildSessionState(dir);
     assert.ok(state.workflows[0].idleBySystem?.ucpath?.lastTouchAt);
-    assert.match(state.workflows[0].idleBySystem!.ucpath.lastTouchAt, /^\d{4}-\d{2}-\d{2}T/);
-    assert.equal(state.workflows[0].idleBySystem!.ucpath.refreshing, false);
+    assert.match(state.workflows[0].idleBySystem.ucpath.lastTouchAt, /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(state.workflows[0].idleBySystem.ucpath.refreshing, false);
   });
 
   it("bootstraps idleBySystem from auth_complete for i9 (registry-driven, not ucpath-only)", () => {
@@ -323,7 +323,7 @@ describe("rebuildSessionState — workflows", () => {
     }, dir);
     const state = rebuildSessionState(dir);
     assert.ok(state.workflows[0].idleBySystem?.i9?.lastTouchAt);
-    assert.equal(state.workflows[0].idleBySystem!.i9.refreshing, false);
+    assert.equal(state.workflows[0].idleBySystem.i9.refreshing, false);
   });
 
   it("does NOT bootstrap idleBySystem for a non-registry system (crm)", () => {
@@ -371,7 +371,7 @@ describe("rebuildSessionState — workflows", () => {
     }, dir);
     const state = rebuildSessionState(dir);
     assert.ok(state.workflows[0].idleBySystem?.ucpath?.lastTouchAt);
-    assert.equal(state.workflows[0].idleBySystem!.ucpath.refreshing, false);
+    assert.equal(state.workflows[0].idleBySystem.ucpath.refreshing, false);
   });
 
   it("records idle_signal refresh lifecycle + daemon_phase on workflow state", () => {
@@ -382,7 +382,7 @@ describe("rebuildSessionState — workflows", () => {
     );
     let state = rebuildSessionState(dir);
     assert.ok(state.workflows[0].idleBySystem?.ucpath);
-    assert.equal(state.workflows[0].idleBySystem!.ucpath.refreshing, false);
+    assert.equal(state.workflows[0].idleBySystem.ucpath.refreshing, false);
 
     emitSessionEvent(
       { type: "idle_signal", workflowInstance: "Person Lookup 1", system: "ucpath", data: { kind: "refresh_start" } },
@@ -453,8 +453,8 @@ describe("rebuildSessionState — workflows", () => {
     const state = rebuildSessionState(dir);
     const wf = state.workflows.find((w) => w.instance === "Crashed 1");
     assert.ok(wf, "workflow entry should exist");
-    assert.equal(wf!.crashedOnLaunch, true);
-    assert.equal(wf!.finalStatus, "failed");
+    assert.equal(wf.crashedOnLaunch, true);
+    assert.equal(wf.finalStatus, "failed");
   });
 
   it("does NOT flag crashedOnLaunch when browser_launch emitted before failure", () => {
@@ -472,7 +472,7 @@ describe("rebuildSessionState — workflows", () => {
     const state = rebuildSessionState(dir);
     const wf = state.workflows.find((w) => w.instance === "Partial 1");
     assert.ok(wf);
-    assert.notEqual(wf!.crashedOnLaunch, true);
+    assert.notEqual(wf.crashedOnLaunch, true);
   });
 
   it("does NOT flag crashedOnLaunch for a stale workflow_end older than the age window", () => {
@@ -493,7 +493,7 @@ describe("rebuildSessionState — workflows", () => {
     const wf = state.workflows.find((w) => w.instance === "Stale Crash");
     assert.ok(wf, "workflow entry should still be built from the events");
     assert.notEqual(
-      wf!.crashedOnLaunch, true,
+      wf.crashedOnLaunch, true,
       "stale crashes (>15m old) must not pin themselves to the live Sessions rail",
     );
   });
@@ -511,14 +511,14 @@ describe("rebuildSessionState — workflows", () => {
     const wf = state.workflows.find((w) => w.instance === "SharePoint Download 1");
     assert.ok(wf);
     assert.equal(
-      wf!.pidAlive, false,
+      wf.pidAlive, false,
       "in-process workflow (pid === process.pid) must be treated as ended once workflow_end fires",
     );
     assert.equal(
-      wf!.crashedOnLaunch, undefined,
+      wf.crashedOnLaunch, undefined,
       "browser_launch was emitted, so this is NOT a crashed-on-launch case",
     );
-    assert.equal(wf!.finalStatus, "failed");
+    assert.equal(wf.finalStatus, "failed");
   });
 
   it("keeps pidAlive=true for in-process workflows that have NOT yet ended", () => {
@@ -526,8 +526,8 @@ describe("rebuildSessionState — workflows", () => {
     const state = rebuildSessionState(dir);
     const wf = state.workflows.find((w) => w.instance === "SharePoint Running");
     assert.ok(wf);
-    assert.equal(wf!.pidAlive, true);
-    assert.equal(wf!.finalStatus, null);
+    assert.equal(wf.pidAlive, true);
+    assert.equal(wf.finalStatus, null);
   });
 });
 
@@ -813,15 +813,15 @@ describe("rebuildSessionState — recentDaemonLogs", () => {
     const state = rebuildSessionState(dir);
     const wf = state.workflows.find((w) => w.instance === "Onboarding 1");
     assert.ok(wf, "workflow state should exist");
-    assert.ok(wf!.recentDaemonLogs, "recentDaemonLogs should be populated");
-    assert.equal(wf!.recentDaemonLogs!.length, 30, "capped at 30 entries");
+    assert.ok(wf.recentDaemonLogs, "recentDaemonLogs should be populated");
+    assert.equal(wf.recentDaemonLogs.length, 30, "capped at 30 entries");
     assert.equal(
-      wf!.recentDaemonLogs![29].message,
+      wf.recentDaemonLogs[29].message,
       "msg 35",
       "last entry is the most recent daemon log line",
     );
     assert.equal(
-      wf!.recentDaemonLogs![0].message,
+      wf.recentDaemonLogs[0].message,
       "msg 6",
       "first retained entry is the oldest within the cap window",
     );

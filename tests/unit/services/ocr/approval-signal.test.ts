@@ -51,7 +51,7 @@ test("approval-signal: emitDiscarded rejects pending subscriber with OcrDiscarde
   setImmediate(() => emitDiscarded(key, "operator clicked discard"));
   await assert.rejects(promise, (err: unknown) => {
     assert.ok(err instanceof OcrDiscardedError);
-    assert.equal((err as OcrDiscardedError).reason, "operator clicked discard");
+    assert.equal((err).reason, "operator clicked discard");
     return true;
   });
 });
@@ -144,7 +144,7 @@ test("approval-signal: JSONL backstop picks up discarded row out-of-process", as
       }),
       (err: unknown) => {
         assert.ok(err instanceof OcrDiscardedError);
-        assert.equal((err as OcrDiscardedError).reason, "operator discarded");
+        assert.equal((err).reason, "operator discarded");
         return true;
       },
     );
@@ -184,7 +184,7 @@ test("approval-signal: JSONL backstop rejects on hard OCR prep failure", async (
       }),
       (err: unknown) => {
         assert.ok(err instanceof OcrApprovalFailedError);
-        assert.equal((err as OcrApprovalFailedError).reason, "OCR provider exhausted");
+        assert.equal((err).reason, "OCR provider exhausted");
         return true;
       },
     );

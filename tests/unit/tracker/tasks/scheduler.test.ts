@@ -1,3 +1,4 @@
+import type { ProjectedRun } from "@hr-automation/tracker/tasks/projection";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from "vitest";
 import assert from "node:assert/strict";
@@ -384,7 +385,7 @@ test("scheduler resolves only terminal child while another dependency remains pe
       store,
       now: "2026-05-04T12:01:00.000Z",
       projection: {
-        getLatestRun: async ({ itemId }) => {
+        getLatestRun: async ({ itemId }): Promise<ProjectedRun> => {
           if (itemId === "ocr-oath-ocr-run-1-r0") {
             return {
               workflow: "eid-lookup",
@@ -400,7 +401,7 @@ test("scheduler resolves only terminal child while another dependency remains pe
             id: "ocr-oath-ocr-run-1-r1",
             runId: "child-run-1",
             status: "running",
-            data: {} as Record<string, string>,
+            data: {},
             timestamp: "2026-05-04T12:00:30.000Z",
           };
         },

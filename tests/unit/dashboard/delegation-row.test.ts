@@ -54,7 +54,7 @@ test("prep-only preview card shows duration and row retry/delete footer", () => 
       firstLogTs: "2026-05-19T12:53:20.000Z",
       lastLogTs: "2026-05-19T12:54:08.000Z",
       data: { mode: "prepare", archetype: "preview", formType: "oath" },
-    } as TrackerEntry,
+    },
     [],
     "ocr",
     "OCR",
@@ -82,7 +82,7 @@ test("single-signer approved batch card shows duration and child row retry/delet
         pdfOriginalName: "test.pdf",
         __name: "Oath · 901e",
       },
-    } as TrackerEntry,
+    },
     [
       {
         workflow: "emergency-contact",
@@ -94,7 +94,7 @@ test("single-signer approved batch card shows duration and child row retry/delet
         firstLogTs: "2026-05-19T12:55:00.000Z",
         lastLogTs: "2026-05-19T12:56:00.000Z",
         data: { archetype: "operation-member", emplId: "10874100", name: "Correa Dinora" },
-      } as TrackerEntry,
+      },
     ],
     "ocr",
     "OCR",
@@ -117,7 +117,7 @@ test("running single-signer child shows uniform cancel footer op", () => {
       firstLogTs: "2026-05-19T12:53:20.000Z",
       lastLogTs: "2026-05-19T12:54:08.000Z",
       data: { mode: "prepare", archetype: "preview", __name: "Oath · 901e" },
-    } as TrackerEntry,
+    },
     [
       {
         workflow: "emergency-contact",
@@ -128,7 +128,7 @@ test("running single-signer child shows uniform cancel footer op", () => {
         status: "running",
         firstLogTs: "2026-05-19T12:55:00.000Z",
         data: { archetype: "operation-member", emplId: "10874100", name: "Correa Dinora" },
-      } as TrackerEntry,
+      },
     ],
     "ocr",
     "OCR",

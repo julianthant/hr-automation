@@ -86,7 +86,7 @@ function collapseToLatestPrimaries(entries: TrackerEntry[]): TrackerEntry[] {
 
 function latestEntryForRunId(entries: TrackerEntry[], runId: string): TrackerEntry | undefined {
   for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i]!;
+    const entry = entries[i];
     if (entry.runId === runId || entry.id === runId) return entry;
   }
   return undefined;
@@ -115,8 +115,8 @@ function resolveStatusForSnapshot(entry: TrackerEntry): {
 }
 
 function statusLabelFor(entry: TrackerEntry, derivedStatus: string | null): string {
-  if (entry.status === "failed" && entry.step === "cancelled") return STATUS_LABELS.cancelled!;
-  if (derivedStatus && STATUS_LABELS[derivedStatus]) return STATUS_LABELS[derivedStatus]!;
+  if (entry.status === "failed" && entry.step === "cancelled") return STATUS_LABELS.cancelled;
+  if (derivedStatus && STATUS_LABELS[derivedStatus]) return STATUS_LABELS[derivedStatus];
   return STATUS_LABELS[entry.status] ?? entry.status;
 }
 
@@ -152,8 +152,8 @@ export function snapshotRow(opts: SnapshotRowOpts): RowSnapshot {
 
   const dashEntries = entries as unknown as DashboardTrackerEntry[];
   const displayNames = buildDisplayNameMap(dashEntries, opts.workflowLabel ?? entry.workflow);
-  const title = resolveEntryName(entry as unknown as DashboardTrackerEntry, displayNames);
-  const displayId = resolveEntryId(entry as unknown as DashboardTrackerEntry);
+  const title = resolveEntryName(entry, displayNames);
+  const displayId = resolveEntryId(entry);
 
   const projection = buildWorkflowRunProjection(entry, {});
 

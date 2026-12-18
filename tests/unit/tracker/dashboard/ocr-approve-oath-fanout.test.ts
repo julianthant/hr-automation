@@ -128,16 +128,16 @@ test("oath approve fans out BOTH targets: oath-signature signers + one oath-uplo
     assert.ok(sigCall, "oath-signature should be enqueued");
     assert.ok(uploadCall, "oath-upload should be enqueued");
 
-    assert.equal(sigCall!.inputs.length, 2);
-    const sigInputs = sigCall!.inputs as Array<{ emplId: string }>;
+    assert.equal(sigCall.inputs.length, 2);
+    const sigInputs = sigCall.inputs as Array<{ emplId: string }>;
     assert.deepEqual(sigInputs.map((i) => i.emplId).sort(), [privateValue("id:dfa73f9264a72c07"), "10000002"]);
-    assert.deepEqual(sigCall!.itemIds, [
+    assert.deepEqual(sigCall.itemIds, [
       "ocr-oath-ocr-run-oath-r0",
       "ocr-oath-ocr-run-oath-r1",
     ]);
 
-    assert.equal(uploadCall!.inputs.length, 1);
-    const docInput = uploadCall!.inputs[0] as {
+    assert.equal(uploadCall.inputs.length, 1);
+    const docInput = uploadCall.inputs[0] as {
       signerItemIds: string[];
       pdfFileId?: string;
       pdfOriginalName?: string;
@@ -152,7 +152,7 @@ test("oath approve fans out BOTH targets: oath-signature signers + one oath-uplo
     assert.equal(docInput.pdfOriginalName, "roster.pdf");
     assert.equal(docInput.sessionId, "sess-oath");
     assert.equal(docInput.mode, "full");
-    assert.deepEqual(uploadCall!.itemIds, ["ocr-oath-upload-ocr-run-oath"]);
+    assert.deepEqual(uploadCall.itemIds, ["ocr-oath-upload-ocr-run-oath"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -207,7 +207,7 @@ test("concurrent identical approval replays dispatch one stable child-run manife
     const handler = buildOcrApproveHandler({
       trackerDir: dir,
       ensureDaemonsAndEnqueueOverride: async (workflow, inputs, deriveItemId, opts) => {
-        const runIds = (opts as { runIds?: string[] } | undefined)?.runIds;
+        const runIds = (opts)?.runIds;
         assert.ok(runIds, "approval dispatch receives manifest-owned child runIds");
         calls.push({ workflow, runIds });
         await dispatchGate;
@@ -272,7 +272,7 @@ test("oath approve: selected-but-EID-less records are NOT enqueued and NOT waite
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
     const uploadCall = calls.find((c) => c.workflow === "oath-upload");
     assert.ok(sigCall);
-    assert.equal(sigCall!.inputs.length, 1, "only the EID-bearing record fans out");
+    assert.equal(sigCall.inputs.length, 1, "only the EID-bearing record fans out");
 
     const docInput = uploadCall!.inputs[0] as { signerItemIds: string[] };
     assert.deepEqual(docInput.signerItemIds, ["ocr-oath-ocr-run-skip-r0"]);
@@ -311,8 +311,8 @@ test("oath approve applies the saved worker count as { parallel: N } to the sign
     const uploadCall = calls.find((c) => c.workflow === "oath-upload");
     assert.ok(sigCall, "oath-signature enqueued");
     assert.ok(uploadCall, "oath-upload enqueued");
-    assert.deepEqual(sigCall!.flags, { parallel: 4 }, "signer fan-out gets the saved worker count");
-    assert.equal(uploadCall!.flags, undefined, "oath-upload ticket stays at default (one row)");
+    assert.deepEqual(sigCall.flags, { parallel: 4 }, "signer fan-out gets the saved worker count");
+    assert.equal(uploadCall.flags, undefined, "oath-upload ticket stays at default (one row)");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -343,7 +343,7 @@ test("oath approve passes no worker flags when the OCR row has no parallelWorker
 
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
     assert.ok(sigCall, "oath-signature enqueued");
-    assert.equal(sigCall!.flags, undefined, "Auto → no worker flags on the signer fan-out");
+    assert.equal(sigCall.flags, undefined, "Auto → no worker flags on the signer fan-out");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -382,10 +382,10 @@ test("oath approve stamps the OCR root's trace PREFIX as rootTracePrefix on BOTH
     assert.ok(sigCall, "oath-signature enqueued");
     assert.ok(uploadCall, "oath-upload enqueued");
 
-    for (const inp of sigCall!.inputs) {
+    for (const inp of sigCall.inputs) {
       assert.equal(readRootTracePrefix(inp), ROOT_PREFIX, "signer input stamps the OCR root prefix");
     }
-    assert.equal(readRootTracePrefix(uploadCall!.inputs[0]), ROOT_PREFIX, "oath-upload input stamps the OCR root prefix");
+    assert.equal(readRootTracePrefix(uploadCall.inputs[0]), ROOT_PREFIX, "oath-upload input stamps the OCR root prefix");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

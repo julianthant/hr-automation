@@ -376,7 +376,7 @@ describe("i9SecondOpinionRank / isI9SecondOpinionSuspect", () => {
     assert.match(so.reason(garbled), /no usable SSN or mm\/dd\/yyyy date of birth/);
     const nameless = makeRecord({ lastName: null, name: "" });
     assert.match(so.reason(nameless), /name is missing or unreadable/);
-    assert.equal(so!.readName(nameless), "Jane A", "blank stamped name falls back to the Section 1 fields");
+    assert.equal(so.readName(nameless), "Jane A", "blank stamped name falls back to the Section 1 fields");
   });
 });
 

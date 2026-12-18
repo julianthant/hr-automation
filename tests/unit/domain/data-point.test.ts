@@ -105,12 +105,12 @@ describe("groupDataPointsByStep", () => {
     ];
     const groups = groupDataPointsByStep(lines);
     assert.equal(groups.length, 2);
-    assert.equal(groups[0]!.step, "kuali-extraction");
-    assert.equal(groups[0]!.reads.length, 2);
-    assert.equal(groups[0]!.writes.length, 0);
-    assert.equal(groups[1]!.step, "ucpath-job-summary");
-    assert.equal(groups[1]!.reads.length, 1);
-    assert.equal(groups[1]!.writes.length, 1);
+    assert.equal(groups[0].step, "kuali-extraction");
+    assert.equal(groups[0].reads.length, 2);
+    assert.equal(groups[0].writes.length, 0);
+    assert.equal(groups[1].step, "ucpath-job-summary");
+    assert.equal(groups[1].reads.length, 1);
+    assert.equal(groups[1].writes.length, 1);
   });
 
   it("returns an empty array when no data points are present", () => {
@@ -122,6 +122,6 @@ describe("groupDataPointsByStep", () => {
       { event: DATA_POINT_EVENT, dataDirection: "read", dataField: "f", dataValue: "v" },
     ]);
     assert.equal(groups.length, 1);
-    assert.equal(groups[0]!.reads.length, 1);
+    assert.equal(groups[0].reads.length, 1);
   });
 });

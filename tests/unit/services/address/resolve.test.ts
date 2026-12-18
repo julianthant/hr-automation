@@ -61,13 +61,13 @@ test("geocodeWithCensus maps a Census match", async () => {
 
   const result = await geocodeWithCensus(
     { street: "123 main st", city: "san diego", state: "ca" },
-    fetchImpl as typeof fetch,
+    fetchImpl,
   );
   assert.ok(result);
-  assert.equal(result!.source, "census");
-  assert.equal(result!.address.state, "CA");
-  assert.equal(result!.address.city, "San Diego");
-  assert.match(result!.address.street, /123 Main/i);
+  assert.equal(result.source, "census");
+  assert.equal(result.address.state, "CA");
+  assert.equal(result.address.city, "San Diego");
+  assert.match(result.address.street, /123 Main/i);
 });
 
 function censusResponse(matchedAddress: string, components: Record<string, string>) {
@@ -77,7 +77,7 @@ function censusResponse(matchedAddress: string, components: Record<string, strin
         result: { addressMatches: [{ matchedAddress, addressComponents: components }] },
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
-    ) as unknown as Response;
+    );
 }
 
 test("geocodeWithCensus keeps the input house number when it differs from the TIGER block range", async () => {
@@ -93,11 +93,11 @@ test("geocodeWithCensus keeps the input house number when it differs from the TI
 
   const result = await geocodeWithCensus(
     { street: "3449 invicta way", city: "san diego", state: "CA", zip: "92154" },
-    fetchImpl as unknown as typeof fetch,
+    fetchImpl,
   );
 
   assert.ok(result);
-  assert.equal(result!.address.street, "3449 Invicta Way");
+  assert.equal(result.address.street, "3449 Invicta Way");
 });
 
 test("geocodeWithCensus preserves an apartment designator Census components omit", async () => {
@@ -113,12 +113,12 @@ test("geocodeWithCensus preserves an apartment designator Census components omit
 
   const result = await geocodeWithCensus(
     { street: "1177 Market St. Apt 1208", city: "San Francisco", state: "CA", zip: "94103" },
-    fetchImpl as unknown as typeof fetch,
+    fetchImpl,
   );
 
   assert.ok(result);
-  assert.match(result!.address.street, /^1177 Market St/i);
-  assert.match(result!.address.street, /Apt 1208/i);
+  assert.match(result.address.street, /^1177 Market St/i);
+  assert.match(result.address.street, /Apt 1208/i);
 });
 
 test("geocodeWithCensus still corrects the street name/suffix while keeping the house number", async () => {
@@ -134,11 +134,11 @@ test("geocodeWithCensus still corrects the street name/suffix while keeping the 
 
   const result = await geocodeWithCensus(
     { street: "12677 Candlewood In", city: "San Diego", state: "CA", zip: "92128" },
-    fetchImpl as unknown as typeof fetch,
+    fetchImpl,
   );
 
   assert.ok(result);
-  assert.equal(result!.address.street, "12677 Candlewood Ln");
+  assert.equal(result.address.street, "12677 Candlewood Ln");
 });
 
 test("geocodeWithCensus does not claim exact confidence when the matched house number differs", async () => {
@@ -154,12 +154,12 @@ test("geocodeWithCensus does not claim exact confidence when the matched house n
 
   const result = await geocodeWithCensus(
     { street: "3449 invicta way", city: "san diego", state: "CA", zip: "92154" },
-    fetchImpl as unknown as typeof fetch,
+    fetchImpl,
   );
 
   assert.ok(result);
-  assert.notEqual(result!.confidence, "exact");
-  assert.equal(result!.address.street, "3449 Invicta Way");
+  assert.notEqual(result.confidence, "exact");
+  assert.equal(result.address.street, "3449 Invicta Way");
 });
 
 test("geocodeWithNominatim maps international OSM results", async () => {
@@ -183,13 +183,13 @@ test("geocodeWithNominatim maps international OSM results", async () => {
 
   const result = await geocodeWithNominatim(
     { street: "10 Downing St", city: "London", country: "GB" },
-    fetchImpl as typeof fetch,
+    fetchImpl,
   );
   assert.ok(result);
-  assert.equal(result!.source, "nominatim");
-  assert.equal(result!.address.country, "GB");
-  assert.equal(result!.address.zip, "SW1A 2AA");
-  assert.equal(result!.confidence, "exact");
+  assert.equal(result.source, "nominatim");
+  assert.equal(result.address.country, "GB");
+  assert.equal(result.address.zip, "SW1A 2AA");
+  assert.equal(result.confidence, "exact");
 });
 
 test("geocodeWithNominatim keeps the input house number and unit", async () => {
@@ -213,12 +213,12 @@ test("geocodeWithNominatim keeps the input house number and unit", async () => {
 
   const result = await geocodeWithNominatim(
     { street: "1177 Market St. Apt 1208", city: "San Francisco", state: "CA", zip: "94103" },
-    fetchImpl as typeof fetch,
+    fetchImpl,
   );
 
   assert.ok(result);
-  assert.match(result!.address.street, /^1177 Market Street/i);
-  assert.match(result!.address.street, /Apt 1208/i);
+  assert.match(result.address.street, /^1177 Market Street/i);
+  assert.match(result.address.street, /Apt 1208/i);
 });
 
 test("resolveAddress uses Census for US then falls back to Nominatim", async () => {
@@ -252,12 +252,12 @@ test("resolveAddress uses Census for US then falls back to Nominatim", async () 
 
   const result = await resolveAddress(
     { street: "9500 Gilman Dr", city: "La Jolla", state: "CA", zip: "92093" },
-    { fetch: fetchImpl as typeof fetch },
+    { fetch: fetchImpl },
   );
   assert.ok(result);
   assert.equal(call, 2);
-  assert.equal(result!.source, "nominatim");
-  assert.equal(result!.address.zip, "92093");
+  assert.equal(result.source, "nominatim");
+  assert.equal(result.address.zip, "92093");
 });
 
 test("resolveAddress skips international through Census", async () => {
@@ -286,11 +286,11 @@ test("resolveAddress skips international through Census", async () => {
 
   const result = await resolveAddress(
     { street: "Zhongguancun East Rd 1", city: "Beijing", country: "CN" },
-    { fetch: fetchImpl as typeof fetch },
+    { fetch: fetchImpl },
   );
   assert.ok(result);
   assert.equal(censusCalled, false);
-  assert.equal(result!.address.country, "CN");
+  assert.equal(result.address.country, "CN");
 });
 
 test("resolveAddress returns null when APIs miss", async () => {
@@ -298,7 +298,7 @@ test("resolveAddress returns null when APIs miss", async () => {
     new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
   const result = await resolveAddress(
     { street: "999 Nonexistent Place", city: "Nowhere", country: "ZZ" },
-    { fetch: fetchImpl as typeof fetch },
+    { fetch: fetchImpl },
   );
   assert.equal(result, null);
 });

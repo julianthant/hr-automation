@@ -40,10 +40,10 @@ describe("I9CheckMemberInputSchema", () => {
 
   it("validates identifier formats (SSN 9 digits, DOB mm/dd/yyyy)", () => {
     assert.throws(() =>
-      I9CheckMemberInputSchema.parse(i9Input({ person: { name: "X", ssn: "12345" } as never })),
+      I9CheckMemberInputSchema.parse(i9Input({ person: { name: "X", ssn: "12345" } })),
     );
     assert.throws(() =>
-      I9CheckMemberInputSchema.parse(i9Input({ person: { name: "X", dob: "1/2/86" } as never })),
+      I9CheckMemberInputSchema.parse(i9Input({ person: { name: "X", dob: "1/2/86" } })),
     );
   });
 

@@ -34,13 +34,13 @@ describe("parseSubsQuery", () => {
   test("rejects malformed JSON", () => {
     const result = parseSubsQuery("not-json{{{");
     assert.ok("error" in result, "should return error for invalid JSON");
-    assert.ok((result as { error: string }).error.includes("not valid JSON"));
+    assert.ok((result).error.includes("not valid JSON"));
   });
 
   test("rejects non-array JSON", () => {
     const result = parseSubsQuery(JSON.stringify({ id: "s1", topic: "sessions" }));
     assert.ok("error" in result, "should return error for non-array");
-    assert.ok((result as { error: string }).error.includes("array"));
+    assert.ok((result).error.includes("array"));
   });
 
   test("rejects element with missing id field", () => {
@@ -61,7 +61,7 @@ describe("parseSubsQuery", () => {
       ]),
     );
     assert.ok("error" in result, "should return error for duplicate ids");
-    assert.ok((result as { error: string }).error.includes("duplicate"));
+    assert.ok((result).error.includes("duplicate"));
   });
 
   test("parses a valid single subscription", () => {
@@ -232,7 +232,7 @@ describe("/events/hub entries + sessions topics", () => {
     assert.ok(envelopes.length >= 1, "expected at least 1 envelope");
     const env = envelopes.find((e) => e.sub === "e1");
     assert.ok(env, "expected envelope with sub=e1");
-    const data = env!.data as Record<string, unknown>;
+    const data = env.data as Record<string, unknown>;
     assert.ok(Array.isArray(data.entries), "data.entries must be an array");
     assert.ok(Array.isArray(data.workflows), "data.workflows must be an array");
     assert.ok(data.wfCounts !== null && typeof data.wfCounts === "object", "data.wfCounts must be an object");
@@ -253,7 +253,7 @@ describe("/events/hub entries + sessions topics", () => {
     assert.ok(envelopes.length >= 1, "expected at least 1 envelope");
     const env = envelopes.find((e) => e.sub === "s1");
     assert.ok(env, "expected envelope with sub=s1");
-    const data = env!.data as Record<string, unknown>;
+    const data = env.data as Record<string, unknown>;
     assert.ok(Array.isArray(data.workflows), "data.workflows must be an array");
     assert.ok(Array.isArray(data.duoQueue), "data.duoQueue must be an array");
   });
@@ -282,7 +282,7 @@ describe("/events/hub entries + sessions topics", () => {
     assert.ok(envelopes.length >= 1, "expected at least 1 envelope");
     const env = envelopes.find((e) => e.sub === "e1");
     assert.ok(env, "expected envelope with sub=e1");
-    const data = env!.data as Record<string, unknown>;
+    const data = env.data as Record<string, unknown>;
     assert.ok(Array.isArray(data.entries), "data.entries must be an array");
   });
 });
@@ -510,8 +510,8 @@ describe("/events/hub logs + runEvents topics", () => {
     assert.ok(l1Env, "missing l1 envelope");
     assert.ok(l2Env, "missing l2 envelope");
 
-    const l1Entries = l1Env!.data as Array<{ itemId: string }>;
-    const l2Entries = l2Env!.data as Array<{ itemId: string }>;
+    const l1Entries = l1Env.data as Array<{ itemId: string }>;
+    const l2Entries = l2Env.data as Array<{ itemId: string }>;
     assert.ok(
       l1Entries.every((e) => e.itemId === testItemId),
       "l1 entries should all belong to testItemId",

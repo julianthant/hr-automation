@@ -84,7 +84,7 @@ describe("retry-page mutability gate", () => {
       ),
       (err: unknown) => {
         assert.ok(err instanceof RetryPageError, "should be RetryPageError");
-        assert.equal((err as RetryPageError).code, "row-not-mutable");
+        assert.equal((err).code, "row-not-mutable");
         return true;
       },
     );
@@ -100,7 +100,7 @@ describe("retry-page mutability gate", () => {
       ),
       (err: unknown) => {
         assert.ok(err instanceof RetryPageError, "should be RetryPageError");
-        assert.equal((err as RetryPageError).code, "row-not-mutable");
+        assert.equal((err).code, "row-not-mutable");
         return true;
       },
     );

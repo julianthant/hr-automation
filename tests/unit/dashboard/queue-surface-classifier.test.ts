@@ -23,7 +23,7 @@ function row(
     timestamp: "2026-05-13T12:00:00.000Z",
     step: "searching",
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 describe("buildQueueSurfaces", () => {
@@ -86,10 +86,10 @@ describe("buildQueueSurfaces", () => {
     assert.equal(group.surface.kind, "preview");
     assert.equal(group.surface.members.length, 0);
     assert.ok(group.parentProjection, "expected a flat parentProjection");
-    assert.equal(group.parentProjection!.title, "Xerox Scan_04282026111307.pdf");
-    assert.equal(group.parentProjection!.subtitle, "oc-095600-5603");
+    assert.equal(group.parentProjection.title, "Xerox Scan_04282026111307.pdf");
+    assert.equal(group.parentProjection.subtitle, "oc-095600-5603");
     assert.deepEqual(
-      group.parentProjection!.actions.filter((a) => a.enabled).map((a) => a.kind).sort(),
+      group.parentProjection.actions.filter((a) => a.enabled).map((a) => a.kind).sort(),
       ["cancel"],
     );
   });

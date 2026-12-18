@@ -21,8 +21,8 @@ describe("ONBASE_DOCUMENT_TYPES", () => {
   it("wires exactly one document type today — Emergency Contact", () => {
     const wired = ONBASE_DOCUMENT_TYPES.filter((d) => d.formType);
     assert.equal(wired.length, 1);
-    assert.equal(wired[0]!.docType, ONBASE_EMERGENCY_CONTACT_DOC_TYPE);
-    assert.equal(wired[0]!.formType, ONBASE_EMERGENCY_CONTACT_FORM_TYPE);
+    assert.equal(wired[0].docType, ONBASE_EMERGENCY_CONTACT_DOC_TYPE);
+    assert.equal(wired[0].formType, ONBASE_EMERGENCY_CONTACT_FORM_TYPE);
   });
 
   it("contains the Emergency Contact type in Personnel Records", () => {

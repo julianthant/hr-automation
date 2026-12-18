@@ -51,12 +51,12 @@ export interface WorkflowRegistration {
 }
 
 function stubLaunch(): typeof Session.launch {
-  return (async () =>
+  return async () =>
     Session.forTesting({
       systems: [],
       browsers: new Map(),
       readyPromises: new Map(),
-    })) as unknown as typeof Session.launch;
+    });
 }
 
 export interface EnqueueOpts {
@@ -221,7 +221,7 @@ function readLogLines(workflow: string, dir: string): LogLine[] {
       try {
         return JSON.parse(line) as LogLine;
       } catch {
-        return {} as LogLine;
+        return {};
       }
     });
 }
@@ -271,7 +271,7 @@ export async function createDelegationRuntime(
     );
     const ports = await waitForDaemons(wf.config.name, trackerDir, count);
     for (let i = 0; i < count; i++) {
-      daemons.push({ workflow: wf.config.name, port: ports[i]!, runPromise: runPromises[i]! });
+      daemons.push({ workflow: wf.config.name, port: ports[i], runPromise: runPromises[i] });
     }
   }
 
@@ -299,7 +299,7 @@ export async function createDelegationRuntime(
             },
           }
         : {}),
-    } as GatedInput;
+    };
     const runId = (enqueueOpts?.runId ?? randomUUID()) as UUID;
     const [enqueued] = await enqueueItems<GatedInput>(
       wf.config.name,
@@ -320,7 +320,7 @@ export async function createDelegationRuntime(
           }).catch(() => undefined),
         ),
     );
-    return { runId, itemId: enqueued!.id };
+    return { runId, itemId: enqueued.id };
   };
 
   const waitForEvent: DelegationRuntime["waitForEvent"] = (event, waitOpts) => {
@@ -493,7 +493,7 @@ export async function createDelegationRuntime(
       const { writeFileSync } = await import("node:fs");
       writeFileSync(ocrInput.rosterPath!, "");
     } catch (ignored) { void ignored; }
-    await enqueue("ocr", ocrInput as unknown as Partial<GatedInput> & { id?: string }, {
+    await enqueue("ocr", ocrInput, {
       runId,
       itemId: sessionId,
       ...(enqueueOcrOpts.parentRunId ? { parentRunId: enqueueOcrOpts.parentRunId } : {}),
@@ -523,7 +523,7 @@ export async function createDelegationRuntime(
           if (shouldClaim) {
             const { runId: childRunId } = await enqueue(
               workflow,
-              inputs[i] as unknown as Partial<GatedInput> & { id?: string },
+              inputs[i] as Partial<GatedInput> & { id?: string },
               {
                 itemId,
                 ...(overrideOpts?.parentRunId ? { parentRunId: overrideOpts.parentRunId } : {}),
@@ -603,7 +603,7 @@ export async function createDelegationRuntime(
         `stopInstance: no alive daemon for '${resolveWf(workflow).config.name}'`,
       );
     }
-    let target = alive[0]!;
+    let target = alive[0];
     if (stopOpts?.holdingRunId) {
       for (const d of alive) {
         const status = (await fetch(`http://127.0.0.1:${d.port}/status`)

@@ -35,7 +35,7 @@ test("separations shape: ctx.parallel returns 4-keyed PromiseSettledResult (Phas
     handler: async (ctx) => {
       await ctx.step("fan", async () => {
         const r = await ctx.parallel({
-          oldK: async () => ({ found: true, date: "03/20/2026" as string | null }),
+          oldK: async () => ({ found: true, date: "03/20/2026" }),
           newK: async () => ({ found: false, date: null as string | null }),
           jobSummary: async () => ({ deptId: "000412", departmentDescription: "HOUSING" }),
           kualiTimekeeper: async () => { throw new Error("fill failed"); },

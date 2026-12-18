@@ -45,7 +45,7 @@ describe("deriveWorkflowDryRunDiff — gate detection", () => {
     assert.equal(diff.gateStep, "save");
     assert.equal(diff.steps.save?.effect, "gate");
     assert.equal(diff.steps.save?.opEffects["control.dryRun#control"], "gate");
-    assert.match(diff.steps.save!.reason!, /beforeCommit/);
+    assert.match(diff.steps.save.reason!, /beforeCommit/);
     assert.equal(diff.steps.navigation, undefined);
   });
 
@@ -131,7 +131,7 @@ describe("deriveWorkflowDryRunDiff — step-level skip", () => {
       bank({ workflow: "sep", steps: [step({ step: "job-summary", label: "Fill Job Summary", note: "Skipped on: dryRun (no Kuali write), no fillable data, or Transactions-only preset." })] }),
     );
     assert.equal(diff.steps["job-summary"]?.effect, "skip");
-    assert.match(diff.steps["job-summary"]!.reason!, /no Kuali write/);
+    assert.match(diff.steps["job-summary"].reason!, /no Kuali write/);
   });
 
   test("gate wins over a step-skip note on the same step", () => {

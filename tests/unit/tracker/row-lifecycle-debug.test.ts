@@ -21,7 +21,7 @@ function ts(sec: number): string {
 }
 
 function entry(o: Partial<TrackerEntry> & Pick<TrackerEntry, "id" | "status" | "timestamp">): TrackerEntry {
-  return { workflow: "work-study", runId: "run-1", ...o } as TrackerEntry;
+  return { workflow: "work-study", runId: "run-1", ...o };
 }
 
 describe("buildRowLifecycles", () => {
@@ -72,7 +72,7 @@ describe("buildRowLifecycles", () => {
       entry({ id: "ws-3", runId: "run-B", status: "done", step: "updating", timestamp: ts(5) }),
     ]);
     assert.equal(rows.length, 1);
-    const row = rows[0]!;
+    const row = rows[0];
     assert.deepEqual(row.runIds, ["run-A", "run-B"]);
     assert.equal(row.attemptCount, 2);
     assert.equal(row.reopenedAfterTerminal, true);
@@ -92,7 +92,7 @@ describe("buildRowLifecycles", () => {
       entry({ id: "ws-7", runId: "run-X", status: "done", step: "updating", timestamp: ts(4) }),
     ]);
     assert.equal(rows.length, 1);
-    const row = rows[0]!;
+    const row = rows[0];
     assert.deepEqual(row.runIds, ["run-X"]);
     assert.equal(row.endState.status, "done");
     const reassign = row.history.find((s) => s.cause === "reassign");
@@ -162,7 +162,7 @@ describe("buildTransitionTrail", () => {
     assert.equal(trail[0]?.cause, "create");
     assert.equal(trail[1]?.from?.status, "pending");
     assert.equal(trail[1]?.to.status, "running");
-    assert.ok(trail[0]!.ts <= trail[1]!.ts && trail[1]!.ts <= trail[2]!.ts);
+    assert.ok(trail[0].ts <= trail[1].ts && trail[1].ts <= trail[2].ts);
   });
 });
 

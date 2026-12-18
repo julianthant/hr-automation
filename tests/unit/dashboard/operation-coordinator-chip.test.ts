@@ -13,7 +13,7 @@ function entry(
     timestamp: TS,
     data: { archetype: "single" },
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 function buildOperationProjection(

@@ -296,8 +296,8 @@ describe("parseCalendarHeaderOrdinal", () => {
     const may = parseCalendarHeaderOrdinal("May 2026");
     const jul = parseCalendarHeaderOrdinal("Jul 2026");
     assert.equal(jun, 2026 * 12 + 5);
-    assert.equal(may! < jun!, true, "May steps backward from Jun");
-    assert.equal(jul! > jun!, true, "Jul steps forward from Jun");
+    assert.equal(may! < jun, true, "May steps backward from Jun");
+    assert.equal(jul! > jun, true, "Jul steps forward from Jun");
   });
 
   it("tolerates trailing whitespace and full month names", () => {

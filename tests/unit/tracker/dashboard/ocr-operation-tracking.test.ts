@@ -133,7 +133,7 @@ test("prepare with targetWorkflow=oath-signature creates an operation row and de
     const handler = buildOcrPrepareHandler({
       trackerDir: dir,
       runOrchestrator: async (input) => {
-        seenInput = input as unknown as Record<string, unknown>;
+        seenInput = input;
       },
     });
     const resp = await handler({
@@ -155,17 +155,17 @@ test("prepare with targetWorkflow=oath-signature creates an operation row and de
 
     const op = readRows(dir, "oath-signature").find((r) => r.id === "ocr-prep-sess-op");
     assert.ok(op, "operation row emitted in the target workflow");
-    assert.equal(op!.runId, body.parentRunId);
-    assert.equal(op!.data?.archetype, "operation");
-    assert.equal(op!.data?.mode, "prepare");
-    assert.equal(op!.data?.formType, "oath");
-    assert.equal(op!.data?.queueRowKind, "file");
-    assert.equal(op!.data?.pdfOriginalName, "oaths.pdf");
-    assert.equal(op!.data?.ocrRunId, body.runId);
-    assert.equal(op!.data?.ocrSessionId, "sess-op");
-    assert.equal(op!.data?.operationWorkflow, "oath-signature");
-    assert.equal(op!.data?.ocrStatus, "running");
-    assert.match(op!.data?.__traceId ?? "", /^os-\d{6}-[a-z0-9]{4}$/);
+    assert.equal(op.runId, body.parentRunId);
+    assert.equal(op.data?.archetype, "operation");
+    assert.equal(op.data?.mode, "prepare");
+    assert.equal(op.data?.formType, "oath");
+    assert.equal(op.data?.queueRowKind, "file");
+    assert.equal(op.data?.pdfOriginalName, "oaths.pdf");
+    assert.equal(op.data?.ocrRunId, body.runId);
+    assert.equal(op.data?.ocrSessionId, "sess-op");
+    assert.equal(op.data?.operationWorkflow, "oath-signature");
+    assert.equal(op.data?.ocrStatus, "running");
+    assert.match(op.data?.__traceId ?? "", /^os-\d{6}-[a-z0-9]{4}$/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -191,10 +191,10 @@ test("prepare with targetWorkflow=emergency-contact creates an emergency-contact
     assert.equal(resp.kind, "accepted");
     const op = readRows(dir, "emergency-contact").find((r) => r.id === "ocr-prep-sess-ec");
     assert.ok(op, "operation row emitted for emergency-contact");
-    assert.equal(op!.data?.archetype, "operation");
-    assert.equal(op!.data?.operationWorkflow, "emergency-contact");
-    assert.equal(op!.data?.pdfOriginalName, "contacts.pdf");
-    assert.match(op!.data?.__traceId ?? "", /^ec-\d{6}-[a-z0-9]{4}$/);
+    assert.equal(op.data?.archetype, "operation");
+    assert.equal(op.data?.operationWorkflow, "emergency-contact");
+    assert.equal(op.data?.pdfOriginalName, "contacts.pdf");
+    assert.match(op.data?.__traceId ?? "", /^ec-\d{6}-[a-z0-9]{4}$/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -208,7 +208,7 @@ test("prepare without targetWorkflow creates no operation row (standalone OCR)",
     const handler = buildOcrPrepareHandler({
       trackerDir: dir,
       runOrchestrator: async (input) => {
-        seenInput = input as unknown as Record<string, unknown>;
+        seenInput = input;
       },
     });
     const resp = await handler({
@@ -278,7 +278,7 @@ test("approve for an oath-signature operation fans out signers only (no oath-upl
     await new Promise((r) => setTimeout(r, 300));
     const sigCall = calls.find((c) => c.workflow === "oath-signature");
     assert.ok(sigCall, "oath-signature enqueued");
-    assert.equal(sigCall!.parentRunId, "op-run-1", "signers parent to the operation run");
+    assert.equal(sigCall.parentRunId, "op-run-1", "signers parent to the operation run");
     assert.equal(calls.find((c) => c.workflow === "oath-upload"), undefined, "no oath-upload enqueue");
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -359,7 +359,7 @@ test("prepare with targetWorkflow=oath-upload enqueues the oath-upload task and 
     const handler = buildOcrPrepareHandler({
       trackerDir: dir,
       runOrchestrator: async (input) => {
-        seenInput = input as unknown as Record<string, unknown>;
+        seenInput = input;
       },
       enqueueOathUploadAtPrepare: async (args) => {
         enqueueArgs = args;
@@ -381,8 +381,8 @@ test("prepare with targetWorkflow=oath-upload enqueues the oath-upload task and 
     await new Promise((r) => setTimeout(r, 20));
 
     assert.ok(enqueueArgs, "oath-upload task is enqueued at prepare (born at upload)");
-    assert.equal(enqueueArgs!.sessionId, "sess-ou");
-    assert.equal(enqueueArgs!.pdfOriginalName, "oaths.pdf");
+    assert.equal(enqueueArgs.sessionId, "sess-ou");
+    assert.equal(enqueueArgs.pdfOriginalName, "oaths.pdf");
     assert.equal(seenInput?.parentRunId, "oath-upload-run-xyz");
     assert.equal(seenInput?.operationWorkflow, "oath-upload");
     assert.equal(readRows(dir, "oath-signature").length, 0);
@@ -422,9 +422,9 @@ test("prepare fails loud (aborts the OCR run) when the oath-upload task cannot b
       (r) => r.id === "sess-ou-fail" && r.status === "failed",
     );
     assert.ok(failed, "failed oath-upload row emitted");
-    assert.equal(failed!.step, "ocr-prep-failed");
-    assert.equal(failed!.data?.archetype, "single");
-    assert.match(failed!.data?.__traceId ?? "", /^ou-\d{6}-[a-z0-9]{4}$/);
+    assert.equal(failed.step, "ocr-prep-failed");
+    assert.equal(failed.data?.archetype, "single");
+    assert.match(failed.data?.__traceId ?? "", /^ou-\d{6}-[a-z0-9]{4}$/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

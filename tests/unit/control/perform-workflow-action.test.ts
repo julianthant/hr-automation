@@ -77,7 +77,7 @@ beforeEach(() => {
 describe("performWorkflowAction — request-level rejections", () => {
   it("rejects stop-daemon action with a descriptive error", async () => {
     const result = await performWorkflowAction(
-      makeRequest({ action: "stop-daemon" as never }),
+      makeRequest({ action: "stop-daemon" }),
       DEPS,
     );
     assert.equal(result.ok, false);
@@ -87,7 +87,7 @@ describe("performWorkflowAction — request-level rejections", () => {
 
   it("rejects source: daemon with a descriptive error", async () => {
     const result = await performWorkflowAction(
-      makeRequest({ source: "daemon" as never }),
+      makeRequest({ source: "daemon" }),
       DEPS,
     );
     assert.equal(result.ok, false);
@@ -96,7 +96,7 @@ describe("performWorkflowAction — request-level rejections", () => {
 
   it("rejects scope: daemon with a descriptive error", async () => {
     const result = await performWorkflowAction(
-      makeRequest({ scope: "daemon" as never }),
+      makeRequest({ scope: "daemon" }),
       DEPS,
     );
     assert.equal(result.ok, false);

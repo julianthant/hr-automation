@@ -84,8 +84,8 @@ test('stepper.parallel: returns PromiseSettledResult per key', async () => {
   assert.equal(result.a.status, 'fulfilled')
   assert.equal(result.b.status, 'rejected')
   assert.equal(result.c.status, 'fulfilled')
-  assert.equal((result.a as PromiseFulfilledResult<number>).value, 1)
-  assert.equal((result.c as PromiseFulfilledResult<number>).value, 3)
+  assert.equal((result.a).value, 1)
+  assert.equal((result.c).value, 3)
 })
 
 test('stepper.parallel: empty object returns empty object', async () => {

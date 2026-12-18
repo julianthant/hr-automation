@@ -17,7 +17,6 @@ import { i9CheckResultTag } from "@hr-automation/domain/i9-check-status";
 import { buildWorkflowRunProjection } from "@hr-automation/domain/workflow-runtime/projection";
 import { rowFilePath, rowsDir } from "@hr-automation/tracker/paths";
 import type { I9PreviewRecord } from "@hr-automation/workflows/forms/i9";
-import type { I9CheckMemberInput } from "@hr-automation/workflows/i9-check/schema";
 
 function todayLocal(): string {
   const d = new Date();
@@ -68,7 +67,7 @@ function rec(over: Partial<I9PreviewRecord> = {}): I9PreviewRecord {
     warnings: [],
     checks: [],
     ...over,
-  } as I9PreviewRecord;
+  };
 }
 
 const CTX = { sessionId: "sess-i9", ocrRunId: "ocr-run-1" };
@@ -506,7 +505,7 @@ test("plan inputs parse through the i9-check workflow schema — and NEVER throu
   const { i9CheckWorkflow } = await import("@hr-automation/workflows/i9-check/workflow");
   const { separationsWorkflow } = await import("@hr-automation/workflows/separations/workflow");
   const plan = buildI9CheckMemberPlan([rec({})], CTX);
-  const parsed = i9CheckWorkflow.config.schema.parse(plan.tasks[0].input) as I9CheckMemberInput;
+  const parsed = i9CheckWorkflow.config.schema.parse(plan.tasks[0].input);
   assert.equal(parsed.mode, "i9-check");
   assert.equal(parsed.person.name, privateValue("name:17a6fb0c3906628f"));
   assert.throws(() => separationsWorkflow.config.schema.parse(plan.tasks[0].input));

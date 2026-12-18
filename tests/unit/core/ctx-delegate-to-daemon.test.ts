@@ -149,9 +149,9 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
     for (const { itemId, runId } of items) {
       const row = pending.find((l) => l.id === itemId);
       assert.ok(row, `pending row for ${itemId} must exist`);
-      assert.equal(row!.runId, runId, `pending row for ${itemId} carries assigned runId`);
+      assert.equal(row.runId, runId, `pending row for ${itemId} carries assigned runId`);
       assert.equal(
-        (row!.data as { archetype?: string }).archetype,
+        (row.data as { archetype?: string }).archetype,
         "single",
         `pending row for ${itemId} carries archetype=single`,
       );
@@ -256,8 +256,8 @@ describe("dispatchToDaemonAndWait — daemon-dispatch path of delegateToAll (Fin
     const lines = readWorkflowLines(trackerDir, "daemon-test-child", dateStr);
     const pending = lines.find((l) => l.status === "pending" && l.id === "oath-session-1");
     assert.ok(pending, "expected pre-emitted delegated batch child row");
-    assert.equal((pending!.data as { archetype?: string }).archetype, "operation");
-    assert.equal((pending!.data as { pdfOriginalName?: string }).pdfOriginalName, "upload-packet.pdf");
+    assert.equal((pending.data as { archetype?: string }).archetype, "operation");
+    assert.equal((pending.data as { pdfOriginalName?: string }).pdfOriginalName, "upload-packet.pdf");
   });
 
   test("forwards daemonFlags to ensureDaemonsAndEnqueue (OCR worker-count escape hatch)", async () => {

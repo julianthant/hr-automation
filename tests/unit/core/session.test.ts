@@ -85,7 +85,7 @@ test('session: a SPONTANEOUS browser disconnect surfaces `failed` (genuine crash
     browser.emit('disconnected')
     const failed = emits.find((e) => e.status === 'failed')
     assert.ok(failed, `a real crash must surface failed: ${JSON.stringify(emits)}`)
-    assert.equal(failed!.reason, 'browser disconnected')
+    assert.equal(failed.reason, 'browser disconnected')
   } finally {
     await s.close()
   }
@@ -930,8 +930,8 @@ test('session: idle reload is suppressed while auth in progress, fires after aut
     await new Promise((r) => setTimeout(r, 250))
     assert.equal(reloads.length, 0, 'no reload may fire while auth is in progress')
 
-    releaseA!()
-    releaseB!()
+    releaseA()
+    releaseB()
     await Promise.all([s.page('ucpath'), s.page('i9')])
     await new Promise((r) => setTimeout(r, 250))
     assert.ok(reloads.length >= 1, `a reload should fire after auth completes + idle threshold (got ${reloads.length})`)
@@ -1374,7 +1374,7 @@ test('session: health monitor surfaces failed after the reopen budget is exhaust
     assert.equal(newPages, 2, `should reopen exactly maxReopens(=2) times, got ${newPages}`)
     const failed = emits.find((e) => e.status === 'failed')
     assert.ok(failed, `expected a failed emit: ${JSON.stringify(emits)}`)
-    assert.match(failed!.reason ?? '', /exhausted/)
+    assert.match(failed.reason ?? '', /exhausted/)
   } finally {
     await s.close()
   }
@@ -1398,7 +1398,7 @@ test('session: pauseAutoRecovery stops the monitor refreshing/reopening but stil
     assert.equal(newPages, 0, 'paused: no auto-reopen')
     const unhealthy = emits.find((e) => e.status === 'unhealthy')
     assert.ok(unhealthy, `expected an unhealthy surface while paused: ${JSON.stringify(emits)}`)
-    assert.match(unhealthy!.reason ?? '', /paused/)
+    assert.match(unhealthy.reason ?? '', /paused/)
   } finally {
     await s.close()
   }
@@ -1420,7 +1420,7 @@ test('session: health monitor surfaces an EXPIRED session (SSO url) for re-auth 
     assert.equal(newPages, 0, 'an expired session must not be reopened')
     const failed = emits.find((e) => e.status === 'failed')
     assert.ok(failed, `expected a failed emit: ${JSON.stringify(emits)}`)
-    assert.match(failed!.reason ?? '', /re-auth|expired/i)
+    assert.match(failed.reason ?? '', /re-auth|expired/i)
   } finally {
     await s.close()
   }

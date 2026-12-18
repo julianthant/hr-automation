@@ -114,7 +114,7 @@ describe("operationCoordinatorEffectiveStatus", () => {
     assert.equal(
       operationCoordinatorEffectiveStatus(parent, [
         ...allDone,
-        { ...allDone[0]!, id: "x", runId: "m2", status: "running" },
+        { ...allDone[0], id: "x", runId: "m2", status: "running" },
       ]),
       "running",
     );
@@ -333,18 +333,18 @@ describe("buildMemberSummaryLines", () => {
     const lines = buildMemberSummaryLines(members, (m) => m.id.toUpperCase());
 
     assert.equal(lines.length, 3);
-    assert.equal(lines[0]!.message, "SIGNER-1 → done");
-    assert.equal(lines[0]!.level, "success");
-    assert.equal(lines[0]!.source, "member");
-    assert.equal(lines[1]!.message, "SIGNER-2 → running");
-    assert.equal(lines[1]!.level, "step");
-    assert.equal(lines[2]!.message, "SIGNER-3 → failed");
-    assert.equal(lines[2]!.level, "error");
+    assert.equal(lines[0].message, "SIGNER-1 → done");
+    assert.equal(lines[0].level, "success");
+    assert.equal(lines[0].source, "member");
+    assert.equal(lines[1].message, "SIGNER-2 → running");
+    assert.equal(lines[1].level, "step");
+    assert.equal(lines[2].message, "SIGNER-3 → failed");
+    assert.equal(lines[2].level, "error");
   });
 
   it("falls back to the member id when the title resolver returns empty", () => {
     const lines = buildMemberSummaryLines([member({ id: "contact-9" })], () => "");
-    assert.equal(lines[0]!.message, "contact-9 → done");
+    assert.equal(lines[0].message, "contact-9 → done");
   });
 });
 
@@ -400,7 +400,7 @@ describe("mergeCoordinatorLogs", () => {
     const dup = log({ ts, message: "Operation created" });
     const merged = mergeCoordinatorLogs([dup, { ...dup }], [], []);
     assert.equal(merged.length, 1);
-    assert.equal(merged[0]!.source, "coordinator");
+    assert.equal(merged[0].source, "coordinator");
   });
 
   it("keeps same-message lines from DIFFERENT sources (not cross-source dedupe)", () => {

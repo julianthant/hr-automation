@@ -87,12 +87,12 @@ test("runOcrRetryPage replaces records for the retried page and clears it from f
     (e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval",
   );
   assert.ok(approval, "fresh awaiting-approval entry written");
-  const records = JSON.parse(approval!.data!.records!) as Array<{ sourcePage: number; printedName: string }>;
+  const records = JSON.parse(approval.data!.records) as Array<{ sourcePage: number; printedName: string }>;
   const sortedRecords = [...records].sort((a, b) => a.sourcePage - b.sourcePage);
   assert.equal(sortedRecords.length, 2, "alice (page 1) + bob (page 2)");
   assert.equal(sortedRecords[0].printedName, "Alice");
   assert.equal(sortedRecords[1].printedName, "Bob");
-  const failedPages = JSON.parse(approval!.data!.failedPages ?? "[]") as Array<{ page: number }>;
+  const failedPages = JSON.parse(approval.data!.failedPages ?? "[]") as Array<{ page: number }>;
   assert.equal(failedPages.length, 0, "page 2 cleared from failedPages");
 
   rmSync(dir, { recursive: true, force: true });
@@ -149,7 +149,7 @@ test("runOcrRetryPage keeps page in failedPages with bumped attempts when retry 
   const approval = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
     (e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval",
   );
-  const failedPages = JSON.parse(approval!.data!.failedPages!) as Array<{ page: number; attempts: number; error: string }>;
+  const failedPages = JSON.parse(approval!.data!.failedPages) as Array<{ page: number; attempts: number; error: string }>;
   assert.equal(failedPages.length, 1);
   assert.equal(failedPages[0].page, 1);
   assert.equal(failedPages[0].attempts, 2, "attempts bumped from 1 to 2");
@@ -192,7 +192,7 @@ test("runOcrRetryPage preserves rosterPath in the emitted row", async () => {
     {
       trackerDir: dir,
       date: "2026-05-01",
-      _emitOverride: (e) => writtenEntries.push(e as never),
+      _emitOverride: (e) => writtenEntries.push(e),
       _ocrPageOverride: async () => ({
         records: [{
           sourcePage: 1, rowIndex: 0,
@@ -209,7 +209,7 @@ test("runOcrRetryPage preserves rosterPath in the emitted row", async () => {
 
   const approval = writtenEntries.find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
   assert.ok(approval);
-  assert.equal(approval!.data!.rosterPath, "/tmp/roster.xlsx", "rosterPath must round-trip on emitted row");
+  assert.equal(approval.data!.rosterPath, "/tmp/roster.xlsx", "rosterPath must round-trip on emitted row");
 
   rmSync(dir, { recursive: true, force: true });
 });
@@ -249,7 +249,7 @@ test("runOcrRetryPage keeps row selected when eid-lookup verification is non-hdh
     {
       trackerDir: dir,
       date: "2026-05-01",
-      _emitOverride: (e) => writtenEntries.push(e as never),
+      _emitOverride: (e) => writtenEntries.push(e),
       _ocrPageOverride: async () => ({
         records: [{
           sourcePage: 1, rowIndex: 0,
@@ -282,11 +282,11 @@ test("runOcrRetryPage keeps row selected when eid-lookup verification is non-hdh
 
   const approval = writtenEntries.find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
   assert.ok(approval);
-  const records = JSON.parse(approval!.data!.records!) as Array<{ printedName?: string; selected?: boolean; verification?: { state?: string } }>;
+  const records = JSON.parse(approval.data!.records) as Array<{ printedName?: string; selected?: boolean; verification?: { state?: string } }>;
   const pat = records.find((r) => r.printedName === "Pat");
   assert.ok(pat);
-  assert.equal(pat!.verification?.state, "non-hdh");
-  assert.equal(pat!.selected, true);
+  assert.equal(pat.verification?.state, "non-hdh");
+  assert.equal(pat.selected, true);
 
   rmSync(dir, { recursive: true, force: true });
 });
@@ -324,7 +324,7 @@ test("runOcrRetryPage clamps succeeded to 0 when summary.total is 0 (old rows)",
     {
       trackerDir: dir,
       date: "2026-05-01",
-      _emitOverride: (e) => writtenEntries.push(e as never),
+      _emitOverride: (e) => writtenEntries.push(e),
       _ocrPageOverride: async () => ({ records: [], stillFailed: false }),
       _loadRosterOverride: async () => [],
       _enqueueEidLookupOverride: async () => {},
@@ -333,7 +333,7 @@ test("runOcrRetryPage clamps succeeded to 0 when summary.total is 0 (old rows)",
   );
 
   const approval = writtenEntries.find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
-  const summary = JSON.parse(approval!.data!.pageStatusSummary!) as { total: number; succeeded: number; failed: number };
+  const summary = JSON.parse(approval!.data!.pageStatusSummary) as { total: number; succeeded: number; failed: number };
   assert.equal(summary.succeeded >= 0, true, "succeeded must not be negative");
   assert.equal(summary.failed, 1, "page 1 cleared, page 2 still failed");
 
@@ -375,7 +375,7 @@ test("runOcrRetryPage preserves __traceId + queueRowKind on the re-emitted row (
     {
       trackerDir: dir,
       date: "2026-05-01",
-      _emitOverride: (e) => writtenEntries.push(e as never),
+      _emitOverride: (e) => writtenEntries.push(e),
       _ocrPageOverride: async () => ({
         records: [{
           sourcePage: 1, rowIndex: 0, printedName: "Zoe",
@@ -392,8 +392,8 @@ test("runOcrRetryPage preserves __traceId + queueRowKind on the re-emitted row (
 
   const approval = writtenEntries.find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
   assert.ok(approval, "fresh awaiting-approval entry written");
-  assert.equal(approval!.data!.__traceId, "os-120000-abcd", "__traceId must ride the re-emitted row (traceable to parent)");
-  assert.equal(approval!.data!.queueRowKind, "file", "queueRowKind must ride the re-emitted row");
+  assert.equal(approval.data!.__traceId, "os-120000-abcd", "__traceId must ride the re-emitted row (traceable to parent)");
+  assert.equal(approval.data!.queueRowKind, "file", "queueRowKind must ride the re-emitted row");
 
   rmSync(dir, { recursive: true, force: true });
 });
@@ -434,7 +434,7 @@ test("runOcrRetryPage: two re-OCR'd records sharing the SAME name do not collide
     {
       trackerDir: dir,
       date: "2026-05-01",
-      _emitOverride: (e) => writtenEntries.push(e as never),
+      _emitOverride: (e) => writtenEntries.push(e),
       _ocrPageOverride: async () => ({
         records: [
           { sourcePage: 1, rowIndex: 0, printedName: "Smith, John", employeeSigned: true, officerSigned: true, dateSigned: "05/01/2026", notes: [], documentType: "expected", originallyMissing: [] },
@@ -448,7 +448,7 @@ test("runOcrRetryPage: two re-OCR'd records sharing the SAME name do not collide
         expectedItemIdsSeen = [...opts.expectedItemIds];
         return [{
           workflow: "eid-lookup",
-          itemId: opts.expectedItemIds[0]!,
+          itemId: opts.expectedItemIds[0],
           runId: "lr-collide",
           status: "done",
           data: { emplId: "10999999", activeStatus: "active", hrStatus: "Active", department: "HDH" },
@@ -461,7 +461,7 @@ test("runOcrRetryPage: two re-OCR'd records sharing the SAME name do not collide
 
   const approval = writtenEntries.find((e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval");
   assert.ok(approval);
-  const records = JSON.parse(approval!.data!.records!) as Array<{ printedName?: string; employeeId?: string; matchState?: string }>;
+  const records = JSON.parse(approval.data!.records) as Array<{ printedName?: string; employeeId?: string; matchState?: string }>;
   const smiths = records.filter((r) => r.printedName === "Smith, John");
   assert.equal(smiths.length, 2, "both Smith, John records survive");
   for (const rec of smiths) {

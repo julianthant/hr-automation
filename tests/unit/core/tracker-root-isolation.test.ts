@@ -18,12 +18,12 @@ import { rowsDir, screenshotsDir } from '@hr-automation/tracker/paths'
 import type { SystemConfig } from '@hr-automation/runtime/kernel/types'
 
 function stubLaunch(): typeof Session.launch {
-  return (async () =>
+  return async () =>
     Session.forTesting({
       systems: [],
       browsers: new Map(),
       readyPromises: new Map(),
-    })) as unknown as typeof Session.launch
+    })
 }
 
 function waitForDaemon(
@@ -160,7 +160,7 @@ test('Session.launch({ screenshotDir }) routes screenshots to the given dir, not
 
     const session = await Session.launch(systems, {
       screenshotDir: shotDir,
-      launchFn: async ({ system }) => ({
+      launchFn: async () => ({
         page: mkPage(),
         browser: null as never,
         context: null as never,

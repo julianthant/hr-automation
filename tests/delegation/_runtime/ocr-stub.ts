@@ -149,7 +149,7 @@ export function makeStubOcrWorkflow(
           ...reviewData,
           ...(frozenTraceId ? { __traceId: frozenTraceId } : {}),
           mode: "prepare",
-        } as Partial<OcrInput & Record<string, unknown>>);
+        });
         return;
       }
       if (result.status !== "awaiting-approval") return;
@@ -171,9 +171,9 @@ export function makeStubOcrWorkflow(
         mode: "prepare",
         records: JSON.stringify(payload.records),
         recordCount: String(payload.records.length),
-      } as Partial<OcrInput & Record<string, unknown>>);
+      });
     },
-  }) as unknown as RegisteredWorkflow<OcrInput, readonly string[]>;
+  });
 }
 
 export async function registerOcrPdf(opts: {

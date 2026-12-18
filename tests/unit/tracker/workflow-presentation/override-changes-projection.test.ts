@@ -34,7 +34,7 @@ function entry(
     timestamp: "2026-05-20T12:00:00.000Z",
     step: "searching",
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 describe("override-changes-projection (Task 6.2)", () => {

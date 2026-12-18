@@ -86,33 +86,33 @@ async function runIteration(
   ]);
 
   await Promise.all([
-    rt.waitForEvent("step:start", { step: "transaction", runId: cA1!.runId, timeoutMs: 15_000 }),
-    rt.waitForEvent("step:start", { step: "transaction", runId: cA2!.runId, timeoutMs: 15_000 }),
-    rt.waitForEvent("step:start", { step: "transaction", runId: cA3!.runId, timeoutMs: 15_000 }),
-    rt.waitForEvent("step:start", { step: "transaction", runId: cB1!.runId, timeoutMs: 15_000 }),
-    rt.waitForEvent("step:start", { step: "transaction", runId: cB2!.runId, timeoutMs: 15_000 }),
+    rt.waitForEvent("step:start", { step: "transaction", runId: cA1.runId, timeoutMs: 15_000 }),
+    rt.waitForEvent("step:start", { step: "transaction", runId: cA2.runId, timeoutMs: 15_000 }),
+    rt.waitForEvent("step:start", { step: "transaction", runId: cA3.runId, timeoutMs: 15_000 }),
+    rt.waitForEvent("step:start", { step: "transaction", runId: cB1.runId, timeoutMs: 15_000 }),
+    rt.waitForEvent("step:start", { step: "transaction", runId: cB2.runId, timeoutMs: 15_000 }),
   ]);
 
   await Promise.all([
-    rt.cancel(cA1!.runId),
-    rt.cancel(cA2!.runId),
-    rt.cancel(cB2!.runId),
+    rt.cancel(cA1.runId),
+    rt.cancel(cA2.runId),
+    rt.cancel(cB2.runId),
   ]);
 
-  rt.release(cA3!.runId, "transaction");
-  rt.release(cB1!.runId, "transaction");
+  rt.release(cA3.runId, "transaction");
+  rt.release(cB1.runId, "transaction");
 
   await Promise.all([
-    rt.waitForEvent("run:terminal", { runId: cA1!.runId, occasion: "cancelled", timeoutMs: 15_000 }),
-    rt.waitForEvent("run:terminal", { runId: cA2!.runId, occasion: "cancelled", timeoutMs: 15_000 }),
-    rt.waitForEvent("run:terminal", { runId: cA3!.runId, occasion: "completed", timeoutMs: 15_000 }),
-    rt.waitForEvent("run:terminal", { runId: cB1!.runId, occasion: "completed", timeoutMs: 15_000 }),
-    rt.waitForEvent("run:terminal", { runId: cB2!.runId, occasion: "cancelled", timeoutMs: 15_000 }),
+    rt.waitForEvent("run:terminal", { runId: cA1.runId, occasion: "cancelled", timeoutMs: 15_000 }),
+    rt.waitForEvent("run:terminal", { runId: cA2.runId, occasion: "cancelled", timeoutMs: 15_000 }),
+    rt.waitForEvent("run:terminal", { runId: cA3.runId, occasion: "completed", timeoutMs: 15_000 }),
+    rt.waitForEvent("run:terminal", { runId: cB1.runId, occasion: "completed", timeoutMs: 15_000 }),
+    rt.waitForEvent("run:terminal", { runId: cB2.runId, occasion: "cancelled", timeoutMs: 15_000 }),
   ]);
 
-  const allRunIds = [cA1!.runId, cA2!.runId, cA3!.runId, cB1!.runId, cB2!.runId];
-  const cancelledRunIds = new Set([cA1!.runId, cA2!.runId, cB2!.runId]);
-  const doneRunIds = new Set([cA3!.runId, cB1!.runId]);
+  const allRunIds = [cA1.runId, cA2.runId, cA3.runId, cB1.runId, cB2.runId];
+  const cancelledRunIds = new Set([cA1.runId, cA2.runId, cB2.runId]);
+  const doneRunIds = new Set([cA3.runId, cB1.runId]);
 
   await waitForQueue(
     "soak-child",
@@ -158,11 +158,11 @@ async function runIteration(
   const kidsARunIds = new Set(kidsA.map((k) => k.runId));
   const kidsBRunIds = new Set(kidsB.map((k) => k.runId));
 
-  for (const runId of [cA1!.runId, cA2!.runId, cA3!.runId]) {
+  for (const runId of [cA1.runId, cA2.runId, cA3.runId]) {
     assert.ok(kidsARunIds.has(runId), `[iter ${iteration}] ${runId} should be under parentA`);
     assert.ok(!kidsBRunIds.has(runId), `[iter ${iteration}] ${runId} must NOT be under parentB`);
   }
-  for (const runId of [cB1!.runId, cB2!.runId]) {
+  for (const runId of [cB1.runId, cB2.runId]) {
     assert.ok(kidsBRunIds.has(runId), `[iter ${iteration}] ${runId} should be under parentB`);
     assert.ok(!kidsARunIds.has(runId), `[iter ${iteration}] ${runId} must NOT be under parentA`);
   }
@@ -182,11 +182,11 @@ async function runIteration(
   const dash = rt.dashboard();
 
   for (const { runId, parentRunId } of [
-    { runId: cA1!.runId, parentRunId: parentARunId },
-    { runId: cA2!.runId, parentRunId: parentARunId },
-    { runId: cA3!.runId, parentRunId: parentARunId },
-    { runId: cB1!.runId, parentRunId: parentBRunId },
-    { runId: cB2!.runId, parentRunId: parentBRunId },
+    { runId: cA1.runId, parentRunId: parentARunId },
+    { runId: cA2.runId, parentRunId: parentARunId },
+    { runId: cA3.runId, parentRunId: parentARunId },
+    { runId: cB1.runId, parentRunId: parentBRunId },
+    { runId: cB2.runId, parentRunId: parentBRunId },
   ]) {
     const row = dash.row("soak-child", runId);
     assert.equal(
@@ -201,7 +201,7 @@ async function runIteration(
     );
   }
 
-  for (const runId of [cA1!.runId, cA2!.runId, cB2!.runId]) {
+  for (const runId of [cA1.runId, cA2.runId, cB2.runId]) {
     const row = dash.row("soak-child", runId);
     assert.equal(
       row.status,
@@ -220,7 +220,7 @@ async function runIteration(
     );
   }
 
-  for (const runId of [cA3!.runId, cB1!.runId]) {
+  for (const runId of [cA3.runId, cB1.runId]) {
     const row = dash.row("soak-child", runId);
     assert.equal(
       row.statusLabel,
@@ -255,11 +255,11 @@ async function runIteration(
   return {
     parentARunId,
     parentBRunId,
-    childA1RunId: cA1!.runId,
-    childA2RunId: cA2!.runId,
-    childA3RunId: cA3!.runId,
-    childB1RunId: cB1!.runId,
-    childB2RunId: cB2!.runId,
+    childA1RunId: cA1.runId,
+    childA2RunId: cA2.runId,
+    childA3RunId: cA3.runId,
+    childB1RunId: cB1.runId,
+    childB2RunId: cB2.runId,
   };
 }
 

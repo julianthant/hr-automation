@@ -49,7 +49,7 @@ describe("emitOcrReviewSnapshot", () => {
       emit: (e) => emitted.push(e),
     });
     assert.equal(emitted.length, 1);
-    const row = emitted[0]!;
+    const row = emitted[0];
     assert.equal(row.workflow, "ocr");
     assert.equal(row.id, "sess-3");
     assert.equal(row.runId, "run-3");
@@ -72,7 +72,7 @@ describe("emitOcrReviewSnapshot", () => {
       error: "boom",
       emit: (e) => emitted.push(e),
     });
-    assert.equal(emitted[0]!.error, "boom");
-    assert.equal(emitted[0]!.status, "failed");
+    assert.equal(emitted[0].error, "boom");
+    assert.equal(emitted[0].status, "failed");
   });
 });

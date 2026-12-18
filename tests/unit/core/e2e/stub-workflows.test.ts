@@ -102,7 +102,7 @@ test("scripted handler parks at a held step and resumes on release", async () =>
     const { ctx, calls } = makeFakeCtx(dir);
     let finished = false;
     const run = stub.config
-      .handler(ctx as never, { emplId: "10000002" } as never)
+      .handler(ctx as never, { emplId: "10000002" })
       .then(() => {
         finished = true;
       });
@@ -132,7 +132,7 @@ test("scripted handler throws at an armed fail gate, stamps no success data, the
 
     const first = makeFakeCtx(dir);
     await assert.rejects(
-      stub.config.handler(first.ctx as never, { emplId: "10000009", name: "Fail, Test", date: "06/12/2026" } as never),
+      stub.config.handler(first.ctx as never, { emplId: "10000009", name: "Fail, Test", date: "06/12/2026" }),
       (err: unknown) => err instanceof E2EScriptedFailError,
     );
     assert.equal(first.data.e2eStub, "true");
@@ -140,7 +140,7 @@ test("scripted handler throws at an armed fail gate, stamps no success data, the
     assert.equal(first.data.emplId, undefined, "a failed step stamps no success data");
 
     const retry = makeFakeCtx(dir);
-    await stub.config.handler(retry.ctx as never, { emplId: "10000009", name: "Fail, Test", date: "06/12/2026" } as never);
+    await stub.config.handler(retry.ctx as never, { emplId: "10000009", name: "Fail, Test", date: "06/12/2026" });
     const steps = retry.calls.filter((c) => c.kind === "step").map((c) => c.step);
     assert.deepEqual(steps, ["crm-verify", "ucpath-auth", "transaction"]);
     assert.equal(retry.data.emplId, "10000009", "retry stamps the step data the first run never reached");
@@ -205,7 +205,7 @@ test("onbase scripted stub is registered, walks all four steps, and stamps opera
         documentType: "X_HR_Emergency Contact",
         employeeName: "Smith, Jane",
         dryRun: true,
-      } as never,
+      },
     );
 
     const steps = calls.filter((c) => c.kind === "step").map((c) => c.step);
@@ -232,7 +232,7 @@ test("onbase scripted stub stamps 'Imported' status on a non-dry-run", async () 
     const { ctx, data } = makeFakeCtx(dir);
     await stub.config.handler(
       ctx as never,
-      { ucpathId: "10009999", sourcePage: 1, pdfFileId: "file-xyz", documentType: "X_HR_Emergency Contact" } as never,
+      { ucpathId: "10009999", sourcePage: 1, pdfFileId: "file-xyz", documentType: "X_HR_Emergency Contact" },
     );
     assert.equal(data.status, "Imported");
     assert.equal(data.keysetAutofilled, "true");
@@ -258,7 +258,7 @@ test("oath-upload stub runs the REAL handler with ServiceNow legs stubbed (uploa
         sessionId: "e2e-session-1",
         mode: "upload-only",
         rosterMode: "existing",
-      } as never,
+      },
     );
     assert.equal(data.e2eStub, "true");
     assert.equal(data.ticketNumber, "HRC0E2E001");

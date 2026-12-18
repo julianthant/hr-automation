@@ -78,10 +78,10 @@ test("sseResponse disconnects a slow client instead of buffering without bound",
   await Promise.resolve();
 
   for (let i = 0; i < 600 && !cleanupRan; i++) {
-    sendRef!({ tick: i, payload: "x".repeat(64) });
+    sendRef({ tick: i, payload: "x".repeat(64) });
   }
   assert.ok(cleanupRan, "cleanup must run once the slow client crosses the buffer bound");
 
-  sendRef!({ afterKick: true });
+  sendRef({ afterKick: true });
   await response.body!.cancel();
 });

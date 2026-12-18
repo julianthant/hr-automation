@@ -77,7 +77,7 @@ describe("Person Lookup Match mode", () => {
         found: true,
         matches: [{ emplId: "10874100", firstName: "Jane", lastName: "Doe" }],
       };
-    }) as never);
+    }));
 
     assert.deepEqual(seen, [["123456789", "Jane", "Doe", "04/01/1998"]]);
     assert.deepEqual(updates, [
@@ -93,7 +93,7 @@ describe("Person Lookup Match mode", () => {
     await handlePersonMatch(
       ctx,
       { mode: "match", lastName: "Roe", firstName: "Sam", dob: "01/02/2000" },
-      (async () => ({ found: false })) as never,
+      (async () => ({ found: false })),
     );
     assert.deepEqual(updates, [{ found: "false", matchedEmplId: "", matchedName: "" }]);
   });
@@ -107,7 +107,7 @@ describe("Person Lookup Match mode", () => {
       (async (_page: unknown, ssn: string, _f: string, _l: string, dob: string) => {
         seen.push([ssn, dob]);
         return { found: false };
-      }) as never,
+      }),
     );
     assert.deepEqual(seen, [["", "01/02/2000"]]);
   });
@@ -117,7 +117,7 @@ describe("Person Lookup Match mode", () => {
     await handlePersonLookup(
       ctx,
       { mode: "match", lastName: "Roe", firstName: "Sam", dob: "01/02/2000" },
-      (async () => ({ found: false })) as never,
+      (async () => ({ found: false })),
     );
     assert.deepEqual(steps, ["searching"]);
     assert.deepEqual(skipped, ["cross-verification", "active-status", "crm-dates"]);
@@ -131,7 +131,7 @@ describe("personLookupStatusExtensions Match answer", () => {
         workflow: "person-lookup",
         status: "done",
         data: { found: "false" },
-      } as never),
+      }),
       "notFound",
     );
   });
@@ -142,7 +142,7 @@ describe("personLookupStatusExtensions Match answer", () => {
         workflow: "person-lookup",
         status: "done",
         data: { found: "true" },
-      } as never),
+      }),
       null,
     );
     assert.equal(
@@ -150,7 +150,7 @@ describe("personLookupStatusExtensions Match answer", () => {
         workflow: "person-lookup",
         status: "running",
         data: { found: "false" },
-      } as never),
+      }),
       null,
     );
   });

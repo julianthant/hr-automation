@@ -176,12 +176,12 @@ test(
             `[iter ${i}] run ${c.runId} must have EXACTLY ONE terminal row (VQ-003), got ${terms.length}: ${JSON.stringify(terms)}`,
           );
           assert.equal(
-            terms[0]!.status,
+            terms[0].status,
             "failed",
-            `[iter ${i}] Stop-All run ${c.runId} terminal must be failed (red), got ${terms[0]!.status}`,
+            `[iter ${i}] Stop-All run ${c.runId} terminal must be failed (red), got ${terms[0].status}`,
           );
           assert.notEqual(
-            terms[0]!.step,
+            terms[0].step,
             "cancelled",
             `[iter ${i}] Stop-All run ${c.runId} must NOT carry the cancelled sentinel — red Failed, not orange Cancelled`,
           );
@@ -329,9 +329,9 @@ test(
           `[iter ${i}] reassigned run ${c.runId} must have EXACTLY ONE terminal row (no double settle), got ${terms.length}: ${JSON.stringify(terms)}`,
         );
         assert.equal(
-          terms[0]!.status,
+          terms[0].status,
           "done",
-          `[iter ${i}] reassigned run ${c.runId} must complete done on the peer, got ${terms[0]!.status}`,
+          `[iter ${i}] reassigned run ${c.runId} must complete done on the peer, got ${terms[0].status}`,
         );
 
         await waitFor(

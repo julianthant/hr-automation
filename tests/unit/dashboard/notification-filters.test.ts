@@ -41,11 +41,11 @@ describe("categoryForNotification / categoryLabel", () => {
 describe("buildNotificationFilters", () => {
   test("All first (with total), then Errors, then categories by count desc", () => {
     const chips = buildNotificationFilters(feed);
-    assert.equal(chips[0]!.id, ALL_FILTER);
-    assert.equal(chips[0]!.count, 5);
-    assert.equal(chips[1]!.id, ERRORS_FILTER);
-    assert.equal(chips[1]!.count, 2);
-    assert.equal(chips[1]!.tone, "error");
+    assert.equal(chips[0].id, ALL_FILTER);
+    assert.equal(chips[0].count, 5);
+    assert.equal(chips[1].id, ERRORS_FILTER);
+    assert.equal(chips[1].count, 2);
+    assert.equal(chips[1].tone, "error");
     const catIds = chips.slice(2).map((c) => c.id);
     assert.deepEqual(catIds, [
       categoryFilterId("file"),
@@ -63,8 +63,8 @@ describe("buildNotificationFilters", () => {
   test("empty feed → just All (count 0)", () => {
     const chips = buildNotificationFilters([]);
     assert.equal(chips.length, 1);
-    assert.equal(chips[0]!.id, ALL_FILTER);
-    assert.equal(chips[0]!.count, 0);
+    assert.equal(chips[0].id, ALL_FILTER);
+    assert.equal(chips[0].count, 0);
   });
 });
 

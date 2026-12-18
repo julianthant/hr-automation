@@ -141,8 +141,8 @@ test(
     const ticketChildren = children.filter((c) => c.workflow === "oath-upload");
     assert.equal(signerChildren.length, 1, "approve fan-out enqueues exactly 1 signer child");
     assert.equal(ticketChildren.length, 1, "approve fan-out enqueues exactly 1 ticket child");
-    const signer = signerChildren[0]!;
-    const ticket = ticketChildren[0]!;
+    const signer = signerChildren[0];
+    const ticket = ticketChildren[0];
 
     assert.equal(
       signer.itemId,
@@ -172,8 +172,8 @@ test(
       2,
       "signer + ticket are 2 distinct runs (no orphan/double-count)",
     );
-    assert.equal(signerKids[0]!.runId, signer.runId, "children() returns the enqueued signer run");
-    assert.equal(ticketKids[0]!.runId, ticket.runId, "children() returns the enqueued ticket run");
+    assert.equal(signerKids[0].runId, signer.runId, "children() returns the enqueued signer run");
+    assert.equal(ticketKids[0].runId, ticket.runId, "children() returns the enqueued ticket run");
 
     const ocrRow = dash.row("ocr", ocr.runId);
     assert.equal(ocrRow.archetype, "preview", "OCR parent row archetype is preview");

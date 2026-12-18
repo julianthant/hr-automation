@@ -53,7 +53,7 @@ function entry(
     timestamp: "2026-05-20T12:00:00.000Z",
     step: "searching",
     ...overrides,
-  } as TrackerEntry;
+  };
 }
 
 describe("workflow runtime projection adapters", () => {
@@ -93,7 +93,7 @@ describe("workflow runtime projection adapters", () => {
       delegationSourceEntries: [ocr],
     });
 
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {});
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {});
 
     assert.equal(projection.surfaceType, "preview");
     assert.equal(projection.runId, "ocr-run-1");
@@ -122,7 +122,7 @@ describe("workflow runtime projection adapters", () => {
       delegationSourceEntries: [first, second],
     });
 
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       workflowLabels: new Map([["onboarding", "Onboarding"]]),
     });
 
@@ -154,7 +154,7 @@ describe("workflow runtime projection adapters", () => {
 
     assert.equal(surfaces.flatEntries.length, 0);
     assert.equal(surfaces.groupRows.length, 1);
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {});
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {});
     assert.equal(projection.surfaceType, "operation");
   });
 
@@ -188,7 +188,7 @@ describe("workflow runtime projection adapters", () => {
       delegationSourceEntries: [first, second],
     });
 
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {});
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {});
 
     assert.equal(projection.surfaceType, "operation");
     assert.equal(projection.title, "");
@@ -219,7 +219,7 @@ describe("workflow runtime projection adapters", () => {
       runtimePolicies: phase5Policies,
     });
 
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       runtimePolicies: phase5Policies,
     });
 
@@ -252,7 +252,7 @@ describe("workflow runtime projection adapters", () => {
       runtimePolicies: phase4Policies,
     });
 
-    const groupProjection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const groupProjection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       runtimePolicies: phase4Policies,
     });
     assert.equal(groupProjection.subtitle, "oc-090214-1234");
@@ -310,7 +310,7 @@ describe("workflow runtime projection adapters", () => {
       runtimePolicies: phase4Policies,
     });
 
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       runtimePolicies: phase4Policies,
     });
 
@@ -439,7 +439,7 @@ describe("workflow runtime projection adapters", () => {
       delegationSourceEntries: [operation],
       runtimePolicies: phase4Policies,
     });
-    const beforeProjection = buildProjectionFromQueueSurface(before.groupRows[0]!, {
+    const beforeProjection = buildProjectionFromQueueSurface(before.groupRows[0], {
       runtimePolicies: phase4Policies,
     });
     assert.equal(beforeProjection.surfaceType, "operation");
@@ -471,7 +471,7 @@ describe("workflow runtime projection adapters", () => {
       delegationSourceEntries: [operation, signer],
       runtimePolicies: phase4Policies,
     });
-    const afterSurface = after.groupRows[0]!;
+    const afterSurface = after.groupRows[0];
     assert.equal(afterSurface.kind, "operation", "operation-member child stays under the operation surface");
     assert.deepEqual(
       afterSurface.members.map((m) => m.runId),
@@ -483,7 +483,7 @@ describe("workflow runtime projection adapters", () => {
     });
     assert.equal(afterProjection.surfaceType, "operation");
     assert.deepEqual(afterProjection.operationMembers.map((member) => member.runId), ["signer-run-1"]);
-    assert.equal(afterProjection.operationMembers[0]!.surfaceType, "single");
+    assert.equal(afterProjection.operationMembers[0].surfaceType, "single");
     assert.equal(afterProjection.status, "running");
     assert.equal(afterProjection.subtitle, "ou-101010-op01");
     assert.notEqual(afterProjection.subtitle, "ou-101010-s1nr");
@@ -511,7 +511,7 @@ describe("workflow runtime projection adapters", () => {
       delegationSourceEntries: [operation],
       runtimePolicies: phase4Policies,
     });
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       runtimePolicies: phase4Policies,
     });
 
@@ -629,7 +629,7 @@ describe("workflow runtime projection — phase 5 standard workflows", () => {
     assert.equal(surfaces.groupRows.length, 1);
     assert.equal(surfaces.groupRows[0]?.kind, "operation");
     assert.deepEqual(surfaces.groupRows[0]?.members.map((row) => row.id), ["ocr-active-1"]);
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       runtimePolicies: phase5Policies,
     });
     assert.equal(projection.surfaceType, "operation");
@@ -657,7 +657,7 @@ describe("workflow runtime projection — phase 5 standard workflows", () => {
       delegationSourceEntries: [first, second],
       runtimePolicies: phase5Policies,
     });
-    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0]!, {
+    const projection = buildProjectionFromQueueSurface(surfaces.groupRows[0], {
       workflowLabels: new Map([["separations", "Separations"]]),
       runtimePolicies: phase5Policies,
     });
@@ -701,7 +701,7 @@ describe("workflow runtime projection — phase 5 standard workflows", () => {
     });
     assert.equal(surfaces.groupRows.length, 0);
     assert.deepEqual(surfaces.flatEntries.map((row) => row.id), ["onboarding-roster"]);
-    const projection = buildWorkflowRunProjection(surfaces.flatEntries[0]!, {
+    const projection = buildWorkflowRunProjection(surfaces.flatEntries[0], {
       runtimePolicies: phase5Policies,
     });
     assert.equal(projection.surfaceType, "single");

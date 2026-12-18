@@ -76,7 +76,7 @@ function makePlStub(): RegisteredWorkflow<z.infer<typeof PlInputSchema>, readonl
         ctx.updateData({ searchName: name });
       });
     },
-  }) as unknown as RegisteredWorkflow<z.infer<typeof PlInputSchema>, readonly string[]>;
+  });
 }
 
 function makeI9Stub(): RegisteredWorkflow<z.infer<typeof I9InputSchema>, readonly string[]> {
@@ -100,7 +100,7 @@ function makeI9Stub(): RegisteredWorkflow<z.infer<typeof I9InputSchema>, readonl
     handler: async (ctx) => {
       await ctx.step("lookup", async () => {});
     },
-  }) as unknown as RegisteredWorkflow<z.infer<typeof I9InputSchema>, readonly string[]>;
+  });
 }
 
 const VERIFY_RECORDS: StubVerifyOcrRecord[] = [
@@ -181,7 +181,7 @@ test(
       assert.equal(row.status, "done", `pl ${c.itemId} completed done`);
     }
 
-    const i9 = i9Kids[0]!;
+    const i9 = i9Kids[0];
     const i9Row = dash.row("i9-lookup", i9.runId);
     assert.equal(i9Row.parentRunId, ocr.runId, "i9 child parentRunId === OCR runId");
     assert.equal(i9Row.archetype, "single", "i9 child keeps its natural single archetype");
@@ -247,7 +247,7 @@ test(
     const i9Tolerant = { ...i9, config: { ...i9.config, schema: I9InputSchema } } as unknown as typeof i9;
 
     const rt = await createDelegationRuntime({
-      workflows: [gatedPlTolerant as never, i9Tolerant as never],
+      workflows: [gatedPlTolerant, i9Tolerant],
       ocr: { formType: "verify" },
       idleTimeoutMs: 1_000,
     });

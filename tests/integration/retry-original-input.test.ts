@@ -278,7 +278,7 @@ describe("retry replays pristine original input (Contract 2) via real runOneItem
     await runOneItem({
       wf: retryTestWorkflow,
       session,
-      item: { emplId, shouldFail: true } as RetryInput,
+      item: { emplId, shouldFail: true },
       itemId: emplId,
       runId: "iso-run-1",
       trackerDir: dir,

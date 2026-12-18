@@ -5,7 +5,7 @@ import { DEMO_ROWS } from "../../../apps/dashboard/src/components/dev/rebuild-de
 function parseDuration(text: string): number {
   const m = /^(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$/.exec(text.trim());
   assert.ok(m && text.trim().length > 0, `unparseable duration: ${JSON.stringify(text)}`);
-  const [, h, min, s] = m as RegExpExecArray;
+  const [, h, min, s] = m;
   return Number(h ?? 0) * 3600 + Number(min ?? 0) * 60 + Number(s ?? 0);
 }
 

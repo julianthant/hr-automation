@@ -51,8 +51,8 @@ describe("validateLastDayWorked", () => {
       (err: unknown) => {
         assert.ok(err instanceof Error);
         assert.ok(
-          (err as Error).message.includes(future),
-          `Expected error message to include "${future}", got: ${(err as Error).message}`,
+          (err).message.includes(future),
+          `Expected error message to include "${future}", got: ${(err).message}`,
         );
         return true;
       },

@@ -162,7 +162,7 @@ describe('in-process delegation propagates parent signal (Finding #7)', () => {
     parentController.abort(new Error('parent cancelled'))
 
     const result = await childPromise
-    assert.equal(childCtxRef.signal!.aborted, true, 'child ctx.signal flips to aborted after parent abort')
+    assert.equal(childCtxRef.signal.aborted, true, 'child ctx.signal flips to aborted after parent abort')
     assert.ok(childObservedAbortReason, 'child observed the abort via its signal listener')
     assert.ok(result.status === 'failed' || result.status === 'cancelled', `expected failed/cancelled, got ${result.status}`)
   })
