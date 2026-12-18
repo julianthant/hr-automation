@@ -1,6 +1,6 @@
-# Rebuild demo — design brief
+# Rebuild demo — historical design brief
 
-**Read this before building a surface. It is binding.**
+Use the [frontend map](../../../../../../docs/engineering/frontend-map.md#editor-and-synthetic-pages) for current owners, design decisions and checks. The original demo notes below document the synthetic prototype only. Their instructions and proposed follow-ups are historical.
 
 > **The principle:** this is a dense, keyboard-first console for one operator who
 > files real HR transactions all day — every pixel either helps them see what
@@ -691,7 +691,4 @@ npm run dev:dashboard -- --port 3943
 # → http://localhost:3943/components/dev/rebuild-demo/kit.html
 ```
 
-`DemoUiKit` is **not** wired into the demo's view switch — `RebuildDemo.tsx` and
-`App.tsx` were off-limits to the pass that created it. A later agent that owns
-those files should mount it behind a demo view (e.g. a "Design system" entry
-beside "Row & panel catalog"); it needs no props.
+See the [kit entry and demo view](../../../../../../docs/engineering/frontend-map.md#editor-and-synthetic-pages) for current mounting details.

@@ -41,7 +41,8 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 | [Roster checks](guides/roster-checks.md) | ACT CRM offer audit, Process EID results and requested file updates |
 | `docs/engineering/codebase-conventions.md` | Naming, ownership, review rules for shared code |
 | `docs/engineering/architecture-deep-dive.md` | Long-form architecture walkthrough |
-| `docs/engineering/dashboard-api-reference.md` | Full Dashboard API: endpoints, types, hooks, icons, file tree |
+| [Dashboard API](engineering/dashboard-api-reference.md) | Endpoints, data types, history and workflow metadata |
+| [Frontend map](engineering/frontend-map.md) | Dashboard components, state ownership, design decisions and visual checks |
 | `docs/engineering/tracker-reference.md` | Tracker module internals: file-by-file, JSONL format, cleanup, withTrackedWorkflow |
 | `docs/engineering/core-internals.md` | Kernel internals: kernel/, daemon/, task-store/ file-by-file |
 | `docs/engineering/daemon-teardown-state-machine.md` | Map of the daemon claim/force-stop/reassign/stop-all transitions (states × intents × where each lives), the recurring-bug gap analysis, and the proposed explicit-transition-table refactor (planned, not yet executed) |
