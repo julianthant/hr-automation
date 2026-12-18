@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction } from "react";
+import { useRead } from "./read-resource.js";
 import { useScopedState } from "./useScopedState.js";
 import type { TrackerEntry, RunInfo } from "@/components/shared/types";
 
@@ -24,176 +25,83 @@ interface UseRunsForMergedEntryResult {
   runsError: boolean;
 }
 
-/**
- * Fetches and pools runs for an entry + its merged siblings.
- *
- * Effect re-runs only when the set of member ids or their latest runIds
- * change — NOT on every status/step update. Status changes at ~1 Hz were
- * causing a /api/runs refetch per status flip; this hook keys on a stable
- * requestKey derived from (workflow, id, runId) tuples so refetches only
- * happen when a new run actually starts.
- */
-export function useRunsForMergedEntry({
-  entry,
-  siblings,
-  workflow,
-  date,
-}: UseRunsForMergedEntryInput): UseRunsForMergedEntryResult {
+interface RunQuery {
+  scope: string;
+  workflow: string;
+  date: string;
+  members: [string, string | undefined][];
+}
+
+function firstSeen(entry: TrackerEntry) {
+  return entry.startTimestamp || entry.firstLogTs || entry.timestamp || "";
+}
+
+export function runQuery({ workflow, entry, siblings, date }: UseRunsForMergedEntryInput) {
   const scope = JSON.stringify([workflow, entry?.workflow, entry?.id, date]);
-  const [runs, setRuns] = useScopedState<RunInfo[]>(scope, []);
-  const [runsError, setRunsError] = useScopedState(scope, false);
-  const [activeRunId, setActiveRunId] = useScopedState<string | null>(scope, entry?.runId || null);
-  const fetchGeneration = useRef(0);
-  const runsRef = useMemo(() => ({ scope, current: [] as RunInfo[] }), [scope]);
-  const replaceRuns = useCallback((next: RunInfo[]) => {
-    runsRef.current = next;
-    setRuns(next);
-  }, [runsRef, setRuns]);
+  if (!entry) return { scope, key: null };
+  const ordered = [entry, ...(siblings ?? [])].sort((a, b) => firstSeen(a).localeCompare(firstSeen(b)));
+  const query: RunQuery = {
+    scope, workflow: entry.workflow ?? workflow, date,
+    members: ordered.map(member => [member.id, member.runId]),
+  };
+  return { scope, key: JSON.stringify(query) };
+}
 
-  // Stable request key: encodes the (id, runId) pair for each member, sorted
-  // oldest-first by firstSeen. Excludes status and step — those change every
-  // tick and do not affect which runs exist. The key only changes when:
-  //   (a) a new sibling is added/removed (id set changes), or
-  //   (b) a new run starts for an existing member (runId changes).
-  const members: { id: string; runId: string | undefined; firstSeen: string }[] = entry
-    ? [
-        {
-          id: entry.id,
-          runId: entry.runId,
-          firstSeen: entry.startTimestamp || entry.firstLogTs || entry.timestamp || "",
-        },
-        ...((siblings ?? []).map((s) => ({
-          id: s.id,
-          runId: s.runId,
-          firstSeen: s.startTimestamp || s.firstLogTs || s.timestamp || "",
-        }))),
-      ]
-    : [];
+export async function readMergedRuns(key: string, signal: AbortSignal) {
+  const { workflow, date, members } = JSON.parse(key) as RunQuery;
+  const results = await Promise.allSettled(members.map(async ([id]) => {
+    const response = await fetch(
+      `/api/runs?workflow=${encodeURIComponent(workflow)}&id=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`,
+      { signal },
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json() as RunInfo[];
+    return data.map(run => ({ ...run, itemId: id }));
+  }));
+  return results.map((result, index) => ({
+    id: members[index][0], runs: result.status === "fulfilled" ? result.value : undefined,
+  }));
+}
 
-  // Sort oldest-first so ordinal assignment is stable across renders
-  // (older entry keeps the lower ordinals — matches "Langley keeps 1–5").
-  members.sort((a, b) => (a.firstSeen || "").localeCompare(b.firstSeen || ""));
+type Batch = Awaited<ReturnType<typeof readMergedRuns>>;
 
-  // requestKey is stable as long as no new run starts. Status/step changes
-  // to existing runs produce no key change → no refetch.
-  const requestKey = JSON.stringify([scope, members.map(m => [m.id, m.runId])]);
-  const runsWorkflow = entry?.workflow ?? workflow;
+function sameRuns(a: RunInfo[], b: RunInfo[]) {
+  return a.length === b.length && a.every((run, i) =>
+    run.runId === b[i].runId && run.status === b[i].status && run.step === b[i].step &&
+    run.lastLogTs === b[i].lastLogTs && run.itemId === b[i].itemId && run.runOrdinal === b[i].runOrdinal);
+}
 
-  useEffect(() => {
-    if (!entry) {
-      setRuns([]);
-      runsRef.current = [];
-      setRunsError(false);
-      setActiveRunId(null);
-      return;
-    }
+export function combineRuns(batch: Batch, prior: RunInfo[], active: string | null, primary?: string) {
+  const fallback = Map.groupBy(prior, run => run.itemId);
+  const pooled = batch.flatMap(member => member.runs ?? fallback.get(member.id) ?? []);
+  const runs = sameRuns(prior, pooled) ? prior : pooled;
+  const latest = runs.at(-1)?.runId;
+  const preferred = primary && runs.some(run => run.runId === primary) ? primary : latest ?? primary ?? null;
+  const advance = latest && active && prior.length && !prior.some(run => run.runId === latest);
+  const activeRunId = advance ? latest : runs.some(run => run.runId === active) ? active : preferred;
+  return { runs, activeRunId, runsError: batch.some(member => !member.runs) };
+}
 
-    setActiveRunId((prev) => prev || entry.runId || null);
+export function useRunsForMergedEntry(input: UseRunsForMergedEntryInput): UseRunsForMergedEntryResult {
+  const { scope, key } = runQuery(input);
+  const { data: batch } = useRead(key, readMergedRuns);
+  const primary = input.entry?.runId;
+  const [history, setHistory] = useScopedState(scope, {
+    batch: undefined as Batch | undefined, runs: [] as RunInfo[], runsError: false,
+  });
+  const [active, setActiveRunId] = useScopedState<string | null>(scope, primary || null);
 
-    const fetchItems = members.map((m) => ({
-      id: m.id,
-      firstSeen: m.firstSeen,
-    }));
+  if (batch && batch !== history.batch) {
+    const { runs, runsError, activeRunId } = combineRuns(batch, history.runs, active, primary);
+    setHistory({ batch, runs, runsError });
+    setActiveRunId(activeRunId);
+  } else if (!active && primary && !batch) {
+    setActiveRunId(primary);
+  }
 
-    const myGen = ++fetchGeneration.current;
-
-    void Promise.allSettled(
-      fetchItems.map((m) =>
-        fetch(
-          `/api/runs?workflow=${encodeURIComponent(runsWorkflow)}&id=${encodeURIComponent(m.id)}&date=${encodeURIComponent(date)}`,
-        )
-          .then((r) => {
-            if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return r.json();
-          })
-          .then((data: RunInfo[]) => data.map((run) => ({ ...run, itemId: m.id }))),
-      ),
-    ).then((results) => {
-      if (myGen !== fetchGeneration.current) return;
-
-      // A failed member's refetch must not silently erase its previously
-      // known runs — that would read as "this run has no other attempts"
-      // instead of "we couldn't refresh it" (fail-loud: see root CLAUDE.md).
-      // Fall back to the last-known-good list for that one member and flag
-      // `runsError` so a stale RunSelector is distinguishable from a
-      // confirmed one.
-      const priorByItemId = new Map<string, RunInfo[]>();
-      for (const r of runsRef.current) {
-        const key = r.itemId ?? "";
-        const list = priorByItemId.get(key);
-        if (list) list.push(r);
-        else priorByItemId.set(key, [r]);
-      }
-
-      let anyFailed = false;
-      const perMember = results.map((result, i) => {
-        if (result.status === "fulfilled") return result.value;
-        anyFailed = true;
-        return priorByItemId.get(fetchItems[i].id) ?? [];
-      });
-
-      const priorRuns = runsRef.current;
-      const pooled = perMember.flat();
-      runsRef.current = pooled;
-      setRunsError(anyFailed);
-
-      setRuns((prev) => {
-        if (
-          prev.length === pooled.length &&
-          prev.every(
-            (r, i) =>
-              r.runId === pooled[i].runId &&
-              r.status === pooled[i].status &&
-              r.step === pooled[i].step &&
-              r.lastLogTs === pooled[i].lastLogTs &&
-              r.itemId === pooled[i].itemId &&
-              r.runOrdinal === pooled[i].runOrdinal,
-          )
-        )
-          return prev;
-        return pooled;
-      });
-
-      setActiveRunId((prev) => {
-        // Prefer the merge-primary's own run (entry.runId). For person-lookup,
-        // that may be an EID-keyed search whose Search field is the original
-        // query — auto-jumping to the overall newest sibling (often a later
-        // name search) would overwrite Search with the resolved person name.
-        const preferred =
-          entry.runId && pooled.some((r) => r.runId === entry.runId)
-            ? entry.runId
-            : pooled.length > 0
-              ? pooled[pooled.length - 1].runId
-              : entry.runId || null;
-
-        if (!prev) return preferred;
-
-        const latestRunId =
-          pooled.length > 0 ? pooled[pooled.length - 1].runId : null;
-        const priorIds = new Set(priorRuns.map((r) => r.runId));
-        // Auto-advance only when a brand-new run appears mid-session — not on
-        // the initial hydrate of an already-complete merged EID+name group.
-        if (
-          latestRunId &&
-          latestRunId !== prev &&
-          priorRuns.length > 0 &&
-          !priorIds.has(latestRunId)
-        ) {
-          return latestRunId;
-        }
-        if (pooled.some((r) => r.runId === prev)) return prev;
-        return preferred;
-      });
-    });
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestKey]);
-  // requestKey encodes entry.id + entry.runId + all sibling ids/runIds + date.
-  // Intentionally excludes entry.status, entry.step, sibling status/step —
-  // those change every second and do not affect which /api/runs rows exist.
-  // runsWorkflow and entry.workflow are encoded inside requestKey via
-  // the per-member id/runId tuples; if workflow identity itself changed we'd
-  // see a different requestKey anyway.
-
-  return { runs, setRuns: replaceRuns, activeRunId, setActiveRunId, runsError };
+  return {
+    runs: history.runs,
+    setRuns: runs => setHistory(previous => ({ ...previous, runs })),
+    activeRunId: active, setActiveRunId, runsError: history.runsError,
+  };
 }

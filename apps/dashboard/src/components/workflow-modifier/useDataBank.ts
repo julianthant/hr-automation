@@ -1,5 +1,13 @@
-import { useEffect, useState } from "react";
+import { useRead } from "../hooks/read-resource.js";
 import type { DataBank } from "@hr-automation/domain/workflow-design/data-bank";
+
+export async function readDataBank(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`data-bank ${response.status}`);
+  const body = await response.json() as { ok?: boolean; bank?: DataBank | null };
+  if (!body.ok) throw new Error("Data Bank unavailable");
+  return body.bank ?? null;
+}
 
 /**
  * Load the assembled Data Bank once (`GET /api/data-bank`) — the n8n-style
@@ -8,31 +16,7 @@ import type { DataBank } from "@hr-automation/domain/workflow-design/data-bank";
  * and shared across the editor. Degrades to `null` (no palette) on absence.
  */
 export function useDataBank(): { bank: DataBank | null; loaded: boolean } {
-  const [bank, setBank] = useState<DataBank | null>(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/data-bank")
-      .then((r) => {
-        if (!r.ok) throw new Error(`data-bank ${r.status}`);
-        return r.json();
-      })
-      .then((b: { ok?: boolean; bank?: DataBank | null }) => {
-        if (!live) return;
-        setBank(b.ok ? b.bank ?? null : null);
-        setLoaded(true);
-      })
-      .catch((err: unknown) => {
-        if (live) {
-          console.warn("data-bank fetch failed", err);
-          setLoaded(true);
-        }
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
-
+  const { data: bank = null, loading } = useRead("/api/data-bank", readDataBank);
+  const loaded = !loading;
   return { bank, loaded };
 }

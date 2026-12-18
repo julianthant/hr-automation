@@ -77,11 +77,7 @@ function OperationScreenshotRow({
   displayName: string;
   refreshTick: number;
 }) {
-  const { entries } = useRunScreenshots(
-    member.workflow,
-    member.id,
-    refreshTick,
-  );
+  const { entries } = useRunScreenshots(member.workflow, member.id, refreshTick, member.runId);
 
   const ordered = useMemo(
     () => [...entries].sort((a, b) => a.ts - b.ts),

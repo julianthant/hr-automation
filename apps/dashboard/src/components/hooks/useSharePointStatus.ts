@@ -1,6 +1,7 @@
 import type { HotImportMeta } from "@/lib/hot-import-meta.js";
 import type { SharePointDownloadStatus } from "@hr-automation/domain/sharepoint-download-status";
-import { createPolledResource } from "./resource-factory";
+import { refreshRosters } from "./useRosters.js";
+import { createPolledResource, type PolledResource } from "./resource-factory";
 
 /**
  * Gated poll of `/api/sharepoint-download/status` (every 2.5s) for the roster
@@ -12,17 +13,25 @@ import { createPolledResource } from "./resource-factory";
  * doesn't re-render the modal every tick — only a real state change (a download
  * starting/finishing, the queue shifting, a new completion) pushes an update.
  */
-const resource = createPolledResource<SharePointDownloadStatus | null>({
-  fetcher: async (signal) => {
-    const resp = await fetch("/api/sharepoint-download/status", { signal });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    return (await resp.json()) as SharePointDownloadStatus;
-  },
-  intervalMs: 2_500,
-  initial: null,
-  resetWhenIdle: true,
-  equals: statusesEqual,
-});
+export function createSharePointStatus(refresh: () => void) {
+  const status: PolledResource<SharePointDownloadStatus | null> = createPolledResource<SharePointDownloadStatus | null>({
+    fetcher: async (signal) => {
+      const resp = await fetch("/api/sharepoint-download/status", { signal });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const next = await resp.json() as SharePointDownloadStatus;
+      const completion = next.lastCompletion?.ts;
+      if (!signal.aborted && completion && completion !== status.peek()?.lastCompletion?.ts) refresh();
+      return next;
+    },
+    intervalMs: 2_500,
+    initial: null,
+    resetWhenIdle: true,
+    equals: statusesEqual,
+  });
+  return status;
+}
+
+const resource = createSharePointStatus(refreshRosters);
 
 (import.meta as HotImportMeta).hot?.dispose(resource.dispose);
 

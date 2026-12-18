@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRead } from "../hooks/read-resource.js";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { parseRunResponse, type BrowserMode, type RunDraft, type RunResults, type RunTarget } from "@hr-automation/contracts/run-launch";
 import { isDashboardUploadRunWorkflow } from "@hr-automation/domain/dashboard-run-surfaces";
@@ -26,22 +27,16 @@ async function post<K extends keyof RunResults>(path: K, payload: unknown, signa
   return body.result;
 }
 
-function useCheck<K extends "source" | "plan">(path: K, payload: unknown) {
-  const [retry, setRetry] = useState(0);
-  const key = useMemo(() => payload ? { path, payload, retry } : null, [path, payload, retry]);
-  const [result, setResult] = useState<{ key: typeof key; data?: RunResults[K]; error?: string }>();
-  useEffect(() => {
-    if (!key) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    void post(path, key.payload, signal).then(data => {
-      if (!signal.aborted) setResult({ key, data });
-    }).catch((err: Error) => {
-      if (!signal.aborted) setResult({ key, error: err.message });
-    });
-    return () => controller.abort();
-  }, [path, key]);
-  return { ...(result?.key === key ? result : {}), recheck: () => setRetry(n => n + 1) };
+type CheckPath = "source" | "plan";
+
+export function readCheck<K extends CheckPath>(key: { path: K; payload: unknown }, signal: AbortSignal) {
+  return post(key.path, key.payload, signal);
+}
+
+function useCheck<K extends CheckPath>(path: K, payload: unknown) {
+  const key = useMemo(() => payload ? { path, payload } : null, [path, payload]);
+  const { data, loading, error, refresh } = useRead(key, readCheck<K>);
+  return { data: loading || error ? undefined : data, error: error?.message, recheck: refresh };
 }
 
 export function useRunLaunchController(onStarted: (workflow: string) => void) {
@@ -51,7 +46,7 @@ export function useRunLaunchController(onStarted: (workflow: string) => void) {
     trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setRequest(next);
   }, []);
-  const dialog = request && <Launcher key={request.workflow} request={request} layout={{
+  const dialog = request && <Launcher key={JSON.stringify([request.workflow, request.source])} request={request} layout={{
       workflow: request.workflow, sourceLabel: request.source?.id,
       close: () => setRequest(undefined), returnFocus: trigger.current,
       pick: workflow => setRequest({ workflow }),

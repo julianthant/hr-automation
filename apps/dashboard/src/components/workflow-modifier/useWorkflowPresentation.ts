@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useRead } from "../hooks/read-resource.js";
 import type { WorkflowMetadata } from "../../lib/workflows-context.js";
 import type { WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
 import type { SchemeMeta } from "@hr-automation/domain/workflow-presentation/schemes";
@@ -49,6 +50,22 @@ async function fetchPreview(selected: string, override: WorkflowOverride) {
   return result.ok ? result : null;
 }
 
+export async function readWorkflowList(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("Workflow list unavailable");
+  const body = await response.json() as { ok?: boolean; workflows?: WorkflowListEntry[] };
+  if (!body.ok || !Array.isArray(body.workflows)) throw new Error("Invalid workflow list");
+  return body.workflows;
+}
+
+export async function readPresentation(name: string, signal: AbortSignal) {
+  const response = await fetch(`/api/workflow-presentation/${encodeURIComponent(name)}`, { signal });
+  if (!response.ok) throw new Error("Workflow unavailable");
+  const body = await response.json() as WorkflowPresentationDetail;
+  if (!body.ok || body.base.name !== name) throw new Error("Invalid workflow presentation");
+  return body;
+}
+
 export function useWorkflowPresentation(): {
   list: WorkflowListEntry[];
   selected: string | null;
@@ -60,40 +77,18 @@ export function useWorkflowPresentation(): {
   previewResult: PreviewResult | null;
   revert: () => Promise<boolean>;
 } {
-  const [list, setList] = useState<WorkflowListEntry[]>([]);
+  const { data: list = [], refresh: refreshList } = useRead("/api/workflow-presentation", readWorkflowList);
   const [selected, setSelected] = useState<string | null>(null);
-  const [data, setData] = useState<WorkflowPresentationDetail | null>(null);
+  const { data = null, refresh } = useRead(selected, readPresentation);
   const [saving, setSaving] = useState(false);
   const [previewResult, setPreviewResult] = useState<PreviewResult | null>(null);
-
-  // Refetch the workflow list (carries each workflow's `hasOverride` flag for the
-  // picker dot). Called on mount AND after a successful save/revert, so the dot
-  // appears/disappears immediately instead of staying stale until a page reload.
-  const refreshList = useCallback(() => {
-    fetch("/api/workflow-presentation")
-      .then((r) => r.json())
-      .then((b: { ok?: boolean; workflows?: WorkflowListEntry[] }) => {
-        if (b.ok) setList(b.workflows ?? []);
-      })
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    refreshList();
-  }, [refreshList]);
-
   const request = useRef(0);
   const load = useCallback((name: string) => {
-    const generation = ++request.current;
-    setSelected(name);
-    setData(previous => previous?.base.name === name ? previous : null);
-    fetch(`/api/workflow-presentation/${name}`)
-      .then((r) => r.json())
-      .then((b: WorkflowPresentationDetail | { ok?: false }) => {
-        if (b.ok && generation === request.current) setData(b);
-      })
-      .catch(() => undefined);
-  }, []);
+    request.current++;
+    setPreviewResult(null);
+    if (name === selected) refresh();
+    else setSelected(name);
+  }, [selected, refresh]);
 
   const preview = useCallback(async (ov: WorkflowOverride) => {
     if (!selected) return;

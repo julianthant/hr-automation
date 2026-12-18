@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertCircle, FileText, Loader2, UploadCloud, X } from "lucide-react";
 import { SetupLink } from "../settings/WorkspaceField";
 import { LaunchLayout, RunList, Toggle, type LaunchLayoutProps } from "./LaunchLayout";
@@ -13,14 +13,14 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { DuplicateBanner } from "@/components/oath-upload";
-import type { PriorRunSummary } from "@/components/shared/types";
+import { useFileValidation } from "./file-validation.js";
 import {
   getRunModalConfig,
   resolveTargetWorkflow,
   type RunModalSubmitResponse,
 } from "@/lib/run-modal-registry";
-import { useRosters, useRostersError, refreshRosters } from "@/components/hooks/useRosters";
-import { useFormTypes, refreshFormTypes, type FormTypeOption } from "@/components/hooks/useFormTypes";
+import { useRosters, useRostersError } from "@/components/hooks/useRosters";
+import { useFormTypes, type FormTypeOption } from "@/components/hooks/useFormTypes";
 import {
   ONBASE_DOCUMENT_TYPES,
   ONBASE_EMERGENCY_CONTACT_DOC_TYPE,
@@ -33,14 +33,6 @@ import { getOperatorSession } from "@/lib/operator-auth";
 import { MODAL_FOOTER_CONTROL_HEIGHT, WorkerStepper } from "@/components/shared/WorkerStepper";
 import { useSharePointStatus } from "@/components/hooks/useSharePointStatus";
 import { resolveRosterChoice, type RosterChoice, type RosterMode } from "./roster-choice";
-
-async function sha256OfFile(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const hashBuf = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(hashBuf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
 
 /**
  * Merge multiple selected PDFs into one combined PDF (page order preserved),
@@ -95,7 +87,9 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const allowMultipleFiles = Boolean(config?.allowMultipleFiles && !reuploadFor);
 
   const [files, setFiles] = useState<File[]>([]);
-  const [pageCount, setPageCount] = useState<number | null>(null);
+  const { pageCount, duplicateGroups, checking, duplicateError, retry } = useFileValidation(files, open, showDuplicateCheck);
+  const [oathUploadMode, setOathUploadMode] = useState<"full" | "upload-only">("full");
+  const effectiveShowRoster = showRoster && oathUploadMode === "full";
   const [choice, setChoice] = useState<RosterChoice>({ mode: "existing", source: "auto" });
   // Which local roster file to use when rosterMode is "existing". `null` means
   // "the latest" (the resolved pick tracks the top of the list as new rosters
@@ -104,32 +98,22 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   // list falls back to the latest, and the file dropdown always displays the
   // resolved file, so what's shown is always what's submitted.
   const [selectedRosterPath, setSelectedRosterPath] = useState<string | null>(null);
-  const rosters = useRosters();
+  const rosters = useRosters(open && effectiveShowRoster);
   // Whether the LAST /api/rosters fetch attempt failed. `rosters` alone can't
   // distinguish "confirmed empty directory" from "the request errored" — both
   // read as an empty/`null` value — so a transient failure must not be treated
   // the same as a genuinely empty roster dir (fail-loud: see root CLAUDE.md).
   const rostersError = useRostersError();
-  const seenSharePointCompletionTs = useRef<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setError] = useState<string | null>(null);
+  const error = problem ?? duplicateError;
   const [pickedFormType, setFormType] = useState<string | null>(null);
-  const formOptionsCache = useFormTypes();
+  const formOptionsCache = useFormTypes(open && showFormType && !effectiveLockedFormType);
   const formOptions = useMemo<FormTypeOption[]>(() => formOptionsCache ?? [], [formOptionsCache]);
-  // Per-file duplicate-check results. Each entry is a picked file whose hash
-  // matched at least one prior run; `fileName` lets the banner say WHICH file is
-  // a duplicate in a multi-file upload. Single-file uploads still produce a
-  // one-entry array (the banner omits the filename header for a lone file).
-  const [checkedSelection, setCheckedSelection] = useState<File[]>();
-  const [duplicateGroups, setDuplicateGroups] = useState<
-    Array<{ fileName: string; priorRuns: PriorRunSummary[] }>
-  >([]);
   const [dryRun, setDryRun] = useState(false);
-  const [oathUploadMode, setOathUploadMode] = useState<"full" | "upload-only">("full");
   const [workerChoice, setWorkerChoice] = useState<WorkerChoice>(AUTO_WORKERS);
   const [onbaseDocType, setOnbaseDocType] = useState<string>(ONBASE_EMERGENCY_CONTACT_DOC_TYPE);
-  const effectiveShowRoster = showRoster && oathUploadMode === "full";
   // Workers only matter for the OCR-hub fan-out path. Upload-only oath-upload is
   // a single ServiceNow ticket row with nothing to parallelize, so the section
   // self-hides there (it stays hidden, not just disabled).
@@ -146,51 +130,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLLabelElement>(null);
 
-  // Best-effort PDF page count via pdf-lib. Lazy-imported on first pick
-  // so the chunk is split out of the main bundle. Spec §4.3: falls back
-  // to bytes-only when unknown.
-  useEffect(() => {
-    if (!file || files.length !== 1) {
-      setPageCount(null);
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const buf = await file.arrayBuffer();
-        const { PDFDocument } = await import("pdf-lib");
-        const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
-        if (!cancelled) setPageCount(doc.getPageCount());
-      } catch {
-        if (!cancelled) setPageCount(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [file, files.length]);
-
-  // Refresh rosters cache each time the modal opens so a SharePoint download
-  // that finished while the modal was closed is reflected. The cache hook
-  // (`useRosters`) already serves any pre-warmed data instantly — this is
-  // belt-and-braces for staleness.
-  useEffect(() => {
-    if (!open || !effectiveShowRoster) return;
-    refreshRosters();
-  }, [open, effectiveShowRoster]);
-
-  // When the polled status reports a NEW completion (a download finished while
-  // the modal was open), refresh the rosters cache so the freshly-downloaded
-  // file appears as "Use latest roster." The seen-completion ref dedupes so we
-  // refresh once per completion, not every poll tick.
-  useEffect(() => {
-    const completionTs = sharePointStatus?.lastCompletion?.ts ?? null;
-    if (completionTs && completionTs !== seenSharePointCompletionTs.current) {
-      seenSharePointCompletionTs.current = completionTs;
-      refreshRosters();
-    }
-  }, [sharePointStatus]);
-
   const sharePointWaitAvailable =
     Boolean(sharePointStatus?.inFlight) || Boolean(sharePointStatus?.queued.length);
 
@@ -203,65 +142,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const resolvedChoice = resolveRosterChoice(choice, rosters?.length, sharePointWaitAvailable);
   if (choice !== resolvedChoice) setChoice(resolvedChoice);
   const rosterMode = resolvedChoice.mode;
-
-  // Duplicate-check effect — hash EACH picked PDF and ask the server whether
-  // we've seen it before. Runs per-file so a bulk (multi-file) upload doesn't
-  // silently skip the heads-up: oath-upload declares both `duplicateCheck` and
-  // `allowMultipleFiles`. Keep the result tied to the selected File objects through the Start stage.
-  useEffect(() => {
-    if (!showDuplicateCheck || files.length === 0) {
-      setDuplicateGroups([]);
-      return;
-    }
-    let cancelled = false;
-    const checkedFiles = files;
-    setDuplicateGroups([]);
-    setCheckedSelection(undefined);
-    void (async () => {
-      try {
-        const results = await Promise.all(
-          checkedFiles.map(async (candidate) => {
-            const hash = await sha256OfFile(candidate);
-            const r = await fetch(
-              `/api/oath-upload/check-duplicate?hash=${encodeURIComponent(hash)}`,
-            );
-            const j = (await r.json()) as
-              | { ok: true; priorRuns: PriorRunSummary[] }
-              | { ok: false; error: string };
-            // A `{ok:false}` response is a genuine backend failure for THIS
-            // file's duplicate check, not "no duplicates found" — silently
-            // returning [] would let the operator upload a real duplicate
-            // unwarned. Throw so the outer catch surfaces it as an error
-            // banner instead of masking it as a clean check.
-            if (!j.ok) throw new Error(j.error || `Duplicate check failed for ${candidate.name}`);
-            if (!r.ok || !Array.isArray(j.priorRuns)) throw new Error("Invalid duplicate check response.");
-            return { fileName: candidate.name, priorRuns: j.priorRuns };
-          }),
-        );
-        if (cancelled) return;
-        // Only files with at least one prior run make the banner.
-        setDuplicateGroups(results.filter((g) => g.priorRuns.length > 0));
-        setCheckedSelection(checkedFiles);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            `Duplicate check failed: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [files, showDuplicateCheck]);
-
-  // Refresh form-types cache each time the modal opens so a backend update
-  // (rare) is reflected. The hook (`useFormTypes`) already serves any
-  // pre-warmed data instantly — this is belt-and-braces for staleness.
-  useEffect(() => {
-    if (!open || !showFormType || effectiveLockedFormType) return;
-    refreshFormTypes();
-  }, [open, showFormType, effectiveLockedFormType]);
 
   if (!config) {
     return null;
@@ -735,7 +615,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
 
   if (launch) {
     const count = mergeMultipleFiles && files.length ? 1 : files.length;
-    const checking = showDuplicateCheck && count > 0 && checkedSelection !== files;
     const ready = Boolean(count && !checking && (!(showFormType || showOnbaseDocType) || formType)
       && !(effectiveShowRoster && rosterMode === "existing" && !selectedRoster));
     return <LaunchLayout layout={launch} stages={["Input", "Start"]} index={stage}
@@ -745,7 +624,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
       {stage === 0 ? <section aria-label="Input" className="space-y-5">{method}{uploadForm}
         {checking && error && <button type="button" className="relay-secondary" onClick={() => {
           setError(null);
-          setFiles([...files]);
+          retry();
         }}>Retry duplicate check</button>}
       </section> : <>
         <RunList title="PDF documents">

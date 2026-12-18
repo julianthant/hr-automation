@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useLastSuccess, useRead } from "../hooks/read-resource.js";
 import { Bell, CheckCheck, ListFilter, Mail, MailOpen, Trash2, X, RotateCw, CheckCircle2, Info, AlertTriangle, XOctagon, type LucideIcon } from "lucide-react";
 import { useRunLauncher } from "../run-modal/run-launch-context";
 import {
@@ -60,6 +61,24 @@ function failureRowToNotification(row: FailureRow): AppNotification {
   };
 }
 
+export async function readFailures(key: { date: string; total: number }, signal: AbortSignal) {
+  const response = await fetch("/api/failures?date=" + encodeURIComponent(key.date), { signal });
+  if (!response.ok) throw new Error("History unavailable");
+  const rows = await response.json() as FailureRow[];
+  return { total: key.total, items: rows.map(failureRowToNotification) };
+}
+
+export async function readHistory(_open: boolean, signal: AbortSignal) {
+  const rows = await readInbox(signal);
+  const overrides = new Map<string, boolean>();
+  const dismissed = new Set<string>();
+  for (const row of rows) {
+    if (row.state === "read" || row.state === "unread") overrides.set(row.key, row.state === "unread");
+    if (row.state === "dismiss") dismissed.add(row.key);
+  }
+  return { items: rows.flatMap(row => row.item ? [row.item] : []), overrides, dismissed };
+}
+
 function readNumber(key: string): number {
   try {
     const raw = localStorage.getItem(key);
@@ -111,13 +130,6 @@ function RerunButton({ workflow, id, runId, close }: {
  */
 export function NotificationBell({ failureCounts, date, onOpen }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
-  const [backfill, setBackfill] = useState<AppNotification[]>([]);
-  const [loading, setLoading] = useState(false);
-  // Distinguishes "confirmed no historical failures" from "the /api/failures
-  // backfill fetch failed" — both would otherwise settle `backfill` to an
-  // empty array and read identically as "You're all caught up" (fail-loud:
-  // see root CLAUDE.md).
-  const [backfillError, setBackfillError] = useState(false);
   const [lastSeenAt, setLastSeenAt] = useState<number>(() => readNumber(LAST_SEEN_KEY));
   const [failureAck, setFailureAck] = useState<number>(() => readNumber(FAILURES_ACK_KEY));
   const [filter, setFilter] = useState<string>(ALL_FILTER);
@@ -125,28 +137,10 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [overrides, setOverrides] = useState(new Map<string, boolean>());
   const [dismissed, setDismissed] = useState(new Set<string>());
-  const [loaded, setLoaded] = useState<{ date: string; total: number }>();
   const live = useNotificationFeed();
-  const [history, setHistory] = useState<AppNotification[]>([]);
-  const [historyError, setHistoryError] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    void readInbox(controller.signal).then(rows => {
-      if (controller.signal.aborted) return;
-      setHistory(rows.flatMap(row => row.item ? [row.item] : []));
-      setOverrides(current => {
-        const next = new Map<string, boolean>();
-        for (const row of rows) {
-          if (row.state === "read" || row.state === "unread") next.set(row.key, row.state === "unread");
-        }
-        for (const [key, value] of current) next.set(key, value);
-        return next;
-      });
-      setDismissed(current => new Set([...current, ...rows.filter(row => row.state === "dismiss").map(row => row.key)]));
-      setHistoryError(false);
-    }).catch(() => { if (!controller.signal.aborted) setHistoryError(true); });
-    return () => controller.abort();
-  }, [open]);
+  const inbox = useRead(open, readHistory);
+  const history = useLastSuccess("inbox", inbox.data);
+  const historyError = !!inbox.error;
   function dismiss(items: AppNotification[]) {
     setDismissed(previous => new Set([...previous, ...items.map(inboxKey)]));
     updateInbox("dismiss", items);
@@ -154,15 +148,20 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
   const registered = useWorkflows();
   const labelFor = (wf: string) => registered.find(r => r.name === wf)?.label ?? autoLabel(wf);
   const failureTotal = Object.values(failureCounts).reduce((sum, n) => sum + n, 0);
-  const hasHistory = loaded?.date === date;
-  const merged = useMemo(() => mergeNotificationLists(live, hasHistory ? [...history, ...backfill] : history, 400),
-    [live, hasHistory, backfill, history]);
-  const feed = useMemo(() => merged.filter(n => !dismissed.has(inboxKey(n))).slice(0, 100), [merged, dismissed]);
-  const isUnread = (n: AppNotification) => overrides.get(inboxKey(n)) ?? n.ts > lastSeenAt;
+  const key = useMemo(() => open || failureTotal ? { date, total: failureTotal, open } : null, [open, date, failureTotal]);
+  const failures = useRead(key, readFailures);
+  const loaded = useLastSuccess(date, failures.data);
+  const loading = failures.loading || inbox.loading;
+  const backfillError = !!failures.error;
+  const merged = useMemo(() => mergeNotificationLists(live, [...(history?.items ?? []), ...(loaded?.items ?? [])], 400),
+    [live, history, loaded]);
+  const feed = useMemo(() => merged.filter(n => !dismissed.has(inboxKey(n)) && !history?.dismissed.has(inboxKey(n)))
+    .slice(0, 100), [merged, dismissed, history]);
+  const isUnread = (n: AppNotification) => overrides.get(inboxKey(n)) ?? history?.overrides.get(inboxKey(n)) ?? n.ts > lastSeenAt;
   const knownUnread = feed.filter(isUnread);
   // Counts can arrive before the corresponding live notification. Include
   // unseen failures without counting read or dismissed history a second time.
-  const accounted = hasHistory
+  const accounted = loaded
     ? Math.max(loaded.total, merged.filter(n => n.kind === NOTIFY_KINDS.runFailed && n.entityRef?.date === date).length)
     : failureAck + knownUnread.filter(n => n.kind === NOTIFY_KINDS.runFailed).length;
   const unread = knownUnread.length + Math.max(0, failureTotal - accounted);
@@ -189,23 +188,6 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
     setOverrides(previous => new Map(previous).set(inboxKey(n), unread));
     updateInbox(unread ? "unread" : "read", [n]);
   }
-
-  useEffect(() => {
-    if (!open && failureTotal === 0) return;
-    const controller = new AbortController();
-    setLoading(true);
-    setBackfillError(false);
-    fetch("/api/failures?date=" + encodeURIComponent(date), {signal: controller.signal})
-      .then(r => r.ok ? r.json() as Promise<FailureRow[]> : Promise.reject(new Error("History unavailable")))
-      .then(body => {
-        if (controller.signal.aborted) return;
-        setBackfill(body.map(failureRowToNotification));
-        setLoaded({ date, total: failureTotal });
-      })
-      .catch(() => { if (!controller.signal.aborted) setBackfillError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [open, date, failureTotal]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

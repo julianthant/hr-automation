@@ -1,41 +1,43 @@
 import { toast } from "@/lib/notify";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useRead } from "../hooks/read-resource.js";
 import { Eye, EyeOff } from "lucide-react";
 import { DuoSetup } from "./DuoSetup";
 import { Card, SectionHead, ToggleField } from "./SettingsField";
 import { FIELDS } from "./settings-forms";
 
 type Status = { username: string; configured: boolean; source: "windows" | "environment" | "none"; autofill: boolean };
-async function accountRequest(action: string, account?: {username: string; password: string; autofill: boolean}) {
+async function accountRequest(action: string, account?: {username: string; password: string; autofill: boolean}, signal?: AbortSignal) {
   const response = await fetch("/api/account", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({action, account}), cache: "no-store", redirect: "error",
+    body: JSON.stringify({action, account}), cache: "no-store", redirect: "error", signal,
   });
   if (!response.ok) throw new Error("Account update unavailable");
-  return await response.json() as Status;
+  const { username, configured, source, autofill } = await response.json() as Status;
+  return { username, configured, source, autofill };
+}
+
+export function readAccountStatus(action: "status", signal: AbortSignal) {
+  return accountRequest(action, undefined, signal);
 }
 
 export function AccountSettings() {
-  const [status, setStatus] = useState<Status>();
-  const [username, setUsername] = useState("");
+  const { data: status, error: unavailable, replace } = useRead("status", readAccountStatus);
+  const [draftName, setUsername] = useState<string>();
+  const username = draftName ?? status?.username ?? "";
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
-  const [autofill, setAutofill] = useState(true);
+  const [draftAutofill, setAutofill] = useState<boolean>();
+  const autofill = draftAutofill ?? status?.autofill ?? true;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   function apply(next: Status) {
-    setStatus(next);
-    setUsername(next.username);
-    setAutofill(next.autofill);
+    replace(next);
+    setUsername(undefined);
+    setAutofill(undefined);
     setVisible(false);
     setPassword("");
   }
-  useEffect(() => {
-    let active = true;
-    void accountRequest("status").then(next => { if (active) apply(next); })
-      .catch(() => { if (active) setError("Open the updated Windows app to manage this account."); });
-    return () => { active = false; };
-  }, []);
   async function update(action: "save" | "remove") {
     if (action === "remove" && !window.confirm("Remove the Windows account settings? Existing environment credentials may apply again.")) return;
     const name = username.trim();
@@ -95,7 +97,7 @@ export function AccountSettings() {
         </div>
       </Card>
       </fieldset>
-      {error && <p role="alert" className="text-destructive">{error}</p>}
+      {(unavailable || error) && <p role="alert" className="text-destructive">{unavailable ? "Open the updated Windows app to manage this account." : error}</p>}
       <DuoSetup />
     </div>
   );

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { createReadResource } from "../hooks/read-resource.js";
 import { useSettingsContext } from "../hooks/useSettings";
 import { FIELDS } from "../settings/settings-forms";
 import { Download, Loader2 } from "lucide-react";
@@ -18,6 +19,16 @@ interface SharePointDownloadOption {
   envVar: string;
   configured: boolean;
 }
+
+export async function readDownloadOptions(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("SharePoint downloads unavailable");
+  const options = await response.json() as SharePointDownloadOption[];
+  if (!Array.isArray(options)) throw new Error("Invalid SharePoint downloads");
+  return options;
+}
+
+const downloads = createReadResource("/api/sharepoint-download/list", readDownloadOptions);
 
 /**
  * Workflow-agnostic SharePoint roster downloader — the ONLY way to start a
@@ -47,22 +58,7 @@ export function SharePointDownloadButton({
 }) {
   const { show } = useSettingsContext();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [options, setOptions] = useState<SharePointDownloadOption[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/sharepoint-download/list")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((list: SharePointDownloadOption[]) => {
-        if (!cancelled) setOptions(list);
-      })
-      .catch(() => {
-        if (!cancelled) setOptions([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: options } = useSyncExternalStore(downloads.subscribe, downloads.peek, downloads.peek);
 
   async function handleDownload(option: SharePointDownloadOption) {
     if (downloadingId) return;

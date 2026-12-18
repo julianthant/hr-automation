@@ -30,7 +30,7 @@ buffer (EventSource auto-reconnects into a fresh first-tick payload).
 | `/api/screenshots?workflow=X&itemId=Y` | GET | `ScreenshotListEntry[]` matching `<workflow>-<itemId>-` prefix | `ScreenshotsPanel` grid |
 | `/screenshots/<filename>` | GET | PNG bytes, path-traversal guarded via `resolveScreenshotPath` | `ScreenshotsPanel` / `ScreenshotCard` `<img>` |
 | `/api/search?q=Q[&days=N]` | GET | `SearchResultRow[]` — cross-workflow tracker entry hits | `SearchBar` / `SearchResults` |
-| `/api/preflight` | GET | `{checks: [{name, passed, detail}], cleanedFiles?: number}` | `usePreflight` → sonner toast |
+| `/api/preflight` | GET | `{checks: [{name, passed, detail}], cleanedFiles?: number}` | `prepareDashboard` after registry validation |
 | `/api/rosters` | GET | `RosterListing[]` — xlsx files in `.tracker/rosters/` + `.tracker/sharepoint/`, newest first | `RunModal` (emergency-contact prep) |
 | `/api/ocr/prepare` | POST (multipart) | `{ok, sessionId, pdfPath}` — fires `runWorkflow(ocrWorkflow)` in the dashboard process | `RunModal` (OCR prep upload) |
 | `/api/ocr/approve-batch` | POST | Body: `{sessionId, records[]}`. Expands to N kernel queue items via `enqueueFromHttp` for the downstream form-type daemon. Marks the OCR parent row `done` step `approved`. | `OcrReviewPane` Approve button |
@@ -183,7 +183,11 @@ Current consumption:
 | `useDaemons()` | Overview / debug surfaces | Polls `GET /api/daemons` — live worker inventory. (No longer used by `WorkflowBox`/`StopPill` — per-instance stop sends the card's `instance` label directly.) |
 | `useClock()` | `TopBar` | Updates HH:MM:SS every second |
 | `useElapsed(startTime)` | `EntryItem`, `LogPanel` | Live "1m 22s" counter for running entries |
-| `usePreflight()` | `App.tsx` | Fetches `/api/preflight` on mount, fires sonner toast |
+| `useRead(key, reader, delay)` | [Request owners](repository-plan.md#step-11c-dashboard-requests-and-files) | Starts work with the first subscriber. A null key disables the read. The last subscriber cancels it. |
+| `prepareDashboard(signal)` | `WorkflowsProvider` | Warms roster and form caches and requests startup checks after workflow definitions load. Warns once per failed signature in the tab. |
+| `useRunsForMergedEntry` | `LogPanel` | Pools member attempts by workflow, row and date. A failed member keeps its prior runs and marks history stale. |
+| `useRunScreenshots` | Evidence panels and OCR review | Reads grouped files for the selected item and optional run. A new event count refreshes the same selection. |
+| `useTaskDependencies` | OCR review | Polls once per second for the active parent. An unconfirmed result keeps approval gated. |
 
 ## Log Icon Mapping (lucide-react)
 

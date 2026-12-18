@@ -262,6 +262,7 @@ export function updateInbox(action: InboxRow["state"], items: AppNotification[])
 
 export async function readInbox(signal: AbortSignal): Promise<InboxRow[]> {
   await pending;
+  signal.throwIfAborted();
   const response = await fetch("/api/notifications", {signal, cache:"no-store"});
   if (!response.ok) throw new Error("Inbox unavailable");
   return response.json() as Promise<InboxRow[]>;

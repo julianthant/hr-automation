@@ -46,8 +46,8 @@ export function refreshRosters(): void {
 
 /** Subscribe to the rosters cache. Triggers a fetch if nothing is cached or
  *  in flight. Returns the current value (or `null` if not yet loaded). */
-export function useRosters(): RosterListing[] | null {
-  return resource.useResource();
+export function useRosters(revalidate = false): RosterListing[] | null {
+  return resource.useResource(revalidate);
 }
 
 /**

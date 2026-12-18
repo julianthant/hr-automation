@@ -53,6 +53,6 @@ export function refreshFormTypes(): void {
 
 /** Subscribe to the form-types cache. Triggers a fetch if nothing is cached
  *  or in flight. Returns the current value (or `null` if not yet loaded). */
-export function useFormTypes(): FormTypeOption[] | null {
-  return resource.useResource();
+export function useFormTypes(revalidate = false): FormTypeOption[] | null {
+  return resource.useResource(revalidate);
 }

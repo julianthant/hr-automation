@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
+import { useRead } from "../components/hooks/read-resource.js"
+import { prepareDashboard } from "../components/hooks/usePreflight.js"
 import type { WorkflowRuntimePolicy } from "@hr-automation/domain/workflow-runtime/types"
 import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types"
 
@@ -114,33 +116,24 @@ export function parseWorkflowDefinitionsResponse(data: unknown): WorkflowMetadat
   return validated
 }
 
-export function WorkflowsProvider({ children }: { children: ReactNode }) {
-  const [workflows, setWorkflows] = useState<WorkflowMetadata[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [retryToken, setRetryToken] = useState(0)
+export async function readDefinitions(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error(`workflow-definitions: HTTP ${response.status}`)
+  const workflows = parseWorkflowDefinitionsResponse(await response.json())
+  void prepareDashboard(signal)
+  return workflows
+}
 
-  useEffect(() => {
-    fetch("/api/workflow-definitions")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`workflow-definitions: HTTP ${r.status}`)
-        const data: unknown = await r.json()
-        return parseWorkflowDefinitionsResponse(data)
-      })
-      .then(setWorkflows)
-      .catch((e: Error) => setError(e.message))
-  }, [retryToken])
+export function WorkflowsProvider({ children }: { children: ReactNode }) {
+  const { data: workflows, error, refresh } = useRead("/api/workflow-definitions", readDefinitions)
 
   if (error) {
     return (
       <div className="p-6 text-sm">
-        <div className="mb-3">Failed to load workflow config: {error}</div>
+        <div className="mb-3">Failed to load workflow config: {error.message}</div>
         <button
           type="button"
-          onClick={() => {
-            setError(null)
-            setWorkflows(null)
-            setRetryToken((value) => value + 1)
-          }}
+          onClick={refresh}
           className="rounded-md border border-border bg-card px-3 py-1.5 text-xs"
         >
           Retry

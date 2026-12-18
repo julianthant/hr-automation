@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FileText, LayoutDashboard, LoaderCircle, Play, Search, Settings, X } from "lucide-react";
+import { useRead } from "../hooks/read-resource.js";
 import { SearchResults, runOption, type SearchOption } from "./SearchResults";
 import { useWorkflows, autoLabel } from "@/lib/workflows-context";
 import type { SearchResultRow } from "@/components/shared/types";
@@ -18,6 +19,14 @@ export interface SearchBarProps {
 const filters = ["All", "Actions", "Runs", "Workflows"] as const;
 type Filter = typeof filters[number];
 
+export async function searchRuns(term: string, signal: AbortSignal) {
+  const response = await fetch("/api/search?q=" + encodeURIComponent(term) + "&limit=10", { signal });
+  if (!response.ok) throw new Error("Run history unavailable");
+  const rows = await response.json() as SearchResultRow[];
+  if (!Array.isArray(rows)) throw new Error("Invalid run history");
+  return rows;
+}
+
 // Only mount the palette while open. A cancelled search can't replace newer results.
 export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStart, recentRuns, close }:
   SearchBarProps & { close: () => void }) {
@@ -28,28 +37,9 @@ export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStar
   const [filter, setFilter] = useState<Filter>("All");
   const [highlight, setHighlight] = useState("");
   const [recent] = useState(recentRuns);
-  const [result, setResult] = useState<{query: string; rows: SearchResultRow[]; failed: boolean}>();
   const term = query.trim();
   const includeRuns = filter === "All" || filter === "Runs";
-  const loading = includeRuns && term !== "" && result?.query !== term;
-  const failed = includeRuns && !!term && result?.query === term && result.failed;
-
-  useEffect(() => {
-    if (!term || !includeRuns) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch("/api/search?q=" + encodeURIComponent(term) + "&limit=10", {signal: controller.signal});
-        if (!response.ok) throw new Error();
-        const rows = await response.json() as SearchResultRow[];
-        if (!Array.isArray(rows)) throw new Error();
-        if (!controller.signal.aborted) setResult({ query: term, rows, failed: false });
-      } catch {
-        if (!controller.signal.aborted) setResult({ query: term, rows: [], failed: true });
-      }
-    }, 250);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [term, includeRuns]);
+  const { data, loading, error: failed } = useRead(includeRuns && term ? term : null, searchRuns, 250);
 
   const matches = (text: string) => term.toLowerCase().split(/\s+/).every(word => text.toLowerCase().includes(word));
   const actions: SearchOption[] = [
@@ -57,7 +47,7 @@ export function SearchBar({ onSelect, onWorkflow, onSettings, onOverview, onStar
     {key: "overview", label: "Dashboard", icon: LayoutDashboard, choose: onOverview},
     {key: "settings", label: "Settings", icon: Settings, choose: onSettings},
   ];
-  const runs = term ? (result?.query === term ? result.rows : []) : recent;
+  const runs = term ? (data ?? []) : recent;
   const workflows = registered.filter(w => matches(w.label + " " + w.name));
   const sections = [
     {label: "Quick actions", rows: filter === "All" || filter === "Actions" ? actions.filter(a => matches(a.label)) : []},

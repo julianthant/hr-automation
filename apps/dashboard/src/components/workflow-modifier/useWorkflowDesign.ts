@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useRead } from "../hooks/read-resource.js";
+import { useScopedState } from "../hooks/useScopedState.js";
 import type { WorkflowDesignSpec } from "@hr-automation/domain/workflow-design/types";
 
 export interface SavedDesignPaths {
   jsonPath: string;
   mdPath: string;
+}
+
+export async function readDesign(name: string, signal: AbortSignal) {
+  const response = await fetch(`/api/workflow-design/${encodeURIComponent(name)}`, { signal });
+  if (!response.ok) throw new Error("Workflow design unavailable");
+  const body = await response.json() as { ok?: boolean; spec?: WorkflowDesignSpec | null };
+  if (!body.ok || (body.spec && body.spec.workflow !== name)) throw new Error("Invalid workflow design");
+  return body.spec ?? null;
 }
 
 /**
@@ -18,32 +28,9 @@ export function useWorkflowDesign(workflowName: string | null): {
   save: (spec: WorkflowDesignSpec) => Promise<SavedDesignPaths | null>;
   remove: () => Promise<boolean>;
 } {
-  const [spec, setSpec] = useState<WorkflowDesignSpec | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!workflowName) {
-      setSpec(null);
-      setLoaded(false);
-      return;
-    }
-    let live = true;
-    setLoaded(false);
-    fetch(`/api/workflow-design/${workflowName}`)
-      .then((r) => r.json())
-      .then((b: { ok?: boolean; spec?: WorkflowDesignSpec | null }) => {
-        if (!live) return;
-        setSpec(b.ok ? b.spec ?? null : null);
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (live) setLoaded(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [workflowName]);
+  const { data: spec = null, loading, replace: setSpec } = useRead(workflowName, readDesign);
+  const loaded = !!workflowName && !loading;
+  const [saving, setSaving] = useScopedState(workflowName, false);
 
   const save = useCallback(
     async (next: WorkflowDesignSpec): Promise<SavedDesignPaths | null> => {
@@ -67,7 +54,7 @@ export function useWorkflowDesign(workflowName: string | null): {
         setSaving(false);
       }
     },
-    [workflowName],
+    [workflowName, setSaving, setSpec],
   );
 
   const remove = useCallback(async (): Promise<boolean> => {
@@ -80,7 +67,7 @@ export function useWorkflowDesign(workflowName: string | null): {
     } catch {
       return false;
     }
-  }, [workflowName]);
+  }, [workflowName, setSpec]);
 
   return { spec, loaded, saving, save, remove };
 }

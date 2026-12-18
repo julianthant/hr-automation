@@ -1,29 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-/**
- * Shared factories for the dashboard's module-level resource hooks.
- *
- * Every dashboard data hook that polls a singleton endpoint (or shares one
- * fetch across N components) used to hand-roll the same machinery: a module
- * cache, a subscriber `Set`, an inflight guard, and an `import.meta.hot`
- * dispose. That boilerplate was copy-pasted across `useDaemons`,
- * `useQueueDepth`, `useNow`, `useRosters`, and `useFormTypes` — drifting
- * subtly between them. These two factories centralise it:
- *
- *   - `createPolledResource` — interval-polled singleton (daemons, queue depth,
- *     the shared clock, gated SharePoint status). Keeps one timer alive while
- *     ≥1 subscriber is mounted (and, when gated, enabled).
- *   - `createCachedResource` — fetch-once-with-refresh singleton (rosters, form
- *     types). `null` cache means "never fetched"; `refresh()` forces a refetch;
- *     `prefetch()` warms it eagerly; `peek()` reads it synchronously.
- *
- * Why a singleton, not per-component state: Chrome caps HTTP/1.1 at 6
- * connections per origin, and the dashboard already runs ~6 long-lived SSE
- * streams. N independent component polls pile up behind those streams and
- * manifest as a refresh hang with hundreds of pending requests. One shared
- * poll per resource stays well within budget.
- */
-
 type Listener = () => void;
 type Subscribe = (notify: Listener) => () => void;
 
@@ -155,7 +131,8 @@ export interface CachedResource<T> {
   subscribe: Subscribe;
   subscribeError: Subscribe;
   dispose: () => void;
-  useResource: () => T | null;
+  useResource: (revalidate?: boolean) => T | null;
+  subscribeFresh: Subscribe;
   /** Kick off the fetch eagerly (idempotent). Call from App mount. */
   prefetch: () => void;
   /** Force a refetch (e.g. after a mutation that changed the underlying data). */
@@ -230,36 +207,35 @@ export function createCachedResource<T>(config: CachedResourceConfig<T>): Cached
     }
   }
 
-  function prefetch() {
-    if (cache === null) void fetchOnce();
+  function refresh() {
+    pending?.abort();
+    pending = undefined;
+    void fetchOnce();
   }
 
-  function subscribe(notify: Listener) {
+  const prefetch = () => { if (cache === null) void fetchOnce(); };
+  const subscribe: Subscribe = notify => {
     listeners.add(notify);
     prefetch();
     return () => { listeners.delete(notify); };
-  }
+  };
 
-  function subscribeError(notify: Listener) {
+  const subscribeFresh: Subscribe = notify => {
+    if (!listeners.size) refresh();
+    return subscribe(notify);
+  };
+  const subscribeError: Subscribe = notify => {
     errors.add(notify);
     return () => { errors.delete(notify); };
-  }
-
+  };
   const peek = () => cache;
   const peekError = () => hasError;
   return {
-    subscribe, subscribeError, prefetch, peek, peekError,
-    useResource() {
-      return useSyncExternalStore(subscribe, peek, peek);
+    subscribe, subscribeFresh, subscribeError, prefetch, refresh, peek, peekError,
+    useResource(revalidate = false) {
+      return useSyncExternalStore(revalidate ? subscribeFresh : subscribe, peek, peek);
     },
-    useError() {
-      return useSyncExternalStore(subscribeError, peekError, peekError);
-    },
-    refresh() {
-      pending?.abort();
-      pending = undefined;
-      void fetchOnce();
-    },
+    useError: () => useSyncExternalStore(subscribeError, peekError, peekError),
     dispose() {
       disposed = true;
       pending?.abort();

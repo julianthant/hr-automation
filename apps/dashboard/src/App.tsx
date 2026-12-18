@@ -25,9 +25,6 @@ import { TerminalDrawer } from "./components/terminal-drawer/TerminalDrawer";
 import { TerminalDrawerProvider } from "./components/hooks/useTerminalDrawer";
 import { OperationQueueParentRunIdProvider } from "./components/hooks/useOperationQueueContext";
 import { useEntries } from "./components/hooks/useEntries";
-import { usePreflight } from "./components/hooks/usePreflight";
-import { prefetchRosters } from "./components/hooks/useRosters";
-import { prefetchFormTypes } from "./components/hooks/useFormTypes";
 import { resolveActionToastsForEntry } from "./components/hooks/useActionToasts";
 import { WorkflowsProvider, useWorkflow, useWorkflows, autoLabel } from "./lib/workflows-context";
 import { buildWorkflowRailEntryCounts } from "./lib/workflow-rail-counts";
@@ -135,16 +132,6 @@ export function App() {
   notifySettingsRef.current = notifySettings;
   const reviewNotifiedRef = useRef<Map<string, boolean>>(new Map());
   const handleSelectEntryRef = useRef<(id: string) => void>(() => {});
-
-  // Pre-flight check on mount
-  usePreflight();
-
-  // Prime caches at app boot so the Run modal's first paint already has
-  // the rosters listing AND the form-type picker — no fetch-blank frame.
-  useEffect(() => {
-    prefetchRosters();
-    prefetchFormTypes();
-  }, []);
 
   const renderOcrPrepToolbar = useCallback(() => <OcrReviewPrepToolbar />, []);
   const renderOcrPrepBody = useCallback(() => <OcrReviewPrepBody />, []);

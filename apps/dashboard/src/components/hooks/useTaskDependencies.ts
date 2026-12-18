@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useInterval } from "./resource-factory";
+import { useMemo } from "react";
+import { createPolledResource, type PolledResource } from "./resource-factory.js";
 
 export interface TaskDependencySummary {
   total: number;
@@ -60,58 +60,37 @@ export function applyTaskDependencyPoll(
   return { summary: result.summary, children: result.children, unknown: false };
 }
 
+async function readDependencies(parent: string, signal: AbortSignal): Promise<TaskDependencyPollResult> {
+  try {
+    const response = await fetch(`/api/task-dependencies?parentRunId=${encodeURIComponent(parent)}`, { signal });
+    if (!response.ok) return { kind: "error" };
+    const body = await response.json() as {
+      ok: boolean;
+      summary?: TaskDependencySummary;
+      children?: TaskDependencyChild[];
+    };
+    if (!body.ok) return { kind: "error" };
+    return { kind: "success", summary: body.summary ?? null, children: body.children ?? [] };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+export function createDependencies(parent?: string) {
+  const resource: PolledResource<TaskDependenciesState> = createPolledResource({
+    initial: parent ? { ...INITIAL_TASK_DEPENDENCIES_STATE, unknown: true } : INITIAL_TASK_DEPENDENCIES_STATE,
+    intervalMs: 1_000,
+    resetWhenIdle: true,
+    async fetcher(signal) {
+      if (!parent) return INITIAL_TASK_DEPENDENCIES_STATE;
+      const result = await readDependencies(parent, signal);
+      return applyTaskDependencyPoll(resource.peek(), result);
+    },
+  });
+  return resource;
+}
+
 export function useTaskDependencies(parentRunId: string | undefined): TaskDependenciesState {
-  const [state, setState] = useState<TaskDependenciesState>(INITIAL_TASK_DEPENDENCIES_STATE);
-
-  // Per-parent poll (1s) — this resource is parameterized by parentRunId, so it
-  // can't share a module-level singleton; `useInterval` removes the hand-rolled
-  // setInterval + cleanup boilerplate. The fetch is gated to the latest
-  // parentRunId via the cancellation flag.
-  const tick = useCallback(async (): Promise<void> => {
-    if (!parentRunId) {
-      setState(INITIAL_TASK_DEPENDENCIES_STATE);
-      return;
-    }
-    let result: TaskDependencyPollResult;
-    try {
-      const res = await fetch(
-        `/api/task-dependencies?parentRunId=${encodeURIComponent(parentRunId)}`,
-      );
-      if (!res.ok) {
-        result = { kind: "error" };
-      } else {
-        const body = (await res.json()) as {
-          ok: boolean;
-          summary?: TaskDependencySummary;
-          children?: TaskDependencyChild[];
-        };
-        result = body.ok
-          ? { kind: "success", summary: body.summary ?? null, children: body.children ?? [] }
-          : { kind: "error" };
-      }
-    } catch {
-      // Network blip / thrown fetch — do NOT clear summary/children (that would
-      // read as "0 pending" and silently unblock a gate like OCR Approve). Keep
-      // prior state and mark unknown so the caller keeps the gate disabled until
-      // a poll actually succeeds.
-      result = { kind: "error" };
-    }
-    setState((prevState) => applyTaskDependencyPoll(prevState, result));
-  }, [parentRunId]);
-
-  // Kick an immediate fetch on parentRunId change; clear state when it goes away.
-  useEffect(() => {
-    if (!parentRunId) {
-      setState(INITIAL_TASK_DEPENDENCIES_STATE);
-      return;
-    }
-    // Unknown until this parentRunId's first poll succeeds — a fresh mount must
-    // not read as "0 pending" before any data has actually arrived.
-    setState((prevState) => (prevState.unknown ? prevState : { ...prevState, unknown: true }));
-    void tick();
-  }, [parentRunId, tick]);
-
-  useInterval(() => void tick(), parentRunId ? 1_000 : null);
-
-  return state;
+  const resource = useMemo(() => createDependencies(parentRunId), [parentRunId]);
+  return resource.useResource(!!parentRunId);
 }

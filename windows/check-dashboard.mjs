@@ -114,8 +114,10 @@ try {
   if (integrated && !benchmark) {
     await page.getByText("Synthetic log entry").first().waitFor();
     await checkShortcuts(page);
+    await checkReadSwitches(page);
     await checkLightbox(page);
     await checkLogSelection(page, click);
+    await checkDuplicateRetry(page);
     await checkUpload(page);
     await checkTypedRun(page);
     await checkSetup(page, click, open, dir);
@@ -174,6 +176,77 @@ try {
   server.close();
   closeStateDb(dir);
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+}
+
+async function checkReadSwitches(page) {
+  const pattern = "**/api/search?*";
+  for (const [width, height, theme] of [[1024, 720, "light"], [1366, 768, "dark"]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(value => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.dataset.demoTheme = value;
+    }, theme);
+    const held = Promise.withResolvers();
+    let count = 0;
+    await page.route(pattern, async route => {
+      const n = ++count;
+      if (n === 1) await held.promise;
+      await route.fulfill({ json: [{ workflow: "separations", id: "test", status: "done", summary: "Synthetic match " + n }] });
+    });
+    await page.keyboard.press("/");
+    const search = page.getByRole("combobox", { name: "Search HR Automation" });
+    try {
+      for (const term of ["alpha", "beta", "alpha"]) {
+        const started = page.waitForRequest(pattern);
+        await search.fill(term);
+        await started;
+      }
+      await page.getByRole("option", { name: /Synthetic match 3/ }).waitFor();
+      held.resolve();
+      await search.press("ArrowDown");
+      assert.equal(await page.getByRole("option", { name: /Synthetic match [12]/ }).count(), 0);
+      await search.press("Control+a");
+      await search.press("Backspace");
+      assert.equal(await search.inputValue(), "");
+      await search.press("Escape");
+      await page.waitForFunction(() => document.activeElement?.id === "history-search");
+    } finally {
+      held.resolve();
+      await page.unroute(pattern);
+    }
+  }
+}
+
+async function checkDuplicateRetry(page) {
+  const pattern = "**/api/oath-upload/check-duplicate?*";
+  const held = Promise.withResolvers();
+  let count = 0;
+  await page.route(pattern, async route => {
+    const n = ++count;
+    if (n === 1) await held.promise;
+    await route.fulfill({ json: n === 2 ? { ok: false, error: "Synthetic failure" } : { ok: true, priorRuns: [] } });
+  });
+  await page.getByRole("button", { name: "Start run: Oath Upload" }).click();
+  const dialog = page.getByRole("dialog");
+  const pick = text => dialog.locator('input[type="file"]').setInputFiles({
+    name: "example.pdf", mimeType: "application/pdf", buffer: Buffer.from(text),
+  });
+  const started = page.waitForRequest(pattern);
+  await pick("first");
+  await started;
+  await dialog.getByRole("button", { name: "Remove example.pdf" }).click();
+  await pick("second");
+  await dialog.getByText(/Duplicate check failed: Synthetic failure/).waitFor();
+  held.resolve();
+  const next = dialog.getByRole("button", { name: "Continue" });
+  assert.ok(await next.isDisabled());
+  await dialog.getByRole("button", { name: "Retry duplicate check" }).click();
+  await next.click();
+  await dialog.getByText("PDF selection ready").waitFor();
+  assert.equal(count, 3);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.unroute(pattern);
 }
 
 async function checkShortcuts(page) {
