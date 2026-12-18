@@ -1,3 +1,4 @@
+import { useScopedState } from "@/components/hooks/useScopedState";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
@@ -1029,7 +1030,6 @@ function LogsTab({
   decisionRef?: (node: HTMLElement | null) => void;
 }) {
   const [query, setQuery] = useState("");
-  useEffect(() => setQuery(""), [row.id]);
   const lines = useMemo<DemoLine[]>(
     () => (row.id === "pl-daniel" ? [...row.lines, ...LIVE_SEQUENCE.slice(0, liveCount)] : row.lines),
     [row, liveCount],
@@ -1247,12 +1247,6 @@ function ReviewTab({
   const [reviewed, setReviewed] = useState<ReadonlySet<string>>(new Set());
   const [approved, setApproved] = useState<ReadonlySet<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, string>>({});
-  useEffect(() => {
-    setIdx(0);
-    setReviewed(new Set());
-    setApproved(new Set());
-    setEdits({});
-  }, [row.id]);
 
   /**
    * Every correction the operator has made across the whole packet, minted by
@@ -1748,8 +1742,7 @@ function PeopleTab({
   // default to the attention lane only when there IS one — otherwise the tab
   // opens on an empty list, which reads as "nothing here" on a full packet
   const startFilter = memberAttentionIds(row.id).length > 0 ? "attention" : "all";
-  const [filter, setFilter] = useState<(typeof PEOPLE_FILTERS)[number]["key"]>(startFilter);
-  useEffect(() => setFilter(startFilter), [row.id, startFilter]);
+  const [filter, setFilter] = useScopedState<(typeof PEOPLE_FILTERS)[number]["key"]>(startFilter, startFilter);
   const ordered = orderedMemberIds(row.id);
   if (ordered.length === 0) {
     return <ExtractedPeoplePreview row={row} onOpenPanel={onOpenPanel} />;
@@ -1953,7 +1946,7 @@ function ReceiptTab({ row }: { row: DemoRow }) {
         <ShortReceipt row={row} />
       )}
       <div className="border-t border-[color:var(--ds-border-subtle)] p-[var(--ds-space-cozy)]">
-        <ReceiptCapturesSection row={row} />
+        <ReceiptCapturesSection key={row.id} row={row} />
       </div>
     </div>
   );
@@ -2327,15 +2320,10 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
    * observation count to check against the fence. They are intercepted here and
    * routed to the resolution dialog; everything else goes straight through.
    */
-  const [parkPending, setParkPending] = useState<ParkResolveState | null>(null);
-  const [settling, setSettling] = useState<DemoCommandSettling | null>(null);
+  const [parkPending, setParkPending] = useScopedState<ParkResolveState | null>(row.id, null);
+  const [settling, setSettling] = useScopedState<DemoCommandSettling | null>(row.id, null);
   /** the full FailureRecord is a lot of surface — it opens on demand */
-  const [failureOpen, setFailureOpen] = useState(false);
-  useEffect(() => {
-    setParkPending(null);
-    setSettling(null);
-    setFailureOpen(false);
-  }, [row.id]);
+  const [failureOpen, setFailureOpen] = useScopedState(row.id, false);
 
   const failure = failureRecordFor(row);
 
@@ -2357,9 +2345,8 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
    */
   const decisionTab: DemoTab = panelKindOf(row) === "review" ? "review" : "logs";
   const { setNode: setDecisionNode, inView: decisionInView, seek: seekDecision } = useSeekAnchor(Boolean(row.gate));
-  const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useScopedState(JSON.stringify([row.id, effectiveTab]), false);
   const [seekNonce, setSeekNonce] = useState(0);
-  useEffect(() => setNoticeDismissed(false), [row.id, effectiveTab]);
   // Scrolling is deferred to an effect rather than done in the click handler
   // because the anchor may not exist yet: pressing the notice from the Receipt
   // tab switches tabs first, and the decision only mounts on the next commit.
@@ -2670,7 +2657,7 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
 
       {/* THE TAB BODY, in the same scroller as the head above it. */}
       {effectiveTab === "logs" && (
-        <LogsTab
+        <LogsTab key={row.id}
           row={row}
           liveCount={liveCount}
           onAction={handleAction}
@@ -2684,9 +2671,9 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
         />
       )}
       {effectiveTab === "review" && (
-        <ReviewTab row={row} tick={tick} onAction={handleAction} decisionRef={setDecisionNode} />
+        <ReviewTab key={row.id} row={row} tick={tick} onAction={handleAction} decisionRef={setDecisionNode} />
       )}
-      {effectiveTab === "people" && <PeopleTab row={row} onSelect={onSelect} onOpenPanel={onOpenPanel} checkedIds={checkedIds} />}
+      {effectiveTab === "people" && <PeopleTab key={row.id} row={row} onSelect={onSelect} onOpenPanel={onOpenPanel} checkedIds={checkedIds} />}
       {effectiveTab === "receipt" && <ReceiptTab row={row} />}
 
       {/* member action bar — a rejected row gets none of it: there is no task
@@ -2745,7 +2732,7 @@ export function DemoLogPanel({ row, tab, onTab, onSelect, onOpenPanel, checkedId
       )}
 
       {/* The two typed exits from Write parked. There is no third. */}
-      <ParkResolveDialog
+      <ParkResolveDialog key={JSON.stringify([parkPending?.row.id, parkPending?.action.command])}
         pending={parkPending}
         onClose={() => setParkPending(null)}
         onAction={onAction}

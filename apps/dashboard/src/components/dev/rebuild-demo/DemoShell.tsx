@@ -1,3 +1,4 @@
+import { useScopedState } from "@/components/hooks/useScopedState";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type SVGProps } from "react";
 import {
   Activity,
@@ -1722,17 +1723,8 @@ function SessionCard({ s, tick }: { s: DemoSession; tick: number }) {
  */
 function AddWorkersDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [workflowId, setWorkflowId] = useState<DemoWorkflowId>(WORKER_SPAWN_WORKFLOWS[0].id);
-  const [count, setCount] = useState(1);
-  const [result, setResult] = useState<WorkerSpawnResult | null>(null);
-
-  // A fresh open is a fresh ask. Leaving the previous vector on screen would
-  // put an answer above a question that has not been asked yet.
-  useEffect(() => {
-    if (!open) return;
-    setResult(null);
-    setCount(1);
-  }, [open]);
-  useEffect(() => setResult(null), [workflowId]);
+  const [count, setCount] = useScopedState(open, 1);
+  const [result, setResult] = useScopedState<WorkerSpawnResult | null>(open, null);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1741,7 +1733,7 @@ function AddWorkersDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <div className="flex flex-col gap-[var(--ds-space-loose)]">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-[var(--ds-space-base)]">
               <Field label="Workflow">
-                <Select value={workflowId} onChange={(e) => setWorkflowId(e.target.value as DemoWorkflowId)}>
+                <Select value={workflowId} onChange={e => { setWorkflowId(e.target.value as DemoWorkflowId); setResult(null); }}>
                   {WORKER_SPAWN_WORKFLOWS.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.label}

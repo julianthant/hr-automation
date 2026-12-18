@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useState, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import type { TrackerEntry, RunInfo } from "@/components/shared/types";
 
 interface UseRunsForMergedEntryInput {
@@ -10,7 +10,7 @@ interface UseRunsForMergedEntryInput {
 
 interface UseRunsForMergedEntryResult {
   runs: RunInfo[];
-  setRuns: Dispatch<SetStateAction<RunInfo[]>>;
+  setRuns: (runs: RunInfo[]) => void;
   activeRunId: string | null;
   setActiveRunId: Dispatch<SetStateAction<string | null>>;
   /**
@@ -45,12 +45,11 @@ export function useRunsForMergedEntry({
   // Latest `runs`, mirrored outside React state so a partial-failure refetch
   // (an async .then, not a functional setState updater) can read the PRIOR
   // value to fall back a failed member's entries instead of dropping them.
-  // Kept in sync via the effect below regardless of what set `runs` (this
-  // hook's own fetch, or an external `setRuns` call like LogPanel's delete).
   const runsRef = useRef<RunInfo[]>([]);
-  useEffect(() => {
-    runsRef.current = runs;
-  }, [runs]);
+  const replaceRuns = useCallback((next: RunInfo[]) => {
+    runsRef.current = next;
+    setRuns(next);
+  }, []);
 
   // Stable request key: encodes the (id, runId) pair for each member, sorted
   // oldest-first by firstSeen. Excludes status and step — those change every
@@ -200,5 +199,5 @@ export function useRunsForMergedEntry({
   // the per-member id/runId tuples; if workflow identity itself changed we'd
   // see a different requestKey anyway.
 
-  return { runs, setRuns, activeRunId, setActiveRunId, runsError };
+  return { runs, setRuns: replaceRuns, activeRunId, setActiveRunId, runsError };
 }

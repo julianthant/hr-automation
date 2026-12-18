@@ -85,7 +85,16 @@ export type OcrReviewPrepApiSnapshot = {
 
 const OcrReviewPrepApiContext = createContext<OcrReviewPrepApiSnapshot | null>(null);
 
-export function OcrReviewPrepProvider({
+function reviewKey(entry: TrackerEntry | null) {
+  const id = entry?.id;
+  return JSON.stringify([id, entry?.runId ?? id, entry && resolveOcrConfigForEntry(entry)?.formKind]);
+}
+
+export function OcrReviewPrepProvider(props: OcrReviewPrepProviderProps) {
+  return <PrepSession key={reviewKey(props.active ? props.entry : null)} {...props} />;
+}
+
+function PrepSession({
   active,
   entry,
   onClose,
@@ -275,7 +284,11 @@ setOcrDownstreamRenderer("i9", ({ record, lookupTracker }) =>
  * Legacy stacked layout (toolbar + body). Prefer {@link OcrReviewPrepProvider} +
  * {@link OcrReviewPrepToolbar} / {@link OcrReviewPrepBody} so the toolbar can sit in LogPanel's Preview header.
  */
-export function OcrReviewPane({ entry, onClose, onReupload }: OcrReviewPaneProps) {
+export function OcrReviewPane(props: OcrReviewPaneProps) {
+  return <StackedReview key={reviewKey(props.entry)} {...props} />;
+}
+
+function StackedReview({ entry, onClose, onReupload }: OcrReviewPaneProps) {
   const api = useOcrReviewPrepApi(true, entry, onClose, onReupload);
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-card">
@@ -314,26 +327,14 @@ function useOcrReviewPrepApi(
   const baseRecords = useMemo(() => data?.records ?? [], [data]);
   const storageKey = cfg ? cfg.editsKey({ sessionId, runId }) : "";
 
-  const [localEdits, setLocalEdits] = useState<Record<number, AnyPreviewRecord>>(() =>
-    loadPrepStorage(storageKey).edits,
-  );
-  const [removedRecordIndices, setRemovedRecordIndices] = useState<Set<number>>(() =>
-    loadPrepStorage(storageKey).removed,
-  );
-
-  useEffect(() => {
-    if (!storageKey) return;
-    const next = loadPrepStorage(storageKey);
-    setLocalEdits(next.edits);
-    setRemovedRecordIndices(next.removed);
-  }, [storageKey]);
+  const [stored] = useState(() => loadPrepStorage(storageKey));
+  const [localEdits, setLocalEdits] = useState(stored.edits);
+  const [removedRecordIndices, setRemovedRecordIndices] = useState(stored.removed);
 
   const [submitting, setSubmitting] = useState(false);
-  useEffect(() => { setSubmitting(false); }, [sessionId, runId]);
   const [researchingIndices, setResearchingIndices] = useState<Set<number>>(new Set());
   // verify per-check relookup pending — keyed `${recordIndex}:${lookup}`.
   const [relookupPending, setRelookupPending] = useState<Set<string>>(new Set());
-  useEffect(() => { setRelookupPending(new Set()); }, [sessionId, runId]);
   const [markedBlankPages, setMarkedBlankPages] = useState<Set<number>>(new Set());
   const {
     summary: dependencySummary,
@@ -349,14 +350,12 @@ function useOcrReviewPrepApi(
   const [previewStatusByPage, setPreviewStatusByPage] = useState<
     Record<number, PreviewPageStatus | undefined>
   >({});
-  useEffect(() => { setPreviewStatusByPage({}); }, [sessionId, runId]);
   // Operator opt-in: fetch every source page now instead of waiting for the
   // scroll to bring each one near the viewport. Approval gates on every page
   // having RENDERED, so on a 30+ page pile the gate otherwise costs a full
   // manual scroll. This does not weaken the gate — a page that fails to
   // render still blocks approval, it just stops being busywork to find out.
   const [eagerLoadPreviews, setEagerLoadPreviews] = useState(false);
-  useEffect(() => { setEagerLoadPreviews(false); }, [sessionId, runId]);
   const handlePreviewStatusChange = useCallback((page: number, status: PreviewPageStatus) => {
     setPreviewStatusByPage((prev) => (prev[page] === status ? prev : { ...prev, [page]: status }));
   }, []);

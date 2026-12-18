@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ArrowDownToLine,
@@ -177,9 +177,7 @@ export function DemoArchivePage({
    */
   const selected = visible.find((run) => run.runId === selectedId) ?? visible[0] ?? null;
 
-  useEffect(() => {
-    if (selected && selected.runId !== selectedId) setSelectedId(selected.runId);
-  }, [selected, selectedId]);
+  if (selected && selected.runId !== selectedId) setSelectedId(selected.runId);
 
   // Sections are the BUMPS that swept these runs, derived after the sort so the
   // two controls stay independent, and collapsible so a sweep of 400 costs one
@@ -363,7 +361,7 @@ export function DemoArchivePage({
 
           {/* ---- the self-contained snapshot ---- */}
           {selected ? (
-            <ArchivedRunDetail
+            <ArchivedRunDetail key={selected.runId}
               run={selected}
               relaunch={relaunch?.runId === selected.runId ? relaunch.result : null}
               onRelaunch={() => setConfirming(selected)}
@@ -856,11 +854,6 @@ function ArchivedRunDetail({
   const [tab, setTab] = useState<ArchiveTab>("summary");
   const [openCapture, setOpenCapture] = useState<number | null>(null);
   const { toast } = useToasts();
-
-  useEffect(() => {
-    setTab("summary");
-    setOpenCapture(null);
-  }, [run.runId]);
 
   const workflow = DEMO_WORKFLOWS[run.workflowId];
   const olderMajor = run.workflowVersion < workflow.version;

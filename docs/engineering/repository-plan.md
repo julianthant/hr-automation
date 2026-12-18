@@ -21,10 +21,40 @@ This table tracks work on the development branches. It does not describe what a 
 - [x] Add the [size budgets and source rules](codebase-conventions.md#change-limits) for new and modified code. Keep the fast local check, staged check and architecture tests aligned.
 - [x] Split capture geometry out of the browser session and person matching out of the UCPath transaction driver. Keep callers and behavior covered.
 - [x] Remove the local calendar effect. Enforce library ownership at the dependency boundary. A local wrapper is application code.
-- [ ] Migrate remaining effects by behavior. Start with derived state and actions, then subscriptions, then browser resources. Verify cleanup on unmount, navigation, retry and cancellation. Do not replace an effect with a renamed wrapper.
+- [x] Step 11A moved derived state, drafts, resets and actions into the owning state transitions. See the [effect inventory](#step-11a-dashboard-state).
+- [ ] Migrate the remaining subscriptions and browser resources. Verify cleanup on unmount, navigation, retry and cancellation. Do not replace an effect with a renamed wrapper.
 - [ ] Move existing rationale into focused tests or documentation. Replace directive-driven checks before deleting their markers, including selector exceptions, type-error tests and compiler directives. Block new comments in the meantime.
 
 Check with `npm run check:architecture`, `npm run typecheck:all`, `npm run test:architecture`, `npm test`, the test lint check, the dashboard build and the isolated browser test. Use synthetic records. Never start live workflows to validate repository cleanup.
+
+### Step 11A dashboard state
+
+Count local calls in TS and TSX under `apps/dashboard/src` with `rg -n 'useEffect\(' apps/dashboard/src -g '*.ts' -g '*.tsx'`. The starting revision is `14b38b1c`. The rule covers local wrappers, hooks, editor and demo code. Installed library internals stay with their vendors.
+
+| Surface | Before | Removed | Remaining | Files before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard outside the editor and demos | 65 | 21 | 44 | 28 → 25 |
+| Workflow editor | 16 | 7 | 9 | 7 → 6 |
+| Rebuild demo including local primitives | 39 | 19 | 20 | 14 → 9 |
+| Total | 120 | 47 | 73 | 49 → 40 |
+
+- **Dashboard** resolves merged bookmarks within the active queue scope and persists sort choices in the change handler. Saved notification preferences apply on a successful settings read. Drafts survive closing and reopening. A new source snapshot resets only its own edits. Each upload opens with a fresh form. Confirmed roster availability and an explicit user choice determine the source. Locked and OnBase form types derive from the workflow and document.
+- **Run detail** keeps log filters separate from fullscreen state. Clearing a deep link preserves the selected tab. An unavailable tab or screenshot filter falls back once. The active preview owns OCR review state by session and attempt. Run deletion updates the prior history used by partial fetch failures. Late draft updates cannot write into a later visit to the same key.
+- **Editor and demos** scope edits to the current data, keep manual graph positions and custom edges across projection changes and read the graph when generating a scaffold. Demo history owns the panel, row and tab together. Row changes clear only the relevant review, evidence, resolution and selection state. Launcher inputs start fresh while contract reloads persist.
+
+#### Remaining work by behavior
+
+| Owner | Calls | Next check |
+| --- | ---: | --- |
+| Dashboard subscriptions and listeners | 10 | Migrate the three resource-factory subscriptions, sessions and SSE history. Preserve first and last subscriber behavior, hidden windows, reconnect and run changes. Test keyboard teardown in App, queue, drawer and lightbox, plus Duo refresh on focus. |
+| Dashboard requests and file resources | 17 | Cover App prefetch, workflow definitions and retry, preflight, account status, two inbox reads, search, launch planning, SharePoint listing, five upload reads and refreshes, dependencies, merged runs and screenshots. Keep request ownership through cancellation, partial failure, date switches and late completion. Run selection and error fallback still share the pooled request generation. Duplicate results and page counts belong to the selected files. |
+| Browser state and timing | 14 | Cover URL and title, drawer storage, resource interval, settings focus, log scroll, lightbox scroll, prep cursor, two OCR persistence and visibility calls and four PDF preview calls. Keep the page load signal paired with image completion and timeout so approval stays gated. Verify pending edits on page hide and rapid tab changes. |
+| Dashboard notifications | 3 | Unknown workflow fallback and its warning still run together after registry load. Move both to registry resolution and navigation together to avoid missing or repeating the warning. Preserve status and browser-health edge detection without replaying historical notifications. |
+| Editor | 9 | Three reads load the list, design and Data Bank. Three canvas calls own motion preference, focus and fit. Keep the hotspot timer cancellable. The two dirty callbacks form a host lifecycle contract covering draft changes, callback replacement and clean unmount. Move them with the leave guard. |
+| Demo listeners and timing | 10 | Cover keyboard and pointer listeners in the shell, search, evidence and root, the context media query, the heartbeat, queue announcement timeout, shell entrance and focus, and search focus. |
+| Demo overlays and log anchors | 10 | Cover five primitive calls for modal presence, animation, toast cleanup and focus. Test the log observer and two jumps after the target mounts, root row scrolling and scripted notification arrival once per tick. |
+
+The source guard compares whole calls. Keep the remaining mixed calls intact until their resource or host lifecycle can move with them. Later Step 11 work still includes directive replacements and comment cleanup. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root. Step 11A changes neither dependencies nor installation.
 
 ## 2. Replace the instruction tree and retire lessons
 

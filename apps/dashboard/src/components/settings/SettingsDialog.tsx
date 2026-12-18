@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useScopedState } from "@/components/hooks/useScopedState";
 import { useSettingsContext } from "@/components/hooks/useSettings";
 import { Dialog, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import {
@@ -161,21 +162,9 @@ export function SettingsDialog({
   const activeSection = visit.id;
   const scrollPositions = useRef(new Map<SectionId, number>());
   const content = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<OperatorSettings>(DEFAULT_OPERATOR_SETTINGS);
+  const [draft, setDraft] = useScopedState(settings, settings ?? DEFAULT_OPERATOR_SETTINGS);
   const [saveStatus, setSaveStatus] = useState("");
-
-  useEffect(() => {
-    if (settings) setDraft(cloneOperatorSettings(settings));
-  }, [settings]);
-
-  useEffect(() => {
-    if (settings && configuration?.state === "valid" && configuration.override.notifications) {
-      onNotifySettingsChange(settings.notifications);
-    }
-  }, [settings, configuration, onNotifySettingsChange]);
-
-  const [alerts, setAlerts] = useState(notifySettings);
-  useEffect(() => { setAlerts(notifySettings); }, [notifySettings]);
+  const [alerts, setAlerts] = useScopedState(notifySettings, notifySettings);
   const isDirty = Boolean(settings && (
     selection || alerts.failure !== notifySettings.failure || alerts.awaitingReview !== notifySettings.awaitingReview ||
     settings.operator.timekeeperName !== draft.operator.timekeeperName ||

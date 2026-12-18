@@ -32,8 +32,7 @@ import { AUTO_WORKERS, workerChoiceToParam, type WorkerChoice } from "@/lib/run-
 import { getOperatorSession } from "@/lib/operator-auth";
 import { MODAL_FOOTER_CONTROL_HEIGHT, WorkerStepper } from "@/components/shared/WorkerStepper";
 import { useSharePointStatus } from "@/components/hooks/useSharePointStatus";
-
-type RosterMode = "download" | "existing" | "wait" | "none";
+import { resolveRosterChoice, type RosterChoice, type RosterMode } from "./roster-choice";
 
 async function sha256OfFile(file: File): Promise<string> {
   const buf = await file.arrayBuffer();
@@ -97,7 +96,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
 
   const [files, setFiles] = useState<File[]>([]);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rosterMode, setRosterMode] = useState<RosterMode>("existing");
+  const [choice, setChoice] = useState<RosterChoice>({ mode: "existing", source: "auto" });
   // Which local roster file to use when rosterMode is "existing". `null` means
   // "the latest" (the resolved pick tracks the top of the list as new rosters
   // land); a path pins a specific file. Resolution to a concrete listing is
@@ -105,11 +104,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   // list falls back to the latest, and the file dropdown always displays the
   // resolved file, so what's shown is always what's submitted.
   const [selectedRosterPath, setSelectedRosterPath] = useState<string | null>(null);
-  // Whether the current rosterMode was picked by the OPERATOR (dropdown pick)
-  // or auto-applied by the flip effect below. Only an auto-applied
-  // download/wait may be flipped back to "existing" when rosters load —
-  // overriding an operator's deliberate choice would be its own bug.
-  const rosterModeSource = useRef<"auto" | "user">("auto");
   const rosters = useRosters();
   // Whether the LAST /api/rosters fetch attempt failed. `rosters` alone can't
   // distinguish "confirmed empty directory" from "the request errored" — both
@@ -120,10 +114,9 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pickedFormType, setFormType] = useState<string | null>(effectiveLockedFormType ?? null);
+  const [pickedFormType, setFormType] = useState<string | null>(null);
   const formOptionsCache = useFormTypes();
   const formOptions = useMemo<FormTypeOption[]>(() => formOptionsCache ?? [], [formOptionsCache]);
-  const formType = pickedFormType ?? (showOnbaseDocType ? null : formOptions[0]?.formType ?? null);
   // Per-file duplicate-check results. Each entry is a picked file whose hash
   // matched at least one prior run; `fileName` lets the banner say WHICH file is
   // a duplicate in a multi-file upload. Single-file uploads still produce a
@@ -148,9 +141,8 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const sharePointStatus = useSharePointStatus(open && effectiveShowRoster);
   const file = files[0] ?? null;
 
-  useEffect(() => {
-    if (open && effectiveLockedFormType) setFormType(effectiveLockedFormType);
-  }, [open, effectiveLockedFormType]);
+  const onbase = resolveOnbaseModalFormType({ open, showOnbaseDocType, onbaseDocType });
+  const formType = onbase.apply ? onbase.formType : effectiveLockedFormType ?? pickedFormType ?? formOptions[0]?.formType ?? null;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLLabelElement>(null);
 
@@ -208,27 +200,9 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   // ever populated from a successful response — a failed fetch leaves it as
   // `null` (caught by the early return here) or unchanged from its last
   // confirmed value, never collapsed to `[]` (see resource-factory.ts).
-  useEffect(() => {
-    if (!rosters) return;
-    if (rosters.length === 0 && rosterMode === "existing") {
-      rosterModeSource.current = "auto";
-      setRosterMode(sharePointWaitAvailable ? "wait" : "download");
-      return;
-    }
-    if (rosterMode === "wait" && !sharePointWaitAvailable) {
-      rosterModeSource.current = "auto";
-      setRosterMode(rosters.length > 0 ? "existing" : "download");
-      return;
-    }
-    // Flip BACK to the local roster once rosters load, but only when the
-    // current download/wait choice was auto-applied above (a momentarily
-    // empty useRosters() on open used to strand the modal on a silent
-    // SharePoint download while the operator believed "Use latest roster"
-    // was in effect — E2E-006). An operator-clicked choice is never undone.
-    if (rosters.length > 0 && rosterMode !== "existing" && rosterModeSource.current === "auto") {
-      setRosterMode("existing");
-    }
-  }, [rosters, rosterMode, sharePointWaitAvailable]);
+  const resolvedChoice = resolveRosterChoice(choice, rosters?.length, sharePointWaitAvailable);
+  if (choice !== resolvedChoice) setChoice(resolvedChoice);
+  const rosterMode = resolvedChoice.mode;
 
   // Duplicate-check effect — hash EACH picked PDF and ask the server whether
   // we've seen it before. Runs per-file so a bulk (multi-file) upload doesn't
@@ -288,42 +262,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
     if (!open || !showFormType || effectiveLockedFormType) return;
     refreshFormTypes();
   }, [open, showFormType, effectiveLockedFormType]);
-
-  // OnBase: the document-type dropdown drives the OCR formType. Keyed on `open`
-  // (ISS-001, 2026-06-24) — the close-reset effect nulls formType and also runs
-  // on initial mount while open=false; without re-deriving on open the modal
-  // reopens with formType=null and handleSubmit's `!formType` guard makes Run a
-  // silent no-op (the whole OnBase workflow was unstartable). The gating +
-  // derivation live in `resolveOnbaseModalFormType` so they are unit-pinned.
-  useEffect(() => {
-    const resolved = resolveOnbaseModalFormType({ open, showOnbaseDocType, onbaseDocType });
-    if (resolved.apply) setFormType(resolved.formType);
-  }, [open, showOnbaseDocType, onbaseDocType]);
-
-  // Reset form state on close. Rosters cache is module-global (see
-  // useRosters) so we don't reset it here — it's reused across opens.
-  useEffect(() => {
-    if (open) return;
-    setFiles([]);
-    setPageCount(null);
-    setSubmitting(false);
-    setProgress(null);
-    setError(null);
-    setDuplicateGroups([]);
-    setRosterMode("existing");
-    setSelectedRosterPath(null);
-    setDryRun(false);
-    setOathUploadMode("full");
-    setWorkerChoice(AUTO_WORKERS);
-    // Reset the form-type pick so the standalone-OCR modal re-defaults on the
-    // next open (the default-select effect is gated on `!formType`); a locked
-    // form-type re-injects via the `open && effectiveLockedFormType` effect.
-    setFormType(effectiveLockedFormType ?? null);
-    // Drop the seen-SharePoint-completion marker so reopening after a completed
-    // download re-fires the roster-refresh side-effect on the next poll instead
-    // of treating that completion as already handled.
-    seenSharePointCompletionTs.current = null;
-  }, [open, effectiveLockedFormType]);
 
   if (!config) {
     return null;
@@ -684,10 +622,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
                 <select
                   id="roster-source"
                   value={rosterMode}
-                  onChange={(e) => {
-                    rosterModeSource.current = "user";
-                    setRosterMode(e.target.value as RosterMode);
-                  }}
+                  onChange={e => setChoice({ source: "user", mode: e.target.value as RosterMode })}
                   disabled={submitting}
                   className="w-full h-9 rounded-md border border-border bg-secondary/40 px-2.5 text-[13px] text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >

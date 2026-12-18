@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { resolveQueueSelection } from "./lib/dashboard-selection";
 import { Toaster } from "./relay/Toaster";
 import { toast } from "./lib/notify";
 import { notify, NOTIFY_KINDS, type NotificationEntityRef } from "./lib/notifications";
@@ -57,8 +58,6 @@ import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { ConfigurationFaultBanner } from "./components/settings/ConfigurationFaultBanner";
 import {
   fireDesktopNotification,
-  readNotifySettings,
-  writeNotifySettings,
 } from "./lib/desktop-notifications";
 
 import type { TrackerEntry as TrackerEntryJsonl } from "@hr-automation/domain/tracker-entry";
@@ -112,11 +111,9 @@ function mapsEqual(a: Map<string, string>, b: Map<string, string>): boolean {
 export function App() {
   const initial = useMemo(readUrlState, []);
   const [workflow, setWorkflow] = useState(initial.workflow);
-  const [selectedId, setSelectedId] = useState<string | null>(initial.selectedId);
+  const [requestedId, setSelectedId] = useState<string | null>(initial.selectedId);
   const [reviewingPrepId, setReviewingPrepId] = useState<string | null>(null);
-  const [ocrPreviewVisible, setOcrPreviewVisible] = useState(false);
   const [operationQueueParentRunId, setOperationQueueParentRunId] = useState<string | null>(null);
-  const [runModalOpen, setRunModalOpen] = useState(false);
   const [runModalReuploadFor, setRunModalReuploadFor] = useState<{ sessionId: string; previousRunId: string } | undefined>(undefined);
   const [date, setDate] = useState(initial.date);
   const [queueSortMode, setQueueSortMode] = useState<QueueSortMode>(() =>
@@ -132,7 +129,7 @@ export function App() {
 
   // Desktop notifications: settings (persisted) + a per-entry awaiting-review
   // edge tracker + a stable ref to the row-select handler for click-to-focus.
-  const [notifySettings, setNotifySettings] = useState(readNotifySettings);
+  const { notifySettings, changeNotifications } = useSettingsContext();
   const notifySettingsRef = useRef(notifySettings);
   notifySettingsRef.current = notifySettings;
   const reviewNotifiedRef = useRef<Map<string, boolean>>(new Map());
@@ -173,18 +170,14 @@ export function App() {
     setWorkflow(fallback);
   }, [registered, workflow]);
 
-  // Sync state to URL so refresh preserves selection
-  useEffect(() => {
-    syncUrlState(workflow, selectedId, date);
-  }, [workflow, selectedId, date]);
-
-  useEffect(() => {
+  const changeSort = useCallback((mode: QueueSortMode) => {
+    setQueueSortMode(mode);
     try {
-      localStorage.setItem(QUEUE_SORT_STORAGE_KEY, queueSortMode);
+      localStorage.setItem(QUEUE_SORT_STORAGE_KEY, mode);
     } catch {
       /* ignore */
     }
-  }, [queueSortMode]);
+  }, []);
 
   // SSE entries
   const { entries, entriesKey, workflows, wfCounts, wfQueuedCounts, failureCounts, connected, loading } = useEntries(workflow, date);
@@ -236,17 +229,13 @@ export function App() {
   //
   // Batch queue drill-in lists every delegated row by id — including merge
   // siblings — so never rewrite selection away from those ids while scoped.
+  const selectedId = resolveQueueSelection(requestedId, mergeGroups, operationMemberIds);
+  if (selectedId !== requestedId) setSelectedId(selectedId);
+
+  // Sync state to URL so refresh preserves selection
   useEffect(() => {
-    if (!selectedId) return;
-    if (dedupedEntries.some((e) => e.id === selectedId)) return;
-    if (operationMemberIds?.has(selectedId)) return;
-    for (const g of mergeGroups) {
-      if (g.siblings.some((s) => s.id === selectedId)) {
-        setSelectedId(g.primary.id);
-        return;
-      }
-    }
-  }, [selectedId, dedupedEntries, mergeGroups, operationMemberIds]);
+    syncUrlState(workflow, selectedId, date);
+  }, [workflow, selectedId, date]);
 
   const selectedEntry = useMemo(() => {
     if (!selectedId) return null;
@@ -486,13 +475,6 @@ export function App() {
   // persists across open/close; Save commits, Revert discards).
   const handleShowSettings = useCallback(() => show(), [show]);
 
-  // Notification preferences live in App (the status-transition effect reads
-  // them) but are EDITED from the Settings page's Notifications section.
-  const handleNotifySettingsChange = useCallback((s: typeof notifySettings) => {
-    setNotifySettings(s);
-    writeNotifySettings(s);
-  }, []);
-
   const handleDateChange = useCallback((d: string) => {
     setDate(d);
     setOperationQueueParentRunId(null);
@@ -598,11 +580,7 @@ export function App() {
     [workflow, handleWorkflowChange],
   );
   const handleReupload = useCallback(
-    (reuploadFor: { sessionId: string; previousRunId: string }) => {
-      setRunModalReuploadFor(reuploadFor);
-      setRunModalOpen(true);
-    },
-    [],
+    (target: { sessionId: string; previousRunId: string }) => setRunModalReuploadFor(target), [],
   );
   const handleEnterOperationQueue = useCallback((parentRunId: string) => {
     // One batch view at a time — drilling into another batch while scoped would
@@ -748,20 +726,6 @@ export function App() {
       </WorkspaceRail>
       <main className="relay-main min-h-0 flex flex-1 flex-col">
       <ConfigurationFaultBanner onOpenSettings={handleShowSettings} />
-      <OcrReviewPrepProvider
-        active={Boolean(
-          selectedEntry &&
-            selectedEntry.workflow === "ocr" &&
-            selectedEntry.data?.mode === "prepare" &&
-            ocrPreviewVisible,
-        )}
-        entry={selectedEntry ?? null}
-        onClose={() => setReviewingPrepId(null)}
-        onReupload={(reuploadFor) => {
-          setRunModalReuploadFor(reuploadFor);
-          setRunModalOpen(true);
-        }}
-      >
       <div className="flex flex-1 overflow-hidden">
         {showOverview ? (
           <OverviewPanel
@@ -810,7 +774,7 @@ export function App() {
           onOpenOperationPreview={handleOpenOperationPreview}
           loading={loading}
           queueSortMode={queueSortMode}
-          onQueueSortModeChange={setQueueSortMode}
+          onQueueSortModeChange={changeSort}
           onDateChange={handleDateChange}
           busyCount={prepareBusyCount}
           onStartRun={getInputRunConfig(workflow) || isRunModalEnabled(workflow) ? () => launch({ workflow }) : undefined}
@@ -883,7 +847,13 @@ export function App() {
               previewAvailable={isPrepEntry}
               previewHeaderSlot={isPrepEntry ? renderOcrPrepToolbar : undefined}
               previewSlot={isPrepEntry ? renderOcrPrepBody : undefined}
-              onPreviewVisibleChange={setOcrPreviewVisible}
+              wrapPreview={children => (
+                <OcrReviewPrepProvider active entry={selectedEntry}
+                  onClose={() => setReviewingPrepId(null)}
+                  onReupload={handleReupload}>
+                  {children}
+                </OcrReviewPrepProvider>
+              )}
               defaultTab={wantsPreview && reviewingPrepId ? "preview" : undefined}
             />
           );
@@ -892,7 +862,6 @@ export function App() {
         </ResizablePanelGroup>
         )}
       </div>
-      </OcrReviewPrepProvider>
       <TerminalDrawer sessionSlot={sessionSlot} connected={connected} viewingHistory={date !== dateLocal()} queuedCounts={wfQueuedCounts} />
       </main>
       {runDialog}
@@ -901,18 +870,15 @@ export function App() {
         open={showSettings}
         onOpenChange={setShowSettings}
         notifySettings={notifySettings}
-        onNotifySettingsChange={handleNotifySettingsChange}
+        onNotifySettingsChange={changeNotifications}
       />
       {/* Reupload RunModal — opened by the Reupload action in the OCR review toolbar */}
-      <RunModal
-        open={runModalOpen}
-        onOpenChange={(open) => {
-          setRunModalOpen(open);
-          if (!open) setRunModalReuploadFor(undefined);
-        }}
+      {runModalReuploadFor && <RunModal
+        open
+        onOpenChange={open => { if (!open) setRunModalReuploadFor(undefined); }}
         workflow="ocr"
         reuploadFor={runModalReuploadFor}
-      />
+      />}
     </div>
     </TerminalDrawerProvider>
     </RunLaunchContext.Provider>

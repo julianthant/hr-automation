@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useScopedState } from "@/components/hooks/useScopedState";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Play,
   Loader2,
@@ -185,15 +186,9 @@ export function EditDataTab({ workflow, entry, runId, date }: EditDataTabProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
-  const [values, setValues] = useState<Record<string, string>>(initial);
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [values, setValues] = useScopedState(resetKey, initial);
+  const [touched, setTouched] = useScopedState<Record<string, boolean>>(resetKey, {});
   const [pending, setPending] = useState<PendingAction>(null);
-
-  // Reset when the entry identity / editable set changes, not on every SSE ref.
-  useEffect(() => {
-    setValues(initial);
-    setTouched({});
-  }, [initial, resetKey]);
 
   if (!entry) {
     return <EmptyEditState>Select a row to edit its data.</EmptyEditState>;

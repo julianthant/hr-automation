@@ -857,11 +857,6 @@ export function ReceiptCapturesSection({ row }: { row: DemoRow }) {
   const [open, setOpen] = useState<number | null>(null);
   const { toast } = useToasts();
 
-  useEffect(() => {
-    setKind("all");
-    setOpen(null);
-  }, [row.id]);
-
   const present = KIND_ORDER.filter((k) => captures.some((c) => c.kind === k));
   const active = present.includes(kind as DemoCaptureKind) ? kind : "all";
   const shown = active === "all" ? captures : captures.filter((c) => c.kind === active);

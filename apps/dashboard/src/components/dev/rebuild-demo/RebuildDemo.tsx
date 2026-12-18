@@ -1,4 +1,5 @@
 import type { CSSProperties, MutableRefObject } from "react";
+import { useScopedState } from "@/components/hooks/useScopedState";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanelRight } from "lucide-react";
 import { DemoLogPanel, tabsFor, type DemoTab } from "./DemoLogPanel";
@@ -54,6 +55,7 @@ import {
   initNavHistory,
   navDestinationLabel,
   pushPlace,
+  selectPlace,
   type DemoNavHistory,
 } from "./demo-nav-history";
 import {
@@ -106,7 +108,14 @@ export function RebuildDemo() {
   // Graphite Warm / Paper Ink — one product, two compositions. Owned here
   // because the attribute belongs on the demo's root, not on a leaf.
   const { theme, toggleTheme } = useDemoTheme();
-  const [selectedId, setSelectedId] = useState("oath-summer");
+  const [navHistory, setNavHistory] = useState<DemoNavHistory>(() =>
+    initNavHistory({ workflow: DEFAULT_WORKFLOW, rowId: "oath-summer", tab: null }),
+  );
+  const { workflow: activeWorkflow, rowId: selectedId, tab: currentTab } = navHistory.places[navHistory.index];
+  const tab = currentTab as DemoTab | null;
+  function setTab(next: DemoTab) {
+    setNavHistory(prev => pushPlace(prev, { ...prev.places[prev.index], tab: next }));
+  }
   const [shellView, setShellView] = useState<DemoShellView>("queue");
   /**
    * Which Settings section the gear opens on. The gear itself always lands on
@@ -115,7 +124,6 @@ export function RebuildDemo() {
    * page that holds the same list.
    */
   const [settingsSection] = useState<SettingsSectionKey>("general");
-  const [activeWorkflow, setActiveWorkflow] = useState(DEFAULT_WORKFLOW);
   // Floating window · icon · docked sidebar, persisted. The 200px column is a
   // choice now rather than a tax, and the default costs the panels nothing.
   const { mode: panelMode, setMode: setPanelMode, cycleMode: cyclePanelMode, opened: panelOpened } = useWorkflowPanelMode();
@@ -131,7 +139,6 @@ export function RebuildDemo() {
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
     () => new Set(Object.values(DEMO_ROWS).filter((r) => r.rowType === "group" && groupNeedsExpanding(r)).map((r) => r.id)),
   );
-  const [tab, setTab] = useState<DemoTab | null>(null);
   const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(
     () => new Set(Object.values(DEMO_ROWS).filter((r) => r.checkedByDefault).map((r) => r.id)),
   );
@@ -159,7 +166,7 @@ export function RebuildDemo() {
   // ---- sort + bulk selection --------------------------------------------
   const [sort, setSort] = useState<DemoSortKey>("attention");
   const [selectMode, setSelectMode] = useState(false);
-  const [bulkIds, setBulkIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [bulkIds, setBulkIds] = useScopedState<ReadonlySet<string>>(JSON.stringify([activeWorkflow, filter]), new Set());
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
 
   /**
@@ -199,9 +206,8 @@ export function RebuildDemo() {
   }, []);
   const liveCount = Math.min(Math.floor(tick / 4), LIVE_SEQUENCE.length);
 
-  const select = useCallback((id: string) => {
-    setSelectedId(id);
-    setTab(null); // state-driven default re-applies per row
+  const select = useCallback((id: string, workflow?: string) => {
+    setNavHistory(prev => selectPlace(prev, workflow ?? prev.places[prev.index].workflow, id, DEMO_ROWS[id]?.wfLabel, null));
   }, []);
 
   const dispatchCommand = useCallback(
@@ -228,10 +234,9 @@ export function RebuildDemo() {
       if (action.kind === "navigation") {
         if (action.navigate?.kind === "drill") setView({ kind: "drill", groupId: row.id });
         else if (action.navigate?.kind === "panel" && action.navigate.workflow && action.navigate.runId) {
-          setActiveWorkflow(action.navigate.workflow);
           setFilter("all");
           setView({ kind: "queue" });
-          select(action.navigate.runId);
+          select(action.navigate.runId, action.navigate.workflow);
         } else select(row.id);
         return;
       }
@@ -280,19 +285,12 @@ export function RebuildDemo() {
   /** the top-level rows on screen right now — all Select all may ever take */
   const bulkCandidates = useMemo(() => scopedRows.filter((r) => rowInBucket(r, filter)), [scopedRows, filter]);
 
-  // A selection you cannot see is a bulk command you cannot predict, so the
-  // target set is dropped whenever the view it was made in changes.
-  useEffect(() => {
-    setBulkIds(new Set());
-  }, [activeWorkflow, filter]);
-
   /** open another Workflow Panel entry and land on a specific row inside it */
   const openPanel = useCallback(
     (workflow: string, id: string) => {
-      setActiveWorkflow(workflow);
       setFilter("all");
       setView({ kind: "queue" });
-      select(id);
+      select(id, workflow);
     },
     [select],
   );
@@ -328,8 +326,7 @@ export function RebuildDemo() {
       const inPanel = rows.find((r) => r.wfLabel === activeWorkflow);
       const landing = inPanel ?? rows[0];
       if (!landing) return;
-      if (!inPanel) setActiveWorkflow(landing.wfLabel);
-      select(landing.id);
+      select(landing.id, landing.wfLabel);
     },
     [select, selectedId, activeWorkflow],
   );
@@ -364,7 +361,7 @@ export function RebuildDemo() {
           return next;
         }),
     }),
-    [select, openPanel, runAction],
+    [select, openPanel, runAction, setBulkIds],
   );
 
   const toggleChecked = useCallback((id: string) => {
@@ -377,64 +374,23 @@ export function RebuildDemo() {
   }, []);
 
   const changeWorkflow = useCallback((label: string) => {
-    setActiveWorkflow(label);
+    setNavHistory(prev => {
+      const place = prev.places[prev.index];
+      return selectPlace(prev, label, place.rowId, DEMO_ROWS[place.rowId]?.wfLabel, place.tab);
+    });
     setView({ kind: "queue" });
   }, []);
 
-  // ---- where you have been ----------------------------------------------
-  /*
-    BACK AND FORWARD, over PLACES rather than over presses.
-
-    A place is `workflow + row + tab` (`demo-nav-history.ts`), and the history
-    is recorded by OBSERVING those three rather than by asking every navigation
-    call site to remember to log itself. That is the whole reason the operator's
-    request is cheap to satisfy: there are already six routes that move the
-    panel (a delegation chip, a back link, the rail, search, a notification, the
-    launcher) and a seventh will be added by somebody who has never read this
-    file. An observer cannot be forgotten by a new call site; a `pushPlace()`
-    sprinkled through the handlers can, and one that is forgotten produces a
-    Back button that skips a step — which is worse than no Back button.
-
-    The ref is what stops the observer from recording its OWN moves: applying a
-    history entry changes exactly the state the effect watches, so without it
-    every Back would immediately re-push the place it just left and the history
-    would be two entries long forever.
-  */
-  const [navHistory, setNavHistory] = useState<DemoNavHistory>(() =>
-    initNavHistory({ workflow: DEFAULT_WORKFLOW, rowId: "oath-summer", tab: null }),
-  );
-  const applyingNav = useRef(false);
-
-  useEffect(() => {
-    if (applyingNav.current) {
-      applyingNav.current = false;
-      return;
-    }
-    setNavHistory((prev) => pushPlace(prev, { workflow: activeWorkflow, rowId: selectedId, tab }));
-  }, [activeWorkflow, selectedId, tab]);
-
-  const travel = useCallback(
-    (direction: "back" | "forward") => {
-      setNavHistory((prev) => {
-        const next = direction === "back" ? goBack(prev) : goForward(prev);
-        const place = currentPlace(next);
-        if (next === prev || !place) return prev;
-        applyingNav.current = true;
-        // The row's own day has to move with it, exactly as a search hit does —
-        // a place restored into the wrong date partition lands on an empty
-        // queue and reads as a broken button.
-        const row = DEMO_ROWS[place.rowId];
-        if (row) setDay(dayOfRow(row));
-        setShellView("queue");
-        setView({ kind: "queue" });
-        setActiveWorkflow(place.workflow);
-        setSelectedId(place.rowId);
-        setTab(place.tab as DemoTab | null);
-        return next;
-      });
-    },
-    [],
-  );
+  const travel = useCallback((direction: "back" | "forward") => {
+    const next = direction === "back" ? goBack(navHistory) : goForward(navHistory);
+    const place = currentPlace(next);
+    if (next === navHistory || !place) return;
+    const row = DEMO_ROWS[place.rowId];
+    if (row) setDay(dayOfRow(row));
+    setShellView("queue");
+    setView({ kind: "queue" });
+    setNavHistory(next);
+  }, [navHistory]);
 
   /** what each control will actually do, named on its face rather than guessed at */
   const navBackTo = navDestinationLabel(navHistory, "back", (id) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title);
@@ -534,33 +490,6 @@ export function RebuildDemo() {
     return () => window.removeEventListener("keydown", onKey);
   }, [view, filter, expandedGroups, sort, selectedId, select, toggleChecked, scopedRows, panelMode, setPanelMode, cyclePanelMode, modalOpen]);
 
-  /**
-   * THE DETAIL PANEL MAY ONLY SHOW A RUN FROM THE PANEL YOU ARE LOOKING AT.
-   *
-   * Switching from CRM Doc Download to Oath Signature used to leave a CRM run
-   * open in the centre column while the queue beside it held Oath Signature
-   * rows — a panel describing a run the queue does not hold, with nothing on it
-   * saying so. This product's whole discipline is that a surface never implies
-   * something untrue, and "the thing you are looking at is in the list beside
-   * it" is exactly that kind of implication.
-   *
-   * It is written as a RECONCILIATION against the truth, not as a clear on the
-   * rail's click handler, and that distinction is what keeps cross-panel
-   * navigation working: `openPanel` sets the workflow and the row together, so
-   * by the time this runs the selection IS in the new panel and it survives.
-   * A switch that leaves it behind clears it, whichever route caused the
-   * switch. The same shape as `changeDay`'s re-anchor and the bulk set's own
-   * clear, which exist for the same reason.
-   *
-   * Clearing lands on the panel's own empty state rather than on another run:
-   * auto-selecting the first row of a workflow the operator has just arrived at
-   * would open a run they never asked to see.
-   */
-  useEffect(() => {
-    const selected = DEMO_ROWS[selectedId];
-    if (selected && selected.wfLabel !== activeWorkflow) setSelectedId("");
-  }, [activeWorkflow, selectedId]);
-
   // keep the selected row visible when keyboard-navigating
   useEffect(() => {
     const el = document.querySelector(`[data-demo-row-id="${selectedId}"]`);
@@ -575,11 +504,10 @@ export function RebuildDemo() {
       setShellView("queue");
       // Land in the example's OWN panel. With no all-workflows view there is
       // nowhere neutral to open it, and the row's workflow is the honest one.
-      setActiveWorkflow(DEMO_ROWS[id]?.wfLabel ?? DEFAULT_WORKFLOW);
       setFilter("all");
       setView({ kind: "queue" });
       setDay(DEMO_ROWS[id]?.enqueuedAt.slice(0, 10) ?? DEMO_DAY);
-      select(id);
+      select(id, DEMO_ROWS[id]?.wfLabel ?? DEFAULT_WORKFLOW);
     },
     [select],
   );

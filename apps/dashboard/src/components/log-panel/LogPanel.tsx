@@ -1,6 +1,7 @@
 import "../../relay/log-panel.css";
 import { isDryRunEntry } from "@hr-automation/domain/queue-row-status";
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
+import { useScopedState } from "@/components/hooks/useScopedState";
 import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, CircleMinus, Clock, LoaderCircle, PanelRight, TriangleAlert } from "lucide-react";
 import { StepPipeline, computeOcrPipelineView } from "./StepPipeline";
@@ -60,8 +61,7 @@ interface LogPanelProps {
   previewHeaderSlot?: LazySlot;
   /** Whether the Preview tab is shown. */
   previewAvailable?: boolean;
-  /** Reports whether the Preview tab is currently selected. */
-  onPreviewVisibleChange?: (visible: boolean) => void;
+  wrapPreview?: (children: ReactNode) => ReactNode;
   /** Called when the operator triggers a hard-delete from the RunSelector toolbar. */
   onDeleteEntry?: () => void;
 }
@@ -102,13 +102,10 @@ export function deriveLogPanelFooterRunLabel(entry: TrackerEntry): string {
   return formatTraceIdRunLabel(traceId, entry.runOrdinal);
 }
 
-export function LogPanel({ entry, workflow, date, allEntries, displayNames, siblings, defaultTab, previewSlot, previewHeaderSlot, previewAvailable, onPreviewVisibleChange, onDeleteEntry }: LogPanelProps) {
+export function LogPanel({ entry, workflow, date, allEntries, displayNames, siblings, defaultTab, previewSlot, previewHeaderSlot, previewAvailable, wrapPreview, onDeleteEntry }: LogPanelProps) {
   const effectiveWorkflow = entry?.workflow ?? workflow;
   const registered = useWorkflow(effectiveWorkflow);
-  const [maximized, setMaximized] = useState(false);
-  // Reset maximized whenever we switch to a different entry — operator's
-  // intent for "fullscreen the tab" is per-row, not session-wide.
-  useEffect(() => { setMaximized(false); }, [entry?.id, entry?.runId]);
+  const [maximized, setMaximized] = useScopedState(JSON.stringify([entry?.id, entry?.runId]), false);
 
   // Compute child entries (other entries where parentRunId === this run's runId).
   const childEntries: TrackerEntry[] = useMemo(
@@ -488,7 +485,7 @@ export function LogPanel({ entry, workflow, date, allEntries, displayNames, sibl
         previewSlot={previewSlot}
         previewHeaderSlot={previewHeaderSlot}
         previewAvailable={previewAvailable}
-        onPreviewVisibleChange={onPreviewVisibleChange}
+        wrapPreview={wrapPreview}
         actionsSlot={
           <ExportMenu
             entry={entry}

@@ -476,16 +476,6 @@ function DataSection({
   const [freshnessPending, setFreshnessPending] = useState<ActionDescriptorWire | null>(null);
   const [overrideReason, setOverrideReason] = useState("");
 
-  useEffect(() => {
-    setEdits({});
-    setSeededFrom(null);
-    setConflict(null);
-    setRefusal(null);
-    setBaseGeneration(null);
-    setFreshnessPending(null);
-    setOverrideReason("");
-  }, [row.id]);
-
   const cp = checkpointFor(row);
   const held = baseGeneration ?? cp.heldGeneration;
   const fresh = freshnessOf(cp, tick);
@@ -1165,7 +1155,7 @@ export function ContextRail({
          * stays in the Data section's own header, at the top of the rail, so
          * undoing a press costs no pointer travel.
          */}
-        <DataSection
+        <DataSection key={row.id}
           row={row}
           onAction={onAction}
           tick={tick}
@@ -1180,7 +1170,7 @@ export function ContextRail({
                 <Separator />
                 <section aria-label="Attempts" className="flex flex-col gap-[var(--ds-space-snug)]">
                   <SectionLabel>Attempts</SectionLabel>
-                  <RunSelector row={row} />
+                  <RunSelector key={JSON.stringify([row.id, row.lineage?.attempts.length])} row={row} />
                 </section>
               </>
             )}

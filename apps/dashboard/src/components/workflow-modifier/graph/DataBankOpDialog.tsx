@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useEffect, useState } from "react";
+import { useScopedState } from "@/components/hooks/useScopedState";
 import { ArrowDownToLine, ArrowUpFromLine, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -41,17 +41,12 @@ export function DataBankOpDialog({
   onOpenChange,
   onAddToCanvas,
 }: DataBankOpDialogProps): JSX.Element {
-  const [draft, setDraft] = useState<DataBankOpDraft>({});
-
-  useEffect(() => {
-    if (!op) return;
-    setDraft({
-      inputVar: op.inputVar,
-      outputVar: op.outputVar,
-      literalValue: op.literalValue,
-      note: op.note,
-    });
-  }, [op]);
+  const [draft, setDraft] = useScopedState<DataBankOpDraft>(op, {
+    inputVar: op?.inputVar,
+    outputVar: op?.outputVar,
+    literalValue: op?.literalValue,
+    note: op?.note,
+  });
 
   const merged: DataBankOperation | null = op
     ? {

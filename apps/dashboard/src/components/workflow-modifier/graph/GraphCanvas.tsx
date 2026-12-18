@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -59,6 +59,7 @@ function stepNodeIdAtTarget(target: EventTarget | null): string | null {
 
 /** Canvas actions the page registers for the permanent Data Bank sidebar. */
 export interface GraphCanvasActions {
+  getModel: () => GraphModel;
   addActionNode: (op: DataBankOperation) => void;
   addAnnotation: (kind: AnnotateKind) => void;
 }
@@ -86,8 +87,6 @@ interface GraphCanvasProps extends CanvasViewState {
   onDraftChange: (next: WorkflowOverride) => void;
   /** Intent nodes + positions from the saved design spec (null = none/loading done). */
   designOverlay: DesignOverlay | null;
-  /** Lifts the live nodes+edges up so the page's "Generate scaffold" can read them. */
-  onGraphChange: (model: GraphModel) => void;
   /** Ops the operator dropped into step lanes, keyed by bare step (page-owned). */
   addedOps: Record<string, AddedLaneOp[]>;
   /** Drop a Data Bank op into a step lane. */
@@ -97,7 +96,7 @@ interface GraphCanvasProps extends CanvasViewState {
   /** Edit a dropped op's data-flow vars / note. */
   onUpdateAddedOp: (step: string, addedId: string, patch: Partial<ActionNodeData>) => void;
   /** Expose add-node helpers to the page's Data Bank sidebar. */
-  onRegisterActions?: (actions: GraphCanvasActions) => void;
+  actionsRef: RefObject<GraphCanvasActions | null>;
 }
 
 /** Lanes + the presentation spine round-trip to the override; ops lanes are display. */
@@ -139,9 +138,6 @@ function buildInitial(configNodes: GraphNode[], overlay: DesignOverlay | null): 
   return [...config, ...(overlay?.intentNodes ?? [])];
 }
 
-/** Seed: derived config edges + the saved operator-drawn (custom) edges. The
- *  re-sync effect preserves the custom edges thereafter (it partitions on
- *  `EDGE_CUSTOM`), so seeding them here is what makes drawn edges survive a reload. */
 function buildInitialEdges(configEdges: GraphEdge[], overlay: DesignOverlay | null): GraphEdge[] {
   return overlay?.customEdges?.length ? [...configEdges, ...overlay.customEdges] : configEdges;
 }
@@ -188,7 +184,6 @@ function GraphCanvasInner({
   draft,
   onDraftChange,
   designOverlay,
-  onGraphChange,
   wrapperRef,
   bank,
   dataFlowOn,
@@ -202,7 +197,7 @@ function GraphCanvasInner({
   onAddOpToStep,
   onRemoveAddedOp,
   onUpdateAddedOp,
-  onRegisterActions,
+  actionsRef,
 }: GraphCanvasInnerProps): JSX.Element {
   const reducedMotion = usePrefersReducedMotion();
   const { screenToFlowPosition, fitView, getNode, setCenter } = useReactFlow();
@@ -264,7 +259,7 @@ function GraphCanvasInner({
   }, [data.base, draft, workflowName, laneOps, stepMeta, addedOps]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<GraphNode>(
-    buildInitial(configModel.nodes, designOverlay),
+    syncNodes(buildInitial(configModel.nodes, designOverlay), configModel.nodes),
   );
   const [edges, setEdges, onEdgesChange] = useEdgesState<GraphEdge>(
     buildInitialEdges(configModel.edges, designOverlay),
@@ -274,10 +269,12 @@ function GraphCanvasInner({
   // Keep config nodes in sync with the projected model (driven by the draft).
   // Operator-drawn custom edges are NOT derived from the config, so preserve them
   // across the re-sync (a draft keystroke must not wipe a hand-drawn link).
-  useEffect(() => {
-    setNodes((curr) => syncNodes(curr, configModel.nodes));
-    setEdges((curr) => [...configModel.edges, ...curr.filter((e) => e.type === EDGE_CUSTOM)]);
-  }, [configModel, setNodes, setEdges]);
+  const [projection, setProjection] = useState(configModel);
+  if (projection !== configModel) {
+    setProjection(configModel);
+    setNodes(syncNodes(nodes, configModel.nodes));
+    setEdges([...configModel.edges, ...edges.filter(edge => edge.type === EDGE_CUSTOM)]);
+  }
 
   // Hand-drawn connections become custom (design-intent) edges.
   const onConnect = useCallback(
@@ -291,11 +288,6 @@ function GraphCanvasInner({
     },
     [setEdges],
   );
-
-  // Lift the live model up for the scaffold generator (ops lanes are display-only).
-  useEffect(() => {
-    onGraphChange({ nodes: nodes.filter((n) => n.type !== NODE_OPS_LANE), edges });
-  }, [nodes, edges, onGraphChange]);
 
   const focusedId = focusTarget?.id ?? null;
 
@@ -412,12 +404,11 @@ function GraphCanvasInner({
     [setNodes, nextDropPosition],
   );
 
-  useEffect(() => {
-    onRegisterActions?.({
-      addActionNode: (op) => addActionNode(op),
-      addAnnotation: addIntentNode,
-    });
-  }, [onRegisterActions, addActionNode, addIntentNode]);
+  useImperativeHandle(actionsRef, () => ({
+    getModel: () => ({ nodes: nodes.filter(node => node.type !== NODE_OPS_LANE), edges }),
+    addActionNode,
+    addAnnotation: addIntentNode,
+  }), [nodes, edges, addActionNode, addIntentNode]);
 
   // ── Drag-and-drop from the Data Bank palette ───────────────────────────────────
   // Drop ON a step lane → the op joins that step (an "added" row); drop on empty

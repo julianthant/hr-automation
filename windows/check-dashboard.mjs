@@ -113,6 +113,7 @@ try {
   }
   if (integrated && !benchmark) {
     await page.getByText("Synthetic log entry").first().waitFor();
+    await checkLogSelection(page, click);
     await checkUpload(page);
     await checkTypedRun(page);
     await checkSetup(page, click, open, dir);
@@ -173,6 +174,41 @@ try {
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 }
 
+async function checkLogSelection(page, click) {
+  const rows = page.locator("[data-queue-entry-id]");
+  const filter = page.getByRole("textbox", { name: "Filter log lines" });
+  await click("Search logs");
+  await filter.fill("Synthetic");
+  await click("Maximize tab content");
+  await page.getByRole("button", { name: "Exit fullscreen" }).waitFor();
+  await rows.first().click();
+  await page.getByRole("button", { name: "Maximize tab content" }).waitFor();
+  assert.equal(await filter.inputValue(), "Synthetic");
+  await filter.press("Escape");
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Search logs");
+  await page.getByRole("tab", { name: "Screenshots" }).press("Enter");
+  await rows.last().click();
+  assert.equal(await page.getByRole("tab", { name: "Screenshots" }).getAttribute("aria-selected"), "true");
+  await page.getByRole("tab", { name: "Logs" }).press("Enter");
+}
+
+async function checkDraft(page, click) {
+  const name = page.locator("#operator-timekeeper-name");
+  const alerts = page.locator("#notify-failure");
+  const original = await name.inputValue();
+  const enabled = await alerts.getAttribute("aria-checked");
+  await name.fill("Unsaved example");
+  await alerts.press("Space");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await click("Settings");
+  assert.equal(await name.inputValue(), "Unsaved example");
+  assert.notEqual(await alerts.getAttribute("aria-checked"), enabled);
+  await click("Discard changes");
+  assert.equal(await name.inputValue(), original);
+  assert.equal(await alerts.getAttribute("aria-checked"), enabled);
+}
+
 async function checkUpload(page) {
   const pattern = "**/api/ocr/prepare";
   await page.route(pattern, route => route.fulfill({
@@ -192,6 +228,11 @@ async function checkUpload(page) {
   assert.match(request.headers()["content-type"], /^multipart\/form-data;/);
   assert.ok(request.postDataBuffer().includes('filename="synthetic.pdf"'));
   await dialog.getByText("Synthetic upload stopped").waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: /Start run: I-9 Check/i }).click();
+  assert.equal(await dialog.locator('input[type="file"]').evaluate(input => input.files.length), 0);
+  assert.equal(await dialog.getByText("Synthetic upload stopped").count(), 0);
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await page.unroute(pattern);
@@ -265,6 +306,7 @@ async function checkSetup(page, click, open, dir) {
     await page.waitForFunction(() => document.activeElement?.id === "operator-timekeeper-name");
     await page.getByText("Workspace folder").waitFor();
     if (shots) await page.screenshot({path:join(shots, "settings-" + theme + ".png")});
+    await checkDraft(page, click);
     await click("Change");
     assert.equal(await page.getByRole("button", { name: "Save changes" }).count(), 0);
     assert.ok(await page.locator(".settings-content").evaluate(el => el.scrollWidth <= el.clientWidth));

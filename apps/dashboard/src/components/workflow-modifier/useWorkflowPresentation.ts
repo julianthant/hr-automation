@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { WorkflowMetadata } from "../../lib/workflows-context.js";
 import type { WorkflowOverride } from "@hr-automation/domain/workflow-presentation/types";
 import type { SchemeMeta } from "@hr-automation/domain/workflow-presentation/schemes";
@@ -39,6 +39,16 @@ export interface PreviewResult {
   sample: PreviewSample;
 }
 
+async function fetchPreview(selected: string, override: WorkflowOverride) {
+  const response = await fetch(`/api/workflow-presentation/${selected}/preview`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(override),
+  });
+  const result = await response.json() as PreviewResult | { ok?: false };
+  return result.ok ? result : null;
+}
+
 export function useWorkflowPresentation(): {
   list: WorkflowListEntry[];
   selected: string | null;
@@ -72,37 +82,30 @@ export function useWorkflowPresentation(): {
     refreshList();
   }, [refreshList]);
 
+  const request = useRef(0);
   const load = useCallback((name: string) => {
+    const generation = ++request.current;
     setSelected(name);
+    setData(previous => previous?.base.name === name ? previous : null);
     fetch(`/api/workflow-presentation/${name}`)
       .then((r) => r.json())
       .then((b: WorkflowPresentationDetail | { ok?: false }) => {
-        if (b.ok) setData(b);
+        if (b.ok && generation === request.current) setData(b);
       })
       .catch(() => undefined);
   }, []);
 
-  const preview = useCallback(
-    async (ov: WorkflowOverride) => {
-      if (!selected) return;
-      try {
-        const r = await fetch(`/api/workflow-presentation/${selected}/preview`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(ov),
-        });
-        const b = await r.json() as PreviewResult | { ok?: false };
-        setPreviewResult(b.ok ? (b) : null);
-      } catch {
-        setPreviewResult(null);
-      }
-    },
-    [selected],
-  );
+  const preview = useCallback(async (ov: WorkflowOverride) => {
+    if (!selected) return;
+    const generation = request.current;
+    const result = await fetchPreview(selected, ov).catch(() => null);
+    if (generation === request.current) setPreviewResult(result);
+  }, [selected]);
 
   const save = useCallback(
     async (ov: WorkflowOverride): Promise<boolean> => {
       if (!selected) return false;
+      const generation = request.current;
       setSaving(true);
       try {
         const r = await fetch(`/api/workflow-presentation/${selected}`, {
@@ -112,7 +115,7 @@ export function useWorkflowPresentation(): {
         });
         const b = await r.json() as { ok?: boolean };
         if (b.ok) {
-          load(selected);
+          if (generation === request.current) load(selected);
           refreshList();
         }
         return Boolean(b.ok);
@@ -127,11 +130,12 @@ export function useWorkflowPresentation(): {
 
   const revert = useCallback(async (): Promise<boolean> => {
     if (!selected) return false;
+    const generation = request.current;
     try {
       const r = await fetch(`/api/workflow-presentation/${selected}`, { method: "DELETE" });
       const ok = r.ok;
       if (ok) {
-        load(selected);
+        if (generation === request.current) load(selected);
         refreshList();
       }
       return ok;

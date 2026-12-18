@@ -84,6 +84,12 @@ export function pushPlace(history: DemoNavHistory, place: DemoNavPlace): DemoNav
   return { places, index: places.length - 1 };
 }
 
+export function selectPlace(
+  history: DemoNavHistory, workflow: string, rowId: string, rowWorkflow: string | undefined, tab: string | null,
+) {
+  return pushPlace(history, { workflow, rowId: rowWorkflow && rowWorkflow !== workflow ? "" : rowId, tab });
+}
+
 export function goBack(history: DemoNavHistory): DemoNavHistory {
   return canGoBack(history) ? { ...history, index: history.index - 1 } : history;
 }

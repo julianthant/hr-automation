@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
+import { readNotifySettings, writeNotifySettings, type NotifySettings } from "@/lib/desktop-notifications";
 
 import {
   type CredentialStatus,
@@ -46,7 +47,7 @@ export interface UseSettings {
   reload: () => void;
 }
 
-function createSettingsStore() {
+function createSettingsStore(changeNotifications: (value: NotifySettings) => void) {
   const listeners = new Set<() => void>();
   let controller: AbortController | undefined;
   let snapshot: { response?: SettingsResponse; error?: string } = {};
@@ -63,7 +64,11 @@ function createSettingsStore() {
       const res = await fetch("/api/settings", { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const response = await res.json() as SettingsResponse;
-      if (!signal.aborted) publish({ response });
+      if (signal.aborted) return;
+      if (response.settings && response.configuration?.state === "valid" && response.configuration.override.notifications) {
+        changeNotifications(response.settings.notifications);
+      }
+      publish({ response });
     } catch (error) {
       if (!signal.aborted) publish({ error: error instanceof Error ? error.message : String(error) });
     }
@@ -80,8 +85,8 @@ function createSettingsStore() {
   return { reload, subscribe, getSnapshot: () => snapshot };
 }
 
-function useSettings(): UseSettings {
-  const [store] = useState(createSettingsStore);
+function useSettings(changeNotifications: (value: NotifySettings) => void): UseSettings {
+  const [store] = useState(() => createSettingsStore(changeNotifications));
   const { response, error } = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -123,14 +128,19 @@ function useSettings(): UseSettings {
 interface Visit { id: "general" | "account" | "keyboard"; target?: string }
 
 export function useSettingsDialog() {
-  const state = useSettings();
+  const [notifySettings, setNotifySettings] = useState(readNotifySettings);
+  const changeNotifications = useCallback((value: NotifySettings) => {
+    setNotifySettings(value);
+    writeNotifySettings(value);
+  }, []);
+  const state = useSettings(changeNotifications);
   const [open, setOpen] = useState(false);
   const [visit, setVisit] = useState<Visit>({ id: "general" });
   const show = useCallback((target?: string) => {
     setVisit({ id: "general", target });
     setOpen(true);
   }, []);
-  return { state, visit, setVisit, open, setOpen, show };
+  return { state, notifySettings, changeNotifications, visit, setVisit, open, setOpen, show };
 }
 
 export const SettingsContext = createContext<ReturnType<typeof useSettingsDialog> | null>(null);

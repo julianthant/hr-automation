@@ -51,8 +51,7 @@ interface LogStreamProps {
   previewHeaderSlot?: LazySlot;
   /** Whether this row has a previewable payload — gates the Preview surface. */
   previewAvailable?: boolean;
-  /** Notifies the parent when the Preview surface is actually visible. */
-  onPreviewVisibleChange?: (visible: boolean) => void;
+  wrapPreview?: (children: ReactNode) => ReactNode;
   /** Compact controls for run history and row actions, rendered in the footer. */
   runControlsSlot?: ReactNode;
   /** Trace id chip in the footer (`data.__traceId`, e.g. `ec-150044-a3f1`). */
@@ -126,6 +125,13 @@ export function parseInitialTab(tab: string | undefined): { surface: Surface; ca
     return { surface: "logs", category: tab as Category };
   }
   return { surface: "logs", category: "all" };
+}
+
+type LogFilter = ReturnType<typeof parseInitialTab> & { initialTab?: string };
+
+export function resolveLogFilter(filter: LogFilter, initialTab: string | undefined, visible: readonly { key: Surface }[]) {
+  const next = initialTab === filter.initialTab ? filter : { ...(initialTab ? parseInitialTab(initialTab) : filter), initialTab };
+  return visible.some(item => item.key === next.surface) ? next : { ...next, surface: "logs" as const };
 }
 
 type DisplayItem =
@@ -233,7 +239,7 @@ export function LogStream({
   previewSlot,
   previewHeaderSlot,
   previewAvailable,
-  onPreviewVisibleChange,
+  wrapPreview = children => children,
   runControlsSlot,
   footerRunLabel,
   failureBanner,
@@ -242,21 +248,14 @@ export function LogStream({
   maximized,
   onToggleMaximize,
 }: LogStreamProps) {
-  const initialFilter = useMemo(() => parseInitialTab(initialTab), [initialTab]);
-  const [surface, setSurface] = useState<Surface>(initialFilter.surface);
-  const [category, setCategory] = useState<Category>(initialFilter.category);
+  const [filter, setFilter] = useState<LogFilter>(() => ({ ...parseInitialTab(initialTab), initialTab }));
+  const { category, surface } = filter;
   // When parent flips initialTab to an EXPLICIT deep-link (e.g. opening OCR
   // review → "preview"), adopt that surface. Clearing the deep-link
   // (`undefined`) must NOT yank the operator back to Logs — that was firing
   // when reviewingPrepId briefly cleared during Preview actions (Select all /
   // Unselect all re-selecting the same queue row) and felt like the buttons
   // themselves switched tabs.
-  useEffect(() => {
-    if (initialTab == null || initialTab === "") return;
-    const next = parseInitialTab(initialTab);
-    setSurface(next.surface);
-    setCategory(next.category);
-  }, [initialTab]);
   const [autoScroll, setAutoScroll] = useState(true);
   const [filterText, setFilterText] = useState("");
   const [searching, setSearching] = useState(false);
@@ -285,9 +284,8 @@ export function LogStream({
   // If the active surface stops being available (e.g. previewAvailable flips
   // false while Preview is open), fall back to Logs so the panel never strands
   // on a hidden surface.
-  useEffect(() => {
-    if (!visibleSurfaces.some((s) => s.key === surface)) setSurface("logs");
-  }, [visibleSurfaces, surface]);
+  const nextFilter = resolveLogFilter(filter, initialTab, visibleSurfaces);
+  if (nextFilter !== filter) setFilter(nextFilter);
 
   const isLogs = surface === "logs";
   const previewVisible = surface === "preview";
@@ -352,10 +350,6 @@ export function LogStream({
     toast.success("Copied to clipboard", { duration: 1500 });
   }, []);
 
-  useEffect(() => {
-    onPreviewVisibleChange?.(previewVisible);
-  }, [onPreviewVisibleChange, previewVisible]);
-
   const previewHeader = previewVisible ? renderMaybeFactory(previewHeaderSlot) : undefined;
   const previewBody = previewVisible ? renderMaybeFactory(previewSlot) : undefined;
 
@@ -371,7 +365,7 @@ export function LogStream({
               {visibleSurfaces.map(s => (
                 <button key={s.key} type="button" role="tab" aria-label={s.label}
                   title={s.label} aria-selected={surface === s.key}
-                  onClick={() => { setSurface(s.key); setSearching(false); setFilterText(""); }}>
+                  onClick={() => { setFilter({ ...filter, surface: s.key }); setSearching(false); setFilterText(""); }}>
                   <s.icon aria-hidden />
                 </button>
               ))}
@@ -383,7 +377,7 @@ export function LogStream({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[10rem]">
                 {CATEGORIES.map(c => (
-                  <DropdownMenuItem key={c.key} onClick={() => setCategory(c.key)} className="gap-2">
+                  <DropdownMenuItem key={c.key} onClick={() => setFilter({ ...filter, category: c.key })} className="gap-2">
                     <span aria-hidden className={cn("size-1.5 rounded-full", c.dot)} />
                     {c.label}
                     {c.key === category && <Check aria-hidden className="ml-auto size-3.5" />}
@@ -418,7 +412,7 @@ export function LogStream({
       {failureBanner && <div className="shrink-0 border-b border-border px-4 py-2.5">{failureBanner}</div>}
 
       {/* Preview: optional header chrome + scroll body (two-column content lives in previewSlot). */}
-      {previewVisible && (
+      {previewVisible && wrapPreview(
         <>
           {previewHeader ? (
             <div className="shrink-0 border-b border-border bg-card/95 px-6 py-4 backdrop-blur">

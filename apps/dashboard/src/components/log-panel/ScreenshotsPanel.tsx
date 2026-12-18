@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ScreenshotLightbox, type LightboxItem } from "./ScreenshotLightbox";
 import { ScreenshotTile } from "./ScreenshotTile";
 import {
@@ -40,9 +40,7 @@ export function ScreenshotsPanel({
 
   // Self-heal: if the active filter's chip disappears (errors cleared, a system
   // no longer present after a refetch), fall back to All.
-  useEffect(() => {
-    if (!chips.some((chip) => chip.id === filter)) setFilter(ALL_FILTER);
-  }, [chips, filter]);
+  if (filter !== ALL_FILTER && !chips.some(chip => chip.id === filter)) setFilter(ALL_FILTER);
 
   // The lightbox steps through every slice of the CURRENTLY VISIBLE groups, in
   // grid order. A folder's chunks sit contiguously, so opening one lands on its

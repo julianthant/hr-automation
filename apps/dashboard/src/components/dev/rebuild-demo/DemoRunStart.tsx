@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -553,13 +553,15 @@ function ReplacementInputs({
   );
 }
 
-export function DemoRunModal({
-  open,
+function DemoRunModal({
+  formContract,
+  onContract,
   onOpenChange,
   panelWorkflowLabel,
   onOpenIntake,
 }: {
-  open: boolean;
+  formContract: Partial<Record<DemoWorkflowId, string>>;
+  onContract: (workflow: DemoWorkflowId, token: string) => void;
   onOpenChange: (open: boolean) => void;
   /** the Workflow Panel the operator is standing in — the modal's default */
   panelWorkflowLabel: string;
@@ -576,7 +578,7 @@ export function DemoRunModal({
   );
   const [text, setText] = useState("");
   const [fileIds, setFileIds] = useState<string[]>([]);
-  const [sheetId, setSheetId] = useState("");
+  const [sheetId, setSheetId] = useState(() => SOURCE_SHEETS.find(s => s.workflow === initialWorkflowId)?.id ?? "");
   const [policy, setPolicy] = useState<EnqueuePolicy>("reject-active");
   const [priority, setPriority] = useState<"interactive" | "bulk">("interactive");
   const [instances, setInstances] = useState<InstanceChoice>({});
@@ -587,12 +589,6 @@ export function DemoRunModal({
   const [replacementValues, setReplacementValues] = useState<Record<string, string>>({});
   const [customizeSteps, setCustomizeSteps] = useState(false);
   const [currentStage, setCurrentStage] = useState<RunStartStage["label"]>("Input");
-  /** the contract version this form was BUILT against — bumped by a reload */
-  /* The START CONTRACT each open form was built against. It is a token, not a
-     version: a minor (presentation-only) bump leaves every open form valid, so
-     nothing here moves for one. */
-  const [formContract, setFormContract] = useState<Partial<Record<DemoWorkflowId, string>>>({});
-
   const selectWorkflow = useCallback((next: DemoWorkflowId) => {
     const capability = requireStartCapability(DEMO_WORKFLOWS[next]);
     const choices = defaultChoiceValues(capability);
@@ -613,12 +609,6 @@ export function DemoRunModal({
     setInstances({});
     setResult(null);
   }, []);
-
-  // Opening lands on the panel you are standing in, every time — including the
-  // second time, which is why this keys on `open` rather than running once.
-  useEffect(() => {
-    if (open) selectWorkflow(firstStartableId(panelWorkflowLabel));
-  }, [open, panelWorkflowLabel, selectWorkflow]);
 
   const workflow = DEMO_WORKFLOWS[workflowId];
   const capability = requireStartCapability(workflow);
@@ -654,9 +644,8 @@ export function DemoRunModal({
   );
   const launchStages = useMemo(() => runStartStages(customizationSections), [customizationSections]);
 
-  useEffect(() => {
-    setCurrentStage((current) => reconcileRunStartStage(launchStages, current));
-  }, [launchStages]);
+  const stage = reconcileRunStartStage(launchStages, currentStage);
+  if (stage !== currentStage) setCurrentStage(stage);
 
   const entries = useMemo(
     () => (methodWire.kind === "typed" ? parseEntries(text, methodWire.accepts, methodWire.separator) : []),
@@ -774,12 +763,7 @@ export function DemoRunModal({
   const targetTestSystems = testSystems(workflow, instances);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); if (!next) setResult(null); }}>
-      <DialogContent
-        size="lg"
-        title="Start a run"
-        className="h-[min(86dvh,720px)]"
-      >
+    <>
         <div className="flex min-h-0 flex-1">
           <WorkflowPicker value={workflowId} onChange={selectWorkflow} />
 
@@ -796,7 +780,7 @@ export function DemoRunModal({
                 onReload={() => {
                   // The ONLY cure for a stale contract: rebuild the form on the
                   // version the server actually serves, then look again.
-                  setFormContract((prev) => ({ ...prev, [workflowId]: serverContractToken(workflow) }));
+                  onContract(workflowId, serverContractToken(workflow));
                   setResult(null);
                 }}
               />
@@ -1067,8 +1051,7 @@ export function DemoRunModal({
             </Button>
           )}
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }
 
@@ -1088,14 +1071,21 @@ export function DemoRunStartSurfaces({
   panelWorkflowLabel: string;
 }) {
   const [intakeSheetId, setIntakeSheetId] = useState<string | null>(null);
+  const [formContract, setFormContract] = useState<Partial<Record<DemoWorkflowId, string>>>({});
   return (
     <>
-      <DemoRunModal
-        open={open}
-        onOpenChange={onOpenChange}
-        panelWorkflowLabel={panelWorkflowLabel}
-        onOpenIntake={(sheetId) => setIntakeSheetId(sheetId)}
-      />
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent size="lg" title="Start a run" className="h-[min(86dvh,720px)]">
+          <DemoRunModal
+            key={panelWorkflowLabel}
+            formContract={formContract}
+            onContract={(id, token) => setFormContract(prev => ({ ...prev, [id]: token }))}
+            onOpenChange={onOpenChange}
+            panelWorkflowLabel={panelWorkflowLabel}
+            onOpenIntake={setIntakeSheetId}
+          />
+        </DialogContent>
+      </Dialog>
       <DemoIntakeDialog
         open={intakeSheetId !== null}
         initialSheetId={intakeSheetId}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, FlaskConical, History, Info, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -208,7 +208,6 @@ const DIFF_TONE: Record<DemoRerunDiffEntry["kind"], { label: string; tone: "neut
 export function RunSelector({ row }: { row: DemoRow }) {
   const lineage = row.lineage;
   const [idx, setIdx] = useState((lineage?.attempts.length ?? 1) - 1);
-  useEffect(() => setIdx((lineage?.attempts.length ?? 1) - 1), [row.id, lineage?.attempts.length]);
   if (!lineage || lineage.attempts.length < 2) return null;
 
   const attempts = lineage.attempts;

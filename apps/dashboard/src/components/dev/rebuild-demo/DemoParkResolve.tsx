@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CheckCircle2, CircleSlash, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -102,19 +102,6 @@ export function ParkResolveDialog({
   const [evidenceNote, setEvidenceNote] = useState("");
   const [observations, setObservations] = useState<"one" | "two-spaced" | "two-adjacent">("one");
   const [refusal, setRefusal] = useState<DemoCommandResult | null>(null);
-
-  // A fresh open starts a fresh answer — but never mid-flight: the operator's
-  // typing survives a refusal, which is the whole point of the refusal.
-  useEffect(() => {
-    if (!pending) return;
-    setRefusal(null);
-    setObservedEid("");
-    setTransactionNumber("");
-    setAttestation("");
-    setEvidenceNote("");
-    setObservations("one");
-    setProofSource("page");
-  }, [pending]);
 
   if (!pending || !row || !action || !fence) return null;
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ArrowLeft, Check, FileSpreadsheet, GitCompare, Play, Table2, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -141,33 +141,33 @@ export function DemoIntakeDialog({
     [sheet, headerRow],
   );
 
-  useEffect(() => {
-    if (!open || !initialSheetId) return;
-    setSheetId(initialSheetId);
-    setStage((current) => (current === "file" ? "header" : current));
-    setFurthest((current) => (current === "file" ? "header" : current));
-  }, [open, initialSheetId]);
-
+  const handoff = open ? initialSheetId : null;
+  const [previousHandoff, setPreviousHandoff] = useState(handoff);
+  if (handoff !== previousHandoff) {
+    setPreviousHandoff(handoff);
+    if (handoff) {
+      setSheetId(handoff);
+      if (stage === "file") setStage("header");
+      if (furthest === "file") setFurthest("header");
+    }
+  }
   const goto = useCallback((next: Stage) => {
     setStage(next);
     setFurthest((prev) => (STAGE_ORDER.indexOf(next) > STAGE_ORDER.indexOf(prev) ? next : prev));
   }, []);
 
-  const pickSheet = useCallback(
-    (next: SourceSheet) => {
-      setSheetId(next.id);
-      setHeaderRow(null);
-      setBindings([]);
-      setSavedLoad(null);
-      setCorrections([]);
-      setExclusions([]);
-      setReviewed(false);
-      setResult(null);
-      setStage("header");
-      setFurthest("header");
-    },
-    [],
-  );
+  const pickSheet = useCallback((next: SourceSheet) => {
+    setSheetId(next.id);
+    setHeaderRow(null);
+    setBindings([]);
+    setSavedLoad(null);
+    setCorrections([]);
+    setExclusions([]);
+    setReviewed(false);
+    setResult(null);
+    setStage("header");
+    setFurthest("header");
+  }, []);
 
   /**
    * Confirming the header row is what makes a saved mapping applicable — the

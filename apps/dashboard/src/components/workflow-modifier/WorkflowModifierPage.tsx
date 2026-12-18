@@ -1,3 +1,4 @@
+import { useScopedState } from "@/components/hooks/useScopedState";
 import type { JSX } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/notify";
@@ -13,7 +14,7 @@ import { groupLaneOps } from "./graph/lane-build.js";
 import { buildOutlineModel } from "./graph/outline-build.js";
 import { designSpecToGraph, graphToDesignSpec, mergeAddedOpsIntoModel } from "./graph/design-spec.js";
 import { opToActionData } from "./graph/data-bank-dnd.js";
-import type { GraphModel, AddedLaneOp, ActionNodeData } from "./graph/graph-types.js";
+import type { AddedLaneOp, ActionNodeData } from "./graph/graph-types.js";
 import type { DataBankOperation } from "@hr-automation/domain/workflow-design/data-bank";
 import { countTotal, isDirty } from "./blueprint-helpers.js";
 
@@ -32,8 +33,8 @@ export function WorkflowModifierPage({
   const wp = useWorkflowPresentation();
   const wd = useWorkflowDesign(wp.selected);
   const { bank } = useDataBank();
-  const [draft, setDraft] = useState<WorkflowOverride>({});
-  const [status, setStatus] = useState<string>("");
+  const [draft, setDraft] = useScopedState<WorkflowOverride>(wp.data, wp.data?.override ?? {});
+  const [status, setStatus] = useScopedState(wp.data, "");
   const [reverting, setReverting] = useState(false);
 
   // ── Lifted canvas view controller (shared with the sidebar) ───────────────────
@@ -44,34 +45,9 @@ export function WorkflowModifierPage({
   const [fitNonce, setFitNonce] = useState(0);
   // Ops the operator dropped into step lanes from the Data Bank, keyed by bare
   // step. Design intent (no runtime override) — serialized to the scaffold.
-  const [addedOps, setAddedOps] = useState<Record<string, AddedLaneOp[]>>({});
+  const designOverlay = useMemo(() => (wd.spec ? designSpecToGraph(wd.spec) : null), [wd.spec]);
+  const [addedOps, setAddedOps] = useScopedState<Record<string, AddedLaneOp[]>>(designOverlay, designOverlay?.addedOps ?? {});
   const canvasActionsRef = useRef<GraphCanvasActions | null>(null);
-  const registerCanvasActions = useCallback((actions: GraphCanvasActions) => {
-    canvasActionsRef.current = actions;
-  }, []);
-
-  // Latest live graph model, lifted from the canvas for "Generate scaffold".
-  const modelRef = useRef<GraphModel | null>(null);
-  const handleGraphChange = useCallback((m: GraphModel) => {
-    modelRef.current = m;
-  }, []);
-
-  // Seed the draft from the persisted (sparse) override on select / save / revert.
-  useEffect(() => {
-    setDraft(wp.data?.override ?? {});
-    setStatus("");
-  }, [wp.data]);
-
-  // Reset per-workflow view state when the selection changes (the canvas remounts;
-  // these are page-owned so they'd otherwise leak across workflows).
-  useEffect(() => {
-    modelRef.current = null; // defend the handleGenerate guard until the new graph mounts
-    setCollapsedIds(new Set());
-    setFocusTarget(null);
-    setDataFlowOn(false);
-    setDryRunOn(false);
-    setAddedOps({});
-  }, [wp.selected]);
 
   const dirty = isDirty(draft, wp.data?.override ?? null);
 
@@ -83,20 +59,13 @@ export function WorkflowModifierPage({
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const total = countTotal(draft);
-  const designOverlay = useMemo(() => (wd.spec ? designSpecToGraph(wd.spec) : null), [wd.spec]);
-
-  // Restore dropped-in ops from the saved design scaffold once it resolves (and
-  // clear them when switching to a workflow with no spec).
-  useEffect(() => {
-    setAddedOps(designOverlay?.addedOps ?? {});
-  }, [designOverlay]);
-
   const addOpToStep = useCallback((step: string, op: DataBankOperation) => {
+    const addedId = crypto.randomUUID().slice(0, 8);
     setAddedOps((prev) => ({
       ...prev,
-      [step]: [...(prev[step] ?? []), { ...opToActionData(op), addedId: crypto.randomUUID().slice(0, 8) }],
+      [step]: [...(prev[step] ?? []), { ...opToActionData(op), addedId }],
     }));
-  }, []);
+  }, [setAddedOps]);
   const removeAddedOp = useCallback((step: string, addedId: string) => {
     setAddedOps((prev) => {
       const next = (prev[step] ?? []).filter((o) => o.addedId !== addedId);
@@ -105,13 +74,13 @@ export function WorkflowModifierPage({
       else delete out[step];
       return out;
     });
-  }, []);
+  }, [setAddedOps]);
   const updateAddedOp = useCallback((step: string, addedId: string, patch: Partial<ActionNodeData>) => {
     setAddedOps((prev) => ({
       ...prev,
       [step]: (prev[step] ?? []).map((o) => (o.addedId === addedId ? { ...o, ...patch } : o)),
     }));
-  }, []);
+  }, [setAddedOps]);
 
   // Outline of the selected workflow (drives the sidebar dropdown + collapse-all).
   const workflowBank = useMemo(
@@ -147,6 +116,13 @@ export function WorkflowModifierPage({
   }, []);
 
   const handleSelect = (name: string) => {
+    if (name !== wp.selected) {
+      setCollapsedIds(new Set());
+      setFocusTarget(null);
+      setDataFlowOn(false);
+      setDryRunOn(false);
+      setAddedOps({});
+    }
     wp.load(name);
     setDraft({});
     setStatus("");
@@ -180,10 +156,11 @@ export function WorkflowModifierPage({
   };
 
   const handleGenerate = async () => {
-    if (!wp.selected || !modelRef.current) return;
+    const graph = canvasActionsRef.current?.getModel();
+    if (!wp.selected || !graph) return;
     // Fold the lane-dropped ops in as step-parented action nodes so they ride the
     // scaffold. generatedAt is stamped server-side, so a placeholder is fine here.
-    const model = mergeAddedOpsIntoModel(modelRef.current, addedOps);
+    const model = mergeAddedOpsIntoModel(graph, addedOps);
     const spec = graphToDesignSpec(model, wp.selected, "");
     const paths = await wd.save(spec);
     if (paths) {
@@ -226,7 +203,6 @@ export function WorkflowModifierPage({
                   draft={draft}
                   onDraftChange={setDraft}
                   designOverlay={designOverlay}
-                  onGraphChange={handleGraphChange}
                   bank={bank}
                   dataFlowOn={dataFlowOn}
                   dryRunOn={dryRunOn}
@@ -239,7 +215,7 @@ export function WorkflowModifierPage({
                   onAddOpToStep={addOpToStep}
                   onRemoveAddedOp={removeAddedOp}
                   onUpdateAddedOp={updateAddedOp}
-                  onRegisterActions={registerCanvasActions}
+                  actionsRef={canvasActionsRef}
                 />
               ) : (
                 <div className="flex h-full items-center justify-center" aria-live="polite">
