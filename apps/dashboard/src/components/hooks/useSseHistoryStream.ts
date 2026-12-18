@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { compact } from "@/lib/utils";
 import { sseHub } from "@/lib/sse-hub";
 
@@ -16,108 +16,55 @@ interface SseHistoryStreamOptions<T> {
   appendFn?: (prev: T[], entries: T[]) => T[];
 }
 
-export function useSseHistoryStream<T>(
+export function createHistoryStore<T>(
   topic: string,
   params: StreamParams,
-  opts: SseHistoryStreamOptions<T> = {},
-): { entries: T[]; loading: boolean } {
-  const { enabled = Boolean(params.itemId), buildParams, replaceFn, appendFn } = opts;
-  const [entries, setEntries] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const prevItemIdRef = useRef<string | null>(null);
-  const prevRunIdRef = useRef<string | null>(null);
-  const streamGeneration = useRef(0);
+  { enabled = true, buildParams, replaceFn, appendFn }: SseHistoryStreamOptions<T>,
+  hub: Pick<typeof sseHub, "subscribe"> = sseHub,
+) {
+  const { workflow, itemId, runId, date } = params;
+  const initial = { entries: [] as T[], loading: enabled && Boolean(itemId) };
+  let snapshot = initial;
 
-  // Keep latest callback refs so the effect closure always calls the current
-  // version without needing them in the dep array. Callbacks are intentionally
-  // excluded from deps — they are pure helpers (capLogWindow, etc.) whose
-  // identity is irrelevant to when the SSE subscription should reconnect.
-  const buildParamsRef = useRef(buildParams);
-  const replaceFnRef = useRef(replaceFn);
-  const appendFnRef = useRef(appendFn);
-  buildParamsRef.current = buildParams;
-  replaceFnRef.current = replaceFn;
-  appendFnRef.current = appendFn;
+  function subscribe(notify: () => void) {
+    if (!initial.loading) return () => {};
+    const query = buildParams ? buildParams(params) : compact({ workflow, id: itemId, runId, date });
+    let active = true;
+    let connection: number | undefined;
+    const stop = hub.subscribe<T[]>(topic, query, (batch, _event, source) => {
+      if (!active || !Array.isArray(batch)) return;
+      if (connection === source && batch.length === 0) return;
+      const entries = connection !== source
+        ? replaceFn?.(batch) ?? batch
+        : appendFn?.(snapshot.entries, batch) ?? [...snapshot.entries, ...batch];
+      connection = source;
+      snapshot = { entries, loading: false };
+      notify();
+    }, () => {
+      if (!active) return;
+      connection = undefined;
+      if (!snapshot.loading) return;
+      snapshot = { ...snapshot, loading: false };
+      notify();
+    });
 
-  useEffect(() => {
-    if (!enabled || !params.itemId) {
-      setEntries([]);
-      setLoading(false);
-      prevItemIdRef.current = null;
-      prevRunIdRef.current = null;
-      return;
-    }
-
-    if (
-      params.itemId !== prevItemIdRef.current ||
-      params.runId !== prevRunIdRef.current
-    ) {
-      setEntries([]);
-      streamGeneration.current += 1;
-      prevItemIdRef.current = params.itemId;
-      prevRunIdRef.current = params.runId;
-    }
-    setLoading(true);
-    const myGen = streamGeneration.current;
-
-    // Rebuild the identity object from the dep-listed fields so the effect
-    // never closes over the (referentially unstable) `params` object itself.
-    const currentBuildParams = buildParamsRef.current;
-    const streamIdentity: StreamParams = {
-      workflow: params.workflow,
-      itemId: params.itemId,
-      runId: params.runId,
-      date: params.date,
+    return () => {
+      active = false;
+      stop();
+      snapshot = initial;
     };
-    const hubParams = currentBuildParams
-      ? currentBuildParams(streamIdentity)
-      : compact({
-          workflow: streamIdentity.workflow,
-          id: streamIdentity.itemId,
-          runId: streamIdentity.runId,
-          date: streamIdentity.date,
-        });
+  }
 
-    let gotSseData = false;
-    const unsubscribe = sseHub.subscribe<T[]>(
-      topic,
-      hubParams,
-      (newEntries) => {
-        if (myGen !== streamGeneration.current) return;
-        if (!Array.isArray(newEntries)) return;
-        const currentReplaceFn = replaceFnRef.current;
-        const currentAppendFn = appendFnRef.current;
-        if (!gotSseData) {
-          setEntries(currentReplaceFn ? currentReplaceFn(newEntries) : newEntries);
-          setLoading(false);
-          gotSseData = true;
-          return;
-        }
-        if (newEntries.length > 0) {
-          setEntries((prev) =>
-            currentAppendFn ? currentAppendFn(prev, newEntries) : [...prev, ...newEntries],
-          );
-        }
-      },
-      () => {
-        gotSseData = false;
-        setLoading(false);
-      },
-    );
+  return { subscribe, snapshot: () => snapshot };
+}
 
-    return () => unsubscribe();
-  }, [
-    topic,
-    params.workflow,
-    params.itemId,
-    params.runId,
-    params.date,
-    enabled,
-    // buildParams, replaceFn, appendFn intentionally omitted — stored in refs above.
-    // The SSE subscription should reconnect only when the stream identity changes
-    // (topic, workflow, itemId, runId, date, enabled), not when helper callbacks
-    // get new object identities due to parent re-renders.
-  ]);
-
-  return { entries, loading };
+export function useSseHistoryStream<T>(
+  topic: string,
+  { workflow, itemId, runId, date }: StreamParams,
+  { enabled, buildParams, replaceFn, appendFn }: SseHistoryStreamOptions<T> = {},
+) {
+  const store = useMemo(() => createHistoryStore<T>(
+    topic, { workflow, itemId, runId, date }, { enabled, buildParams, replaceFn, appendFn },
+  ), [topic, workflow, itemId, runId, date, enabled, buildParams, replaceFn, appendFn]);
+  return useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
 }

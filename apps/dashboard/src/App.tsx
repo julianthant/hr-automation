@@ -1,3 +1,4 @@
+import { windowShortcuts } from "./lib/window-shortcuts.js";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { resolveQueueSelection } from "./lib/dashboard-selection";
 import { Toaster } from "./relay/Toaster";
@@ -485,45 +486,39 @@ export function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const gPressedAtRef = useRef(0);
 
-  // Resizable queue column: the queue↔detail split is a ResizablePanelGroup
-  // (react-resizable-panels) whose sizes persist via its `autoSaveId`.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (isEditableFocus(e.target)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (showSettings || document.querySelector('[role="dialog"][data-state="open"]')) return;
+  const shortcuts = useMemo(() => windowShortcuts(e => {
+    if (isEditableFocus(e.target)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (showSettings || document.querySelector('[role="dialog"][data-state="open"]')) return;
 
-      if (e.key === "?") {
+    if (e.key === "?") {
+      e.preventDefault();
+      setShortcutsOpen((v) => !v);
+    } else if (e.key === "/") {
+      e.preventDefault();
+      document.getElementById("history-search")?.click();
+    } else if (e.key === "[" || e.key === "]") {
+      if (workflows.length === 0) return;
+      const idx = workflows.indexOf(workflow);
+      if (idx === -1) return;
+      e.preventDefault();
+      const len = workflows.length;
+      const nextIdx = e.key === "]" ? (idx + 1) % len : (idx - 1 + len) % len;
+      handleWorkflowChange(workflows[nextIdx]);
+    } else if (e.key === "g") {
+      gPressedAtRef.current = performance.now();
+    } else if (e.key === "t") {
+      if (performance.now() - gPressedAtRef.current < 700) {
         e.preventDefault();
-        setShortcutsOpen((v) => !v);
-      } else if (e.key === "/") {
-        e.preventDefault();
-        document.getElementById("history-search")?.click();
-      } else if (e.key === "[" || e.key === "]") {
-        if (workflows.length === 0) return;
-        const idx = workflows.indexOf(workflow);
-        if (idx === -1) return;
-        e.preventDefault();
-        const len = workflows.length;
-        const nextIdx = e.key === "]" ? (idx + 1) % len : (idx - 1 + len) % len;
-        handleWorkflowChange(workflows[nextIdx]);
-      } else if (e.key === "g") {
-        gPressedAtRef.current = performance.now();
-      } else if (e.key === "t") {
-        if (performance.now() - gPressedAtRef.current < 700) {
-          e.preventDefault();
-          handleDateChange(dateLocal());
-        }
-        gPressedAtRef.current = 0;
-      } else if (e.key === "Escape") {
-        // Let any open dialog own Escape; otherwise close the guide.
-        if (document.querySelector('[role="dialog"][data-state="open"]')) return;
-        setShortcutsOpen(false);
+        handleDateChange(dateLocal());
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [workflows, workflow, handleWorkflowChange, handleDateChange, showSettings]);
+      gPressedAtRef.current = 0;
+    } else if (e.key === "Escape") {
+      // Let any open dialog own Escape; otherwise close the guide.
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      setShortcutsOpen(false);
+    }
+  }), [workflows, workflow, handleWorkflowChange, handleDateChange, showSettings]);
 
   // Cross-date search → deep-link to the matching (workflow, date, id).
   // Each setter triggers the URL-sync effect; useEntries re-subscribes when
@@ -698,7 +693,7 @@ export function App() {
     <TooltipProvider delayDuration={150} skipDelayDuration={300}>
     <RunLaunchContext.Provider value={launch}>
     <TerminalDrawerProvider>
-    <div data-connected={connected} className="dashboard-shell relative flex flex-col h-screen overflow-hidden">
+    <div ref={shortcuts} data-connected={connected} className="dashboard-shell relative flex flex-col h-screen overflow-hidden">
       <Toaster />
       <WorkspaceRail date={date} sessionRef={setSessionSlot}
         onOpenNotification={handleOpenNotification}

@@ -1,4 +1,6 @@
-type Listener = (data: unknown, event?: string) => void;
+import type { HotImportMeta } from "./hot-import-meta.js";
+
+type Listener = (data: unknown, event: string | undefined, connection: number) => void;
 type ErrorHandler = () => void;
 
 /**
@@ -48,20 +50,21 @@ function buildHubUrl(subsArray: Array<{ id: string; topic: string; params: unkno
 export class SseHub {
   private es: EventSource | null = null;
   private subs = new Map<string, Sub>();
+  private connection = 0;
   private nextId = 0;
   private rebuildScheduled = false;
 
   subscribe<T>(
     topic: string,
     params: unknown,
-    listener: (data: T, event?: string) => void,
+    listener: (data: T, event: string | undefined, connection: number) => void,
     onError?: ErrorHandler,
   ): () => void {
     const id = `s${++this.nextId}`;
     this.subs.set(id, { id, topic, params, listener: listener as Listener, onError });
     this.scheduleRebuild();
     return () => {
-      this.subs.delete(id);
+      if (!this.subs.delete(id)) return;
       this.scheduleRebuild();
     };
   }
@@ -84,7 +87,9 @@ export class SseHub {
     const subsArray = [...this.subs.values()].map(({ id, topic, params }) => ({ id, topic, params }));
     const url = buildHubUrl(subsArray);
     const es = new EventSource(url);
+    const connection = ++this.connection;
     es.onmessage = (ev) => {
+      if (this.es !== es) return;
       let parsed: unknown;
       try {
         parsed = JSON.parse(ev.data as string) as unknown;
@@ -101,13 +106,14 @@ export class SseHub {
       const sub = this.subs.get(env.sub);
       if (!sub) return;
       try {
-        sub.listener(env.data, env.event);
+        sub.listener(env.data, env.event, connection);
       } catch (err) {
         console.error(`SseHub listener threw for topic '${sub.topic}':`, err);
         // Do NOT crash the connection — other listeners still need delivery.
       }
     };
     es.onerror = () => {
+      if (this.es !== es) return;
       for (const sub of this.subs.values()) sub.onError?.();
       if (es.readyState === EventSource.CLOSED) {
         // The browser gave up entirely; rebuild through the normal batched path.
@@ -117,19 +123,14 @@ export class SseHub {
     this.es = es;
   }
 
-  /**
-   * @internal Test-only. Resets hub state so tests can start with a clean instance.
-   * Do not call in production code.
-   */
-  __resetForTests(): void {
+  dispose(): void {
     if (this.es) {
       this.es.close();
       this.es = null;
     }
     this.subs.clear();
-    this.nextId = 0;
-    this.rebuildScheduled = false;
   }
 }
 
 export const sseHub = new SseHub();
+(import.meta as HotImportMeta).hot?.dispose(() => sseHub.dispose());

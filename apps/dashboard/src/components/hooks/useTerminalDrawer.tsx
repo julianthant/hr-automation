@@ -4,7 +4,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -14,6 +13,7 @@ const STORAGE_KEY = "terminal-drawer-open";
 interface TerminalDrawerCtx {
   open: boolean;
   toggle: () => void;
+  shortcutRef: (node: HTMLDivElement | null) => void | (() => void);
   openDrawer: () => void;
   closeDrawer: () => void;
   /**
@@ -40,8 +40,6 @@ function readInitial(): boolean {
 export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<boolean>(() => readInitial());
   const [focusedInstance, setFocusedInstance] = useState<string | null>(null);
-  const openRef = useRef(open);
-  openRef.current = open;
 
   useEffect(() => {
     try {
@@ -53,7 +51,9 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
 
   // Cmd+J / Ctrl+J global toggle — VSCode/JetBrains convention. Skip when an
   // editable element has focus so it doesn't fight with text input shortcuts.
-  useEffect(() => {
+  const shortcutRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const document = node.ownerDocument;
     const handler = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       if (e.key.toLowerCase() !== "j") return;
@@ -76,8 +76,8 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
   const closeDrawer = useCallback(() => setOpen(false), []);
 
   const value = useMemo<TerminalDrawerCtx>(
-    () => ({ open, toggle, openDrawer, closeDrawer, focusedInstance, setFocusedInstance }),
-    [open, toggle, openDrawer, closeDrawer, focusedInstance],
+    () => ({ open, shortcutRef, toggle, openDrawer, closeDrawer, focusedInstance, setFocusedInstance }),
+    [open, shortcutRef, toggle, openDrawer, closeDrawer, focusedInstance],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

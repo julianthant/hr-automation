@@ -1,3 +1,4 @@
+import type { HotImportMeta } from "@/lib/hot-import-meta.js";
 import { createPolledResource } from "./resource-factory";
 
 /**
@@ -11,8 +12,8 @@ import { createPolledResource } from "./resource-factory";
  * pending `/api/queue-depth` requests in the network tab.
  */
 const resource = createPolledResource<Record<string, number>>({
-  fetcher: async () => {
-    const res = await fetch("/api/queue-depth");
+  fetcher: async (signal) => {
+    const res = await fetch("/api/queue-depth", { signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as Record<string, number>;
   },
@@ -22,6 +23,8 @@ const resource = createPolledResource<Record<string, number>>({
     Object.keys(a).every(key => a[key] === b[key]),
   initial: {},
 });
+
+(import.meta as HotImportMeta).hot?.dispose(resource.dispose);
 
 export function useQueueDepth(): Record<string, number> {
   return resource.useResource();

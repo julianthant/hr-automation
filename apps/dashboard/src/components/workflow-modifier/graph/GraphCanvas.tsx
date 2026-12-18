@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@heroui/react";
 import type { JSX } from "react";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
 import {
@@ -162,18 +163,6 @@ function syncNodes(curr: GraphNode[], nextConfig: GraphNode[]): GraphNode[] {
   return [...mergedConfig, ...currIntent];
 }
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(m.matches);
-    const onChange = (): void => setReduced(m.matches);
-    m.addEventListener?.("change", onChange);
-    return () => m.removeEventListener?.("change", onChange);
-  }, []);
-  return reduced;
-}
-
 interface GraphCanvasInnerProps extends GraphCanvasProps {
   wrapperRef: RefObject<HTMLDivElement | null>;
 }
@@ -199,7 +188,7 @@ function GraphCanvasInner({
   onUpdateAddedOp,
   actionsRef,
 }: GraphCanvasInnerProps): JSX.Element {
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const { screenToFlowPosition, fitView, getNode, setCenter } = useReactFlow();
   const [dropTargetStep, setDropTargetStep] = useState<string | null>(null);
 

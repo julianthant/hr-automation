@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * Shared factories for the dashboard's module-level resource hooks.
@@ -24,18 +24,13 @@ import { useEffect, useState } from "react";
  * poll per resource stays well within budget.
  */
 
-type HotImportMeta = ImportMeta & {
-  hot?: { dispose: (cb: () => void) => void };
-};
-
-/** Register an HMR-dispose cleanup (no-op outside Vite dev). */
-function onHotDispose(cleanup: () => void): void {
-  const hot = (import.meta as HotImportMeta).hot;
-  if (hot) hot.dispose(cleanup);
-}
+type Listener = () => void;
+type Subscribe = (notify: Listener) => () => void;
 
 export interface PolledResource<T> {
-  /** Subscribe to the polled value. `enabled=false` opts this subscriber out of keeping the poll alive. */
+  subscribe: Subscribe;
+  observe: Subscribe;
+  dispose: () => void;
   useResource: (enabled?: boolean) => T;
   /** Force an immediate fetch outside the interval cadence. */
   refresh: () => void;
@@ -45,7 +40,7 @@ export interface PolledResource<T> {
 
 export interface PolledResourceConfig<T> {
   /** One-shot fetch of the current value. Errors are swallowed (last value retained). */
-  fetcher: () => Promise<T> | T;
+  fetcher: (signal: AbortSignal) => Promise<T> | T;
   /** Poll cadence in milliseconds. */
   intervalMs: number;
   /** Pause display-only updates while hidden and refresh immediately on return. */
@@ -74,105 +69,92 @@ export interface PolledResourceConfig<T> {
  */
 export function createPolledResource<T>(config: PolledResourceConfig<T>): PolledResource<T> {
   const equals = config.equals ?? Object.is;
-  let cache: T = config.initial;
-  const subscribers = new Set<(value: T) => void>();
-  let enabledCount = 0;
-  let interval: ReturnType<typeof setInterval> | null = null;
-  let inflight = false;
+  const listeners = new Set<Listener>();
+  const enabled = new Set<Listener>();
+  let cache = config.initial;
+  let interval: ReturnType<typeof setInterval> | undefined;
+  let pending: AbortController | undefined;
+  let disposed = false;
 
-  function notify(): void {
-    for (const cb of subscribers) cb(cache);
+  function publish(next: T) {
+    if (equals(cache, next)) return;
+    cache = next;
+    for (const notify of listeners) notify();
   }
 
-  async function poll(): Promise<void> {
-    if (inflight) return;
-    inflight = true;
+  async function poll() {
+    if (pending || disposed) return;
+    const request = new AbortController();
+    pending = request;
     try {
-      const next = await config.fetcher();
-      if (!equals(cache, next)) {
-        cache = next;
-        notify();
-      }
+      const next = await config.fetcher(request.signal);
+      if (!request.signal.aborted) publish(next);
     } catch {
       // best-effort — leave the previous value in place on transient errors.
     } finally {
-      inflight = false;
+      if (pending === request) pending = undefined;
     }
   }
 
-  function stopInterval(): void {
-    if (interval !== null) {
-      clearInterval(interval);
-      interval = null;
-    }
+  function pause() {
+    clearInterval(interval);
+    interval = undefined;
+    pending?.abort();
+    pending = undefined;
   }
 
-  function startInterval(): void {
-    if (interval === null) {
-      interval = setInterval(() => void poll(), config.intervalMs);
-    }
-  }
-
-  function syncVisibility(): void {
-    if (config.visibleOnly && document.hidden) {
-      stopInterval();
-      return;
-    }
+  function syncVisibility() {
+    if (config.visibleOnly && document.hidden) return pause();
+    if (interval !== undefined || !enabled.size) return;
+    interval = setInterval(() => void poll(), config.intervalMs);
     void poll();
-    startInterval();
   }
 
-  function stopPolling(): void {
+  function stopPolling() {
     if (config.visibleOnly) document.removeEventListener("visibilitychange", syncVisibility);
-    stopInterval();
+    pause();
   }
 
-  onHotDispose(() => {
-    stopPolling();
-    subscribers.clear();
-    enabledCount = 0;
-  });
-
-  function useResource(enabled = true): T {
-    const [value, setValue] = useState<T>(cache);
-    useEffect(() => {
-      subscribers.add(setValue);
-      if (enabled) {
-        enabledCount += 1;
-        if (enabledCount === 1) {
-          if (config.visibleOnly) document.addEventListener("visibilitychange", syncVisibility);
-          syncVisibility();
-        } else if (!config.visibleOnly) {
-          void poll();
-        }
-      }
-      return () => {
-        subscribers.delete(setValue);
-        if (enabled) {
-          enabledCount -= 1;
-          if (enabledCount <= 0) {
-            enabledCount = 0;
-            stopPolling();
-            if (config.resetWhenIdle && !equals(cache, config.initial)) {
-              cache = config.initial;
-              notify();
-            }
-          }
-        }
-      };
-    }, [enabled]);
-    return value;
+  function observe(notify: Listener) {
+    listeners.add(notify);
+    return () => { listeners.delete(notify); };
   }
 
+  function subscribe(notify: Listener) {
+    const unsubscribe = observe(notify);
+    enabled.add(notify);
+    if (enabled.size === 1) {
+      if (config.visibleOnly) document.addEventListener("visibilitychange", syncVisibility);
+      syncVisibility();
+    }
+    return () => {
+      unsubscribe();
+      if (!enabled.delete(notify) || enabled.size) return;
+      stopPolling();
+      if (config.resetWhenIdle) publish(config.initial);
+    };
+  }
+
+  const peek = () => cache;
   return {
-    useResource,
+    subscribe, observe, peek,
+    useResource(active = true) {
+      return useSyncExternalStore(active ? subscribe : observe, peek, peek);
+    },
     refresh: () => void poll(),
-    peek: () => cache,
+    dispose() {
+      disposed = true;
+      stopPolling();
+      enabled.clear();
+      listeners.clear();
+    },
   };
 }
 
 export interface CachedResource<T> {
-  /** Subscribe to the cached value. Triggers a fetch if nothing is cached or inflight. */
+  subscribe: Subscribe;
+  subscribeError: Subscribe;
+  dispose: () => void;
   useResource: () => T | null;
   /** Kick off the fetch eagerly (idempotent). Call from App mount. */
   prefetch: () => void;
@@ -196,7 +178,7 @@ export interface CachedResource<T> {
 
 export interface CachedResourceConfig<T> {
   /** Fetch the value once. */
-  fetcher: () => Promise<T>;
+  fetcher: (signal: AbortSignal) => Promise<T>;
   /**
    * Value used only as the resolved-promise result when a fetch fails and
    * nothing has ever been cached yet. It is NEVER written into the cache — a
@@ -218,80 +200,72 @@ export interface CachedResourceConfig<T> {
 export function createCachedResource<T>(config: CachedResourceConfig<T>): CachedResource<T> {
   let cache: T | null = null;
   let hasError = false;
-  let inflight: Promise<T> | null = null;
-  const subscribers = new Set<(value: T | null) => void>();
-  const errorSubscribers = new Set<(hasError: boolean) => void>();
+  let pending: AbortController | undefined;
+  let disposed = false;
+  const listeners = new Set<Listener>();
+  const errors = new Set<Listener>();
 
-  function notify(): void {
-    for (const cb of subscribers) cb(cache);
+  function publish(next: T | null, failed: boolean) {
+    const changed = !Object.is(cache, next);
+    const errorChanged = hasError !== failed;
+    cache = next;
+    hasError = failed;
+    if (changed) for (const notify of listeners) notify();
+    if (errorChanged) for (const notify of errors) notify();
   }
 
-  function setError(next: boolean): void {
-    if (hasError === next) return;
-    hasError = next;
-    for (const cb of errorSubscribers) cb(hasError);
+  async function fetchOnce() {
+    if (pending || disposed) return;
+    const request = new AbortController();
+    pending = request;
+    try {
+      const data = await config.fetcher(request.signal);
+      if (!request.signal.aborted) publish(data, false);
+      return data;
+    } catch {
+      if (!request.signal.aborted) publish(cache, true);
+      return cache ?? config.fallback;
+    } finally {
+      if (pending === request) pending = undefined;
+    }
   }
 
-  function fetchOnce(): Promise<T> {
-    if (inflight) return inflight;
-    inflight = (async () => {
-      try {
-        const data = await config.fetcher();
-        cache = data;
-        setError(false);
-        return data;
-      } catch {
-        // Do NOT write `fallback` into `cache` here — that would make a
-        // transient fetch failure read identically to a confirmed-empty
-        // result. Keep whatever was cached before (possibly still `null`)
-        // and surface the failure via `hasError` instead.
-        setError(true);
-        return cache ?? config.fallback;
-      } finally {
-        inflight = null;
-        notify();
-      }
-    })();
-    return inflight;
+  function prefetch() {
+    if (cache === null) void fetchOnce();
   }
 
-  onHotDispose(() => {
-    subscribers.clear();
-    errorSubscribers.clear();
-  });
+  function subscribe(notify: Listener) {
+    listeners.add(notify);
+    prefetch();
+    return () => { listeners.delete(notify); };
+  }
 
+  function subscribeError(notify: Listener) {
+    errors.add(notify);
+    return () => { errors.delete(notify); };
+  }
+
+  const peek = () => cache;
+  const peekError = () => hasError;
   return {
-    useResource(): T | null {
-      const [value, setValue] = useState<T | null>(cache);
-      useEffect(() => {
-        subscribers.add(setValue);
-        if (cache === null && !inflight) void fetchOnce();
-        return () => {
-          subscribers.delete(setValue);
-        };
-      }, []);
-      return value;
+    subscribe, subscribeError, prefetch, peek, peekError,
+    useResource() {
+      return useSyncExternalStore(subscribe, peek, peek);
     },
-    useError(): boolean {
-      const [value, setValue] = useState<boolean>(hasError);
-      useEffect(() => {
-        errorSubscribers.add(setValue);
-        return () => {
-          errorSubscribers.delete(setValue);
-        };
-      }, []);
-      return value;
+    useError() {
+      return useSyncExternalStore(subscribeError, peekError, peekError);
     },
-    prefetch(): void {
-      if (cache !== null || inflight) return;
+    refresh() {
+      pending?.abort();
+      pending = undefined;
       void fetchOnce();
     },
-    refresh(): void {
-      inflight = null;
-      void fetchOnce();
+    dispose() {
+      disposed = true;
+      pending?.abort();
+      listeners.clear();
+      errors.clear();
     },
-    peek: () => cache,
-    peekError: () => hasError,
   };
 }
 

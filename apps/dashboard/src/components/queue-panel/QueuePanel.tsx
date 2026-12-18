@@ -1,7 +1,8 @@
+import { windowShortcuts } from "@/lib/window-shortcuts.js";
 import {
+  useCallback,
   useMemo,
   useState,
-  useEffect,
   useRef,
   type ReactNode,
 } from "react";
@@ -427,113 +428,76 @@ export function QueuePanel({
   }, [loading, operationQueueParentRunId, sortedOperationMembers, sortedFiltered]);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const navigableIdsRef = useRef(navigableIds);
-  navigableIdsRef.current = navigableIds;
-  const selectedIdRef = useRef(selectedId);
-  selectedIdRef.current = selectedId;
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
-
-  // Keyboard row actions (Ctrl+Shift+R = retry, x = cancel) reuse the exact dispatch +
-  // status-gating the footer buttons use — refs keep the [] keydown effect
-  // stable while still seeing the latest rows / date / dispatcher.
   const launch = useRunLauncher();
   const { dispatchWorkflowAction } = useWorkflowActionDispatcher();
   const rowsById = useMemo(
     () => new Map(sortedFiltered.map((item) => [item.row.entry.id, item.row])),
     [sortedFiltered],
   );
-  const rowsByIdRef = useRef(rowsById);
-  rowsByIdRef.current = rowsById;
-  const dateRef = useRef(date);
-  dateRef.current = date;
-  const dispatchRef = useRef(dispatchWorkflowAction);
-  dispatchRef.current = dispatchWorkflowAction;
-  const inOperationQueueRef = useRef(Boolean(operationQueueParentRunId));
-  inOperationQueueRef.current = Boolean(operationQueueParentRunId);
-
-  useEffect(() => {
-    const scrollEntryIntoView = (id: string) => {
-      const root = scrollAreaRef.current;
-      if (!root) return;
-      const node = root.querySelector(`[data-queue-entry-id="${CSS.escape(id)}"]`);
-      if (node instanceof HTMLElement) {
-        node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const handleRowAction = useCallback((e: KeyboardEvent) => {
+    // Ctrl+Shift+R = retry, x = cancel — act on the selected top-level row,
+    // reusing the footer buttons' dispatch + gating (no-op when the action
+    // isn't enabled). Retry is a Ctrl+Shift chord (not bare `r`, and never
+    // with Cmd) so the browser's Cmd+R / Ctrl+R page-refresh stays untouched;
+    // cancel stays bare `x` but is guarded against modifier chords for the
+    // same reason. `e.code === "KeyR"` is shift/layout-independent.
+    const isRetryChord =
+      e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && e.code === "KeyR";
+    const isCancelKey =
+      e.key === "x" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+    if ((isRetryChord || isCancelKey) && selectedId && !operationQueueParentRunId) {
+      const row = rowsById.get(selectedId);
+      if (!row) return;
+      const actions = row.projection.actions;
+      if (isRetryChord) {
+        const retry = findEnabledAction(actions, "retry");
+        if (!retry) return;
+        e.preventDefault();
+        const target = retry.targets[0];
+        const workflow = target?.workflowId ?? row.entry.workflow;
+        const runId = target?.runId ?? row.entry.runId;
+        if (runId) launch({ workflow, source: { workflow, id: target?.id ?? row.entry.id, runId } });
+      } else {
+        const cancel = findEnabledAction(actions, "cancel");
+        if (!cancel) return;
+        e.preventDefault();
+        const t = toast.loading(`Cancelling ${row.entry.id}…`);
+        void dispatchWorkflowAction<{ ok?: boolean; error?: string }>(
+          buildRowCancelDispatchArgs({
+            workflow: row.entry.workflow,
+            id: row.entry.id,
+            runId: row.entry.runId,
+            date,
+            entry: row.entry,
+            actions,
+          }),
+        ).then((r) =>
+          r?.ok
+            ? toast.success("Cancelled", { id: t, description: row.entry.id })
+            : toast.error("Cancel failed", { id: t, description: r?.error }),
+        );
       }
-    };
+    }
+  }, [date, dispatchWorkflowAction, launch, operationQueueParentRunId, rowsById, selectedId]);
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return;
-      if (isEditableFocus(e.target)) return;
+  const shortcuts = useMemo(() => windowShortcuts(e => {
+    if (e.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return;
+    if (isEditableFocus(e.target)) return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return handleRowAction(e);
+    if (!navigableIds.length) return;
 
-      // Ctrl+Shift+R = retry, x = cancel — act on the selected top-level row,
-      // reusing the footer buttons' dispatch + gating (no-op when the action
-      // isn't enabled). Retry is a Ctrl+Shift chord (not bare `r`, and never
-      // with Cmd) so the browser's Cmd+R / Ctrl+R page-refresh stays untouched;
-      // cancel stays bare `x` but is guarded against modifier chords for the
-      // same reason. `e.code === "KeyR"` is shift/layout-independent.
-      const isRetryChord =
-        e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && e.code === "KeyR";
-      const isCancelKey =
-        e.key === "x" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
-      if ((isRetryChord || isCancelKey) && selectedIdRef.current && !inOperationQueueRef.current) {
-        const row = rowsByIdRef.current.get(selectedIdRef.current);
-        if (!row) return;
-        const actions = row.projection.actions;
-        if (isRetryChord) {
-          const retry = findEnabledAction(actions, "retry");
-          if (!retry) return;
-          e.preventDefault();
-          const target = retry.targets[0];
-          const workflow = target?.workflowId ?? row.entry.workflow;
-          const runId = target?.runId ?? row.entry.runId;
-          if (runId) launch({ workflow, source: { workflow, id: target?.id ?? row.entry.id, runId } });
-        } else {
-          const cancel = findEnabledAction(actions, "cancel");
-          if (!cancel) return;
-          e.preventDefault();
-          const t = toast.loading(`Cancelling ${row.entry.id}…`);
-          void dispatchRef
-            .current<{ ok?: boolean; error?: string }>(
-              buildRowCancelDispatchArgs({
-                workflow: row.entry.workflow,
-                id: row.entry.id,
-                runId: row.entry.runId,
-                date: dateRef.current,
-                entry: row.entry,
-                actions,
-              }),
-            )
-            .then((r) =>
-              r?.ok
-                ? toast.success("Cancelled", { id: t, description: row.entry.id })
-                : toast.error("Cancel failed", { id: t, description: r?.error }),
-            );
-        }
-        return;
-      }
-
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-
-      const ids = navigableIdsRef.current;
-      if (ids.length === 0) return;
-
-      e.preventDefault();
-      let idx = ids.indexOf(selectedIdRef.current ?? "");
-      if (idx === -1) {
-        idx = e.key === "ArrowDown" ? -1 : ids.length;
-      }
-      const delta = e.key === "ArrowDown" ? 1 : -1;
-      const nextIdx = idx + delta;
-      if (nextIdx < 0 || nextIdx >= ids.length) return;
-      const nextId = ids[nextIdx];
-      onSelectRef.current(nextId);
-      requestAnimationFrame(() => scrollEntryIntoView(nextId));
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [launch]);
+    e.preventDefault();
+    const down = e.key === "ArrowDown";
+    const index = navigableIds.indexOf(selectedId ?? "");
+    const start = index === -1 && !down ? navigableIds.length : index;
+    const nextId = navigableIds[start + (down ? 1 : -1)];
+    if (!nextId) return;
+    onSelect(nextId);
+    requestAnimationFrame(() => {
+      const node = scrollAreaRef.current?.querySelector(`[data-queue-entry-id="${CSS.escape(nextId)}"]`);
+      if (node instanceof HTMLElement) node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }), [handleRowAction, navigableIds, onSelect, selectedId]);
 
   const renderQueueGroupSurface = (row: QueueGroupProjectionRow): ReactNode => {
     const { surface, projection } = row;
@@ -597,6 +561,7 @@ export function QueuePanel({
 
   return (
     <div
+      ref={shortcuts}
       className={cn(
         "dashboard-queue-column flex flex-col min-h-0",
         fill

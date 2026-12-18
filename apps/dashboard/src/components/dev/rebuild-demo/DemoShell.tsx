@@ -1105,19 +1105,19 @@ export function DemoWorkflowWindow({
   // Clicking anywhere else dismisses it. Capture phase, so the click that
   // dismisses the window still reaches the row it landed on — you never lose a
   // press to a panel you were finished with.
-  useEffect(() => {
+  const panelRef = useCallback((node: HTMLDivElement | null) => {
+    ref.current = node;
+    if (!node) return;
     const onDown = (e: PointerEvent) => {
-      const el = ref.current;
       const target = e.target as Node | null;
-      if (!el || !target) return;
-      if (el.contains(target)) return;
+      if (!target || node.contains(target)) return;
       // The toggle owns its own press; letting this fire too would minimise and
       // re-open in one click.
       if (document.getElementById(WORKFLOW_PANEL_TOGGLE_ID)?.contains(target)) return;
       onMode("icon");
     };
     document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
+    return () => { ref.current = null; document.removeEventListener("pointerdown", onDown, true); };
   }, [onMode]);
 
   /**
@@ -1142,7 +1142,7 @@ export function DemoWorkflowWindow({
 
   return (
     <div
-      ref={ref}
+      ref={panelRef}
       id={WORKFLOW_PANEL_ID}
       role="dialog"
       aria-label="Workflow Panel"

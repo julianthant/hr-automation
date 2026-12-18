@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { windowShortcuts } from "@/lib/window-shortcuts.js";
+import { useCallback, useMemo, useState } from "react";
 import { Camera, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, FileJson, FileText, Info, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -424,25 +425,21 @@ export function CaptureLightbox({
    * the CAPTURE phase and stopped there, so the shell's own window-level queue
    * navigation cannot move the row behind an open lightbox. Escape is Radix's.
    */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const handled: Record<string, () => void> = {
-        ArrowRight: () => step(1),
-        ArrowDown: () => step(1),
-        ArrowLeft: () => step(-1),
-        ArrowUp: () => step(-1),
-        Home: () => onIndex(0),
-        End: () => onIndex(captures.length - 1),
-      };
-      const run = handled[e.key];
-      if (!run) return;
-      e.preventDefault();
-      e.stopPropagation();
-      run();
+  const shortcuts = useMemo(() => windowShortcuts(e => {
+    const handled: Record<string, () => void> = {
+      ArrowRight: () => step(1),
+      ArrowDown: () => step(1),
+      ArrowLeft: () => step(-1),
+      ArrowUp: () => step(-1),
+      Home: () => onIndex(0),
+      End: () => onIndex(captures.length - 1),
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [captures.length, onIndex, step]);
+    const run = handled[e.key];
+    if (!run) return;
+    e.preventDefault();
+    e.stopPropagation();
+    run();
+  }, true), [captures.length, onIndex, step]);
 
   if (!capture) return null;
 
@@ -480,7 +477,7 @@ export function CaptureLightbox({
             </Banner>
           )}
 
-          <div className="grid min-h-0 grid-cols-1 gap-[var(--ds-space-cozy)] @min-[52rem]:grid-cols-[minmax(0,1.75fr)_1px_minmax(16rem,0.85fr)]">
+          <div ref={shortcuts} className="grid min-h-0 grid-cols-1 gap-[var(--ds-space-cozy)] @min-[52rem]:grid-cols-[minmax(0,1.75fr)_1px_minmax(16rem,0.85fr)]">
             {/* ---- the capture: centered stage + filmstrip ----------------- */}
             <div className="flex min-w-0 flex-col gap-[var(--ds-space-snug)]">
               {/*

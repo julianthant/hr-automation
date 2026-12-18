@@ -1,3 +1,4 @@
+import { windowShortcuts } from "@/lib/window-shortcuts.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -392,18 +393,14 @@ export function DemoSearchControl({ onNavigate }: { onNavigate: DemoNavigateTo }
   const outcome: DemoSearchOutcome = useMemo(() => searchDemoRows(query), [query]);
 
   // `/` focuses search from anywhere, the way the legend has always claimed.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
-      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const shortcuts = useMemo(() => windowShortcuts(e => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+    if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      setOpen(true);
+    }
+  }), []);
 
   useEffect(() => {
     if (open) window.setTimeout(() => inputRef.current?.focus(), 0);
@@ -414,6 +411,7 @@ export function DemoSearchControl({ onNavigate }: { onNavigate: DemoNavigateTo }
       <button
         type="button"
         onClick={() => setOpen(true)}
+        ref={shortcuts}
         aria-label="Search runs"
         className={cn(
           "ml-auto flex min-w-0 max-w-[240px] flex-1 items-center gap-[var(--ds-space-snug)] border px-[var(--ds-space-base)] text-left",

@@ -1,4 +1,5 @@
-import { useCallback, useState, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useMemo, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useScopedState } from "./useScopedState.js";
 import type { TrackerEntry, RunInfo } from "@/components/shared/types";
 
 interface UseRunsForMergedEntryInput {
@@ -38,18 +39,16 @@ export function useRunsForMergedEntry({
   workflow,
   date,
 }: UseRunsForMergedEntryInput): UseRunsForMergedEntryResult {
-  const [runs, setRuns] = useState<RunInfo[]>([]);
-  const [runsError, setRunsError] = useState(false);
-  const [activeRunId, setActiveRunId] = useState<string | null>(entry?.runId || null);
+  const scope = JSON.stringify([workflow, entry?.workflow, entry?.id, date]);
+  const [runs, setRuns] = useScopedState<RunInfo[]>(scope, []);
+  const [runsError, setRunsError] = useScopedState(scope, false);
+  const [activeRunId, setActiveRunId] = useScopedState<string | null>(scope, entry?.runId || null);
   const fetchGeneration = useRef(0);
-  // Latest `runs`, mirrored outside React state so a partial-failure refetch
-  // (an async .then, not a functional setState updater) can read the PRIOR
-  // value to fall back a failed member's entries instead of dropping them.
-  const runsRef = useRef<RunInfo[]>([]);
+  const runsRef = useMemo(() => ({ scope, current: [] as RunInfo[] }), [scope]);
   const replaceRuns = useCallback((next: RunInfo[]) => {
     runsRef.current = next;
     setRuns(next);
-  }, []);
+  }, [runsRef, setRuns]);
 
   // Stable request key: encodes the (id, runId) pair for each member, sorted
   // oldest-first by firstSeen. Excludes status and step — those change every
@@ -77,10 +76,7 @@ export function useRunsForMergedEntry({
 
   // requestKey is stable as long as no new run starts. Status/step changes
   // to existing runs produce no key change → no refetch.
-  const requestKey = members
-    .map((m) => `${workflow}:${m.id}:${m.runId ?? ""}:${date}`)
-    .join("|");
-
+  const requestKey = JSON.stringify([scope, members.map(m => [m.id, m.runId])]);
   const runsWorkflow = entry?.workflow ?? workflow;
 
   useEffect(() => {

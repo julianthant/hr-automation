@@ -1,3 +1,4 @@
+import { windowShortcuts } from "@/lib/window-shortcuts.js";
 import type { CSSProperties, MutableRefObject } from "react";
 import { useScopedState } from "@/components/hooks/useScopedState";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -113,9 +114,9 @@ export function RebuildDemo() {
   );
   const { workflow: activeWorkflow, rowId: selectedId, tab: currentTab } = navHistory.places[navHistory.index];
   const tab = currentTab as DemoTab | null;
-  function setTab(next: DemoTab) {
+  const setTab = useCallback((next: DemoTab) => {
     setNavHistory(prev => pushPlace(prev, { ...prev.places[prev.index], tab: next }));
-  }
+  }, []);
   const [shellView, setShellView] = useState<DemoShellView>("queue");
   /**
    * Which Settings section the gear opens on. The gear itself always lands on
@@ -397,98 +398,82 @@ export function RebuildDemo() {
   const navForwardTo = navDestinationLabel(navHistory, "forward", (id) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title);
 
   // ---- keyboard flow -----------------------------------------------------
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      // A dialog owns the keyboard while it is open — including Escape, which
-      // Radix answers itself. Nothing behind it may move.
-      if (modalOpen) return;
+  const navigateRows = useCallback((e: KeyboardEvent) => {
+    const visible = computeVisibleIds(scopedRows, { view, filter, expandedGroups, sort });
+    const idx = visible.indexOf(selectedId);
 
-      if (e.key === "r") {
+    if (e.key === "j" || e.key === "ArrowDown") {
+      e.preventDefault();
+      select(visible[Math.min(idx + 1, visible.length - 1)] ?? visible[0]);
+    } else if (e.key === "k" || e.key === "ArrowUp") {
+      e.preventDefault();
+      select(visible[Math.max(idx - 1, 0)] ?? visible[0]);
+    } else if (e.key === "n") {
+      e.preventDefault();
+      const attention = view.kind === "drill" ? memberAttentionIds(view.groupId) : visible.filter(
+        (id) => ATTENTION_STATUSES.includes(effectiveStatus(DEMO_ROWS[id])) && DEMO_ROWS[id].containment !== "rejected",
+      );
+      const next = attention.find((id) => visible.indexOf(id) > idx) ?? attention[0];
+      if (next) select(next);
+    }
+  }, [scopedRows, view, filter, expandedGroups, sort, selectedId, select]);
+
+  const shortcuts = useMemo(() => windowShortcuts(e => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // A dialog owns the keyboard while it is open — including Escape, which
+    // Radix answers itself. Nothing behind it may move.
+    if (modalOpen) return;
+
+    if (e.key === "r") {
+      e.preventDefault();
+      setRunStartOpen(true);
+      return;
+    }
+
+    if (e.key === "m") {
+      e.preventDefault();
+      openContextMenuFor(document.querySelector(`[data-demo-row-id="${selectedId}"]`));
+      return;
+    }
+
+    if (e.key === "Enter") {
+      const row = DEMO_ROWS[selectedId];
+      if (row?.rowType === "group" && (row.memberIds?.length ?? 0) > 0) {
         e.preventDefault();
-        setRunStartOpen(true);
-        return;
+        setView({ kind: "drill", groupId: row.id });
       }
-
-      /**
-       * The selected row's full command set, from the keyboard.
-       *
-       * The `⋯` button is gone and right-click replaced it, which on its own
-       * would have made every command that is not in the footer unreachable
-       * without a pointer — in a keyboard-first console that is a regression,
-       * not a trade. The platform's own context-menu key (Menu / Shift+F10)
-       * already works, because the browser dispatches `contextmenu` on the
-       * focused element and Radix's trigger answers it; `m` is the documented
-       * route that does not depend on the operator having that key, and it
-       * works from the selection rather than from focus.
-       */
-      if (e.key === "m") {
+    } else if (e.key === "Escape") {
+      // Escape dismisses the INNERMOST thing: back out of a drill-in first,
+      // and only once you are at the top level does it minimise the panel.
+      // Reversing that would make drill-out unreachable while the panel is
+      // showing, which is its default state.
+      if (view.kind === "drill") {
         e.preventDefault();
-        openContextMenuFor(document.querySelector(`[data-demo-row-id="${selectedId}"]`));
-        return;
+        setView({ kind: "queue" });
+      } else if (panelMode === "floating") {
+        e.preventDefault();
+        setPanelMode("icon");
       }
-
-      const visible = computeVisibleIds(scopedRows, { view, filter, expandedGroups, sort });
-      const idx = visible.indexOf(selectedId);
-
-      if (e.key === "j" || e.key === "ArrowDown") {
+    } else if (e.key === "w") {
+      e.preventDefault();
+      cyclePanelMode();
+    } else if (e.key === "c") {
+      const row = DEMO_ROWS[selectedId];
+      if (row?.rowType === "member" && row.containment !== "rejected") {
         e.preventDefault();
-        select(visible[Math.min(idx + 1, visible.length - 1)] ?? visible[0]);
-      } else if (e.key === "k" || e.key === "ArrowUp") {
-        e.preventDefault();
-        select(visible[Math.max(idx - 1, 0)] ?? visible[0]);
-      } else if (e.key === "n") {
-        e.preventDefault();
-        if (view.kind === "drill") {
-          const attention = memberAttentionIds(view.groupId);
-          const next = attention.find((id) => visible.indexOf(id) > idx) ?? attention[0];
-          if (next) select(next);
-        } else {
-          const attention = visible.filter(
-            (id) => ATTENTION_STATUSES.includes(effectiveStatus(DEMO_ROWS[id])) && DEMO_ROWS[id].containment !== "rejected",
-          );
-          const next = attention.find((id) => visible.indexOf(id) > idx) ?? attention[0];
-          if (next) select(next);
-        }
-      } else if (e.key === "Enter") {
-        const row = DEMO_ROWS[selectedId];
-        if (row?.rowType === "group" && (row.memberIds?.length ?? 0) > 0) {
-          e.preventDefault();
-          setView({ kind: "drill", groupId: row.id });
-        }
-      } else if (e.key === "Escape") {
-        // Escape dismisses the INNERMOST thing: back out of a drill-in first,
-        // and only once you are at the top level does it minimise the panel.
-        // Reversing that would make drill-out unreachable while the panel is
-        // showing, which is its default state.
-        if (view.kind === "drill") {
-          e.preventDefault();
-          setView({ kind: "queue" });
-        } else if (panelMode === "floating") {
-          e.preventDefault();
-          setPanelMode("icon");
-        }
-      } else if (e.key === "w") {
-        e.preventDefault();
-        cyclePanelMode();
-      } else if (e.key === "c") {
-        const row = DEMO_ROWS[selectedId];
-        if (row?.rowType === "member" && row.containment !== "rejected") {
-          e.preventDefault();
-          toggleChecked(selectedId);
-        }
-      } else if (/^[1-4]$/.test(e.key)) {
-        e.preventDefault();
-        const keys = tabsFor(DEMO_ROWS[selectedId] ?? DEMO_ROWS["sep-maria"]);
-        const next = keys[Number(e.key) - 1];
-        if (next) setTab(next);
+        toggleChecked(selectedId);
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [view, filter, expandedGroups, sort, selectedId, select, toggleChecked, scopedRows, panelMode, setPanelMode, cyclePanelMode, modalOpen]);
+    } else if (/^[1-4]$/.test(e.key)) {
+      e.preventDefault();
+      const keys = tabsFor(DEMO_ROWS[selectedId] ?? DEMO_ROWS["sep-maria"]);
+      const next = keys[Number(e.key) - 1];
+      if (next) setTab(next);
+    } else if (["j", "k", "n", "ArrowDown", "ArrowUp"].includes(e.key)) {
+      navigateRows(e);
+    }
+  }), [modalOpen, selectedId, view, panelMode, setPanelMode, cyclePanelMode, toggleChecked, setTab, navigateRows]);
 
   // keep the selected row visible when keyboard-navigating
   useEffect(() => {
@@ -524,7 +509,7 @@ export function RebuildDemo() {
   // and every toast sat on top of the Sessions bar — visible the moment the
   // page was booted, and invisible to typecheck.
   return (
-    <div
+    <div ref={shortcuts}
       data-demo-theme={theme}
       // THE TOAST FLOOR, and it clears the app's OWN chrome and nothing else.
       //

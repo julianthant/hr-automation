@@ -1,3 +1,4 @@
+import type { HotImportMeta } from "@/lib/hot-import-meta.js";
 import { createCachedResource } from "./resource-factory";
 
 export interface FormTypeOption {
@@ -17,13 +18,15 @@ export interface FormTypeOption {
  * Mirror of `useRosters` — same lifecycle, same staleness contract.
  */
 const resource = createCachedResource<FormTypeOption[]>({
-  fetcher: async () => {
-    const resp = await fetch("/api/ocr/forms");
+  fetcher: async (signal) => {
+    const resp = await fetch("/api/ocr/forms", { signal });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return (await resp.json()) as FormTypeOption[];
   },
   fallback: [],
 });
+
+(import.meta as HotImportMeta).hot?.dispose(resource.dispose);
 
 /**
  * Synchronous lookup against the module-level form-types cache: does this

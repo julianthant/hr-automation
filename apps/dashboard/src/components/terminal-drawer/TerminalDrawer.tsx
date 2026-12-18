@@ -168,7 +168,7 @@ function DrawerClock() {
  * batch has not ended are shown.
  */
 export function TerminalDrawer({ sessionSlot, connected, viewingHistory = false, queuedCounts }: TerminalDrawerProps) {
-  const { open, toggle } = useTerminalDrawer();
+  const { open, shortcutRef, toggle } = useTerminalDrawer();
   const { state } = useSessions();
 
   // Keep crashed-on-launch instances even after pidAlive flips false so the
@@ -218,7 +218,7 @@ export function TerminalDrawer({ sessionSlot, connected, viewingHistory = false,
       </button>
       <AddWorkerButton workerCounts={workerCounts} queuedCounts={queuedCounts} />
     </>,sessionSlot)}
-    <div
+    <div ref={shortcutRef}
       aria-hidden={!open}
       inert={!open}
       id="terminal-drawer"

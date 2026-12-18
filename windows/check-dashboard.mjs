@@ -55,7 +55,7 @@ if (integrated) {
     const runId = randomUUID();
     const at = new Date(day + "T12:00:00");
     at.setSeconds(i);
-    if (!benchmark) logs.push(JSON.stringify({workflow:"separations",itemId:id,runId,ts:at.toISOString(),level:"step",message:"Synthetic log entry"}));
+    if (!benchmark) logs.push(JSON.stringify({workflow:"separations",itemId:id,runId,ts:at.toISOString(),level:"step",message:"Synthetic log entry " + id}));
     const subject = buildOperatorSubject({kind:"document",value:id,prefix:"Separation"});
     return JSON.stringify({workflow:"separations",timestamp:at.toISOString(),id,runId,status:"done",input:{docId:id},
       data:{archetype:"single",queueRowKind:"person",__id:id,__traceId:buildTraceId({code:"se",runId,at}),
@@ -113,6 +113,8 @@ try {
   }
   if (integrated && !benchmark) {
     await page.getByText("Synthetic log entry").first().waitFor();
+    await checkShortcuts(page);
+    await checkLightbox(page);
     await checkLogSelection(page, click);
     await checkUpload(page);
     await checkTypedRun(page);
@@ -172,6 +174,100 @@ try {
   server.close();
   closeStateDb(dir);
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+}
+
+async function checkShortcuts(page) {
+  const press = key => page.keyboard.press(key);
+  const drawer = page.locator("#terminal-drawer");
+  const rows = page.locator("[data-queue-entry-id]");
+  const log = id => page.getByText("Synthetic log entry " + id, { exact: true }).first();
+  const last = await rows.last().getAttribute("data-queue-entry-id");
+  const previous = await rows.nth(-2).getAttribute("data-queue-entry-id");
+  await log(last).waitFor();
+  const runs = "**/api/runs?*";
+  const pending = Promise.withResolvers();
+  await page.route(runs, async route => {
+    await pending.promise;
+    await route.continue();
+  });
+  try {
+    const reading = page.waitForRequest(runs);
+    await press("ArrowUp");
+    await reading;
+    await log(previous).waitFor();
+    assert.equal(await log(last).count(), 0);
+    await press("ArrowDown");
+  } finally {
+    pending.resolve();
+    await page.unroute(runs);
+  }
+  await log(last).waitFor();
+  await press("/");
+  const search = page.getByRole("combobox", { name: "Search HR Automation" });
+  await search.waitFor();
+  assert.ok(await search.evaluate(el => document.activeElement === el));
+  await press("Control+j");
+  await press("ArrowUp");
+  await press("Escape");
+  await page.waitForFunction(() => document.activeElement?.id === "history-search");
+  assert.equal(await drawer.getAttribute("aria-hidden"), "true");
+  assert.ok(await log(last).isVisible());
+  await press("Control+j");
+  await checkDrawerVisibility(page, drawer);
+  await press("Control+j");
+  await press("?");
+  await page.getByRole("dialog", { name: "Keyboard shortcuts" }).waitFor();
+  await press("Control+j");
+  await press("ArrowUp");
+  await press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await drawer.getAttribute("aria-hidden"), "true");
+  assert.ok(await log(last).isVisible());
+}
+
+async function checkDrawerVisibility(page, drawer) {
+  const clock = drawer.locator(".tabular-nums").filter({ hasText: /\d+:\d+:\d+/ });
+  await clock.waitFor();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const paused = await clock.textContent();
+  await page.waitForTimeout(1150);
+  assert.equal(await clock.textContent(), paused);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  assert.notEqual(await clock.textContent(), paused);
+}
+
+async function checkLightbox(page) {
+  const pattern = "**/api/screenshots?*";
+  const files = ["a", "b", "c"].map(system => ({
+    system, path: system + ".png", url: "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E",
+  }));
+  await page.route(pattern, route => route.fulfill({
+    json: [{ ts: Date.now(), kind: "manual", label: "Synthetic evidence", step: null, files }],
+  }));
+  await page.getByRole("tab", { name: "Screenshots" }).click();
+  const open = page.getByRole("button", { name: /Open .*Synthetic evidence/ });
+  const viewer = page.getByRole("dialog", { name: "Media viewer" });
+  for (let i = 0; i < 2; i++) {
+    await open.click();
+    await viewer.getByRole("img", { name: "a", exact: true }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await viewer.getByRole("img", { name: "b", exact: true }).waitFor();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("End");
+    await viewer.getByRole("img", { name: "c", exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await viewer.count(), 0);
+  }
+  await page.unroute(pattern);
+  await page.getByRole("tab", { name: "Logs" }).click();
 }
 
 async function checkLogSelection(page, click) {

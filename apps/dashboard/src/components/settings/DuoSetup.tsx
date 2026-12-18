@@ -1,30 +1,13 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Card } from "./SettingsField";
 import { FIELDS } from "./settings-forms";
+import { createDuoHistory } from "./duo-history.js";
+
+const history = createDuoHistory();
 
 export function DuoSetup() {
-  const [lastCheck, setLastCheck] = useState<number | null>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    async function refresh() {
-      try {
-        const response = await fetch("/api/settings", { cache: "no-store" });
-        if (!response.ok) throw new Error("Status unavailable");
-        const body = await response.json() as { duoLastCheck?: number | null };
-        if (active) {
-          setLastCheck(body.duoLastCheck ?? null);
-          setFailed(false);
-        }
-      } catch {
-        if (active) setFailed(true);
-      }
-    }
-    void refresh();
-    window.addEventListener("focus", refresh);
-    return () => { active = false; window.removeEventListener("focus", refresh); };
-  }, []);
+  const { lastCheck, failed } = useSyncExternalStore(history.subscribe, history.snapshot, history.snapshot);
   return (
     <Card title="Duo">
       <div className="ds-switch-row">

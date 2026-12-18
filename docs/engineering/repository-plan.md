@@ -22,7 +22,8 @@ This table tracks work on the development branches. It does not describe what a 
 - [x] Split capture geometry out of the browser session and person matching out of the UCPath transaction driver. Keep callers and behavior covered.
 - [x] Remove the local calendar effect. Enforce library ownership at the dependency boundary. A local wrapper is application code.
 - [x] Step 11A moved derived state, drafts, resets and actions into the owning state transitions. See the [effect inventory](#step-11a-dashboard-state).
-- [ ] Migrate the remaining subscriptions and browser resources. Verify cleanup on unmount, navigation, retry and cancellation. Do not replace an effect with a renamed wrapper.
+- [x] Step 11B migrated subscriptions and listeners. See the [ownership and verification notes](#step-11b-dashboard-subscriptions).
+- [ ] Step 11C covers requests and files. Step 11D covers browser state, timing, notifications and host lifecycles. Verify cleanup on unmount, navigation, retry and cancellation.
 - [ ] Move existing rationale into focused tests or documentation. Replace directive-driven checks before deleting their markers, including selector exceptions, type-error tests and compiler directives. Block new comments in the meantime.
 
 Check with `npm run check:architecture`, `npm run typecheck:all`, `npm run test:architecture`, `npm test`, the test lint check, the dashboard build and the isolated browser test. Use synthetic records. Never start live workflows to validate repository cleanup.
@@ -42,19 +43,43 @@ Count local calls in TS and TSX under `apps/dashboard/src` with `rg -n 'useEffec
 - **Run detail** keeps log filters separate from fullscreen state. Clearing a deep link preserves the selected tab. An unavailable tab or screenshot filter falls back once. The active preview owns OCR review state by session and attempt. Run deletion updates the prior history used by partial fetch failures. Late draft updates cannot write into a later visit to the same key.
 - **Editor and demos** scope edits to the current data, keep manual graph positions and custom edges across projection changes and read the graph when generating a scaffold. Demo history owns the panel, row and tab together. Row changes clear only the relevant review, evidence, resolution and selection state. Launcher inputs start fresh while contract reloads persist.
 
+### Step 11B dashboard subscriptions
+
+The same count at `ee69b1d0` was 73 calls in 40 files. Count each file once per surface even when it retains another kind of effect.
+
+| Surface | Before | Removed | Remaining | Files before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard outside the editor and demos | 44 | 10 | 34 | 25 → 21 |
+| Workflow editor | 9 | 1 | 8 | 6 → 6 |
+| Rebuild demo including local primitives | 20 | 5 | 15 | 9 → 7 |
+| Total | 73 | 16 | 57 | 40 → 34 |
+
+- Three resource subscriptions share polling, cached values and failure state. Only enabled readers keep a poll alive. Visibility-gated polls cancel while hidden and read immediately on restore. Shared prefetch survives reader turnover. Forced cached refresh and module disposal invalidate older results.
+- Sessions and history account for two calls. Sessions keep equal snapshots stable. History belongs to one topic, workflow, item, run and date. The first valid batch after a connection rebuild or retry replaces history. Subsequent deltas retain arrival order and the latest 5,000 rows per stream. A delayed run list cannot keep the previous selection subscribed.
+- Four dashboard keyboard listeners and Duo focus refresh belong to the mounted controls. The demo moved three keyboard listeners and the floating panel’s outside press. The editor and demo use HeroUI for the two media queries.
+
+#### Step 11B verification
+
+On Windows with Node 26.1.0, 54 focused tests passed. The full run passed 5,034 unit and 34 serial tests, seven more than the 5,061 baseline. The separate architecture suite passed 188 tests. Both type projects, source lint, staged checks and the dashboard build passed. The test ratchet found no new or replaced diagnostics.
+
+- The [isolated browser test](../../windows/check-dashboard.mjs) used 250 synthetic rows with distinct logs. It held a run list pending during keyboard selection and checked search focus, dialog scope, drawer pause and restore, and repeated lightbox navigation. The 2,500-row benchmark kept 20 rows mounted after scrolling.
+- Additional temporary Chromium fixtures exercised dashboard unmount and reopen at 1366 × 768 dark and 1024 × 720 light, shared polling while hidden, rapid stream switches and both history limits. The demo checks covered its responsive rail, theme switch, search, launcher, floating panel dismissal and evidence keys. A synthetic editor graph exercised motion preference changes, lane focus, fit and media listener removal.
+- A fresh relocated Windows stage returned to Live 242 ms after tray restore. All 254 app files and 308 browser files stayed unchanged. Checks used synthetic profiles and offline browser fixtures. No installation, live workflow or real account was involved.
+
 #### Remaining work by behavior
+
+Step 11C owns 20 reads and file resources, including the three editor reads. Step 11D owns the other 37 calls, including the five remaining editor lifecycles. Keep the mixed calls together while the source guard compares whole calls.
 
 | Owner | Calls | Next check |
 | --- | ---: | --- |
-| Dashboard subscriptions and listeners | 10 | Migrate the three resource-factory subscriptions, sessions and SSE history. Preserve first and last subscriber behavior, hidden windows, reconnect and run changes. Test keyboard teardown in App, queue, drawer and lightbox, plus Duo refresh on focus. |
-| Dashboard requests and file resources | 17 | Cover App prefetch, workflow definitions and retry, preflight, account status, two inbox reads, search, launch planning, SharePoint listing, five upload reads and refreshes, dependencies, merged runs and screenshots. Keep request ownership through cancellation, partial failure, date switches and late completion. Run selection and error fallback still share the pooled request generation. Duplicate results and page counts belong to the selected files. |
+| Dashboard requests and file resources | 17 | Cover App prefetch, workflow definitions and retry, preflight, account status, two inbox reads, search, launch planning, SharePoint listing, five upload reads and refreshes, dependencies, merged runs and screenshots. Keep request ownership through cancellation, partial failure, date switches and late completion. The selected row now scopes run history and error fallback. Keep partial failures and same-row run advancement correct when replacing the pooled request. Duplicate results and page counts belong to the selected files. |
 | Browser state and timing | 14 | Cover URL and title, drawer storage, resource interval, settings focus, log scroll, lightbox scroll, prep cursor, two OCR persistence and visibility calls and four PDF preview calls. Keep the page load signal paired with image completion and timeout so approval stays gated. Verify pending edits on page hide and rapid tab changes. |
 | Dashboard notifications | 3 | Unknown workflow fallback and its warning still run together after registry load. Move both to registry resolution and navigation together to avoid missing or repeating the warning. Preserve status and browser-health edge detection without replaying historical notifications. |
-| Editor | 9 | Three reads load the list, design and Data Bank. Three canvas calls own motion preference, focus and fit. Keep the hotspot timer cancellable. The two dirty callbacks form a host lifecycle contract covering draft changes, callback replacement and clean unmount. Move them with the leave guard. |
-| Demo listeners and timing | 10 | Cover keyboard and pointer listeners in the shell, search, evidence and root, the context media query, the heartbeat, queue announcement timeout, shell entrance and focus, and search focus. |
+| Editor | 8 | Three reads load the list, design and Data Bank. Two canvas calls own focus and fit. Keep the hotspot timer cancellable. The two dirty callbacks form a host lifecycle contract covering draft changes, callback replacement and clean unmount. Move them with the leave guard. |
+| Demo timing | 5 | Cover the heartbeat, queue announcement timeout, shell entrance and focus, and search focus. |
 | Demo overlays and log anchors | 10 | Cover five primitive calls for modal presence, animation, toast cleanup and focus. Test the log observer and two jumps after the target mounts, root row scrolling and scripted notification arrival once per tick. |
 
-The source guard compares whole calls. Keep the remaining mixed calls intact until their resource or host lifecycle can move with them. Later Step 11 work still includes directive replacements and comment cleanup. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root. Step 11A changes neither dependencies nor installation.
+Later Step 11 work still includes directive replacements and comment cleanup. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root. Steps 11A and 11B leave dependencies and installation unchanged.
 
 ## 2. Replace the instruction tree and retire lessons
 

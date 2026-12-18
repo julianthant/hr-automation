@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { windowShortcuts } from "@/lib/window-shortcuts.js";
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -61,54 +62,17 @@ export function MediaLightbox<T>({
     [index, open, onIndexChange, items.length, wrapNavigation],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (preventDefaultOnKeys) e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key === "ArrowLeft") {
-        if (preventDefaultOnKeys) e.preventDefault();
-        if (wrapNavigation) {
-          navigate(-1);
-        } else if (index > 0) {
-          onIndexChange(index - 1);
-        }
-        return;
-      }
-      if (e.key === "ArrowRight") {
-        if (preventDefaultOnKeys) e.preventDefault();
-        if (wrapNavigation) {
-          navigate(1);
-        } else if (index < items.length - 1) {
-          onIndexChange(index + 1);
-        }
-        return;
-      }
-      if (enableHomeEnd && e.key === "Home") {
-        if (index !== 0) onIndexChange(0);
-        return;
-      }
-      if (enableHomeEnd && e.key === "End") {
-        const last = items.length - 1;
-        if (index !== last) onIndexChange(last);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [
-    index,
-    items.length,
-    onIndexChange,
-    onClose,
-    open,
-    navigate,
-    wrapNavigation,
-    preventDefaultOnKeys,
-    enableHomeEnd,
-  ]);
+  const shortcuts = useMemo(() => windowShortcuts(e => {
+    if (e.key === "Escape" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      if (preventDefaultOnKeys) e.preventDefault();
+      if (e.key === "Escape") onClose();
+      else navigate(e.key === "ArrowLeft" ? -1 : 1);
+    } else if (enableHomeEnd && e.key === "Home" && index !== 0) {
+      onIndexChange(0);
+    } else if (enableHomeEnd && e.key === "End" && index !== items.length - 1) {
+      onIndexChange(items.length - 1);
+    }
+  }), [index, items.length, onIndexChange, onClose, navigate, preventDefaultOnKeys, enableHomeEnd]);
 
   if (!open) return null;
   const current = items[index];
@@ -129,7 +93,7 @@ export function MediaLightbox<T>({
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <ScreenshotOverlay onClose={onClose} ariaLabel={ariaLabel}>
+    <ScreenshotOverlay shortcuts={shortcuts} onClose={onClose} ariaLabel={ariaLabel}>
       <ScreenshotLightboxShell
         itemsLength={items.length}
         hasPrev={hasPrev}
@@ -207,6 +171,7 @@ function ThumbnailRail<T>({
 }
 
 function ScreenshotOverlay({
+  shortcuts,
   onClose,
   ariaLabel,
   children,
@@ -214,10 +179,13 @@ function ScreenshotOverlay({
   onClose: () => void;
   ariaLabel: string;
   children: ReactNode;
+  shortcuts: ReturnType<typeof windowShortcuts>;
 }) {
   return (
     <div
+      ref={shortcuts}
       role="dialog"
+      data-state="open"
       aria-modal="true"
       aria-label={ariaLabel}
       // pointer-events-auto: when opened from inside a Radix modal dialog, Radix

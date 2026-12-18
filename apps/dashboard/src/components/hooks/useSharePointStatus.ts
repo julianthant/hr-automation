@@ -1,3 +1,4 @@
+import type { HotImportMeta } from "@/lib/hot-import-meta.js";
 import type { SharePointDownloadStatus } from "@hr-automation/domain/sharepoint-download-status";
 import { createPolledResource } from "./resource-factory";
 
@@ -12,8 +13,8 @@ import { createPolledResource } from "./resource-factory";
  * starting/finishing, the queue shifting, a new completion) pushes an update.
  */
 const resource = createPolledResource<SharePointDownloadStatus | null>({
-  fetcher: async () => {
-    const resp = await fetch("/api/sharepoint-download/status");
+  fetcher: async (signal) => {
+    const resp = await fetch("/api/sharepoint-download/status", { signal });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return (await resp.json()) as SharePointDownloadStatus;
   },
@@ -22,6 +23,8 @@ const resource = createPolledResource<SharePointDownloadStatus | null>({
   resetWhenIdle: true,
   equals: statusesEqual,
 });
+
+(import.meta as HotImportMeta).hot?.dispose(resource.dispose);
 
 /** Shallow structural compare of two status snapshots (drops re-render churn). */
 export function statusesEqual(

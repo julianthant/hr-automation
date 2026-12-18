@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useMediaQuery } from "@heroui/react";
+import { useCallback, useId, useMemo, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -146,20 +147,6 @@ function readStoredRailOpen(): boolean {
  */
 const THREE_COLUMN_QUERY = "(min-width: 1280px)";
 
-function useThreeColumnRegion(): boolean {
-  const [wide, setWide] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia(THREE_COLUMN_QUERY).matches,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia(THREE_COLUMN_QUERY);
-    const onChange = () => setWide(mq.matches);
-    onChange();
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return wide;
-}
-
 export interface ContextRailState {
   open: boolean;
   collapsed: boolean;
@@ -177,7 +164,7 @@ export interface ContextRailState {
 export function useContextRail(): ContextRailState {
   const [open, setOpenState] = useState(readStoredRailOpen);
   const [dataExpanded, setDataExpanded] = useState(false);
-  const wide = useThreeColumnRegion();
+  const wide = useMediaQuery(THREE_COLUMN_QUERY, { defaultValue: true });
   const setOpen = useCallback((next: boolean) => {
     setOpenState(next);
     if (!next) setDataExpanded(false);

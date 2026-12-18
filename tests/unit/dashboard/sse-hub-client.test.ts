@@ -1,6 +1,8 @@
 import { test, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
+import { createHistoryStore } from "../../../apps/dashboard/src/components/hooks/useSseHistoryStream.js";
+import { createSessionsStore } from "../../../apps/dashboard/src/components/hooks/useSessions.js";
 import { SseHub } from "../../../apps/dashboard/src/lib/sse-hub.js";
 
 // ---------------------------------------------------------------------------
@@ -63,7 +65,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  hub.__resetForTests();
+  hub.dispose();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (globalThis as any).EventSource = originalEventSource;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -344,4 +346,111 @@ test("11. subscribing again after close opens a fresh EventSource on the next mi
   hub.subscribe("logs", {}, () => {});
   await flushMicrotasks();
   assert.equal(constructorCallCount, 2); // fresh EventSource opened
+});
+
+const selection = { workflow: "demo", itemId: "one", runId: "a", date: "2030-01-01" };
+
+function deliver(source: MockEventSourceInstance, data: unknown) {
+  const query = new URL(source.url, "http://localhost").searchParams;
+  const [topic] = JSON.parse(query.get("subs")!) as { id: string }[];
+  source.onmessage!({ data: JSON.stringify({ sub: topic.id, data }) });
+}
+
+test("each connection starts with replacement history, including hub rebuilds and automatic reconnect", async () => {
+  const history = createHistoryStore<number>("logs", selection, {}, hub);
+  const stop = history.subscribe(() => {});
+  await flushMicrotasks();
+  const first = lastInstance!;
+  first.onerror!();
+  assert.deepEqual(history.snapshot(), { entries: [], loading: false });
+  deliver(first, [1, 2]);
+  deliver(first, [3]);
+  const current = history.snapshot();
+  deliver(first, []);
+  assert.equal(history.snapshot(), current);
+  assert.deepEqual(current.entries, [1, 2, 3]);
+  const stopOther = hub.subscribe("sessions", {}, () => {});
+  await flushMicrotasks();
+  assert.ok(first.closed);
+  const next = lastInstance!;
+  deliver(next, null);
+  deliver(next, [2, 3]);
+  first.onerror!();
+  deliver(first, [99]);
+  deliver(next, [4]);
+  assert.deepEqual(history.snapshot().entries, [2, 3, 4]);
+  next.onerror!();
+  assert.deepEqual(history.snapshot().entries, [2, 3, 4]);
+  deliver(next, [4, 5]);
+  deliver(next, [6]);
+  assert.deepEqual(history.snapshot().entries, [4, 5, 6]);
+  stopOther();
+  stop();
+  await flushMicrotasks();
+  assert.ok(next.closed);
+});
+
+test("switching dates, workflows, items and runs never carries over previous rows or late deliveries", async () => {
+  let previous: MockEventSourceInstance | undefined;
+  for (const change of [{}, { date: "2030-01-02" }, { workflow: "next" }, { itemId: "two" }, { runId: "b" }, {}]) {
+    const key = { ...selection, ...change };
+    const history = createHistoryStore<string>("logs", key, {}, hub);
+    const stop = history.subscribe(() => {});
+    assert.deepEqual(history.snapshot(), { entries: [], loading: true });
+    await flushMicrotasks();
+    const source = lastInstance!;
+    if (previous) {
+      deliver(previous, ["late"]);
+      previous.onerror!();
+      assert.deepEqual(history.snapshot(), { entries: [], loading: true });
+    }
+    deliver(source, ["active"]);
+    assert.deepEqual(history.snapshot().entries, ["active"]);
+    stop();
+    deliver(source, ["late"]);
+    assert.deepEqual(history.snapshot(), { entries: [], loading: true });
+    previous = source;
+  }
+  await flushMicrotasks();
+  assert.ok(previous?.closed);
+  const disabled = createHistoryStore("runEvents", selection, { enabled: false }, hub);
+  const stop = disabled.subscribe(() => {});
+  await flushMicrotasks();
+  assert.equal(disabled.snapshot().loading, false);
+  assert.equal(lastInstance, previous);
+  stop();
+});
+
+test("sessions share one topic, retain equal state through errors and disconnect on last unsubscribe", async () => {
+  const sessions = createSessionsStore(hub);
+  let updates = 0;
+  const first = sessions.subscribe(() => updates++);
+  await flushMicrotasks();
+  const source = lastInstance!;
+  const second = sessions.subscribe(() => {});
+  await flushMicrotasks();
+  assert.equal(lastInstance, source);
+  const data = { workflows: [], duoQueue: [{ requestId: "demo", state: "pending", position: 1 }] };
+  deliver(source, data);
+  const current = sessions.snapshot();
+  deliver(source, data);
+  assert.equal(sessions.snapshot(), current);
+  assert.equal(updates, 1);
+  source.onerror!();
+  source.onerror!();
+  assert.equal(sessions.snapshot().connected, false);
+  assert.equal(updates, 2);
+  first();
+  deliver(source, data);
+  assert.equal(sessions.snapshot().connected, true);
+  assert.equal(sessions.snapshot().state, current.state);
+  assert.equal(updates, 2);
+  second();
+  await flushMicrotasks();
+  assert.ok(source.closed);
+  const stop = sessions.subscribe(() => {});
+  await flushMicrotasks();
+  deliver(source, data);
+  assert.deepEqual(sessions.snapshot(), { connected: false, state: { workflows: [], duoQueue: [] } });
+  stop();
 });
