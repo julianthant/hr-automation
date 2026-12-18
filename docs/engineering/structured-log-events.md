@@ -24,7 +24,7 @@ lockstep). Adding a new name is additive and safe.
   (outside a run) route to the session log via `emitDaemonLog` and are **not**
   part of this contract.
 - `logs/` JSONL is written with `appendFileSync` + `O_APPEND`, so a tailer's
-  read-after-write is race-free (see `src/tracker/CLAUDE.md`).
+  read-after-write is race-free (see [tracker storage](workspaces.md#tracker-storage)).
 
 ## Identity fields a tailer matches on
 

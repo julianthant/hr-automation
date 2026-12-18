@@ -127,10 +127,6 @@ const STATEMENT_CATCH_ALLOWLIST: CountAllowlist = {
     count: 1,
     reason: "Dev-only selector catalog generator: statSync failure on a candidate selectors.ts just means 'this dir isn't a system', a valid filter outcome.",
   },
-  "tooling/selectors/search.ts": {
-    count: 1,
-    reason: "Dev-only selector search CLI: tryRead returns null for a missing/unreadable file, which the caller treats as 'nothing to search here'.",
-  },
   "packages/services/src/matching/roster-loader.ts": {
     count: 2,
     reason: "Roster directory listing / per-file stat: a missing dir or a file that vanishes mid-stat is a genuinely valid 'no rosters yet' / 'skip this one' outcome for a listing helper.",
@@ -311,13 +307,13 @@ function checkAgainstAllowlist(
 }
 
 const FIX_GUIDANCE =
-  "Root CLAUDE.md 'Fail loud — no unverified silent fallbacks': a catch that " +
+  "AGENTS.md requires observable failures. A catch that " +
   "returns/assigns a bare default and lets execution continue must instead " +
   "re-throw, or log.warn AND propagate a distinguishable value the caller " +
   "checks — never let 'the check failed' become indistinguishable from 'the " +
   "check passed / found nothing'. Fix: re-throw, or make the default a value " +
   "the immediate caller explicitly branches on as a failure. If the fallback " +
-  "is genuinely verified-safe (see the two-part test in CLAUDE.md), add a " +
+  "is verified safe for both lookup failure and empty results, add a " +
   "{ count, reason } entry to the allowlist in this file with a one-line " +
   "justification citing what makes it safe.";
 

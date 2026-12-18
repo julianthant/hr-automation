@@ -32,6 +32,14 @@
   },
   "guards": [
     {
+      "name": "instruction-tree",
+      "file": "tests/unit/architecture/instruction-tree.test.ts",
+      "status": "active",
+      "owner": "docs/engineering/repository-plan.md",
+      "invariant": "Keep seven scoped guides, one root pointer, selector-only tools and explicit retirement of the former format test.",
+      "replacementRequired": true
+    },
+    {
       "name": "workspaces",
       "file": "tests/unit/architecture/workspaces.test.ts",
       "status": "active",
@@ -51,7 +59,7 @@
       "name": "archetype-coverage",
       "file": "tests/unit/architecture/archetype-coverage.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed archetype-coverage architecture invariant.",
       "replacementRequired": true
     },
@@ -68,7 +76,7 @@
       "name": "cancel-mechanism",
       "file": "tests/unit/architecture/cancel-mechanism.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed cancel-mechanism architecture invariant.",
       "replacementRequired": true
     },
@@ -76,7 +84,7 @@
       "name": "code-conventions",
       "file": "tests/unit/architecture/code-conventions.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed code-conventions architecture invariant.",
       "replacementRequired": true
     },
@@ -84,7 +92,7 @@
       "name": "control-layering",
       "file": "tests/unit/architecture/control-layering.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed control-layering architecture invariant.",
       "replacementRequired": true
     },
@@ -92,7 +100,7 @@
       "name": "dashboard-security-boundary",
       "file": "tests/unit/architecture/dashboard-security-boundary.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed dashboard-security-boundary architecture invariant.",
       "replacementRequired": true
     },
@@ -100,7 +108,7 @@
       "name": "delegate-to-all-impl-callers",
       "file": "tests/unit/architecture/delegate-to-all-impl-callers.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed delegate-to-all-impl-callers architecture invariant.",
       "replacementRequired": true
     },
@@ -108,7 +116,7 @@
       "name": "delegate-to-usage",
       "file": "tests/unit/architecture/delegate-to-usage.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed delegate-to-usage architecture invariant.",
       "replacementRequired": true
     },
@@ -116,7 +124,7 @@
       "name": "deletion-tombstones",
       "file": "tests/unit/architecture/deletion-tombstones.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed deletion-tombstones architecture invariant.",
       "replacementRequired": true
     },
@@ -124,7 +132,7 @@
       "name": "evaluate-named-fn",
       "file": "tests/unit/architecture/evaluate-named-fn.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed evaluate-named-fn architecture invariant.",
       "replacementRequired": true
     },
@@ -132,7 +140,7 @@
       "name": "fail-loud-catch-default",
       "file": "tests/unit/architecture/fail-loud-catch-default.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed fail-loud-catch-default architecture invariant.",
       "replacementRequired": true
     },
@@ -140,7 +148,7 @@
       "name": "frontend-tailwind-compliance",
       "file": "tests/unit/architecture/frontend-tailwind-compliance.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed frontend-tailwind-compliance architecture invariant.",
       "replacementRequired": true
     },
@@ -164,7 +172,7 @@
       "name": "i9-check-import-guard",
       "file": "tests/unit/architecture/i9-check-import-guard.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed i9-check-import-guard architecture invariant.",
       "replacementRequired": true
     },
@@ -172,7 +180,7 @@
       "name": "import-cycles",
       "file": "tests/unit/architecture/import-cycles.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed import-cycles architecture invariant.",
       "replacementRequired": true
     },
@@ -180,7 +188,7 @@
       "name": "inline-selectors-workflows",
       "file": "tests/unit/architecture/inline-selectors-workflows.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed inline-selectors-workflows architecture invariant.",
       "replacementRequired": true
     },
@@ -188,7 +196,7 @@
       "name": "instance-labels-coverage",
       "file": "tests/unit/architecture/instance-labels-coverage.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed instance-labels-coverage architecture invariant.",
       "replacementRequired": true
     },
@@ -213,7 +221,7 @@
       "file": "tests/unit/architecture/legacy-preservation.test.ts",
       "status": "active",
       "owner": "docs/rebuild/10-guard-test-architecture.md",
-      "invariant": "Every baseline legacy source/test path and Vitest project remains present through initial cutover.",
+      "invariant": "Preserve the original source and test inventories and Vitest projects. Require approved retirements at their original paths and check moved destinations.",
       "replacementRequired": true
     },
     {
@@ -236,7 +244,7 @@
       "name": "nullish-literal-data-fallback",
       "file": "tests/unit/architecture/nullish-literal-data-fallback.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed nullish-literal-data-fallback architecture invariant.",
       "replacementRequired": true
     },
@@ -244,7 +252,7 @@
       "name": "origin-workflow-banned",
       "file": "tests/unit/architecture/origin-workflow-banned.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed origin-workflow-banned architecture invariant.",
       "replacementRequired": true
     },
@@ -252,7 +260,7 @@
       "name": "queue-row-kind-coverage",
       "file": "tests/unit/architecture/queue-row-kind-coverage.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed queue-row-kind-coverage architecture invariant.",
       "replacementRequired": true
     },
@@ -268,7 +276,7 @@
       "name": "runtime-isolation",
       "file": "tests/unit/architecture/runtime-isolation.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Legacy and rebuild commands, roots, ports, locks, profiles, imports, and sessions remain bidirectionally isolated.",
       "replacementRequired": true
     },
@@ -276,7 +284,7 @@
       "name": "runtime-policy-coverage",
       "file": "tests/unit/architecture/runtime-policy-coverage.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed runtime-policy-coverage architecture invariant.",
       "replacementRequired": true
     },
@@ -284,7 +292,7 @@
       "name": "tracker-row-emission",
       "file": "tests/unit/architecture/tracker-row-emission.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed tracker-row-emission architecture invariant.",
       "replacementRequired": true
     },
@@ -292,7 +300,7 @@
       "name": "wait-for-timeout-allowlist",
       "file": "tests/unit/architecture/wait-for-timeout-allowlist.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed wait-for-timeout-allowlist architecture invariant.",
       "replacementRequired": true
     },
@@ -300,7 +308,7 @@
       "name": "workflow-boundaries",
       "file": "tests/unit/architecture/workflow-boundaries.test.ts",
       "status": "active",
-      "owner": "root CLAUDE.md and owning rebuild design doc",
+      "owner": "AGENTS.md and owning rebuild design doc",
       "invariant": "Preserve the reviewed workflow-boundaries architecture invariant.",
       "replacementRequired": true
     },

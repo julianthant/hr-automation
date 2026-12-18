@@ -18,7 +18,7 @@ npm run selector:search "<your intent>"
 - **Hit found** → USE IT. Do not remap. Record the FQN (e.g. `ucpath.jobData.compRateCodeInput`) and proceed.
 - **No hit** → continue to Step 2.
 
-Also check the relevant `packages/systems/src/<system>/LESSONS.md` for prior failures on this intent.
+Check the site-specific guidance in `docs/engineering/workspaces.md` and the applicable workflow reference.
 
 ## Step 2 — Map the live page
 
@@ -32,7 +32,7 @@ playwright-cli -s=mysel click e40
 playwright-cli -s=mysel screenshot
 ```
 
-For auth-gated pages (UCPath/CRM/Kuali/…), run `npm run sel:browser -- <login-url>` — it opens a headless session named `sel` with the `duo-autopilot/` extension loaded, which answers the Duo MFA ceremony itself (you still fill the SSO username/password from `.env`). Storage-state reuse is the fallback. Full recipe under "Verifying selectors" in the root `AGENTS.md`.
+For auth-gated pages (UCPath/CRM/Kuali/…), run `npm run sel:browser -- <login-url>` — it opens a headless session named `sel` with the `duo-autopilot/` extension loaded, which answers the Duo MFA ceremony itself (you still fill the SSO username/password from `.env`). Storage-state reuse is the fallback. Follow `packages/systems/AGENTS.md` and stay within the authorized scope.
 
 Notes:
 - Refs: `e40` = main page, `f2e1` = element inside iframe #2.
@@ -42,70 +42,16 @@ Notes:
 
 Identify the best primary locator. Then build fallback chain (`.or()`, up to 6-deep) for any ID that mutates (PeopleSoft grid indices, tab-switch refreshes).
 
-## Step 3 — Add to selectors.ts
+## Step 3 — Record the locator and evidence
 
-Open `packages/systems/src/<system>/selectors.ts` and add:
+Keep the locator in `packages/systems/src/<system>/selectors.ts`. Return a Locator or FrameLocator. Pair the qualified name with a summary, tags and `verifiedDate` in the adjacent `selectors.json`. Use null without per-function evidence. Follow [selector evidence](../../../docs/engineering/workspaces.md#selector-evidence).
 
-```ts
-/**
- * <One-line description of what this selects and when it's visible>
- * @tags <comma-separated: form, grid, dropdown, button, modal, tab, input, etc.>
- * @verified 2026-05-06
- */
-<namespaceName>.<functionName>: (frame: FrameLocator) =>
-  frame.locator('<primary-selector>').or(frame.locator('<fallback-1>')),
+## Step 4 — Regenerate and check
+
+From the repository root run `npm.cmd run selectors:catalog`. Review the generated `SELECTORS.md` changes and repeat the intent search. Run the catalog, search and inline-selector checks.
+
+```powershell
+npx.cmd vitest run --project unit tests/unit/scripts/selectors/catalog.test.ts tests/unit/scripts/selectors/search-lib.test.ts tests/unit/systems/inline-selectors.test.ts tests/unit/architecture/inline-selectors-workflows.test.ts
 ```
 
-Rules:
-- Function must return `Locator` or `FrameLocator`, not a raw string.
-- Never inline `page.locator("...")` outside `selectors.ts` — the architecture test rejects it.
-- If the compound path is rooted in a registry locator (e.g. `row.locator("td").nth(1)`), add `// allow-inline-selector` at end of line.
-- Bump the `// verified YYYY-MM-DD` date today.
-
-## Step 4 — Regenerate the catalog
-
-```bash
-npm run selectors:catalog
-```
-
-This updates `packages/systems/src/<system>/SELECTORS.md`. **Always run this after any change to `selectors.ts`**. The unit test `tests/unit/scripts/selectors/catalog.test.ts` will fail PRs that skip it.
-
-## Step 5 — Append a LESSONS.md entry (if you hit a non-obvious failure)
-
-If you discovered a non-obvious failure (wrong selector, timing issue, modal mask, iframe nesting), append to `packages/systems/src/<system>/LESSONS.md`:
-
-```md
-## <Short title — what went wrong>
-
-**Tried:** <what you tried>
-**Failed because:** <root cause>
-**Fix:** <what actually works>
-**Tags:** <comma-separated tags matching the selector's @tags>
-**Selector:** `<system>.<namespace>.<functionName>` (if applicable)
-```
-
-The lessons format test (`tests/unit/scripts/lessons-format.test.ts`) enforces the required subsections.
-
-## Step 6 — Verify architecture guards
-
-```bash
-npm run test:architecture
-```
-
-Confirm:
-- No inline-selector test failures (you added to `selectors.ts`, not inline).
-- No catalog drift (you ran `npm run selectors:catalog`).
-
-## Quick reference
-
-| System | selectors.ts | LESSONS.md |
-|---|---|---|
-| UCPath | `packages/systems/src/ucpath/selectors.ts` | `packages/systems/src/ucpath/LESSONS.md` |
-| CRM | `packages/systems/src/crm/selectors.ts` | `packages/systems/src/crm/LESSONS.md` |
-| I9 | `packages/systems/src/i9/selectors.ts` | `packages/systems/src/i9/LESSONS.md` |
-| Kuali | `packages/systems/src/kuali/selectors.ts` | `packages/systems/src/kuali/LESSONS.md` |
-| Old Kronos | `packages/systems/src/old-kronos/selectors.ts` | `packages/systems/src/old-kronos/LESSONS.md` |
-| New Kronos | `packages/systems/src/new-kronos/selectors.ts` | `packages/systems/src/new-kronos/LESSONS.md` |
-| ServiceNow | `packages/systems/src/servicenow/selectors.ts` | `packages/systems/src/servicenow/LESSONS.md` |
-| OnBase | `packages/systems/src/onbase/selectors.ts` | `packages/systems/src/onbase/LESSONS.md` |
-| SharePoint | `packages/systems/src/sharepoint/selectors.ts` | `packages/systems/src/sharepoint/LESSONS.md` |
+Record a durable page-state rule in the maintained reference and cover reproducible failures with focused tests. Report any unverified behavior.

@@ -10,17 +10,16 @@
 - [ ] Kernel / infrastructure change
 - [ ] Selectors / system module update
 - [ ] Dashboard / tracker change
-- [ ] Docs / CLAUDE.md update only
+- [ ] Docs / AGENTS.md update only
 
 ## New workflow checklist (if applicable)
 
 - [ ] `defineWorkflow({ name, label, getName, getId, systems, steps, schema, detailFields, ... })` declared in `packages/workflows/src/definitions/<name>/workflow.ts`
 - [ ] Workflow registered (auto via `defineWorkflow`)
 - [ ] Worker registration added in `packages/workflows/src/catalog.ts` for daemon workflows
-- [ ] Workflow CLAUDE.md created with Files / Data Flow / Gotchas / Lessons sections
-- [ ] Added to "Step Tracking Per Workflow" table in root `CLAUDE.md`
-- [ ] Dry-run prints planned action without launching browser
-- [ ] Per-system selectors (if new) co-located in `packages/systems/src/<system>/selectors.ts` with verified-date comments
+- [ ] Updated the workflow reference and index in `docs/workflow/`
+- [ ] Verified actual dry-run effects and skipped writes with synthetic tests
+- [ ] Per-system selectors (if new) co-located in `packages/systems/src/<system>/selectors.ts` with evidence in the adjacent `selectors.json`
 
 ## Verification
 

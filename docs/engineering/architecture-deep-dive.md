@@ -1,6 +1,6 @@
 # HR Automation — Architecture Deep Dive
 
-A from-scratch walkthrough of how the codebase is wired. Assumes zero prior context. Every term is defined on first use; every diagram reflects real files in `src/`.
+A from-scratch walkthrough of how the codebase is wired. Assumes zero prior context. Use the [workspace map](workspaces.md) for current source locations.
 
 **Table of contents**
 
@@ -13,7 +13,7 @@ A from-scratch walkthrough of how the codebase is wired. Assumes zero prior cont
 7. [Tracker + Dashboard (observability)](#7-tracker--dashboard-observability)
 8. [Workflow runtime (projections + actions)](#8-workflow-runtime-projections--actions)
 9. [Systems + Selector Intelligence](#9-systems--selector-intelligence)
-10. [End-to-end: one onboarding, step by step](#10-end-to-end-one-onboarding-step-by-step)
+10. [End-to-end: one onboarding, step by step](#10-end-to-end-one-input-run-step-by-step)
 11. [Glossary](#11-glossary)
 
 ---
@@ -811,9 +811,7 @@ packages/systems/src/ucpath/
 ├── action-plan.ts         ← Action Plan page helpers
 ├── transaction.ts         ← UCPath transaction driver
 ├── SELECTORS.md           ← auto-generated catalog (committed, drift-gated)
-├── LESSONS.md             ← append-only failure notes (format-gated)
-├── common-intents.txt     ← hand-curated intents for fuzzy search
-└── CLAUDE.md              ← per-system doc with the "map a new selector" loop
+└── selectors.json         ← selector descriptions, tags and verification dates
 ```
 
 (Login flow lives in `packages/systems/src/auth/login.ts`.)
@@ -824,48 +822,9 @@ Define reusable locators in `selectors.ts` and store [selector evidence](workspa
 
 1. [System](../../tests/unit/systems/inline-selectors.test.ts) and [workflow](../../tests/unit/architecture/inline-selectors-workflows.test.ts) tests pin the reviewed inline calls. Put new calls in the registry.
 2. The [catalog drift gate](../../tests/unit/scripts/selectors/catalog.test.ts) verifies that the generated Markdown follows the source definitions and evidence.
-3. **Lesson format gate** — every `LESSONS.md` entry has `**Tried:**`, `**Failed because:**`, `**Fix:**`, `**Tags:**`.
+3. The [search tests](../../tests/unit/scripts/selectors/search-lib.test.ts) check ranking, registry coverage and source references.
 
-### `safeClick` / `safeFill` — telemetry on fallback matches
-
-```ts
-await safeClick(smartHR.saveSubmitButton(frame), "save-submit-button");
-```
-
-If the primary selector misses but a `.or(...)` fallback matches, `safeClick` emits `log.warn("selector fallback triggered: save-submit-button")`. The dashboard's `SelectorWarningsPanel` aggregates those warns across N days — so when a fallback starts matching regularly, you know the primary selector is stale before it fully breaks.
-
-### The "before you map a new selector" loop
-
-Enforced in every per-system CLAUDE.md:
-
-```
-1. npm run selector:search "<your intent>"
-   → does a matching selector exist in any system? If yes, USE IT.
-2. Check LESSONS.md for related failure modes
-3. Map a new selector via playwright-cli (opens a headed browser, dumps accessibility tree with refs)
-4. Add the function in selectors.ts and its evidence in selectors.json
-5. npm run selectors:catalog to regen SELECTORS.md
-6. If you hit a non-obvious failure — append a lesson to LESSONS.md
-```
-
-```mermaid
-flowchart TB
-    A[New selector need] --> B[npm run selector:search]
-    B --> C{match?}
-    C -->|yes| USE[use existing]
-    C -->|no| D[read LESSONS.md]
-    D --> E[playwright-cli snapshot]
-    E --> F[add to selectors.ts<br/>+ evidence in selectors.json]
-    F --> G[npm run selectors:catalog]
-    G --> H{hit a non-obvious<br/>failure?}
-    H -->|yes| I[append LESSONS.md entry]
-    H -->|no| J[done]
-    I --> J
-```
-
-The fuzzy search is a pure in-repo scorer (no Fuse.js, no embeddings, no new deps).
-
----
+Use the [systems guide](../../packages/systems/AGENTS.md) for discovery and verification. The [safe action tests](../../tests/unit/systems/common/safe.test.ts) distinguish quick success, slow actions and failures. A slow-action warning alone cannot identify which locator matched.
 
 ## 10. End-to-end: one input run, step by step
 
@@ -963,7 +922,7 @@ sequenceDiagram
 | **`runId`**                   | Unique UUID per workflow run. Appears on every tracker entry + log line.                                |
 | **`itemId`**                  | Stable per-subject id (emplId/docId/email/UUID). Groups retries of the same subject across runs.        |
 | **`withTrackedWorkflow`**     | Tracker lifecycle wrapper. Kernel-internal — handlers never call it directly.                           |
-| **Selector intelligence**     | `SELECTORS.md` + `LESSONS.md` + `common-intents.txt` + `selector:search` per system.                    |
+| **Selector intelligence** | `selector:search` ranks generated catalog entries by title, tags and text. |
 | **`safeClick`/`safeFill`**    | Wrappers that log `selector fallback triggered` when `.or(...)` fallbacks match.                        |
 | **`playwright-cli`**          | Standalone tool for mapping selectors. `open --headed` + `snapshot` dumps accessibility tree with refs. |
 
@@ -971,9 +930,7 @@ sequenceDiagram
 
 ## Further reading (in this repo)
 
-- [`CLAUDE.md`](../../CLAUDE.md) — root. Architecture overview + kernel primer + writing-a-new-workflow + gotchas.
-- [`src/core/CLAUDE.md`](../../src/core/CLAUDE.md) — kernel internals.
+- [Repository instructions](../../AGENTS.md) and [workflow runtime](workspaces.md#workflow-runtime).
 - [Tracker storage](workspaces.md#tracker-storage) and [dashboard HTTP services](workspaces.md#dashboard-http-boundary).
 - [`apps/dashboard/AGENTS.md`](../../apps/dashboard/AGENTS.md) — frontend conventions.
-- [`src/workflows/*/CLAUDE.md`](../../src/workflows/) — per-workflow shape + lessons.
-- [`packages/systems/src/*/{LESSONS,SELECTORS}.md`](../../packages/systems/src/) — per-system failure notes + catalog.
+- [Workflow references](../workflow/README.md) and [system adapters](workspaces.md#system-adapters).

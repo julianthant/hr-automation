@@ -54,7 +54,7 @@ npm run test-login                                 # Smoke test UCPath + CRM aut
 npm run setup                                      # First-use environment validation wizard
 npm run schemas:export                             # Write each workflow's Zod input schema as JSON Schema
 npm run selectors:catalog                          # Regenerate per-system SELECTORS.md
-npm run selector:search "<intent>"                 # Fuzzy search across SELECTORS.md + LESSONS.md
+npm run selector:search "<intent>"                 # Search generated selector catalogs
 npm run typecheck                                  # Type-check src/
 npm run typecheck:all                              # Type-check src/ + tests
 npm run lint                                       # ESLint
@@ -67,7 +67,7 @@ npm run build:dashboard                            # Single-file dashboard build
 
 ## Architecture
 
-See `CLAUDE.md` for the full architecture reference, kernel API, daemon mode design, and workflow authoring guide.
+See [workspace boundaries](workspaces.md) and [workflow authoring](../workflow/adding-workflows.md).
 
 ```
 src/

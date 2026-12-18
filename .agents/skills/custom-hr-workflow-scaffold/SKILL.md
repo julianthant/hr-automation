@@ -1,13 +1,13 @@
 ---
 name: custom-hr-workflow-scaffold
-description: Scaffold a new kernel-based workflow in hr-automation. Use whenever the user wants to add, create, build, or wire up a new workflow (onboarding/separations/lookup/upload/OCR-fanout style), a new OCR form type, or a delegated subworkflow. Produces the workflow directory (schema.ts, workflow.ts, config.ts, index.ts, AGENTS.md), the exact dashboard + daemon wiring, and a typecheck-backed pre-flight checklist grounded in the current kernel API (archetype / inputSubject / code / runtimePolicy / delegation / approve fan-out). Reach for this even if the user just says "make a workflow that does X" without naming the scaffold.
+description: Scaffold a new kernel-based workflow in hr-automation. Use whenever the user wants to add, create, build, or wire up a new workflow (onboarding/separations/lookup/upload/OCR-fanout style), a new OCR form type, or a delegated subworkflow. Produces the workflow directory (schema.ts, workflow.ts, config.ts, index.ts), the exact dashboard + daemon wiring, and a typecheck-backed pre-flight checklist grounded in the current kernel API (archetype / inputSubject / code / runtimePolicy / delegation / approve fan-out). Reach for this even if the user just says "make a workflow that does X" without naming the scaffold.
 ---
 
 # Workflow Scaffold
 
 Create a new kernel-based workflow that matches the **current** hr-automation architecture. The kernel evolved a lot — there is no `tiling`, no `authChain`, no Commander subcommand, and no `npm run <workflow>` start script anymore. Workflows start **only** from the dashboard (typed input run or file-upload run). If you find yourself writing those legacy shapes, stop and re-read this skill.
 
-Read the nearest AGENTS.md before you start: `src/workflows/AGENTS.md` (workflow rules + shared homes), `src/core/AGENTS.md` (kernel contracts), and the AGENTS.md of any `packages/systems/src/<system>` you'll drive.
+Read `packages/workflows/AGENTS.md`, `packages/runtime/AGENTS.md` and `packages/systems/AGENTS.md` before starting.
 
 ## Step 1 — Decide the shape (ask only what you can't infer)
 
@@ -105,8 +105,8 @@ export { <camelName>Workflow, run<Name>Workflow } from "./workflow.js";
 // Re-export any primitive other callers need (mirror person-lookup/index.ts).
 ```
 
-### `AGENTS.md`
-Document what it does, the data flow, kernel config (systems/steps/archetype/inputSubject/code), gotchas, and a Lessons Learned section. This is read before any future edit — make it real, not a stub.
+### Workflow reference
+Update `docs/workflow/README.md` and the workflow page with data flow, delegation, write boundaries and retry behavior.
 
 ## Step 3 — Wire it (this is where workflows actually break)
 
@@ -140,7 +140,7 @@ npm run lint                 # lint failures are task failures
 
 Pre-flight checklist — confirm each before declaring done:
 
-- [ ] `schema.ts` / `workflow.ts` / `config.ts` / `index.ts` / `AGENTS.md` created
+- [ ] `schema.ts` / `workflow.ts` / `config.ts` / `index.ts` created and workflow reference updated
 - [ ] `inputSubject`, `archetype`, `code` (unique), `operatorSubject` all set
 - [ ] `detailFields` keys are populated by `ctx.updateData(...)` before the handler returns
 - [ ] `WORKFLOW_LOADERS` entry added; eager import in `tracker/dashboard/workflows.ts`

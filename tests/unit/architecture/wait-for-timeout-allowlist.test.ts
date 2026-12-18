@@ -68,7 +68,7 @@ const ALLOWLIST: CountAllowlist = {
   },
   "packages/systems/src/new-kronos/navigate.ts": {
     count: 29,
-    reason: "New Kronos (WFD) is an Angular app with no consistent readiness signal across its many dropdown/grid renders — extensively documented in packages/systems/src/new-kronos/LESSONS.md and CLAUDE.md (2026-06-24 lesson: a removed fixed 2s sleep here already caused a real production miss). Net -1 on 2026-07-31 (30→29): `selectEmployeeResult` now POLLS for the result checkbox and verifies the selection registered (Go To enabled) instead of probing count() once and falling through to an unverified row click — that deleted two flat 1s post-click settle sleeps and added one 250ms poll interval, and `clickGoToTimecard`'s hand-rolled enabled-button loop was folded into the shared `resolveEnabledGoToButton` helper (one 500ms poll interval instead of two). Every remaining sleep here is either a bounded condition-wait's poll cadence or a documented settle with no DOM signal.",
+    reason: "New Kronos dropdown and grid renders require bounded polling or settling where no DOM signal is available. Check selection through Go To readiness and verify the employee header.",
   },
   "packages/systems/src/old-kronos/navigate.ts": {
     count: 29,
@@ -84,7 +84,7 @@ const ALLOWLIST: CountAllowlist = {
   },
   "packages/systems/src/ucpath/job-summary.ts": {
     count: 2,
-    reason: "PeopleSoft Job Summary tab/grid settle; see the 2026-06-22 CLAUDE.md lesson on this grid not reliably raising the processing spinner. Net -1 on 2026-08-20 (3→2): the Job Information / Work Location grid-scan polls now sleep via node:timers/promises (the frozen-grid rewrite), so only the tab-click settle waits remain.",
+    reason: "PeopleSoft Job Summary can omit the spinner. The remaining waits settle tab clicks before the grid probes.",
   },
   "packages/systems/src/ucpath/navigate.ts": {
     count: 6,
@@ -119,9 +119,7 @@ function countWaitForTimeout(content: string): number {
 }
 
 const FIX_GUIDANCE =
-  "Root CLAUDE.md 'Fail loud — no unverified silent fallbacks' + the fixed-" +
-  "sleep incidents in packages/systems/src/new-kronos/CLAUDE.md (2026-06-24) and " +
-  "packages/systems/src/ucpath/CLAUDE.md (2026-06-22): a fixed waitForTimeout that " +
+  "See packages/systems/AGENTS.md for readiness checks. A fixed waitForTimeout that " +
   "stands in for a real readiness check races the render it's waiting on. " +
   "Fix: replace with a condition-based wait (poll for the element/state you " +
   "actually need, e.g. via a helper like pollForJobInfoScan). If a fixed " +

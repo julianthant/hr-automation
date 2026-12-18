@@ -1,34 +1,19 @@
 import { isMainModule } from "../main-module.js";
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   SYSTEMS_DIR,
   parseSelectorsMarkdown,
-  parseLessonsMarkdown,
   rank,
   type IndexedItem,
 } from "./search-lib.js";
-
-function tryRead(path: string): string | null {
-  try {
-    if (!statSync(path).isFile()) return null;
-    return readFileSync(path, "utf8");
-  } catch {
-    return null;
-  }
-}
 
 export function loadIndex(): IndexedItem[] {
   const items: IndexedItem[] = [];
   for (const sys of readdirSync(SYSTEMS_DIR)) {
     const selPath = join(SYSTEMS_DIR, sys, "SELECTORS.md");
-    const sel = tryRead(selPath);
-    if (sel) items.push(...parseSelectorsMarkdown(sys, sel));
-
-    const lessonsPath = join(SYSTEMS_DIR, sys, "LESSONS.md");
-    const lessons = tryRead(lessonsPath);
-    if (lessons) items.push(...parseLessonsMarkdown(sys, lessons));
+    if (existsSync(selPath)) items.push(...parseSelectorsMarkdown(sys, readFileSync(selPath, "utf8")));
   }
   return items;
 }
@@ -44,7 +29,7 @@ function main(): void {
   const items = loadIndex();
   if (items.length === 0) {
     console.error(
-      "No SELECTORS.md or LESSONS.md found. Run `npm run selectors:catalog` first.",
+      "No selector catalogs found. Run `npm run selectors:catalog` first.",
     );
     process.exit(1);
   }
@@ -52,16 +37,13 @@ function main(): void {
   const ranked = rank(items, query, 10);
   if (ranked.length === 0) {
     console.log(`No matches for "${query}".`);
-    console.log(
-      `Tip: try broader/related terms, or run \`grep -ri '${query}' ${SYSTEMS_DIR}/*/CLAUDE.md\`.`,
-    );
+    console.log("Try a broader term or inspect selectors.json in the system registry.");
     return;
   }
 
   console.log(`Top ${ranked.length} matches for "${query}":\n`);
   for (const { item, score } of ranked) {
-    const kindLabel = item.kind === "selector" ? "[selector]" : "[lesson]  ";
-    console.log(`${kindLabel}  [${item.system}/${item.title}]  score=${score.toFixed(1)}`);
+    console.log(`[selector]  [${item.system}/${item.title}]  score=${score.toFixed(1)}`);
     console.log(`           ref: ${item.ref}`);
     if (item.tags.length > 0) console.log(`           tags: ${item.tags.join(", ")}`);
     console.log();

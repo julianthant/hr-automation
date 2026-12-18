@@ -208,7 +208,7 @@ curl -s -X POST http://localhost:3838/api/retry \
 
 ---
 
-## 7. Common Pitfalls & Lessons Learned
+## 7. Common pitfalls
 
 1. **Never parse arbitrary files for API paths**:
    The dashboard API routes are frozen in `src/tracker/dashboard/hono/manifest.ts` and `INPUT_RUN_REGISTRY` in `src/dashboard/lib/input-run-registry.ts`. Check those two files first.

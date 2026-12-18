@@ -28,10 +28,10 @@ Base skill: `~/.Codex/skills/custom-consistency-audit/SKILL.md`
 
 | Source | What it governs |
 |---|---|
-| Root `AGENTS.md` — "Architecture" section | Three orthogonal axes of a queue row; shape/scope/kind model; RowFooter standing rule; trace-id format; status extensions; operation semantics |
+| `docs/workflow/README.md` | Three orthogonal axes of a queue row; shape/scope/kind model; RowFooter standing rule; trace-id format; status extensions; operation semantics |
 | `docs/engineering/workflow-vocabulary.md` | Canonical vocab: 3 row primitives + 3 delegation variants; "terms to delete" list (flag synonym drift against this) |
-| `src/dashboard/AGENTS.md` | Component-tree layout, UI editing rules (color tokens, icon library, interactive elements, focus, contrast), Tailwind compliance, operator-text rule |
-| `src/dashboard/components/AGENTS.md` | Folder ownership: which surface owns which components |
+| `apps/dashboard/AGENTS.md` | Component-tree layout, UI editing rules (color tokens, icon library, interactive elements, focus, contrast), Tailwind compliance, operator-text rule |
+| `docs/engineering/frontend-map.md` | Folder ownership: which surface owns which components |
 
 ---
 
@@ -54,14 +54,14 @@ Every row a user sees in a workflow's queue panel:
 **Card shell:** All four route through `QueueRowCard` (`queue-panel/QueueRowCard.tsx`), which
 owns the border/rounded/hover/selection-ring chrome and renders `RowFooter` inside.
 
-**Footer:** `RowFooter` (`queue-panel/RowFooter.tsx`) is the ONE shared footer. Standing rule from root `AGENTS.md`:
+**Footer:** `RowFooter` (`queue-panel/RowFooter.tsx`) is the ONE shared footer. Follow the frontend map.
 > "Every queue row renders its footer via RowFooter through QueueRowCard (never a bespoke footer — this is a documented standing rule)."
 
 A footer that does not pass through `QueueRowCard → RowFooter` is a **Bug** divergence.
 
 ### 2. Status chips / badges (`src/dashboard/components/queue-panel/`)
 
-Every status badge uses the same house tint pattern (from `src/dashboard/AGENTS.md`):
+Every status badge uses the same house tint pattern (from `apps/dashboard/AGENTS.md`):
 `bg-<token>/12–15 + text-<token> + border-<token>/30`. Canonical status keys live in
 `EntryItem`'s `STATUS_CONFIG` and `operation-row-variants.tsx`'s `HEADER_STATUS`
 (mirrors `STATUS_CONFIG` for coordinator headers). Both tables must track the same

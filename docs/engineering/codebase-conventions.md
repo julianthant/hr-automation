@@ -51,7 +51,7 @@ If code is used by two workflows, or one workflow plus tracker/dashboard/core/OC
 ### Paths and directories
 
 - Outside `apps/dashboard/src/`, all directories and `.ts` files use **kebab-case** only (e.g. `person-org-summary.ts`, `task-control.ts`). `.tsx` lives under `apps/dashboard/src/` only.
-- **Tests** mirror those paths: `tests/unit/<mirrored-path>.test.ts` (see `tests/CLAUDE.md`).
+- **Tests** mirror those paths: `tests/unit/<mirrored-path>.test.ts` (see `tests/AGENTS.md`).
 
 ### Dashboard (`apps/dashboard/src/`) file names
 

@@ -29,7 +29,7 @@ When a workflow must wait on rows enqueued by a **different** parent/daemon (not
 await watchChildRuns({ workflow: "oath-signature", expectedItemIds: signerItemIds });
 ```
 
-It requires every named itemId to reach `status === "done"`, throws if any is missing/failed/cancelled, and is **idempotent across retry** — re-watching already-finished rows just returns. This is how `oath-upload`'s `wait-signatures` step blocks on the OCR-fanned signer rows without holding its own daemon's single worker. The deadlock lesson: never `delegateToAll(self)` onto your own single-worker daemon while holding it — full symptom/root-cause/fix in `references/pitfalls.md`.
+It requires every named itemId to reach `status === "done"`, throws if any is missing/failed/cancelled, and is **idempotent across retry** — re-watching already-finished rows just returns. This is how `oath-upload`'s `wait-signatures` step blocks on the OCR-fanned signer rows without holding its own daemon's single worker. Never `delegateToAll(self)` onto your own single-worker daemon while holding it — full symptom/root-cause/fix in `references/pitfalls.md`.
 
 ## 3. OCR approve fan-out (form-spec driven)
 
@@ -83,4 +83,4 @@ Every row of one operation DISPLAYS a shared trace prefix; each row keeps its ow
 - **Branding by operation:** an `OcrFormSpec` may set `traceCode` (oath → `ou`) so the OCR root is branded by the operation the operator started, not OCR's own `oc`. Standalone OCR / emergency-contact keep `oc`.
 - **HTTP fan-out (outside a `ctx`):** a route that enqueues children directly (e.g. `src/tracker/dashboard/ocr/approve.ts`) has no `ctx` auto-forward — it must read the root's frozen id via `findFrozenTraceId` and stamp `rootTracePrefix: tracePrefix(rootId)` on each enqueued input's `__runtimeOptions` itself. Forgetting this leaves a half-migration (some children share the prefix, some don't).
 
-DISPLAY only — each row keeps its own `runId` / `itemId` (logs, SQLite, footer `#run`). Full mechanism + the lockstep-seed-paths gotcha: `src/core/CLAUDE.md` ("Root trace-id propagation"). The failure mode is in `references/pitfalls.md`.
+DISPLAY only — each row keeps its own `runId` / `itemId` (logs, SQLite, footer `#run`). Preserve the root trace ID across pending rows and retries. See `packages/runtime/AGENTS.md`. The failure mode is in `references/pitfalls.md`.

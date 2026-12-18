@@ -192,7 +192,7 @@ const ALLOWLIST: CountAllowlist = {
 };
 
 const FIX_GUIDANCE =
-  "Root CLAUDE.md 'Fail loud — no unverified silent fallbacks': `?? \"SDCMP\"` " +
+  "AGENTS.md requires observable failures. `?? \"SDCMP\"` " +
   "/ `?? \"queued\"` on corrupted/missing data-shaped input is a bug, not " +
   "resilience — it substitutes a plausible-but-wrong business value instead " +
   "of surfacing the absence. Fix: throw naming the offending field, or use " +

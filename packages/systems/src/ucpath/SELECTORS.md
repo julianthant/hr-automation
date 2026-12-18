@@ -200,7 +200,7 @@ Hire-option label on the Select an Action page — PeopleSoft does NOT expose th
 
 ## `smartHR.deleteSelectedTransactionsButton()` — verified 2026-06-24
 
-"Delete Selected Transactions" button under the Smart HR Transactions page's "Transactions in Progress" grid — deletes the rows whose Select checkbox is ticked (used to remove a pending termination before recreating it). Live-verified via playwright-cli against the real in-progress grid (a real stale duplicate row deleted, keeper preserved) — see the 2026-06-24 `deletePendingTransaction` lesson in packages/systems/src/ucpath/CLAUDE.md.
+"Delete Selected Transactions" button under the Smart HR Transactions page's "Transactions in Progress" grid — deletes the rows whose Select checkbox is ticked.
 
 **Tags:** delete, selected, transactions, in-progress, button, smart-hr
 
@@ -624,7 +624,7 @@ Iframe presence probe — when count > 0 we're in iframe mode.
 
 ## `jobSummary.searchResultsGrid()` — verified 2026-06-24
 
-Multi-row search-results grid container on the modern PeopleSoft Fluid "Find an Existing Value" page. Zero count → PeopleSoft auto-redirected to the detail page (single-row case). Non-zero count → multiple rows returned; caller must drill into one before clicking detail-page tabs. The live grid is `divgbrPTS_CFG_CL_STD_RSL$<n>`; the old `[id*="SEARCH_RESULT"]` / `.PSLEVEL1GRID` guesses match ZERO on the Fluid layout (kept only as classic-grid fallbacks — see LESSONS 2026-06-24).
+Multi-row search-results grid container on the modern PeopleSoft Fluid "Find an Existing Value" page. Zero count → PeopleSoft auto-redirected to the detail page (single-row case). Non-zero count → multiple rows returned; caller must drill into one before clicking detail-page tabs. The live grid is `divgbrPTS_CFG_CL_STD_RSL$<n>`; the old `[id*="SEARCH_RESULT"]` / `.PSLEVEL1GRID` guesses match ZERO on the Fluid layout (kept only as classic-grid fallbacks).
 
 **Tags:** multi-row, grid, search, results, fluid, job-summary
 
@@ -632,7 +632,7 @@ Multi-row search-results grid container on the modern PeopleSoft Fluid "Find an 
 
 ## `jobSummary.searchResultRows()` — verified 2026-06-24
 
-Data rows inside the multi-row search-results grid. On the live Fluid "Find an Existing Value" page each result row is `tr[id^="trPTS_CFG_CL_STD_RSL"]` (e.g. `trPTS_CFG_CL_STD_RSL$0_row1`) — a clickable row whose own `onclick` (`submitAction_win0(..,'#ICRow<n>')`) drills to the detail page; there is NO `<a>` drill-in link. The legacy `[id*="SEARCH_RESULT"] tr` / `.PSLEVEL1GRID tr` probes matched ZERO live rows — the direct cause of the 2026-06-24 "could not reach the detail page (scoped rows=0)" failures (see LESSONS). The 7+ digit filter keeps employee-ID rows and skips header / separator rows.
+Data rows inside the multi-row search-results grid. On the live Fluid "Find an Existing Value" page each result row is `tr[id^="trPTS_CFG_CL_STD_RSL"]` (e.g. `trPTS_CFG_CL_STD_RSL$0_row1`) — a clickable row whose own `onclick` (`submitAction_win0(..,'#ICRow<n>')`) drills to the detail page; there is NO `<a>` drill-in link. The legacy `[id*="SEARCH_RESULT"] tr` / `.PSLEVEL1GRID tr` probes matched ZERO live rows. The 7+ digit filter keeps employee-ID rows and skips header / separator rows.
 
 **Tags:** multi-row, rows, grid, search, results, fluid, job-summary
 
@@ -1704,7 +1704,7 @@ Contact Name textbox at a specific scroll row.
 
 ## `emergencyContact.primaryContactAt()` — verified 2026-08-05
 
-Primary Contact checkbox at a specific scroll row. `input[type=checkbox]` keeps PeopleSoft's hidden `$chk$` twin out (2026-07-28 lesson).
+Primary Contact checkbox at a specific scroll row. `input[type=checkbox]` keeps PeopleSoft's hidden `$chk$` twin out.
 
 **Tags:** primary, contact, checkbox, row, emergency-contact
 

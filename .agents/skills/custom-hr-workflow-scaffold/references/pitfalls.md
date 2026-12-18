@@ -26,7 +26,7 @@ const outcomes = await watchChildRuns({
 })
 ```
 
-Further context: `src/tracker/delegation/watch-child-runs.ts:163–271` (polls task states via SQLite, never claims items itself), `src/workflows/oath-signature/CLAUDE.md:49–52`, `src/workflows/oath-upload/CLAUDE.md:22–32`.
+See `docs/workflow/oath-signature.md` and `docs/workflow/oath-upload.md` for signer dependencies.
 
 ## Self-emitting handlers
 
@@ -46,13 +46,13 @@ Never hardcode `"OCR"` in a footer subtitle — the trace id rides the row and t
 
 ## Cross-process coordination
 
-### Cross-process signals need a durable backstop keyed via `src/tracker/paths.ts` — never an in-memory event or a hand-spelled path
+### Cross-process signals need a durable backstop keyed via `packages/tracker/src/paths.ts` — never an in-memory event or a hand-spelled path
 
 **Symptom:** A daemon-hosted OCR handler (oath-upload → oath-signature daemon → in-process OCR prep) stalls indefinitely at `step=ocr` when the operator approves from the dashboard SSE server (a *different* process).
 
 **Root cause:** Two compounding bugs. (1) In-memory `emitApproved` cannot cross process boundaries, so the daemon never sees the dashboard's approval in-process. (2) The durable JSONL backstop in `subscribeToApproval` (`src/services/ocr/approval-signal.ts:284–292`) was reading from a stale **hand-spelled** flat path (`join(trackerDir, "ocr-<date>.jsonl")`) after the 2026-06-01 restructure moved rows to `.tracker/rows/`. The fallback polled a non-existent path forever.
 
-**Correct pattern:** Reader code resolves canonical paths via `src/tracker/paths.ts` helpers (`rowFilePath` / `logFilePath` / `sessionFilePath` / `runtimeFilePath`), never `join(trackerDir, ...)`. `readLatestOcrApprovalState` uses `const path = rowFilePath("ocr", date, trackerDir)` (`approval-signal.ts:292`), which constructs `join(rowsDir(dir), "<workflow>-<date>.jsonl")` (`src/tracker/paths.ts:71–73`). In-memory `subscribeToApproval` / `emitApproved` is the same-process fast path only; the JSONL poll is the durable fallback for out-of-process and daemon-restart cases. After any restructure that moves a `.tracker/` subdir, grep **all** readers — not just `src/tracker/*.ts`, but `src/workflows/` and `src/domain/` too — and switch them to the helpers. Regression coverage: `tests/unit/services/ocr/approval-signal.test.ts:67–104` (out-of-process approve is picked up) and `:146–185` (a stale flat-path row is ignored). Ownership rule: `src/tracker/CLAUDE.md` — `paths.ts` owns all `.tracker/` construction.
+**Correct pattern:** Reader code resolves canonical paths via `packages/tracker/src/paths.ts` helpers (`rowFilePath` / `logFilePath` / `sessionFilePath` / `runtimeFilePath`), never `join(trackerDir, ...)`. `readLatestOcrApprovalState` uses `const path = rowFilePath("ocr", date, trackerDir)` (`approval-signal.ts:292`), which constructs `join(rowsDir(dir), "<workflow>-<date>.jsonl")` (`packages/tracker/src/paths.ts`). In-memory `subscribeToApproval` / `emitApproved` is the same-process fast path only; the JSONL poll is the durable fallback for out-of-process and daemon-restart cases. After any restructure that moves a `.tracker/` subdir, grep **all** readers — not just `src/tracker/*.ts`, but `src/workflows/` and `src/domain/` too — and switch them to the helpers. Regression coverage: `tests/unit/services/ocr/approval-signal.test.ts:67–104` (out-of-process approve is picked up) and `:146–185` (a stale flat-path row is ignored). Ownership rule: `packages/tracker/AGENTS.md` — `paths.ts` owns all `.tracker/` construction.
 
 ## Row shape vs surface
 
@@ -125,6 +125,6 @@ Small but load-bearing — these gate every commit.
 
 - **Stage explicit file lists; never `git add -A`.** It risks staging PII-bearing test fixtures (e.g. `test.pdf`). `.gitignore` carries a prophylactic `/*.pdf` rule, but the rule is a backstop, not a license — use `git add src/ tests/ package.json`, not `-A`.
 - **After editing any `packages/systems/src/<sys>/selectors.ts`, run `npm run selectors:catalog` and commit the regenerated `SELECTORS.md`.** The drift-gate test (`tests/unit/scripts/selectors/catalog.test.ts`) fails the build otherwise. Map new selectors through `playwright-cli` / the `custom-hr-selector-map` skill first.
-- **Drive ServiceNow Select2 v3 comboboxes via the registry helpers, not the offscreen focusser.** `specificallyChoice` / `categoryChoice` click the visible `a.select2-choice`, then `select2DropSearch` types, then `select2ResultOption` picks (`packages/systems/src/servicenow/selectors.ts`, verified 2026-06-02; see `packages/systems/src/servicenow/LESSONS.md`). Clicking the offscreen combobox focusser times out silently.
-- **Use `src/tracker/paths.ts` helpers for every `.tracker/` path** (`rowFilePath`, `logFilePath`, `sessionFilePath`, `runtimeFilePath`, and the `*Dir` helpers). Never spell `.tracker/<subdir>` inline — `src/tracker/CLAUDE.md` forbids it, and the cross-process pitfall above is what hand-spelling causes.
+- **Drive ServiceNow Select2 v3 comboboxes via the registry helpers, not the offscreen focusser.** `specificallyChoice` / `categoryChoice` click the visible `a.select2-choice`, then `select2DropSearch` types, then `select2ResultOption` picks (`packages/systems/src/servicenow/selectors.ts`, verified 2026-06-02; see `docs/workflow/oath-upload.md`). Clicking the offscreen combobox focusser times out silently.
+- **Use `packages/tracker/src/paths.ts` helpers for every `.tracker/` path** (`rowFilePath`, `logFilePath`, `sessionFilePath`, `runtimeFilePath`, and the `*Dir` helpers). Never spell `.tracker/<subdir>` inline — `packages/tracker/AGENTS.md` forbids it, and the cross-process pitfall above is what hand-spelling causes.
 - **Pre-commit gate:** `npm run typecheck && npm run test && npm run test:architecture && npm run lint`. All four must pass; lint failures are task failures.

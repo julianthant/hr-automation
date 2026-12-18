@@ -1,9 +1,7 @@
 export const SYSTEMS_DIR = "packages/systems/src";
 
-export type ItemKind = "selector" | "lesson";
-
 export interface IndexedItem {
-  kind: ItemKind;
+  kind: "selector";
   system: string;
   title: string;
   body: string;
@@ -53,7 +51,6 @@ export function rank(items: IndexedItem[], query: string, limit = 10): ScoredIte
 
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    if (a.item.kind !== b.item.kind) return a.item.kind === "selector" ? -1 : 1;
     return a.item.title.localeCompare(b.item.title);
   });
 
@@ -77,29 +74,6 @@ export function parseSelectorsMarkdown(system: string, md: string): IndexedItem[
     const refMatch = body.match(/\*\*Source:\*\*\s*\[`([^`]+)`\]/);
     const ref = refMatch ? refMatch[1] : `${SYSTEMS_DIR}/${system}/selectors.ts`;
     out.push({ kind: "selector", system, title, body, tags, ref });
-  }
-  return out;
-}
-
-export function parseLessonsMarkdown(system: string, md: string): IndexedItem[] {
-  const sections = md.split(/^## (?=\d{4}-\d{2}-\d{2}[\s—-])/m).slice(1);
-  const out: IndexedItem[] = [];
-  for (const section of sections) {
-    const headerLine = section.split("\n")[0];
-    const title = headerLine.replace(/^\d{4}-\d{2}-\d{2}\s*[—-]\s*/, "").trim();
-    const body = section;
-    const tagsMatch = body.match(/\*\*Tags:\*\*\s*(.+)/);
-    const tags = tagsMatch
-      ? tagsMatch[1].split(",").map((t) => t.trim()).filter(Boolean)
-      : [];
-    out.push({
-      kind: "lesson",
-      system,
-      title,
-      body,
-      tags,
-      ref: `${SYSTEMS_DIR}/${system}/LESSONS.md`,
-    });
   }
   return out;
 }

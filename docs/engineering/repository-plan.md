@@ -9,7 +9,7 @@ This table tracks work on the development branches. It does not describe what a 
 | Area | In place | Still open |
 | --- | --- | --- |
 | 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. The [dashboard type gate](#step-11f-dashboard-indexed-access) and [test lint gate](#step-11g-test-lint) are active. | The private-path hook protects the extension pending a separate decision. |
-| 2. Instructions | [Step 12A](#2-replace-the-instruction-tree-and-retire-lessons) consolidated the root and six local guides. | Migrate remaining references and retire legacy files and tooling in 12B. Clean up root `src` and verify Step 12 in 12C. |
+| 2. Instructions | [Steps 12A and 12B](#2-replace-the-instruction-tree-and-retire-lessons) consolidated seven guides, migrated the references and retired the old stores and tools. | Check for empty root `src` directories and verify Step 12 in 12C. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
 | 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions, operational services, system adapters, workflows and operator actions. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Review distribution, sign and verify on clean machines. |
@@ -198,7 +198,7 @@ Step 12 owns instruction and lesson cleanup. Keep the 36 dependency findings and
 ## 2. Replace the instruction tree and retire lessons
 
 - [x] **12A** Consolidate the guides and retain the [root Claude pointer](../../CLAUDE.md).
-- [ ] **12B** Migrate durable references, retire the legacy instructions and lessons, and update their tooling and guards together.
+- [x] **12B** Migrate durable references, retire the legacy instructions and lessons, and update their tooling and guards together.
 - [ ] **12C** Clean up the remaining root `src` directory and complete Step 12 verification.
 
 Follow [AGENTS.md guidance](https://agents.md/). Local guides cover only rules that differ within their subtree. The nearest guide takes precedence. Use [focused checks](../../AGENTS.md#verification) for each substep, keep staged guards on every commit and run full verification once at the end of each numbered step.
@@ -217,13 +217,15 @@ Follow [AGENTS.md guidance](https://agents.md/). Local guides cover only rules t
 
 On Windows with Node 26.1.0, 61 selected tests passed across preservation, accounting, demo launch, frontend map coverage, cancellation, tracker storage, workflow boundaries and selector catalogs. Checks also passed for guide precedence, local links, npm script names and both staged guards. Full suites, lint, types, builds and browser integration remain pending for 12C.
 
-**12B handoff.** Check the current drivers, handlers and tests before migrating any remaining facts. Keep dated journals and private examples out of the references.
+**12B outcome.** The [system checks](workspaces.md#page-state-and-confirmation) and [workflow index](../workflow/README.md) now cover refresh, identity, selection, downloads, save and receipt checks. See [payroll](../workflow/payroll.md), [separations](../workflow/separations.md), [onboarding](../workflow/onboarding.md), [OCR approval and retry](../workflow/ocr.md#approval-and-retry-ownership) and [ticket reconciliation](../workflow/oath-upload.md#ticket-reconciliation). The hire duplicate probe can continue after a lookup error, and an unknown OnBase landing can be reported as imported. Verify uncertain outcomes before retrying. This migration changed neither behavior.
 
-- Extend [system reference material](workspaces.md#system-adapters) where needed for UCPath grid refresh, Kuali save and readback, I-9 search versus creation, OnBase lookup and required keywords, CRM and ServiceNow confirmation, Kronos selection and report freshness, and SharePoint download sequencing. Keep selector evidence in the registries.
-- Check the [workflow references](../workflow/README.md) for missing payroll rules, separation identity approval and dry-run effects, onboarding duplicate checks, OCR approval and retry ownership, read-only lookups and oath ticket reconciliation. Preserve [existing write safeguards](workspaces.md#write-and-retry-boundaries) and add focused coverage for gaps.
-- Remove the lesson parser, lesson search results and ranking fixtures together. Keep selector search and catalog generation working for all nine systems. Retire the lesson-format test explicitly. Record approved removals against original paths in the preservation guard without rewriting historic hashes. At 12A there are ten lesson files and 48 nested Claude guides, plus the root pointer. Replace stale directions in active tools, generated indexes, guard messages and guides.
+- Removed 48 nested Claude guides, including 13 under root `src`, and all ten lesson stores. The seven guides and the root pointer remain. Removed the parser, search results, ranking fixtures, format test and two lesson-only skills. Eight repository skills remain for Step 13.
+- The [preservation manifest](../../config/rebuild/legacy-preservation.json) adds 51 original source paths (42 guides and nine system stores) and four original test paths (three guides and the format test) to the authorized retirements. This brings the totals to 78 source and 16 test retirements. The original inventories, hashes and [historical accounting](../../config/rebuild/legacy-change-accounting.json) are unchanged.
+- Outside the frozen roots were the root lesson store and two skills. The three additional workflow guides belonged to Comp Update, Process EID and Salary Cost Transfer. Process EID was recorded as an addition under `src/workflows/process-eid`. The [instruction guard](../../tests/unit/architecture/instruction-tree.test.ts) checks the current tree and active references. The [workspace guard](../../tests/unit/architecture/workspaces.test.ts) rejects any Git-visible file under root `src`.
 
-**Done when** a clean checkout finds one Claude pointer, zero lesson stores, no active lesson-dependent tooling and no instructions telling agents to recreate these files.
+**12B verification.** On Windows with Node 26.1.0, 567 focused tests passed in 46 files. Selector generation and search cover 489 entries across nine systems. The two updated Data Bank fragments and their index entries matched regeneration. Checks covered changed-file lint, guide links and commands, active references, preservation, guard registration and staged safeguards. No live verification was performed. Full verification remains pending for 12C.
+
+**12C handoff.** Check the remaining root `src` directories for unrelated or ignored content before removing only empty directories. A clean checkout should have no root `src` files. Preserve the scoped guides, pointer and historical records. Run the [full Step 12 verification](../../AGENTS.md#verification) once, including the staged safeguards and isolated browser integration. Report failures or skipped checks. Leave broader skill work for Step 13.
 
 ## 3. Consolidate agent tools
 
@@ -232,14 +234,13 @@ Keep `.agents/` as the sole directory for agent-specific tooling. Keep Git hooks
 | Current skill | Decision | Reason |
 | --- | --- | --- |
 | `custom-hr-e2e-test` | Keep and rewrite | An isolated dashboard and tracker are valuable. Remove the dependency on a personal skill directory and default to synthetic data. |
-| `custom-hr-selector-map` | Keep and rewrite | Registry discovery and verification are repeatable. Replace comment and lesson instructions with structured evidence. |
+| `custom-hr-selector-map` | Keep and rewrite | Registry discovery and verification are repeatable. Retain structured evidence and refine the mapping procedure. |
 | `custom-hr-workflow-scaffold` | Keep and shorten | Registration, input schemas, queue wiring and cancellation span multiple modules. Link to shared references. |
 | `custom-hr-dashboard-consistency` | Fold into frontend map | The design rules belong beside the components. Remove the dependency on a global audit skill. |
 | `custom-hr-tree-guard` | Fold into root guide | Checking ownership and staging only intended files applies to all work. |
 | `custom-hr-dashboard-run` | Move to an operations guide | Starting jobs, retries and cancellation affect real runs. Keep the local command reference explicit. |
 | `custom-hr-crm-check` | Move to an operator guide | Live CRM checks need a deliberate operator request and handling rules for private records. |
 | `custom-hr-eid-extract` | Move to an operator guide | Document the supported workflow and its output contract without embedding HR records. |
-| `custom-hr-lesson` and `custom-hr-lesson-audit` | Retire | Both maintain the retired lesson format. |
 
 **Done when** the three retained skills work without another user's home directory, every referenced command exists and the staged-data guard still catches sensitive fixtures.
 

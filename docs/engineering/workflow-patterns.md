@@ -1,6 +1,6 @@
 # Workflow Patterns — Full Reference
 
-Extended guides extracted from `src/workflows/CLAUDE.md`. See that file for orientation, archetype vocabulary, and the existing-workflows table.
+Start with the [workflow guide](../../packages/workflows/AGENTS.md) and [workflow index](../workflow/README.md).
 
 ## Dashboard input-run conversion
 

@@ -82,8 +82,7 @@ it is a *patch on top of* the scatter, not a structural guarantee.
 | session-name allocation | `daemon/registry.ts` (`scanAliveDaemonInstanceNames`) + `tracker/session-events.ts` |
 
 Two paths (`daemon.ts` claim loop + `shutdown.ts` outer-finally) must agree on
-row shape / error text / dependency-settle or they silently drift — the
-2026-06-07 lesson already calls this out and shares helpers via
+row shape / error text / dependency-settle to avoid drift. They share helpers via
 `in-flight-shutdown.ts`, but the *decision logic* (which branch, under which
 flags) is still duplicated, and the queued-item sweep lives only in `shutdown.ts`.
 
@@ -120,8 +119,7 @@ alive, task stuck `queued` in SQLite, no terminal row. This violates invariant #
 and the e2e skill's Phase-5 expectation ("queued items terminalized by the last
 daemon").
 
-It is the queued-item analogue of the exact race the reassign-gating lesson
-warned about for in-flight items ("every daemon tries to bounce its item to peers
+The queued-item race mirrors the one for in-flight items ("every daemon tries to bounce its item to peers
 that are ALSO dying → orphaned"). Repro
 in the soak by enqueuing N+1 items for N daemons, holding all, `stopAll`, then
 asserting the queued one's SQLite `control_state`.

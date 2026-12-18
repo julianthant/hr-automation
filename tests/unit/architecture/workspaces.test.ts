@@ -12,7 +12,7 @@ describe("workspace dependencies", () => {
     for (const path of ["apps/dashboard", "apps/desktop", "apps/server", "apps/worker", "packages/workflows", "packages/operations", "packages/browser", "packages/systems", "packages/services", "packages/contracts", "packages/domain", "packages/platform", "packages/runtime", "packages/tracker"]) {
       assert.ok(registry.has(path), path);
     }
-    assert.deepEqual(gitVisibleFiles(["src"]).filter(file => !file.endsWith(".md")), []);
+    assert.deepEqual(gitVisibleFiles(["src"]), []);
     assert.deepEqual(workspaceErrors(files), []);
   });
 

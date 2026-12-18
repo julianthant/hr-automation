@@ -825,7 +825,7 @@ const FAILURE_SPECS: Record<string, DemoFailureSpec> = {
       window: "the last 30 days",
       lastTrace: "os-094412-b81d",
       lastAt: at("09:44:12"),
-      note: "Same fingerprint on 4 runs across 3 packets. Worth a lesson entry — a repeating transient is a bug with a slow clock.",
+      note: "Same fingerprint on 4 runs across 3 packets. Investigate the recurring failure and add a regression test.",
     },
   },
 };

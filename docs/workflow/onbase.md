@@ -16,7 +16,7 @@ flowchart TD
   E --> F["authenticate -> prepare-import -> fill-keywords -> import"]
 ```
 
-Multiple uploaded PDFs are merged into one combined PDF (each page = one person) before OCR. The operator uploads through the OnBase run modal → `/api/ocr/prepare?formType=onbase-emergency-contact&targetWorkflow=onbase`, which stamps an **operation coordinator** row in the OnBase panel and delegates one OCR prep under it. On approve, OCR fans out one `operation-member` row per approved record. The Employee Lookup keyset autofills every keyword except Document Name when the UCPath ID is entered — OCR's primary job is extracting the UCPath ID per page; all other field values are keyset-filled or used as fallback only.
+Multiple uploaded PDFs are merged into one combined PDF (each page = one person) before OCR. The operator uploads through the OnBase run modal → `/api/ocr/prepare?formType=onbase-emergency-contact&targetWorkflow=onbase`, which stamps an **operation coordinator** row in the OnBase panel and delegates one OCR prep under it. On approve, OCR fans out one `operation-member` row per approved record. OCR supplies the UCPath ID for the Employee Lookup modal. Check the returned keywords before proceeding.
 
 ## Queue Behavior
 

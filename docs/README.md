@@ -6,11 +6,11 @@
 - [Architecture and code limits](engineering/codebase-conventions.md)
 - [Repository migration plan and skills review](engineering/repository-plan.md)
 
-Use this file to decide **what counts as maintained codebase documentation** versus **session artifacts or frozen snapshots**. For code/doc review and drift checks, weigh only the **canonical** tier against `src/` unless a change deliberately targets another tier.
+Use this file to decide **what counts as maintained codebase documentation** versus **session artifacts or frozen snapshots**. For code/doc review and drift checks, weigh only the **canonical** tier against current workspace code unless a change deliberately targets another tier.
 
 ## Where guidance belongs
 
-Use the root [AGENTS.md](../AGENTS.md) for commands, common checks and boundaries. Add a narrower guide where a directory has its own operating rules. Engineering details, design decisions and troubleshooting belong in maintained documentation. The [migration plan](engineering/repository-plan.md) describes the transition from older guides.
+Use the root [AGENTS.md](../AGENTS.md) for commands, common checks and boundaries. Use the existing local guides for subtree rules. Engineering details, design decisions and troubleshooting belong in maintained documentation. The [migration plan](engineering/repository-plan.md) describes the transition from older guides.
 
 ## Git and `.gitignore`
 
@@ -51,7 +51,7 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 | `AGENTS.md` | Repo setup, commands, architecture and testing |
 | [Local AGENTS.md guides](engineering/repository-plan.md#2-replace-the-instruction-tree-and-retire-lessons) | Dashboard, runtime, systems, tracker, workflows and tests |
 | `CLAUDE.md` | Pointer to the root guide |
-| `packages/systems/src/<system>/SELECTORS.md` | Auto-generated selector catalog (regenerated from `selectors.ts`) |
+| `packages/systems/src/<system>/SELECTORS.md` | Auto-generated selector catalog (regenerated from `selectors.ts` and `selectors.json`) |
 
 ## Session handoffs (exclude from default documentation review)
 
@@ -66,4 +66,4 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 | `docs/superpowers/plans/`, `specs/`, `sessions/`, `sketches/`, … | Plans and design artifacts (committed paths are tracked; extra local-only files still appear in `git status` until you commit or delete them) |
 | `.superpowers/` | Superpowers brainstorm mockups (**gitignored**) |
 
-Cross-links from `CLAUDE.md` or module docs into `docs/superpowers/specs/…` are **historical pointers**; the spec may describe why something was built, not necessarily the live behavior.
+Cross-links from maintained docs into `docs/superpowers/specs/…` are **historical pointers**; the spec may describe why something was built, not necessarily the live behavior.

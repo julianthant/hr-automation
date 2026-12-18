@@ -74,9 +74,7 @@ The two e2e-specific rules that layer ON TOP of the `/custom-review-code` output
    `confirmed` finding still has `regressionTest:null` unless it is an
    explicit deferral.
 
-**Docs after code settles.** Updating the nearest CLAUDE.md for any
-non-obvious contract a regression test discovered is normal Claude practice for
-any file it touched — do it as part of normal work. Deep documentation review
+**Docs after code settles.** Capture durable findings in the applicable engineering or workflow reference. Deep documentation review
 is the user's call to trigger manually. **Do NOT invoke a doc-reviewer agent
 as part of this skill.**
 
@@ -153,7 +151,7 @@ re-deriving anything. Required sections:
      evidence paths)
    - Root cause as currently understood (file:line) + confidence level
    - The fix needed, concretely (files to touch, approach, gotchas from
-     CLAUDE.md/lessons that apply)
+     the applicable guides and workflow references)
    - How to verify the fix (the targeted e2e slice to re-run + assertions)
 ## Execution plan for the next session
    Ordered, SEQUENTIAL task list — each task names the subagent type to

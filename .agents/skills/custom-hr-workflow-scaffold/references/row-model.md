@@ -2,7 +2,7 @@
 
 Every tracker/queue row is classified on **three orthogonal axes**. Mixing them up is the most common modeling mistake — keep them separate.
 
-Source: `src/domain/queue-row-kind.ts`, `src/domain/queue-row-presentation.ts`, `src/domain/row-archetype.ts`, root `CLAUDE.md`.
+See `packages/workflows/AGENTS.md` and `docs/workflow/README.md` for row ownership and display rules.
 
 ## Axis 1 — Shape (`archetype`)
 

@@ -449,7 +449,7 @@
     "WeakSet<Page> guards setDateRange: runs only once per worker page lifetime — all subsequent items on the same worker skip date initialization.",
     "ctx.retry (per-worker, per-item): 2 attempts × 3s backoff around doReportFlow. Both attempts acquire reportMutex independently.",
     "Pre-run row snapshot (existingRowIds): CHECK REPORT STATUS is clicked before Run Report to record current TR ids. Polling after Run Report skips any row in existingRowIds to avoid treating a stale 'Complete' row from a previous run as the current one.",
-    "Dry-run boundary: 4-worker parallel Duo approvals cannot be exercised in a headless session — live run pending user verification (CLAUDE.md 2026-04-17).",
+    "Parallel Duo approvals require separate live verification.",
     "Workflow name is 'kronos-reports' (not 'old-kronos-reports') to match existing dashboard registration and JSONL filenames from the legacy era. Directory is old-kronos-reports."
   ]
 }

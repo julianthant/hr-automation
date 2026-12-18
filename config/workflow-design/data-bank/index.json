@@ -14505,7 +14505,7 @@
         "WeakSet<Page> guards setDateRange: runs only once per worker page lifetime — all subsequent items on the same worker skip date initialization.",
         "ctx.retry (per-worker, per-item): 2 attempts × 3s backoff around doReportFlow. Both attempts acquire reportMutex independently.",
         "Pre-run row snapshot (existingRowIds): CHECK REPORT STATUS is clicked before Run Report to record current TR ids. Polling after Run Report skips any row in existingRowIds to avoid treating a stale 'Complete' row from a previous run as the current one.",
-        "Dry-run boundary: 4-worker parallel Duo approvals cannot be exercised in a headless session — live run pending user verification (CLAUDE.md 2026-04-17).",
+        "Parallel Duo approvals require separate live verification.",
         "Workflow name is 'kronos-reports' (not 'old-kronos-reports') to match existing dashboard registration and JSONL filenames from the legacy era. Directory is old-kronos-reports."
       ]
     },
@@ -18095,7 +18095,7 @@
       "notes": [
         "Auth is kernel-owned (systems[].login = sharepointLogin → loginToSharePoint). loginToSharePoint navigates to the file URL as part of auth, so the 'navigate' step only asserts the resulting URL — no additional navigation needed.",
         "URL injection pattern: pendingLandingUrl is a module-level variable in workflow.ts, set by the serial job queue (handler.ts) immediately before each run and cleared in finally. Safe only because the serial queue enforces one concurrent run at a time. If parallel runs are ever enabled, switch to a per-runId WeakMap.",
-        "SSO branch: UCSD federates SharePoint through ADFS (ad-wfs-aws.ucsd.edu/adfs/ls/), NOT Shibboleth (a5.ucsd.edu). The Shibboleth path exists as a fallback but is not the normal SharePoint route (2026-04-22 lesson).",
+        "SharePoint normally uses ADFS. The sign-in handler also supports a Shibboleth fallback.",
         "Auto-click fallback: clickExcelDownloadMenu returns false on any element-not-found failure and logs a manual-download prompt. The download event race still runs — the step will succeed if the operator triggers the download manually within the timeout window.",
         "No dry-run boundary: this workflow always executes a real browser download. No fan-out; one run = one file.",
         "Concurrency: module-level serial queue in handler.ts serializes all runs across all registry ids. Concurrent fresh invocations queue behind the current job — prevents parallel Duo taps on the same phone. requestSharePointDownload({ mode: 'wait' }) joins the newest queued/current job.",
