@@ -9,7 +9,7 @@ This table tracks work on the development branches. It does not describe what a 
 | Area | In place | Still open |
 | --- | --- | --- |
 | 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. The [dashboard type gate](#step-11f-dashboard-indexed-access) and [test lint gate](#step-11g-test-lint) are active. | The private-path hook protects the extension pending a separate decision. |
-| 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
+| 2. Instructions | [Step 12A](#2-replace-the-instruction-tree-and-retire-lessons) consolidated the root and six local guides. | Migrate remaining references and retire legacy files and tooling in 12B. Clean up root `src` and verify Step 12 in 12C. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
 | 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions, operational services, system adapters, workflows and operator actions. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Review distribution, sign and verify on clean machines. |
@@ -197,24 +197,31 @@ Step 12 owns instruction and lesson cleanup. Keep the 36 dependency findings and
 
 ## 2. Replace the instruction tree and retire lessons
 
-- [x] Rewrite the root guide, make the root Claude file a pointer and add a dashboard guide.
-- [ ] Consolidate the remaining module guides and retire lesson tooling together.
+- [x] **12A** Consolidate the guides and retain the [root Claude pointer](../../CLAUDE.md).
+- [ ] **12B** Migrate durable references, retire the legacy instructions and lessons, and update their tooling and guards together.
+- [ ] **12C** Clean up the remaining root `src` directory and complete Step 12 verification.
 
-Follow [AGENTS.md](https://agents.md/). Keep setup, commands, conventions, privacy, testing and contribution rules at the root. Place a narrower file only where the directory has a different contract. The nearest guide takes precedence within its scope. Keep one root `CLAUDE.md` with a link to `AGENTS.md`.
+Follow [AGENTS.md guidance](https://agents.md/). Local guides cover only rules that differ within their subtree. The nearest guide takes precedence. Use [focused checks](../../AGENTS.md#verification) for each substep, keep staged guards on every commit and run full verification once at the end of each numbered step.
 
 | Guide | Owns |
 | --- | --- |
-| `AGENTS.md` | Setup, common commands, operating boundaries, Git etiquette, required checks and links to the docs |
-| [Workflow runtime](workspaces.md#workflow-runtime) | Session ownership, worker shutdown, queue claims and cancellation |
-| `apps/dashboard/AGENTS.md` | Frontend map, app state, browser boundary, accessibility and isolated preview |
-| `packages/systems/AGENTS.md` | Selector registry, verification evidence, site adapters and login boundaries |
-| `packages/tracker/AGENTS.md` | Tracker roots, persistence, recovery and sensitive data |
-| `packages/workflows/AGENTS.md` | Workflow registration, input validation, dry runs and write boundaries |
-| `tests/AGENTS.md` | Fixtures, isolation, serial tests, timing and opt-in live checks |
+| [Root](../../AGENTS.md) | Setup, common commands, operating boundaries, Git etiquette and verification |
+| [Dashboard](../../apps/dashboard/AGENTS.md) | Frontend map, app state, browser boundary, accessibility and synthetic preview |
+| [Runtime](../../packages/runtime/AGENTS.md) | Session ownership, worker shutdown, queue claims and cancellation |
+| [Systems](../../packages/systems/AGENTS.md) | Selector registry, verification evidence, site adapters and login boundaries |
+| [Tracker](../../packages/tracker/AGENTS.md) | Tracker roots, persistence, recovery and sensitive data |
+| [Workflows](../../packages/workflows/AGENTS.md) | Workflow registration, input validation, dry runs and write boundaries |
+| [Tests](../../tests/AGENTS.md) | Fixtures, isolation, serial tests, timing and opt-in live checks |
 
-Fold the existing demo guide's synthetic-only restriction into the dashboard guide. Move durable system and workflow facts to the relevant reference pages. Do not copy dated troubleshooting journals. Preserve useful constraints with tests where practical.
+**12A verification.** The dashboard guide now covers the development demo. Its former nested guide was an addition in [historical accounting](../../config/rebuild/legacy-change-accounting.json), outside the [frozen preservation inventory](../../config/rebuild/legacy-preservation.json). Both inventories and their hashes remain intact.
 
-Remove the lesson parser, CLI search results and ranking fixtures together. Keep selector search and catalog generation working for all nine systems. Retire the lesson-format test explicitly. Record approved document removals in the preservation guard without rewriting historic hashes. Remove all ten lesson files and 49 nested Claude guides. Replace obsolete directions in active tools, generated indexes, guard messages and guides.
+On Windows with Node 26.1.0, 61 selected tests passed across preservation, accounting, demo launch, frontend map coverage, cancellation, tracker storage, workflow boundaries and selector catalogs. Checks also passed for guide precedence, local links, npm script names and both staged guards. Full suites, lint, types, builds and browser integration remain pending for 12C.
+
+**12B handoff.** Check the current drivers, handlers and tests before migrating any remaining facts. Keep dated journals and private examples out of the references.
+
+- Extend [system reference material](workspaces.md#system-adapters) where needed for UCPath grid refresh, Kuali save and readback, I-9 search versus creation, OnBase lookup and required keywords, CRM and ServiceNow confirmation, Kronos selection and report freshness, and SharePoint download sequencing. Keep selector evidence in the registries.
+- Check the [workflow references](../workflow/README.md) for missing payroll rules, separation identity approval and dry-run effects, onboarding duplicate checks, OCR approval and retry ownership, read-only lookups and oath ticket reconciliation. Preserve [existing write safeguards](workspaces.md#write-and-retry-boundaries) and add focused coverage for gaps.
+- Remove the lesson parser, lesson search results and ranking fixtures together. Keep selector search and catalog generation working for all nine systems. Retire the lesson-format test explicitly. Record approved removals against original paths in the preservation guard without rewriting historic hashes. At 12A there are ten lesson files and 48 nested Claude guides, plus the root pointer. Replace stale directions in active tools, generated indexes, guard messages and guides.
 
 **Done when** a clean checkout finds one Claude pointer, zero lesson stores, no active lesson-dependent tooling and no instructions telling agents to recreate these files.
 

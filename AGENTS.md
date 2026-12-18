@@ -1,46 +1,45 @@
 # HR Automation
 
-This local Windows app coordinates HR workflows across several web systems. The dashboard is the operator's entry point. Changes can affect real records, browser sessions and documents.
+This Windows app runs HR workflows from the dashboard. Changes can affect real records, browser sessions and documents.
 
-## Start here
+- Check `git status --short --branch` and `git worktree list`. Preserve other sessions' work. Stage only task files and review `git diff --cached`.
+- Apply this guide and the guides along the path to each edit. The nearest `AGENTS.md` takes precedence in its subtree. Explicit user instructions take priority.
+- Find [local guides](docs/engineering/repository-plan.md#2-replace-the-instruction-tree-and-retire-lessons) by owner. Keep detailed references in [maintained docs](docs/README.md) and visual decisions in the [frontend map](docs/engineering/frontend-map.md). Do not add lesson files or nested Claude guides.
 
-- Check `git status --short --branch` and `git worktree list`. Preserve work owned by other sessions. Stage only files for the current task. Avoid repository-wide cleanup and formatting.
-- Read the nearest `AGENTS.md` for the area you edit. More local instructions take precedence within that directory. Follow explicit user instructions.
-- Consult the [engineering conventions](docs/engineering/codebase-conventions.md) and [documentation index](docs/README.md). Use the [frontend map](docs/engineering/frontend-map.md) for all visual changes.
-- Use the Node version in `.nvmrc`. Run `npm ci` for a fresh checkout and `npm run setup` for local environment checks. Use `npm.cmd` in PowerShell if script execution is restricted.
-- Keep personal setup outside Git. Do not print or commit operator settings, secrets, private values, browser profiles, tracker contents, HR documents or real employee screenshots.
+## Windows setup
 
-## Run and verify
+Run commands in PowerShell at the repository root. Use x64 Node from [.nvmrc](.nvmrc) and `npm.cmd ci` for a fresh checkout. Use `npx.cmd playwright install chromium` for browser work. See [Windows development](windows/README.md#checkout-based-development) for host prerequisites.
 
-| Goal | Command |
+- With local configuration and an untracked `.env` in place, run `npm.cmd run setup` for environment checks and `npm.cmd run dashboard` for the operator server.
+- Use `npm.cmd run dev:dashboard` for Vite alone. Offline tests use synthetic values and need no private files.
+
+## Operating boundaries
+
+- Never print or commit credentials, private values, operator settings, browser profiles, tracker contents, HR documents or employee screenshots. Use synthetic examples, fixtures and captures.
+- For automated checks use fresh temporary storage. Set `HRAUTO_TRACKER_DIR` before loading the app. Clean up only files and processes created by the check.
+- Keep repository verification offline. Standing authorization covers selector inspection, login smoke checks and live dry runs separately. Keep workflow verification in dry-run mode and check the actual write gates first. Never submit changes to HR systems or finalize records during verification.
+
+## Code and ownership
+
+- Follow [workspace boundaries](docs/engineering/workspaces.md). Keep the Windows host, dashboard, HTTP server and worker entry points in their own apps. Import through public package exports and declare dependencies in the consumer. Keep the graph acyclic.
+- Put pure rules in domain and portable schemas in contracts. Use platform for OS access, browser for sessions and services for shared I/O. Start workflows through the dashboard. Keep authorization, planning, approval and retry decisions on the server through operations.
+- Follow the [source limits](docs/engineering/codebase-conventions.md#change-limits). Use named exports and `.js` on relative TypeScript imports. Keep changed code free of comments and suppression directives. Explain decisions in docs or tests.
+- Application code must have zero `useEffect` calls, imports, aliases or re-exports, including demos and wrappers. Installed library internals are allowed. Use derived state, actions, keys and stable subscriptions.
+- Use structured logging. Surface unexpected failures. A failed lookup must remain distinguishable from a verified empty result. Preserve cancellation through long waits and check it before irreversible actions.
+- Test observable behavior against independent expectations. No parity tests or `.only`. Cover fixes with regression tests and record any live-only gap.
+
+## Verification
+
+For each substep run focused checks for the affected paths. Use [specific test files](tests/AGENTS.md#select-a-focused-check) or `npm.cmd run test:changed` for affected unit tests. Select tests that read files or load modules dynamically by path. Keep the [staged private-data and architecture checks](.githooks/pre-commit) on every commit.
+
+Run full verification once at the end of each numbered step. Use full Git history for architecture checks. Keep CI enabled and report failures and skipped checks.
+
+| Check | Commands from the root |
 | --- | --- |
-| Local dashboard and backend | `npm run dashboard` |
-| Frontend development server only | `npm run dev:dashboard` |
-| Changed unit tests during development | `npm run test:changed` |
-| Check pending source changes | `npm run check:architecture` |
-| Backend and dashboard types | `npm run typecheck:all` |
-| Unit and serial tests | `npm test` |
-| Architecture suite | `npm run test:architecture` |
-| New test lint violations | `npm run lint:legacy-tests-ratchet` |
-| Dashboard and desktop server builds | `npm run build:dashboard` and `npm run build:desktop-server` |
-| Build the Windows app without installing | `npm run build:desktop` |
-| Measure the synthetic queue after building | `npm run bench:queue` |
-| Isolated browser integration | `node --import tsx windows/check-dashboard.mjs --integrated` |
+| Source and types | `npm.cmd run check:architecture`, `npm.cmd run typecheck:all`, `npm.cmd run lint` |
+| Tests and architecture, in sequence | `npm.cmd test`, then `npm.cmd run test:architecture` |
+| Strict test lint and frozen baseline | `npm.cmd run lint:tests`, `npm.cmd run lint:legacy-tests-ratchet` |
+| Worker and desktop builds | `npm.cmd run worker:validate`, `npm.cmd run build:desktop-server`, `node dist/desktop/worker.mjs --validate`, `npm.cmd run build:desktop` |
+| Synthetic browser integration after the dashboard build | `node --import tsx windows/check-dashboard.mjs --integrated` |
 
-Run the full default test command and the architecture suite before committing. Check changed types, lint and builds. Run the browser integration for UI or local API changes with synthetic fixtures. Report failures, skipped checks and any effects on operating data. Fetch full Git history for architecture checks.
-
-## Boundaries
-
-- Follow the [workspace boundaries](docs/engineering/workspaces.md) for the Windows host, worker and shared packages.
-- Start workflows through the dashboard. Keep queue control, scheduling and kernel execution in `packages/runtime` and worker startup in `apps/worker`. Bind the workflow catalog, setup and concrete session in `packages/workflows`. Keep workflow-specific actions in `packages/operations`, system drivers in `packages/systems/src` and definitions in `packages/workflows/src/definitions`. Put independent domain rules in `packages/domain` and shared I/O in `packages/services`, `packages/browser` or `packages/platform`.
-- Put shared code outside a single workflow once a second area uses it. Use named exports and structured logging. Surface unexpected failures. A failed lookup must remain distinguishable from a verified empty result.
-- Keep row shape, parent scope and subject kind independent. Preserve run IDs, trace IDs and exact attempt ownership through retries. Route cancellation through the existing control paths. Check cancellation before irreversible steps.
-- For selector work run `npm run selector:search "<intent>"`. Verify against the actual system, use the selector registry and regenerate with `npm run selectors:catalog`. Keep verification evidence in tests or maintained documentation.
-- Follow the [source limits](docs/engineering/codebase-conventions.md#change-limits). Do not add code comments or application-owned `useEffect`. Explain decisions in a guide or focused test. Do not add lesson files or nested Claude instructions.
-- Use Vitest with `node:assert/strict`. Cover observable outcomes with independent expectations. No parity tests or focused suites. Keep real-time daemon tests serial. Register new architecture tests in [the guard inventory](docs/rebuild/guard-inventory.json).
-
-## Verification and data safety
-
-Use temporary tracker roots for automated checks. Set `HRAUTO_TRACKER_DIR` before loading the app for an isolated run. Keep test output out of the operator's tracker. Stop only processes started for the check.
-
-Live verification is separate from the default suite. Existing standing authorization covers selector inspection, login smoke checks and live dry runs. Keep workflow verification in dry-run mode. Do not submit changes to HR systems or finalize a record during verification. Use synthetic data for screenshots, examples and repository fixtures.
+`npm.cmd run build:desktop` includes the dashboard. Use `npm.cmd run build:dashboard` for the dashboard alone. Follow [staging and relocation](docs/engineering/workspaces.md#staged-windows-folder) for packaged changes.

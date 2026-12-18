@@ -49,7 +49,7 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 | `docs/workflow/*.md` | Per-workflow behavior, delegation, row shape, and cancel/retry scope notes |
 | `docs/rebuild/00-charter.md`–`docs/rebuild/13-frontend-backend-integration.md` | Frozen rebuild design baseline; maintained rebuild docs live in the hr-relay repo |
 | `AGENTS.md` | Repo setup, commands, architecture and testing |
-| `apps/dashboard/AGENTS.md` | Dashboard scope and design map |
+| [Local AGENTS.md guides](engineering/repository-plan.md#2-replace-the-instruction-tree-and-retire-lessons) | Dashboard, runtime, systems, tracker, workflows and tests |
 | `CLAUDE.md` | Pointer to the root guide |
 | `packages/systems/src/<system>/SELECTORS.md` | Auto-generated selector catalog (regenerated from `selectors.ts`) |
 

@@ -1,8 +1,9 @@
 # Dashboard
 
-Read the [frontend map](../../docs/engineering/frontend-map.md) before editing layout, controls or interaction patterns. Update that file when adding, renaming or retiring a TSX file. Keep design guidance there.
+Start with the [frontend map](../../docs/engineering/frontend-map.md). Update it for TSX additions, moves and removals, ownership changes and reusable design decisions. Reuse the mapped shell, primitives and semantic tokens.
 
-- Follow the current dashboard shell and shared primitives. Derive state from the selected workflow, date and run. Use existing stores and event handlers. Keep application-owned effects out of all local components, including UI wrappers.
-- Keep backend modules and credentials out of the browser bundle. Preserve the local API authentication setup in [the browser entry](src/main.tsx). The dashboard must never receive a stored password.
-- Keep the development demo synthetic. Never connect demo controls to production writes or surface an unfinished feature as available.
-- Verify the dashboard type project, production build and isolated browser integration from the root guide. Check keyboard focus, both themes, long queues and narrow windows. Use synthetic test data only.
+- Derive views from the selected workflow, date and run. Key reads and drafts by their actual owner. Keep mutations in user actions. Check indexed entries before use and distinguish a missing count from zero.
+- Use [browser-safe exports](../../docs/engineering/workspaces.md#browser-dependencies) from domain and contracts. Keep local API authentication installed before React mounts in [main.tsx](src/main.tsx). Send controls through the authenticated API. Never bundle Node services or expose a stored password to the dashboard.
+- Use native controls, visible focus and accessible names, including for icon buttons. Preserve keyboard navigation, Escape and focus return. Announce async errors and disable pending actions.
+- Keep the [rebuild demo](src/components/dev/rebuild-demo/) development-only and synthetic. Never call production launch or write paths, bypass safety gates or present unfinished capabilities as live. Keep skipped steps' replacement inputs mandatory and launch only from Confirm. See the [launcher tests](../../tests/unit/dashboard/rebuild-demo-runstart-timeline.test.ts).
+- Check affected states in both themes, including empty and long queues, errors and narrow windows. Use the [frontend map's browser checks](../../docs/engineering/frontend-map.md#design-decisions) at step completion.
