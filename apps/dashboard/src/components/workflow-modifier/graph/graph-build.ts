@@ -108,6 +108,7 @@ export function overrideToGraph(
   const foldedInto = (host: string): string[] =>
     order.filter((s) => ruleFor(s).foldInto === host);
 
+  let previous = ROW_NODE_ID;
   order.forEach((step, i) => {
     const rule = ruleFor(step);
     const node: StepGraphNode = {
@@ -125,14 +126,9 @@ export function overrideToGraph(
       },
     };
     nodes.push(node);
+    edges.push(seqEdge(previous, node.id));
+    previous = node.id;
   });
-
-  if (order.length) {
-    edges.push(seqEdge(ROW_NODE_ID, stepNodeId(order[0])));
-    for (let i = 0; i < order.length - 1; i++) {
-      edges.push(seqEdge(stepNodeId(order[i]), stepNodeId(order[i + 1])));
-    }
-  }
 
   for (const step of order) {
     const host = ruleFor(step).foldInto;

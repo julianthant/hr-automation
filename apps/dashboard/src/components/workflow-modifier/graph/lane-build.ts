@@ -66,7 +66,7 @@ export interface OrderedLane {
 
 function varKey(v: string | undefined): string | null {
   if (!v) return null;
-  const inner = v.replace(/[{}]/g, "").trim().split("|")[0].trim().toLowerCase();
+  const inner = v.replace(/[{}]/g, "").split("|")[0]?.trim().toLowerCase();
   return inner || null;
 }
 
@@ -74,8 +74,7 @@ export function buildDataFlowEdges(lanes: OrderedLane[]): GraphEdge[] {
   const edges: GraphEdge[] = [];
   const seen = new Set<string>();
 
-  for (let i = 0; i < lanes.length; i++) {
-    const producer = lanes[i];
+  for (const [i, producer] of lanes.entries()) {
     const produced = new Set<string>();
     for (const op of producer.ops) {
       const k = varKey(op.outputVar);
@@ -85,6 +84,7 @@ export function buildDataFlowEdges(lanes: OrderedLane[]): GraphEdge[] {
 
     for (let j = i + 1; j < lanes.length; j++) {
       const consumer = lanes[j];
+      if (!consumer) continue;
       const consumedHere = new Set<string>();
       for (const op of consumer.ops) {
         const k = varKey(op.inputVar);

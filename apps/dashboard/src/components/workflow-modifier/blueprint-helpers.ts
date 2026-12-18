@@ -248,9 +248,7 @@ export function resetStepRule(draft: WorkflowOverride, step: string): WorkflowOv
 }
 
 export function moveInOrder(order: string[], from: number, to: number): string[] {
-  if (to < 0 || to >= order.length || from === to) return order;
-  const next = [...order];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
-  return next;
+  const moved = order[from];
+  if (!Number.isInteger(from) || moved === undefined || !Number.isInteger(to) || to < 0 || to >= order.length || from === to) return order;
+  return order.toSpliced(from, 1).toSpliced(to, 0, moved);
 }

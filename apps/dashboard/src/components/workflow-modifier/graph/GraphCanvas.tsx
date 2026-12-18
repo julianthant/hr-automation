@@ -118,7 +118,7 @@ function miniMapNodeColor(node: GraphNode): string {
 
 function buildInitial(configNodes: GraphNode[], overlay: DesignOverlay | null): GraphNode[] {
   const pos = overlay?.positions ?? {};
-  const config = configNodes.map((n) => (pos[n.id] ? { ...n, position: pos[n.id] } : n));
+  const config = configNodes.map(n => ({ ...n, position: pos[n.id] ?? n.position }));
   return [...config, ...(overlay?.intentNodes ?? [])];
 }
 
