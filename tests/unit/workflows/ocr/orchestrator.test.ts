@@ -1,10 +1,11 @@
+import { parseTrackerRow } from "../../../_utils/observed-events.js";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { test } from "vitest";
 import assert from "node:assert";
 import { mkdirSync, rmSync, readFileSync, existsSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { rowFilePath, rowsDir } from "@hr-automation/tracker/jsonl";
+import { rowFilePath, rowsDir, type TrackerEntry } from "@hr-automation/tracker/jsonl";
 import type { WatchChildRunsOpts } from "@hr-automation/runtime/watch-child-runs";
 import { openStateDb } from "@hr-automation/tracker/state/db";
 import { registerLocalFile } from "@hr-automation/tracker/files/files";
@@ -52,17 +53,17 @@ test("OCR trace-id branding: standalone oath/EC brand the OCR default 'oc'; veri
 
   const oathSpec = getFormSpec("oath");
   assert.ok(oathSpec, "oath form spec must resolve");
-  assert.strictEqual(oathSpec!.traceCode, undefined, "oath spec no longer brands an operation code");
-  assert.match(buildTraceId({ code: oathSpec!.traceCode ?? "oc", runId, at }), /^oc-\d{6}-1a57$/);
+  assert.strictEqual(oathSpec.traceCode, undefined, "oath spec no longer brands an operation code");
+  assert.match(buildTraceId({ code: oathSpec.traceCode ?? "oc", runId, at }), /^oc-\d{6}-1a57$/);
 
   const ecSpec = getFormSpec("emergency-contact");
   assert.ok(ecSpec, "emergency-contact form spec must resolve");
-  assert.strictEqual(ecSpec!.traceCode, undefined, "EC spec no longer brands an operation code");
-  assert.match(buildTraceId({ code: ecSpec!.traceCode ?? "oc", runId, at }), /^oc-\d{6}-1a57$/);
+  assert.strictEqual(ecSpec.traceCode, undefined, "EC spec no longer brands an operation code");
+  assert.match(buildTraceId({ code: ecSpec.traceCode ?? "oc", runId, at }), /^oc-\d{6}-1a57$/);
 
   const verifySpec = getFormSpec("verify");
   assert.ok(verifySpec, "verify form spec must resolve");
-  assert.strictEqual(verifySpec!.traceCode, "vf", "verify keeps its non-colliding vf code");
+  assert.strictEqual(verifySpec.traceCode, "vf", "verify keeps its non-colliding vf code");
 });
 
 test("OCR trace-id branding: operation intent disambiguates oath-signature (os) from oath-upload (ou)", async () => {
@@ -76,7 +77,7 @@ test("OCR trace-id branding: operation intent disambiguates oath-signature (os) 
 
 test("standalone oath orchestrator emits pending → loading-roster → ocr → person-lookup → done (completes; ALL standalone runs complete after lookup)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -91,7 +92,7 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
     {
       runId: "run-1",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -119,7 +120,7 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
     },
   );
 
-  const steps = writtenEntries.map((e: any) => `${e.status}/${e.step ?? ""}`);
+  const steps = writtenEntries.map((e) => `${e.status}/${e.step ?? ""}`);
   assert.ok(steps.includes("pending/"), `steps: ${steps.join(", ")}`);
   assert.ok(steps.some((s) => s.includes("loading-roster")), `steps: ${steps.join(", ")}`);
   assert.ok(steps.some((s) => s.includes("ocr")), `steps: ${steps.join(", ")}`);
@@ -129,11 +130,11 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
   assert.ok(!steps.some((s) => s.includes("awaiting-approval")), `standalone oath must NOT emit awaiting-approval; steps: ${steps.join(", ")}`);
   assert.ok(!steps.some((s) => s.includes("verification")), `verification step is retired; steps: ${steps.join(", ")}`);
 
-  const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
+  const terminalRow = writtenEntries.find(
     (e) => e.status === "done" && e.step === "person-lookup",
   );
   assert.ok(terminalRow, "terminal done/person-lookup row must be emitted");
-  for (const entry of writtenEntries as Array<{ data?: Record<string, string> }>) {
+  for (const entry of writtenEntries) {
     assert.equal(entry.data?.queueRowKind, "file", "every OCR row stamps queueRowKind=file");
     assert.match(
       entry.data?.__traceId ?? "",
@@ -141,19 +142,19 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
       `every standalone oath-form OCR row stamps a frozen oc-… trace id (got "${entry.data?.__traceId}")`,
     );
   }
-  const traceIds = new Set((writtenEntries as Array<{ data?: Record<string, string> }>).map((e) => e.data?.__traceId));
+  const traceIds = new Set(writtenEntries.map((e) => e.data?.__traceId));
   assert.equal(traceIds.size, 1, "the trace id is frozen-identical across every emitted row");
-  const summary = JSON.parse(terminalRow!.data!.pageStatusSummary ?? "{}");
+  const summary: unknown = JSON.parse(terminalRow.data!.pageStatusSummary ?? "{}");
   assert.deepEqual(summary, { total: 0, succeeded: 0, failed: 0 });
-  const failedPages = JSON.parse(terminalRow!.data!.failedPages ?? "[]");
+  const failedPages: unknown = JSON.parse(terminalRow.data!.failedPages ?? "[]");
   assert.deepEqual(failedPages, []);
 
-  const oathPlaceholderRow = (writtenEntries as Array<{ data?: Record<string, string> }>).find((e) => {
+  const oathPlaceholderRow = writtenEntries.find((e) => {
     const recs = JSON.parse(e.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
     return recs.some((r) => (r.warnings ?? []).includes("Loading… OCR running"));
   });
   assert.ok(oathPlaceholderRow, "oath run emits a loading placeholder snapshot");
-  const oathPlaceholder = (JSON.parse(oathPlaceholderRow!.data!.records) as Array<Record<string, unknown>>)[0];
+  const oathPlaceholder = (JSON.parse(oathPlaceholderRow.data!.records) as Array<Record<string, unknown>>)[0];
   assert.ok("printedName" in oathPlaceholder && "employeeId" in oathPlaceholder, "oath placeholder keeps the oath shape");
 
   rmSync(dir, { recursive: true, force: true });
@@ -161,7 +162,7 @@ test("standalone oath orchestrator emits pending → loading-roster → ocr → 
 
 test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, records resolve via person-lookup", async () => {
   const { dir, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -175,7 +176,7 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
     {
       runId: "run-none",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -203,7 +204,7 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
     },
   );
 
-  const steps = (writtenEntries as Array<{ status: string; step?: string }>).map(
+  const steps = writtenEntries.map(
     (e) => `${e.status}/${e.step ?? ""}`,
   );
   assert.ok(
@@ -212,8 +213,7 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
   );
   assert.ok(!steps.some((s) => s.startsWith("failed")), `no failed rows; steps: ${steps.join(", ")}`);
 
-  const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>)
-    .find((e) => e.status === "done" && e.step === "person-lookup");
+  const terminalRow = writtenEntries.find((e) => e.status === "done" && e.step === "person-lookup");
   const records = JSON.parse(terminalRow!.data!.records) as Array<Record<string, unknown>>;
   assert.equal(records.length, 1);
   assert.equal(records[0].employeeId, privateValue("id:dfa73f9264a72c07"), "EID comes from person-lookup, not a roster");
@@ -223,7 +223,7 @@ test("rosterMode 'none' runs a roster-REQUIRED form rosterless: no roster load, 
 
 test("EC run seeds EC-shaped placeholders; no emission carries top-level oath identity keys (E2E-004)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -238,7 +238,7 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
     {
       runId: "run-ec-1",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           formKind: "emergency-contact",
@@ -272,7 +272,7 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
     return recs.some((r) => (r.warnings ?? []).includes("Loading… OCR running"));
   });
   assert.ok(placeholderRow, "EC run emits a loading placeholder snapshot");
-  const placeholder = (JSON.parse(placeholderRow!.data!.records) as Array<Record<string, unknown>>)[0];
+  const placeholder = (JSON.parse(placeholderRow.data!.records) as Array<Record<string, unknown>>)[0];
   assert.deepEqual(placeholder.employee, { name: "", employeeId: "" });
   assert.ok(placeholder.emergencyContact, "placeholder carries the emergencyContact block");
   assert.equal(placeholder.formKind, "emergency-contact");
@@ -287,7 +287,7 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
 
   const terminalRow = writtenEntries.find((e) => e.status === "done" && e.step === "person-lookup");
   assert.ok(terminalRow, "standalone EC run completes done/person-lookup");
-  const terminalRecord = (JSON.parse(terminalRow!.data!.records) as Array<{ employee?: { name?: string; employeeId?: string } }>)[0];
+  const terminalRecord = (JSON.parse(terminalRow.data!.records) as Array<{ employee?: { name?: string; employeeId?: string } }>)[0];
   assert.equal(terminalRecord.employee?.name, privateValue("name:952c7413af9733c9"));
   assert.equal(terminalRecord.employee?.employeeId, privateValue("id:699c7799ff18032d"));
 
@@ -296,7 +296,7 @@ test("EC run seeds EC-shaped placeholders; no emission carries top-level oath id
 
 test("delegated orchestrator re-stamps parentRunId on EVERY self-emitted row", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string; parentRunId?: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -312,7 +312,7 @@ test("delegated orchestrator re-stamps parentRunId on EVERY self-emitted row", a
     {
       runId: "run-parent",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -346,14 +346,14 @@ test("delegated orchestrator re-stamps parentRunId on EVERY self-emitted row", a
     (e) => (e.status === "running" || e.status === "done") && e.step === "awaiting-approval",
   );
   assert.ok(approval, "awaiting-approval row should be emitted");
-  assert.equal(approval!.parentRunId, "oath-sig-run-99");
+  assert.equal(approval.parentRunId, "oath-sig-run-99");
 
   rmSync(dir, { recursive: true, force: true });
 });
 
 test("orchestrator stamps data.parallelWorkers on EVERY OCR row when run options carry a worker count", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -369,7 +369,7 @@ test("orchestrator stamps data.parallelWorkers on EVERY OCR row when run options
     {
       runId: "run-workers",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -405,7 +405,7 @@ test("orchestrator stamps data.parallelWorkers on EVERY OCR row when run options
 
 test("orchestrator omits data.parallelWorkers when run options are absent (Auto)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ data?: Record<string, string> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -420,7 +420,7 @@ test("orchestrator omits data.parallelWorkers when run options are absent (Auto)
     {
       runId: "run-auto",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -452,7 +452,7 @@ test("orchestrator omits data.parallelWorkers when run options are absent (Auto)
 
 test("orchestrator's terminal failed row keeps the rich preview payload (mode/preview + records)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: any[] = [];
+  const writtenEntries: TrackerEntry[] = [];
   const reviewPayloads: Array<Record<string, unknown>> = [];
 
   await assert.rejects(
@@ -469,7 +469,7 @@ test("orchestrator's terminal failed row keeps the rich preview payload (mode/pr
       {
         runId: "run-fail",
         trackerDir: dir,
-        _emitOverride: (entry: any) => writtenEntries.push(entry),
+        _emitOverride: (entry) => writtenEntries.push(entry),
         onReviewData: (data) => reviewPayloads.push(data),
         _ocrPipelineOverride: async () => { throw new Error("boom ocr"); },
         _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Liam Kustenbauder" }],
@@ -481,15 +481,15 @@ test("orchestrator's terminal failed row keeps the rich preview payload (mode/pr
   );
 
   assert.ok(reviewPayloads.length >= 1, "onReviewData should surface the preview payload");
-  assert.ok(Array.isArray(reviewPayloads[0]!.records), "review payload carries records");
+  assert.ok(Array.isArray(reviewPayloads[0].records), "review payload carries records");
 
   const failed = writtenEntries.find((e) => e.status === "failed");
-  assert.ok(failed, "a terminal failed row should be emitted");
+  assert.ok(failed?.data, "a terminal failed row should be emitted");
   assert.equal(failed.data.mode, "prepare", "failed row keeps the prep mode");
   assert.equal(failed.data.archetype, "preview", "failed row keeps the preview archetype");
-  const failedRecords = JSON.parse(failed.data.records ?? "[]");
+  const failedRecords: unknown = JSON.parse(failed.data.records ?? "[]");
   assert.ok(Array.isArray(failedRecords) && failedRecords.length >= 1, "failed row carries the extracted records");
-  assert.match(failed.error, /boom ocr/);
+  assert.match(failed.error ?? "", /boom ocr/);
 
   rmSync(dir, { recursive: true, force: true });
 });
@@ -720,7 +720,7 @@ test("orchestrator uses SQLite dependencies for initial eid-lookup fan-out", asy
 
 test("orchestrator waits for eid-lookup results before completing (standalone oath completes done/person-lookup with enriched records)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
   let watcherCalled = false;
 
   await runOcrOrchestrator(
@@ -736,7 +736,7 @@ test("orchestrator waits for eid-lookup results before completing (standalone oa
     {
       runId: "run-wait-eid",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1,
@@ -776,7 +776,7 @@ test("orchestrator waits for eid-lookup results before completing (standalone oa
   );
 
   assert.equal(watcherCalled, true);
-  const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
+  const terminalRow = writtenEntries.find(
     (entry) => entry.status === "done" && entry.step === "person-lookup",
   );
   assert.ok(terminalRow, "standalone oath must complete done/person-lookup after child lookups return");
@@ -788,7 +788,7 @@ test("orchestrator waits for eid-lookup results before completing (standalone oa
 
 test("orchestrator patches child outcomes once when progress and final outcomes both include a failure", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
   const outcome = {
     workflow: "person-lookup",
     itemId: "ocr-oath-run-single-patch-r0",
@@ -811,7 +811,7 @@ test("orchestrator patches child outcomes once when progress and final outcomes 
     {
       runId: "run-single-patch",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1,
@@ -831,14 +831,14 @@ test("orchestrator patches child outcomes once when progress and final outcomes 
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Different Person" }],
       _enqueueEidLookupOverride: async () => {},
       _disableSqliteDependencies: true,
-      _watchChildRunsOverride: async (opts: any) => {
+      _watchChildRunsOverride: async (opts) => {
         opts.onProgress?.(outcome, 0);
         return [outcome];
       },
     },
   );
 
-  const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
+  const terminalRow = writtenEntries.find(
     (entry) => entry.status === "done" && entry.step === "person-lookup",
   );
   assert.ok(terminalRow, "standalone oath must complete done/person-lookup after child lookup returns");
@@ -849,7 +849,7 @@ test("orchestrator patches child outcomes once when progress and final outcomes 
 
 test("orchestrator pre-emits delegated eid-lookup pending rows before daemon auth", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -864,7 +864,7 @@ test("orchestrator pre-emits delegated eid-lookup pending rows before daemon aut
     {
       runId: "run-preemit-eid",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1,
@@ -898,17 +898,17 @@ test("orchestrator pre-emits delegated eid-lookup pending rows before daemon aut
   assert.ok(eidFileName, "expected a person-lookup tracker file");
   const eidFile = join(rowsDir(dir), eidFileName);
   assert.equal(existsSync(eidFile), true, "delegated person-lookup pending row should be written immediately");
-  const entries = readFileSync(eidFile, "utf-8").trim().split("\n").map((line) => JSON.parse(line));
-  const pending = entries.find((entry: any) => entry.status === "pending" && entry.id === "ocr-oath-run-preemit-eid-r0");
+  const entries = readFileSync(eidFile, "utf-8").trim().split("\n").map(parseTrackerRow);
+  const pending = entries.find((entry) => entry.status === "pending" && entry.id === "ocr-oath-run-preemit-eid-r0");
   assert.ok(pending, "expected pre-emitted pending person-lookup row");
-  assert.equal(pending.data.searchName, "Barahona Martell, Carlos D");
-  assert.equal(writtenEntries.some((entry: any) => entry.status === "done" && entry.step === "person-lookup"), true);
+  assert.equal(pending.data?.searchName, "Barahona Martell, Carlos D");
+  assert.equal(writtenEntries.some((entry) => entry.status === "done" && entry.step === "person-lookup"), true);
   rmSync(dir, { recursive: true, force: true });
 });
 
 test("orchestrator dispatches eid-lookup by EID when form EID is not on roster", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
   let eidLookupItems: Array<{ name?: string; emplId?: string; itemId: string }> = [];
   let watchedWorkflow: string | undefined;
 
@@ -925,7 +925,7 @@ test("orchestrator dispatches eid-lookup by EID when form EID is not on roster",
     {
       runId: "run-active",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1,
@@ -965,14 +965,14 @@ test("orchestrator dispatches eid-lookup by EID when form EID is not on roster",
           },
         }));
       },
-    } as never,
+    },
   );
 
   assert.equal(eidLookupItems.length, 1);
   assert.equal(eidLookupItems[0].emplId, "10009999");
   assert.match(eidLookupItems[0].itemId, /^ocr-oath-run-active-r0$/);
   assert.equal(watchedWorkflow, "person-lookup");
-  const steps = writtenEntries.map((e: any) => `${e.status}/${e.step ?? ""}`);
+  const steps = writtenEntries.map((e) => `${e.status}/${e.step ?? ""}`);
   assert.ok(steps.some((s) => s.includes("person-lookup")), `steps: ${steps.join(", ")}`);
   rmSync(dir, { recursive: true, force: true });
 });
@@ -1018,7 +1018,7 @@ test("orchestrator treats non-UCPath employee ids as missing and falls back to n
       _lookupSuggestionOverride: async () => [],
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
-    } as never,
+    },
   );
 
   assert.equal(eidLookupItems.length, 1);
@@ -1133,7 +1133,7 @@ test("orchestrator uses LLM suggestion EIDs but enqueues only OCR name when fuzz
       },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
-    } as never,
+    },
   );
 
   assert.ok(eidLookupItems.some((item) => item.name === "Batistessa, Jhn"));
@@ -1186,7 +1186,7 @@ test("orchestrator collapses lookup name variants to the candidate with the most
       },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
-    } as never,
+    },
   );
 
   const nameItems = eidLookupItems.filter((item) => item.name !== undefined);
@@ -1346,12 +1346,12 @@ test("rosterMode=download queues a fresh SharePoint child with OCR trace lineage
   );
 
   assert.equal(requests.length, 1);
-  assert.equal(requests[0]!.id, "onboarding");
-  assert.equal(requests[0]!.mode, "fresh");
-  assert.equal(requests[0]!.parentRunId, "run-sp");
-  assert.equal(requests[0]!.trackerDir, dir);
-  assert.equal(requests[0]!.itemId, "ocr-sp-run-sp");
-  assert.match(requests[0]!.rootTracePrefix ?? "", /^os-\d{6}$/);
+  assert.equal(requests[0].id, "onboarding");
+  assert.equal(requests[0].mode, "fresh");
+  assert.equal(requests[0].parentRunId, "run-sp");
+  assert.equal(requests[0].trackerDir, dir);
+  assert.equal(requests[0].itemId, "ocr-sp-run-sp");
+  assert.match(requests[0].rootTracePrefix ?? "", /^os-\d{6}$/);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -1392,7 +1392,7 @@ test("rosterMode=wait waits for the current SharePoint queue result without requ
 
 test("orchestrator surfaces failedPages and pageStatusSummary on terminal done/person-lookup row (standalone oath)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: object[] = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -1440,15 +1440,15 @@ test("orchestrator surfaces failedPages and pageStatusSummary on terminal done/p
     },
   );
 
-  const terminalRow = (writtenEntries as Array<{ status: string; step?: string; data?: Record<string, string> }>).find(
+  const terminalRow = writtenEntries.find(
     (e) => e.status === "done" && e.step === "person-lookup",
   );
   assert.ok(terminalRow, "standalone oath must complete done/person-lookup");
-  const failedPages = JSON.parse(terminalRow!.data!.failedPages ?? "[]") as Array<{ page: number; attempts: number }>;
+  const failedPages = JSON.parse(terminalRow.data!.failedPages ?? "[]") as Array<{ page: number; attempts: number }>;
   assert.equal(failedPages.length, 1, "one failed page");
   assert.equal(failedPages[0].page, 2);
   assert.equal(failedPages[0].attempts, 1);
-  const summary = JSON.parse(terminalRow!.data!.pageStatusSummary ?? "{}") as {
+  const summary = JSON.parse(terminalRow.data!.pageStatusSummary ?? "{}") as {
     total: number; succeeded: number; failed: number;
   };
   assert.deepEqual(summary, { total: 3, succeeded: 2, failed: 1 });
@@ -1462,7 +1462,7 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
   );
   _resetOcrPrepareAbortRegistryForTests();
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   const controller = new AbortController();
 
   let threw: unknown;
@@ -1481,7 +1481,7 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
         runId: "run-cancel-1",
         trackerDir: dir,
         signal: controller.signal,
-        _emitOverride: (entry) => writtenEntries.push(entry as { status: string; step?: string }),
+        _emitOverride: (entry) => writtenEntries.push(entry),
         _ocrPipelineOverride: async () => {
           controller.abort(new Error("cancel requested (dashboard_in_process)"));
           await new Promise((r) => setTimeout(r, 700));
@@ -1501,7 +1501,7 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
   assert.ok(threw, "a signal-cancel mid-phase must throw, not return");
   assert.ok(
     isOperatorDiscardAbortError(threw),
-    `expected the operator-discard abort error, got: ${threw instanceof Error ? threw.message : String(threw)}`,
+    `expected the operator-discard abort error, got: ${threw instanceof Error ? threw.message : JSON.stringify(threw)}`,
   );
 
   const steps = writtenEntries.map((e) => `${e.status}/${e.step ?? ""}`);
@@ -1525,7 +1525,7 @@ test("opts.signal abort mid-phase unwinds the prep — no person-lookup/done row
 
 test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTED when it roster-matches", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ data?: Record<string, unknown> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   const calls: Array<{ pageNum: number; excludeModels: string[] }> = [];
 
   await runOcrOrchestrator(
@@ -1541,7 +1541,7 @@ test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTE
     {
       runId: "run-so-adopt",
       trackerDir: dir,
-      _emitOverride: (entry: unknown) => writtenEntries.push(entry as never),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -1576,7 +1576,7 @@ test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTE
         status: "done" as const,
         data: { hrStatus: "Active", emplId: privateValue("id:dfa73f9264a72c07") },
       }],
-    } as never,
+    },
   );
 
   assert.equal(calls.length, 1, "exactly one suspect page re-read");
@@ -1584,7 +1584,7 @@ test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTE
   assert.deepEqual(calls[0].excludeModels, ["ministral-8b-latest"], "the first-read model is excluded from the re-read");
   const last = [...writtenEntries].reverse().find((e) => typeof (e.data as { records?: unknown })?.records === "string");
   assert.ok(last, "a snapshot with records was emitted");
-  const parsed = JSON.parse((last!.data as { records: string }).records) as Array<{ printedName?: string; warnings?: string[] }>;
+  const parsed = JSON.parse((last.data as { records: string }).records) as Array<{ printedName?: string; warnings?: string[] }>;
   const name = String(parsed[0]?.printedName ?? "");
   assert.ok(name.includes("Barahona"), `adopted name should be the tier-1 reading, got "${name}"`);
   assert.ok(
@@ -1596,7 +1596,7 @@ test("second opinion: a 0-candidate, no-EID name is re-read on tier-1 and ADOPTE
 
 test("second opinion: a re-read that ranks no better KEEPS the original reading (and parses ':'-bearing model ids)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ data?: Record<string, unknown> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   const calls: Array<{ pageNum: number; excludeModels: string[] }> = [];
 
   await runOcrOrchestrator(
@@ -1612,7 +1612,7 @@ test("second opinion: a re-read that ranks no better KEEPS the original reading 
     {
       runId: "run-so-keep",
       trackerDir: dir,
-      _emitOverride: (entry: unknown) => writtenEntries.push(entry as never),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -1640,7 +1640,7 @@ test("second opinion: a re-read that ranks no better KEEPS the original reading 
       _enqueueEidLookupOverride: async () => {  },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
-    } as never,
+    },
   );
 
   assert.equal(calls.length, 1);
@@ -1651,7 +1651,7 @@ test("second opinion: a re-read that ranks no better KEEPS the original reading 
   );
   const last = [...writtenEntries].reverse().find((e) => typeof (e.data as { records?: unknown })?.records === "string");
   assert.ok(last, "a snapshot with records was emitted");
-  const parsed = JSON.parse((last!.data as { records: string }).records) as Array<{ printedName?: string }>;
+  const parsed = JSON.parse((last.data as { records: string }).records) as Array<{ printedName?: string }>;
   const name = String(parsed[0]?.printedName ?? "");
   assert.ok(name.includes("Merrell"), `original reading must be kept, got "${name}"`);
   rmSync(dir, { recursive: true, force: true });
@@ -1659,7 +1659,7 @@ test("second opinion: a re-read that ranks no better KEEPS the original reading 
 
 test("second opinion: EC form EID not on roster is re-read and adopted when corrected EID roster-matches", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ data?: Record<string, unknown> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   const calls: Array<{ pageNum: number; excludeModels: string[] }> = [];
 
   await runOcrOrchestrator(
@@ -1675,7 +1675,7 @@ test("second opinion: EC form EID not on roster is re-read and adopted when corr
     {
       runId: "run-ec-so-eid",
       trackerDir: dir,
-      _emitOverride: (entry: unknown) => writtenEntries.push(entry as never),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           formKind: "emergency-contact",
@@ -1715,14 +1715,14 @@ test("second opinion: EC form EID not on roster is re-read and adopted when corr
       _enqueueEidLookupOverride: async () => {  },
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
-    } as never,
+    },
   );
 
   assert.equal(calls.length, 1, "EC EID-not-on-roster record triggers second opinion");
   assert.equal(calls[0].pageNum, 1);
   const last = [...writtenEntries].reverse().find((e) => typeof (e.data as { records?: unknown })?.records === "string");
   assert.ok(last, "a snapshot with records was emitted");
-  const parsed = JSON.parse((last!.data as { records: string }).records) as Array<{
+  const parsed = JSON.parse((last.data as { records: string }).records) as Array<{
     employee?: { employeeId?: string; name?: string };
     matchState?: string;
     emergencyContact?: { cellPhone?: string; address?: { street?: string } };
@@ -1736,7 +1736,7 @@ test("second opinion: EC form EID not on roster is re-read and adopted when corr
 
 test("orchestrator stamps data.dryRun on EVERY OCR row when the input is a dry run (E2E-016)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -1752,7 +1752,7 @@ test("orchestrator stamps data.dryRun on EVERY OCR row when the input is a dry r
     {
       runId: "run-dry",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -1788,7 +1788,7 @@ test("orchestrator stamps data.dryRun on EVERY OCR row when the input is a dry r
 
 test("delegated orchestrator composes the coordinator's trace prefix and stamps its own ocr identity (VQ-1, E2E-012)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ data?: Record<string, string> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -1806,7 +1806,7 @@ test("delegated orchestrator composes the coordinator's trace prefix and stamps 
       runId: "run-prefix-1a57",
       trackerDir: dir,
       rootTracePrefix: "ou-215457",
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1, rowIndex: 0,
@@ -1923,7 +1923,7 @@ const OATH_STUB_RECORD = {
 
 test("roster load: a TRANSIENT failure is retried (same operation, no substitute) and the run completes (finding e)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   let attempts = 0;
 
   await runOcrOrchestrator(
@@ -1939,7 +1939,7 @@ test("roster load: a TRANSIENT failure is retried (same operation, no substitute
     {
       runId: "run-roster-retry",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{ ...OATH_STUB_RECORD }],
         provider: "stub", attempts: 1, cached: false,
@@ -1971,7 +1971,7 @@ test("roster load: a TRANSIENT failure is retried (same operation, no substitute
 
 test("roster load: exhausting every retry FAILS LOUD naming the roster path — never proceeds with an empty roster (finding e)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; error?: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   let attempts = 0;
   let pipelineRan = false;
 
@@ -1989,7 +1989,7 @@ test("roster load: exhausting every retry FAILS LOUD naming the roster path — 
       {
         runId: "run-roster-dead",
         trackerDir: dir,
-        _emitOverride: (entry: any) => writtenEntries.push(entry),
+        _emitOverride: (entry) => writtenEntries.push(entry),
         _ocrPipelineOverride: async () => {
           pipelineRan = true;
           return { data: [{ ...OATH_STUB_RECORD }], provider: "stub", attempts: 1, cached: false };
@@ -2009,13 +2009,13 @@ test("roster load: exhausting every retry FAILS LOUD naming the roster path — 
   assert.equal(pipelineRan, false, "OCR never runs against a missing roster — matching would silently mis-classify every record");
   const failedRow = writtenEntries.find((e) => e.status === "failed");
   assert.ok(failedRow, "a terminal failed row is emitted");
-  assert.match(failedRow!.error ?? "", /failed to load roster/, "the failed row names the roster failure");
+  assert.match(failedRow.error ?? "", /failed to load roster/, "the failed row names the roster failure");
   rmSync(dir, { recursive: true, force: true });
 }, 15_000);
 
 test("STANDALONE run with ZERO extracted records FAILS LOUD instead of completing a done row with nothing to review (finding a)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string; error?: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await assert.rejects(
     runOcrOrchestrator(
@@ -2031,7 +2031,7 @@ test("STANDALONE run with ZERO extracted records FAILS LOUD instead of completin
       {
         runId: "run-zero-standalone",
         trackerDir: dir,
-        _emitOverride: (entry: any) => writtenEntries.push(entry),
+        _emitOverride: (entry) => writtenEntries.push(entry),
         _ocrPipelineOverride: async () => ({ data: [], provider: "stub", attempts: 1, cached: false }),
         _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Someone" }],
         _enqueueEidLookupOverride: async () => {},
@@ -2047,13 +2047,13 @@ test("STANDALONE run with ZERO extracted records FAILS LOUD instead of completin
   );
   const failedRow = writtenEntries.find((e) => e.status === "failed");
   assert.ok(failedRow, "the terminal row is failed");
-  assert.match(failedRow!.error ?? "", /zero records/);
+  assert.match(failedRow.error ?? "", /zero records/);
   rmSync(dir, { recursive: true, force: true });
 });
 
 test("DELEGATED run with ZERO extracted records still parks at awaiting-approval (operator can retry/manual-fill/discard) (finding a)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   const result = await runOcrOrchestrator(
     {
@@ -2069,7 +2069,7 @@ test("DELEGATED run with ZERO extracted records still parks at awaiting-approval
     {
       runId: "run-zero-delegated",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({ data: [], provider: "stub", attempts: 1, cached: false }),
       _loadRosterOverride: async () => [{ eid: privateValue("id:dfa73f9264a72c07"), name: "Someone" }],
       _enqueueEidLookupOverride: async () => {},
@@ -2087,7 +2087,7 @@ test("DELEGATED run with ZERO extracted records still parks at awaiting-approval
 
 test("second opinion: a rank-2 original is NOT swapped for a re-read that shares no name tokens (possible different person) — kept + flagged (finding b)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ data?: Record<string, unknown> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -2102,7 +2102,7 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
     {
       runId: "run-so-identity",
       trackerDir: dir,
-      _emitOverride: (entry: unknown) => writtenEntries.push(entry as never),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           formKind: "emergency-contact",
@@ -2129,12 +2129,12 @@ test("second opinion: a rank-2 original is NOT swapped for a re-read that shares
       _enqueueEidLookupOverride: async () => {},
       _disableSqliteDependencies: true,
       _watchChildRunsOverride: async () => [],
-    } as never,
+    },
   );
 
   const last = [...writtenEntries].reverse().find((e) => typeof (e.data as { records?: unknown })?.records === "string");
   assert.ok(last, "a snapshot with records was emitted");
-  const parsed = JSON.parse((last!.data as { records: string }).records) as Array<{
+  const parsed = JSON.parse((last.data as { records: string }).records) as Array<{
     employee?: { employeeId?: string; name?: string };
     warnings?: string[];
   }>;
@@ -2158,7 +2158,7 @@ test("namesShareIdentityToken: shares a substantive token → true; disjoint or 
 
 test("suggestion-LLM failure is surfaced ON THE RECORD as a warning — a failed enrichment is distinguishable from 'no suggestions' (finding c)", async () => {
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string; step?: string; data?: Record<string, string> }> = [];
+  const writtenEntries: TrackerEntry[] = [];
 
   await runOcrOrchestrator(
     {
@@ -2173,7 +2173,7 @@ test("suggestion-LLM failure is surfaced ON THE RECORD as a warning — a failed
     {
       runId: "run-suggest-fail",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{ ...OATH_STUB_RECORD, printedName: "Zzyzx Qwerty" }],
         provider: "stub", attempts: 1, cached: false,
@@ -2197,7 +2197,7 @@ test("suggestion-LLM failure is surfaced ON THE RECORD as a warning — a failed
 
   const terminalRow = writtenEntries.find((e) => e.status === "done" && e.step === "person-lookup");
   assert.ok(terminalRow, "the run still completes — suggestions are advisory");
-  const records = JSON.parse(terminalRow!.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
+  const records = JSON.parse(terminalRow.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
   assert.ok(
     records[0]?.warnings?.some((w) => w.includes("Lookup-suggestion enrichment failed")),
     `the record carries the enrichment-failure warning (warnings: ${JSON.stringify(records[0]?.warnings)})`,
@@ -2208,7 +2208,7 @@ test("suggestion-LLM failure is surfaced ON THE RECORD as a warning — a failed
 test("debounced progress snapshot does NOT throw off-stack when a discard lands inside the debounce window (finding d)", async () => {
   const { requestOcrPrepareAbort } = await import("@hr-automation/workflows/ocr/prepare-abort");
   const { dir, rosterPath, pdfPath, pdfFileId } = await setup();
-  const writtenEntries: Array<{ status: string }> = [];
+  const writtenEntries: TrackerEntry[] = [];
   let entriesWhenAborted = -1;
 
   const result = await runOcrOrchestrator(
@@ -2224,7 +2224,7 @@ test("debounced progress snapshot does NOT throw off-stack when a discard lands 
     {
       runId: "run-debounce-discard",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{ ...OATH_STUB_RECORD, printedName: "Carlos D. Barahona Martell" }],
         provider: "stub", attempts: 1, cached: false,
@@ -2234,7 +2234,7 @@ test("debounced progress snapshot does NOT throw off-stack when a discard lands 
       _lookupSuggestionOverride: async () => [],
       _enqueueEidLookupOverride: async () => {},
       _disableSqliteDependencies: true,
-      _watchChildRunsOverride: async (opts: any) => {
+      _watchChildRunsOverride: async (opts) => {
         const outcome = {
           workflow: "person-lookup",
           itemId: "ocr-oath-run-debounce-discard-r0",

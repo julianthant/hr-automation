@@ -324,7 +324,7 @@ test("concurrent per-page Gemini runs share in-memory key throttle state", async
         }
         return { json: [{ name: `${prompt}-${id}` }] };
       },
-    } as PoolKey);
+    });
   const pool = [makeKey("gemini-1", "k1"), makeKey("gemini-2", "k2")];
   try {
     const callA = runOcrPerPage({
@@ -373,7 +373,7 @@ test("runOcrPerPage composes operator cancellation into an in-flight provider re
       assert.ok(signal, "provider attempt receives a composed AbortSignal");
       started.resolve(signal);
       return new Promise((_resolve, reject) => {
-        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+        signal.addEventListener("abort", () => reject(signal.reason instanceof Error ? signal.reason : new Error("Missing cancellation error", { cause: signal.reason })), { once: true });
       });
     },
   }];
@@ -410,7 +410,7 @@ test("runOcrPerPage bounds a hung provider attempt with its per-attempt timeout"
     callOcr: async (_imagePath, _prompt, _model, signal) => {
       assert.ok(signal);
       return new Promise((_resolve, reject) => {
-        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+        signal.addEventListener("abort", () => reject(signal.reason instanceof Error ? signal.reason : new Error("Missing cancellation error", { cause: signal.reason })), { once: true });
       });
     },
   }];

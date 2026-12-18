@@ -1,3 +1,4 @@
+import type { VerifyPreviewRecord } from "@hr-automation/workflows/forms/verify";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -49,7 +50,7 @@ describe("verifyOcrFormSpec.enrichRecords cancel cascade", () => {
       "@hr-automation/workflows/forms/verify"
     );
 
-    const records: any[] = [
+    const records: VerifyPreviewRecord[] = [
       {
         formKind: "oath",
         sourcePage: 1,

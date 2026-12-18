@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const { runOcrOrchestratorMock } = vi.hoisted(() => ({
-  runOcrOrchestratorMock: vi.fn(),
+  runOcrOrchestratorMock: vi.fn<typeof import("@hr-automation/workflows/ocr/orchestrator").runOcrOrchestrator>(),
 }));
 
 vi.resetModules();

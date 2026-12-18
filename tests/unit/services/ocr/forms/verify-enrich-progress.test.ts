@@ -1,3 +1,4 @@
+import type { VerifyPreviewRecord } from "@hr-automation/workflows/forms/verify";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -79,7 +80,7 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
     );
     const snapshots: Array<Array<Record<string, unknown>>> = [];
 
-    const records: any[] = [
+    const records: VerifyPreviewRecord[] = [
       {
         formKind: "oath",
         sourcePage: 1,
@@ -111,7 +112,7 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
       rootTracePrefix: "vf-101010",
       runOptions: undefined,
       emitProgress: (next) => {
-        snapshots.push(JSON.parse(JSON.stringify(next)));
+        snapshots.push(structuredClone(next));
       },
     });
 
@@ -169,7 +170,7 @@ describe("verifyOcrFormSpec.enrichRecords progress", () => {
       "@hr-automation/workflows/forms/verify"
     );
 
-    const records: any[] = [
+    const records: VerifyPreviewRecord[] = [
       {
         formKind: "oath", sourcePage: 1, printedName: privateValue("name:17a6fb0c3906628f"), employeeId: "",
         employeeSigned: true, officerSigned: false, documentType: "expected",

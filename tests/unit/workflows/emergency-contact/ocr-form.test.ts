@@ -1,7 +1,17 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { emergencyContactOcrFormSpec } from "@hr-automation/workflows/forms/emergency-contact";
+import { emergencyContactOcrFormSpec, type PreviewRecord } from "@hr-automation/workflows/forms/emergency-contact";
 import type { RosterRow } from "@hr-automation/contracts/ocr/form";
+
+function preview(values: Partial<PreviewRecord>): PreviewRecord {
+  return {
+    formKind: "emergency-contact", sourcePage: 1, employee: { employeeId: "" },
+    emergencyContact: { primary: true, sameAddressAsEmployee: true, address: null },
+    notes: [], originallyMissing: [], documentType: "expected",
+    matchState: "extracted", selected: true, warnings: [],
+    ...values,
+  };
+}
 
 const roster: RosterRow[] = [
   { eid: "10001234", name: "Maria Garcia", street: "123 Main St", city: "San Diego", state: "CA", zip: "92101" },
@@ -145,60 +155,60 @@ test("matchRecord: no form-EID, no roster match → lookup-pending", async () =>
 });
 
 test("needsLookup: matched-via-form with roster trust → null", async () => {
-  const r = { matchState: "matched", matchSource: "form", rosterNameTrust: "same", employee: { employeeId: "10001234" } } as any;
+  const r = preview({ matchState: "matched", matchSource: "form", rosterNameTrust: "same", employee: { employeeId: "10001234" } });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: matched-via-roster with roster trust → null", async () => {
-  const r = { matchState: "matched", matchSource: "roster", rosterNameTrust: "similar", employee: { employeeId: "10001234" } } as any;
+  const r = preview({ matchState: "matched", matchSource: "roster", rosterNameTrust: "similar", employee: { employeeId: "10001234" } });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: matched-via-roster without trust → null (roster-backed identity)", async () => {
-  const r = { matchState: "matched", matchSource: "roster", employee: { employeeId: "10001234" } } as any;
+  const r = preview({ matchState: "matched", matchSource: "roster", employee: { employeeId: "10001234" } });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: matched-via-llm roster candidate → null", async () => {
-  const r = {
+  const r = preview({
     matchState: "matched",
     matchSource: "llm",
     employee: { employeeId: "10001234" },
     rosterCandidates: [{ eid: "10001234", name: "Maria Garcia", score: 0.9 }],
-  } as any;
+  });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: matched without roster source → 'verify'", async () => {
-  const r = { matchState: "matched", matchSource: "llm", employee: { employeeId: "10001234" } } as any;
+  const r = preview({ matchState: "matched", matchSource: "llm", employee: { employeeId: "10001234" } });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), "verify");
 });
 
 test("needsLookup: lookup-pending → 'name'", async () => {
-  const r = { matchState: "lookup-pending", employee: { employeeId: "" } } as any;
+  const r = preview({ matchState: "lookup-pending", employee: { employeeId: "" } });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), "name");
 });
 
 test("needsLookup: matched + verification already present → null", async () => {
-  const r = { matchState: "matched", employee: { employeeId: "10001234" }, verification: { state: "verified" } } as any;
+  const r = preview({ matchState: "matched", employee: { employeeId: "10001234" }, verification: { state: "verified", hrStatus: "Active", department: "HDH", screenshotFilename: "proof.png", checkedAt: "2026-05-01T00:00:00Z" } });
   assert.equal(emergencyContactOcrFormSpec.needsLookup(r), null);
 });
 
 test("carryForwardKey uses employee name normalized", async () => {
-  const r1 = { employee: { name: "  Maria GARCIA  " } } as any;
-  const r2 = { employee: { name: "maria garcia" } } as any;
+  const r1 = preview({ employee: { name: "  Maria GARCIA  ", employeeId: "" } });
+  const r2 = preview({ employee: { name: "maria garcia", employeeId: "" } });
   assert.equal(emergencyContactOcrFormSpec.carryForwardKey(r1), emergencyContactOcrFormSpec.carryForwardKey(r2));
 });
 
 test("approveTo.deriveInput returns RecordSchema-compatible shape", async () => {
   const approveTo = emergencyContactOcrFormSpec.approveTo;
   assert.ok(approveTo);
-  const r = {
+  const r = preview({
     sourcePage: 1,
     employee: { name: "Maria Garcia", employeeId: "10001234" },
-    emergencyContact: { name: "Sara Garcia", relationship: "Sister", primary: true, sameAddressAsEmployee: true, cellPhone: "(555) 123-4567" },
+    emergencyContact: { name: "Sara Garcia", relationship: "Sister", primary: true, sameAddressAsEmployee: true, address: null, cellPhone: "(555) 123-4567" },
     notes: [],
-  } as any;
+  });
   const input = approveTo.deriveInput(r, { sessionId: "sess", runId: "run1" });
   assert.equal(input.employee.employeeId, "10001234");
   assert.equal(input.emergencyContact.name, "Sara Garcia");
@@ -207,7 +217,7 @@ test("approveTo.deriveInput returns RecordSchema-compatible shape", async () => 
 test("approveTo.deriveItemId: deterministic", async () => {
   const approveTo = emergencyContactOcrFormSpec.approveTo;
   assert.ok(approveTo);
-  const r = { sourcePage: 5, employee: { employeeId: "10001234" } } as any;
+  const r = preview({ sourcePage: 5, employee: { employeeId: "10001234" } });
   const id = approveTo.deriveItemId(r, "parent-xyz", 2);
   assert.match(id, /^ocr-ec-/);
   assert.match(id, /parent-xyz/);

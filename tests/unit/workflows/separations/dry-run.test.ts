@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => {
     runTransactionCheck: vi.fn(),
     runUcpathJobSummary: vi.fn(),
     runUcpathTransaction: vi.fn(),
-    runKualiFinalize: vi.fn(),
+    runKualiFinalize: vi.fn<typeof import("@hr-automation/workflows/separations/steps/kuali-finalize").runKualiFinalize>(),
     getJobSummaryIdentity: vi.fn(),
     readSeparationHireDate: vi.fn(),
     readJobMatchingKualiTitle: vi.fn(),
@@ -847,7 +847,7 @@ describe("separations handler — run mode 'Skip UCPath transaction'", () => {
     assert.ok(!probe.skipped.includes("transaction-check"));
     assert.ok(probe.skipped.includes("ucpath-transaction"));
     assert.equal(probe.data.transactionNumber, "T002216868");
-    const finalizeArgs = mocks.runKualiFinalize.mock.calls[0][1] as { transactionNumber: string };
+    const finalizeArgs = mocks.runKualiFinalize.mock.calls[0][1];
     assert.equal(finalizeArgs.transactionNumber, "T002216868", "finalization re-verifies against the PRESERVED number");
   });
 

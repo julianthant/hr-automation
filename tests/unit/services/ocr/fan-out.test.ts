@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -6,6 +7,8 @@ import type {
   WatchChildRunsOpts,
 } from "@hr-automation/runtime/watch-child-runs";
 import type { FanOutChild } from "@hr-automation/services/ocr/fan-out";
+
+const childInput = z.looseObject({ name: z.string() });
 
 const mocks = vi.hoisted(() => ({
   cascadeCalls: [] as Array<{ parentRunId: string }>,
@@ -163,7 +166,7 @@ describe("fanOutAndWatch", () => {
         deriveItemId: (input: { name: string }) => string;
       }) =>
         opts.inputs.map((input, index) => {
-          const cleaned = JSON.parse(JSON.stringify(input)) as { name: string };
+          const cleaned = childInput.parse(JSON.parse(JSON.stringify(input)));
           return { itemId: opts.deriveItemId(cleaned), runId: `cr-${index}`, workflow: "person-lookup", status: "pending" as const };
         }),
     }));
@@ -193,7 +196,7 @@ describe("fanOutAndWatch", () => {
         inputs: ReadonlyArray<{ name: string }>;
         deriveItemId: (input: { name: string }) => string;
       }) => opts.inputs.map((input, index) => ({
-        itemId: opts.deriveItemId(JSON.parse(JSON.stringify(input))),
+        itemId: opts.deriveItemId(childInput.parse(JSON.parse(JSON.stringify(input)))),
         runId: `duplicate-${index}`,
       })),
     }));

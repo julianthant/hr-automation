@@ -95,7 +95,8 @@ describe("Kronos Pay Rule - Election Logic", () => {
         ...baseEmployee,
         payRuleInUKG: "Unknown-Format",
       });
-      expect(action).toMatchObject({ action: "skip", reason: expect.stringMatching(/format not recognized/) });
+      expect(action.action).toBe("skip");
+      expect(action.reason).toMatch(/format not recognized/);
     });
 
     it("changes to OT when election is CASH", () => {
@@ -135,10 +136,8 @@ describe("Kronos Pay Rule - Election Logic", () => {
         payRuleInUKG: "SX-8Hol-8-CT-30",
         newElection: "switch to comp time",
       });
-      expect(action).toMatchObject({
-        action: "skip",
-        reason: expect.stringMatching(/Unrecognized election value "switch to comp time"/),
-      });
+      expect(action.action).toBe("skip");
+      expect(action.reason).toMatch(/Unrecognized election value "switch to comp time"/);
     });
 
     it("skips when election is NONE", () => {
@@ -146,7 +145,8 @@ describe("Kronos Pay Rule - Election Logic", () => {
         ...baseEmployee,
         newElection: "NONE",
       });
-      expect(action).toMatchObject({ action: "skip", reason: expect.stringMatching(/Employee elected NONE/) });
+      expect(action.action).toBe("skip");
+      expect(action.reason).toMatch(/Employee elected NONE/);
     });
 
     it("skips when current pay rule matches target election", () => {
@@ -155,7 +155,8 @@ describe("Kronos Pay Rule - Election Logic", () => {
         payRuleInUKG: "SX-8Hol-8-OT-30",
         newElection: "CASH",
       });
-      expect(action).toMatchObject({ action: "skip", reason: expect.stringMatching(/Already on OT/) });
+      expect(action.action).toBe("skip");
+      expect(action.reason).toMatch(/Already on OT/);
     });
 
     describe("blank elections (defaults)", () => {
@@ -196,10 +197,8 @@ describe("Kronos Pay Rule - Election Logic", () => {
           payRuleInUKG: "K6-8Hol-8-CT-30",
           newElection: "",
         });
-        expect(action).toMatchObject({
-          action: "skip",
-          reason: expect.stringMatching(/K6 previous election continues/),
-        });
+        expect(action.action).toBe("skip");
+        expect(action.reason).toMatch(/K6 previous election continues/);
       });
 
       it("skips for RX (previous continues)", () => {
@@ -209,10 +208,8 @@ describe("Kronos Pay Rule - Election Logic", () => {
           payRuleInUKG: "K6-8Hol-8-CT-30",
           newElection: "",
         });
-        expect(action).toMatchObject({
-          action: "skip",
-          reason: expect.stringMatching(/RX previous election continues/),
-        });
+        expect(action.action).toBe("skip");
+        expect(action.reason).toMatch(/RX previous election continues/);
       });
     });
   });

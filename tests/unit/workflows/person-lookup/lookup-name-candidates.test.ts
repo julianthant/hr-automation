@@ -10,10 +10,12 @@ const result = {
   lastName: "Tran",
   department: "HOUSING/DINING/HOSPITALITY",
   hrStatus: "Active",
+  emplRecord: "0", businessUnit: "SDCMP", jobCode: "0001", jobCodeDescription: "Test role",
 };
 
 describe("lookupPersonInUcpath name candidate handling", () => {
-  const searchByName = vi.fn();
+  type LookupOptions = NonNullable<Parameters<typeof lookupPersonInUcpath>[2]>;
+  const searchByName = vi.fn<NonNullable<LookupOptions["searchByNameImpl"]>>();
 
   beforeEach(() => {
     searchByName.mockReset();
@@ -21,6 +23,7 @@ describe("lookupPersonInUcpath name candidate handling", () => {
 
   it("normalizes First Last names before searching UCPath", async () => {
     searchByName.mockResolvedValue({
+      found: true,
       sdcmpResults: [result],
       allAttempts: [{ query: { lastName: "Tran", name: "Mia" }, results: [result], sdcmpResults: [result] }],
     });
@@ -37,6 +40,7 @@ describe("lookupPersonInUcpath name candidate handling", () => {
 
   it("tries no-comma Last First order when natural First Last order returns no candidates", async () => {
     searchByName.mockImplementation(async (_page, name: string) => ({
+      found: name === "Tran, Mia",
       sdcmpResults: name === "Tran, Mia" ? [result] : [],
       allAttempts: [{ query: { lastName: name.split(",")[0] ?? "", name }, results: [], sdcmpResults: [] }],
     }));

@@ -1,3 +1,4 @@
+import type { VerifyPreviewRecord } from "@hr-automation/workflows/forms/verify";
 import { privateValue } from "@hr-automation/platform/private-data";
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -100,7 +101,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
       "@hr-automation/workflows/forms/verify"
     );
 
-    const records: any[] = [
+    const records: VerifyPreviewRecord[] = [
       {
         formKind: "oath",
         sourcePage: 1,
@@ -142,9 +143,8 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
     ];
 
     let threw: unknown;
-    let result: any[] | undefined;
     try {
-      result = await verifyOcrFormSpec.enrichRecords?.({
+      await verifyOcrFormSpec.enrichRecords?.({
         records,
         runId: "ocr-run-timeout",
         sessionId: "session-timeout",
@@ -201,7 +201,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
       const { verifyOcrFormSpec } = await import(
         "@hr-automation/workflows/forms/verify"
       );
-      const records: any[] = [{
+      const records: VerifyPreviewRecord[] = [{
         formKind: "oath",
         sourcePage: 1,
         printedName: privateValue("name:17a6fb0c3906628f"),
@@ -221,7 +221,7 @@ describe("verifyOcrFormSpec.enrichRecords timeout handling (ISS-003)", () => {
         checks: [],
       }];
 
-      assert.ok(verifyOcrFormSpec.enrichRecords);
+      assert.ok(typeof verifyOcrFormSpec.enrichRecords === "function");
       await assert.rejects(
         verifyOcrFormSpec.enrichRecords({
           records,

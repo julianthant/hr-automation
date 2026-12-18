@@ -3,6 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert";
 import {
   oathOcrFormSpec,
+  type OathPreviewRecord,
   normalizeOathDate,
   buildOathSignerInputFromApprovedRecord,
 } from "@hr-automation/workflows/forms/oath";
@@ -126,56 +127,65 @@ test("matchRecord: low OCR name confidence keeps roster LLM disambiguation path"
   assert.ok((preview.rosterCandidates?.length ?? 0) > 0);
 });
 
+function preview(values: Partial<OathPreviewRecord>): OathPreviewRecord {
+  return {
+    formKind: "oath", sourcePage: 1, dateSigned: null, employeeId: "",
+    notes: [], originallyMissing: [], documentType: "expected",
+    matchState: "extracted", selected: true, warnings: [],
+    ...values,
+  };
+}
+
 test("needsLookup: lookup-pending → 'name'", async () => {
-  const r = { matchState: "lookup-pending", employeeId: "" } as any;
+  const r = preview({ matchState: "lookup-pending", employeeId: "" });
   assert.equal(oathOcrFormSpec.needsLookup(r), "name");
 });
 
 test("needsLookup: matched with eid but no roster source → 'verify'", async () => {
-  const r = { matchState: "matched", employeeId: privateValue("id:dfa73f9264a72c07"), matchSource: "llm" } as Parameters<typeof oathOcrFormSpec.needsLookup>[0];
+  const r = preview({ matchState: "matched", employeeId: privateValue("id:dfa73f9264a72c07"), matchSource: "llm" });
   assert.equal(oathOcrFormSpec.needsLookup(r), "verify");
 });
 
 test("needsLookup: matched via roster → null", async () => {
-  const r = { matchState: "matched", employeeId: privateValue("id:dfa73f9264a72c07"), matchSource: "roster" } as Parameters<typeof oathOcrFormSpec.needsLookup>[0];
+  const r = preview({ matchState: "matched", employeeId: privateValue("id:dfa73f9264a72c07"), matchSource: "roster" });
   assert.equal(oathOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: matched via form-eid → null", async () => {
-  const r = { matchState: "matched", employeeId: privateValue("id:dfa73f9264a72c07"), matchSource: "form-eid" } as Parameters<typeof oathOcrFormSpec.needsLookup>[0];
+  const r = preview({ matchState: "matched", employeeId: privateValue("id:dfa73f9264a72c07"), matchSource: "form-eid" });
   assert.equal(oathOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: extracted (unsigned) → null", async () => {
-  const r = { matchState: "extracted", employeeId: "" } as any;
+  const r = preview({ matchState: "extracted", employeeId: "" });
   assert.equal(oathOcrFormSpec.needsLookup(r), null);
 });
 
 test("needsLookup: resolved with eid → null (already done)", async () => {
-  const r = { matchState: "resolved", employeeId: privateValue("id:dfa73f9264a72c07") } as Parameters<typeof oathOcrFormSpec.needsLookup>[0];
+  const r = preview({ matchState: "resolved", employeeId: privateValue("id:dfa73f9264a72c07") });
   assert.equal(oathOcrFormSpec.needsLookup(r), null);
 });
 
 test("carryForwardKey normalizes name", async () => {
-  const r1 = { printedName: "  Liam Kustenbauder  " } as any;
-  const r2 = { printedName: "liam kustenbauder" } as any;
+  const r1 = preview({ printedName: "  Liam Kustenbauder  " });
+  const r2 = preview({ printedName: "liam kustenbauder" });
   assert.equal(oathOcrFormSpec.carryForwardKey(r1), oathOcrFormSpec.carryForwardKey(r2));
 });
 
 test("applyCarryForward inherits resolved EID + verification + selection", async () => {
-  const v1 = {
+  const v1 = preview({
     employeeId: privateValue("id:dfa73f9264a72c07"),
     matchState: "resolved" as const,
     matchSource: "eid-lookup" as const,
     selected: true,
     verification: { state: "verified", hrStatus: "Active", department: "HDH", screenshotFilename: "x.png", checkedAt: "2026-05-01T00:00:00Z" },
     forceResearch: false,
-  } as any;
-  const v2 = {
+  });
+  const v2 = preview({
     employeeId: "",
     matchState: "lookup-pending" as const,
     selected: true,
-  } as any;
+  });
   const merged = oathOcrFormSpec.applyCarryForward({ v2, v1 });
   assert.equal(merged.employeeId, privateValue("id:dfa73f9264a72c07"));
   assert.equal(merged.matchState, "resolved");

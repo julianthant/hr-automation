@@ -47,7 +47,7 @@ test("disambiguation-LLM failure is surfaced ON THE RECORD as a warning — not 
     {
       runId: "run-disambig-fail",
       trackerDir: dir,
-      _emitOverride: (entry: any) => writtenEntries.push(entry),
+      _emitOverride: (entry) => writtenEntries.push(entry),
       _ocrPipelineOverride: async () => ({
         data: [{
           sourcePage: 1,
@@ -82,7 +82,7 @@ test("disambiguation-LLM failure is surfaced ON THE RECORD as a warning — not 
 
   const terminalRow = writtenEntries.find((e) => e.status === "done" && e.step === "person-lookup");
   assert.ok(terminalRow, "the run still completes — the record falls through to the name lookup");
-  const records = JSON.parse(terminalRow!.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
+  const records = JSON.parse(terminalRow.data?.records ?? "[]") as Array<{ warnings?: string[] }>;
   assert.ok(
     records[0]?.warnings?.some((w) => w.includes("Auto-disambiguation failed") && w.includes("LLM pool exhausted")),
     `the record carries the disambiguation-failure warning (warnings: ${JSON.stringify(records[0]?.warnings)})`,
