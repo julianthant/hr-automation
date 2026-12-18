@@ -11,7 +11,7 @@ export function titleCasePersonToken(token: string): string {
     .map((part) => {
       if (part === "-" || part === "'" || part === " ") return part;
       if (part.length === 0) return part;
-      return part[0].toUpperCase() + part.slice(1).toLowerCase();
+      return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
     })
     .join("");
 }
@@ -65,11 +65,9 @@ export function toLastFirstSearchName(raw: string | null | undefined): string {
   }
 
   const parts = display.split(/\s+/).filter(Boolean);
-  if (parts.length < 2) return display;
-  if (parts.length === 2) return displayPersonName(`${parts[1]}, ${parts[0]}`);
-
-  const first = parts[0];
-  const second = parts[1];
+  const [first, second] = parts;
+  if (!first || !second) return display;
+  if (parts.length === 2) return displayPersonName(`${second}, ${first}`);
   const secondLooksLikeMiddleInitial = /^[A-Z]\.?$/i.test(second);
   if (secondLooksLikeMiddleInitial) {
     return displayPersonName(`${parts.slice(2).join(" ")}, ${first} ${second}`);
@@ -118,12 +116,12 @@ export function parseLastFirstName(raw: string | null | undefined): ParsedLastFi
   const lastName = display.slice(0, commaIdx).trim();
   const rest = display.slice(commaIdx + 1).trim();
   if (!lastName || !rest) return null;
-  const parts = rest.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return null;
+  const [firstName, ...middle] = rest.split(/\s+/);
+  if (!firstName) return null;
   return {
     lastName,
-    firstName: parts[0],
-    middleName: parts.length > 1 ? parts.slice(1).join(" ") : null,
+    firstName,
+    middleName: middle.join(" ") || null,
     display,
   };
 }

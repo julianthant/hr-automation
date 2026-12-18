@@ -58,7 +58,7 @@ function scanBoundary(notes: string[] | undefined): { boundary?: string; negativ
       continue;
     }
     const m = n.match(/^\s*dry[\s-]?run\s+boundary\s*[:\-—]?\s*(.*)$/is);
-    if (m) return { boundary: (m[1].trim() || n.trim()), negative };
+    if (m) return { boundary: (m[1]?.trim() || n.trim()), negative };
   }
   return { negative };
 }

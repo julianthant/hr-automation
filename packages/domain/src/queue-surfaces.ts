@@ -91,8 +91,7 @@ function runIdFor(entry: Pick<TrackerEntry, "id" | "runId">): string {
   return entry.runId ?? entry.id;
 }
 
-function buildSyntheticOperationParent(parentRunId: string, members: TrackerEntry[]): TrackerEntry {
-  const first = members[0];
+function buildSyntheticOperationParent(parentRunId: string, first: TrackerEntry): TrackerEntry {
   const memberTrace = first.data?.__traceId;
   const prefix =
     typeof memberTrace === "string" && memberTrace.length > 0 ? tracePrefix(memberTrace) : undefined;
@@ -263,14 +262,16 @@ export function buildTrackerQueueSurfaces(input: BuildTrackerQueueSurfacesInput)
   for (const [parentRunId, members] of membersByParentRunId) {
     if (anchoredParentRunIds.has(parentRunId)) continue;
 
-    if (members.length === 1 && !forcesOperationWhenDelegated(members[0], input.runtimePolicies)) {
-      singleChildEntries.push(members[0]);
+    const [first] = members;
+    if (!first) continue;
+    if (members.length === 1 && !forcesOperationWhenDelegated(first, input.runtimePolicies)) {
+      singleChildEntries.push(first);
       continue;
     }
     groupRows.push({
       kind: "operation",
       parentRunId,
-      parent: buildSyntheticOperationParent(parentRunId, members),
+      parent: buildSyntheticOperationParent(parentRunId, first),
       members,
     });
   }

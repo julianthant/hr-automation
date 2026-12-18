@@ -50,13 +50,8 @@ export function groupMergedTrackerEntries(entries: TrackerEntry[]): MergedEntryG
   }
   const groups: MergedEntryGroup[] = [];
   for (const bucket of buckets.values()) {
-    if (bucket.length === 1) {
-      groups.push({ primary: bucket[0], siblings: [] });
-      continue;
-    }
-    const sorted = [...bucket].sort(compareMergedPrimaries);
-    const [primary, ...siblings] = sorted;
-    groups.push({ primary, siblings });
+    const [primary, ...siblings] = bucket.sort(compareMergedPrimaries);
+    if (primary) groups.push({ primary, siblings });
   }
   return groups;
 }

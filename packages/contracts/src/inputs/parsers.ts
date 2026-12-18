@@ -135,11 +135,11 @@ export function parseWorkStudyInputs(raw: string): InputRunParseResult {
   const inputs: InputRunParseOk["inputs"] = [];
   for (const record of records) {
     const match = /^(\S+)\s+(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(record);
-    if (!match) {
+    const [, emplId, month, day, year] = match ?? [];
+    if (!emplId || !month || !day || !year) {
       return { ok: false, error: `Expected EID MM/DD/YYYY, got "${record}"` };
     }
 
-    const [, emplId, month, day, year] = match;
     const result = WorkStudyInputSchema.safeParse({
       emplId,
       effectiveDate: [month.padStart(2, "0"), day.padStart(2, "0"), year].join("/"),
@@ -169,7 +169,7 @@ export function parseSalaryCostTransferInputs(raw: string): InputRunParseResult 
     }
     const parsed = SalaryCostTransferInputSchema.safeParse({ emplId, effectiveDate, positionNumber });
     if (!parsed.success) {
-      return { ok: false, error: `${parsed.error.issues[0].message}: "${line}"` };
+      return { ok: false, error: `${parsed.error.issues[0]?.message ?? "Invalid Salary Cost Transfer input"}: "${line}"` };
     }
     const key = salaryCostTransferItemId(parsed.data);
     if (seen.has(key)) return { ok: false, error: `Duplicate Salary Cost Transfer input: "${line}"` };

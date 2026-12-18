@@ -30,10 +30,11 @@ export function splitOcrPersonName(fullName: string | null | undefined): OcrName
   }
 
   const parts = display.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
+  const lastName = parts.pop();
+  if (lastName && parts.length) {
     return {
-      firstName: parts.slice(0, -1).join(" "),
-      lastName: parts[parts.length - 1],
+      firstName: parts.join(" "),
+      lastName,
       display,
     };
   }

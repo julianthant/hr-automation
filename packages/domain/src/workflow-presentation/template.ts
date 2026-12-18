@@ -19,7 +19,7 @@ export function extractTokens(tpl: string): string[] {
   const out: string[] = [];
   for (const m of tpl.matchAll(TOKEN_RE)) {
     const tok = m[1];
-    if (!seen.has(tok)) {
+    if (tok && !seen.has(tok)) {
       seen.add(tok);
       out.push(tok);
     }

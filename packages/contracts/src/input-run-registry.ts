@@ -73,12 +73,13 @@ export function parseRunEntries(workflow: string, raw: string, mode?: string) {
       }
       throw new Error(parsed.error);
     }
-    if (parsed.inputs.length !== 1) throw new Error("Expected one record per entry.");
-    const key = JSON.stringify(parsed.inputs[0]);
+    const [input] = parsed.inputs;
+    if (parsed.inputs.length !== 1 || !input) throw new Error("Expected one record per entry.");
+    const key = JSON.stringify(input);
     if (seen.has(key)) continue;
     seen.add(key);
     entries.push(entry);
-    inputs.push(parsed.inputs[0]);
+    inputs.push(input);
   }
   return { entries, inputs, normalized: entries.join(separator + " ") };
 }
