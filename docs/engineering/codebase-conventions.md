@@ -28,6 +28,16 @@ Targets guide review. The maximum blocks a new violation. A file or named functi
 - Do not commit focused tests. Vitest rejects `.only` even during local runs.
 - Keep reusable visual decisions in the [frontend map](frontend-map.md). Update the map when a new component family changes ownership, interaction or layout.
 
+## Staged safeguards
+
+The root `prepare` script sets `core.hooksPath` to `.githooks` during `npm.cmd ci`. Confirm with `git config --get core.hooksPath`. The [pre-commit hook](../../.githooks/pre-commit) runs `node scripts/check-staged-private-data.mjs` and then `npm.cmd run check:architecture -- --staged` via its Node entry point. Either failure stops the commit. Review the index, remove flagged material and stage the correction.
+
+- The [data guard](../../scripts/check-staged-private-data.mjs) checks staged destinations including forced additions and renames. Keep the entire `duo-autopilot/` tree protected. Private settings, operator directories, documents, screenshots, dependencies, build outputs, archives, binaries, media and bytecode stay local. The only path exceptions are the root `.env.example`, `data/documents/make-e2e-roster.mjs`, `data/rosters/.gitkeep`, the two tracked README files under `generated/` and PNG or JPEG images under `docs/showcase/`. These exceptions still get content checks.
+- Added lines are checked for UCSD addresses, SSN patterns, secret formats, quoted credentials and matches against email addresses and eight-digit values in local `data/` and `.tracker/` JSON, JSONL, CSV and text files. Diagnostics give paths and categories. Keep matched values out of reports. The guard treats a rename as a new destination. It does not inspect unstaged edits for new secrets or prevent writing a file.
+- Run `node scripts/check-staged-private-data.mjs --self-test` for a quick rule check and `npx.cmd vitest run --project unit tests/unit/scripts/check-staged-private-data.test.ts` for [synthetic Git cases](../../tests/unit/scripts/check-staged-private-data.test.ts). The [test workflow](../../.github/workflows/test.yml) runs those fixtures through `npm test`. CI has no developer index or local comparison data.
+
+For structural changes, select the relevant [convention](../../tests/unit/architecture/code-conventions.test.ts) and [workflow boundary](../../tests/unit/architecture/workflow-boundaries.test.ts) tests. Check [system locators](../../tests/unit/systems/inline-selectors.test.ts) and [catalog drift](../../tests/unit/scripts/selectors/catalog.test.ts) separately from `test:architecture`. Both run in `npm test`. Report the failing test, rule, file and line with the smallest correction. Use the [frontend map](frontend-map.md#design-decisions) for visual review and the [root checkpoint](../../AGENTS.md#verification) for both type projects.
+
 ## Module Ownership
 
 - `packages/runtime/` owns the workflow kernel, run modes, queue and claim transitions, scheduling and generic worker control. Use [public runtime entries](workspaces.md#workflow-runtime). Keep concrete browser and workflow services behind the session and loader interfaces.
@@ -189,8 +199,8 @@ To enable for a specific deployment, launch daemons with:
 ```bash
 node --permission \
   --allow-fs-read=* \
-  --allow-fs-write=/Users/$USER/Documents/hr-automation/.tracker \
-  --allow-fs-write=/Users/$USER/Documents/hr-automation/.tracker/screenshots \
+  --allow-fs-write="$PWD/.tracker" \
+  --allow-fs-write="$PWD/.tracker/screenshots" \
   --allow-fs-write=/tmp \
   --allow-child-process \
   ./node_modules/.bin/tsx --env-file=.env apps/worker/src/main.ts <workflow>

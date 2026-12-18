@@ -9,8 +9,8 @@ This table tracks work on the development branches. It does not describe what a 
 | Area | In place | Still open |
 | --- | --- | --- |
 | 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. The [dashboard type gate](#step-11f-dashboard-indexed-access) and [test lint gate](#step-11g-test-lint) are active. | The private-path hook protects the extension pending a separate decision. |
-| 2. Instructions | [Step 12](#2-replace-the-instruction-tree-and-retire-lessons) consolidated seven guides, retired the former stores and tools, and verified the repository without root `src`. | Agent configuration remains in Step 13. |
-| 3. Agent tools | [Step 13A](#step-13a-retained-skills) checked three retained skills. [Step 13B](#step-13b-consolidation) retired five packages and moved their guidance. | Retire obsolete configuration, verify safeguards and complete Step 13 in 13C. |
+| 2. Instructions | [Step 12](#2-replace-the-instruction-tree-and-retire-lessons) consolidated seven guides, retired the former stores and tools, and verified the repository without root `src`. | Keep one root pointer. |
+| 3. Agent tools | [Step 13A](#step-13a-retained-skills) checked three retained skills. [Step 13B](#step-13b-consolidation) retired five packages and moved their guidance. [Step 13C](#step-13c-staged-safeguards) consolidated the repository checks. | Keep the extension protected pending separate review. |
 | 4. Frontend map | Component inventory, ownership, consistency checks and automated coverage check | Finish the synthetic visual and keyboard review. |
 | 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions, operational services, system adapters, workflows and operator actions. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Review distribution, sign and verify on clean machines. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
@@ -240,7 +240,7 @@ No checkpoint checks remain skipped. Git reported automatic committer identity s
 
 ## 3. Consolidate agent tools
 
-Keep `.agents/` as the sole directory for agent-specific tooling. Keep Git hooks in `.githooks/` and CI in `.github/`. The current `.codex/` hooks and agent use absolute paths for a different machine. Port their useful secret and artifact checks to repository-relative tooling, test with synthetic fixtures and then retire the old configuration. Leave global user settings alone.
+Keep `.agents/` as the sole directory for agent-specific tooling. Keep Git hooks in `.githooks/` and CI in `.github/`. Use the [staged safeguards](codebase-conventions.md#staged-safeguards) from the repository root. Leave global user settings alone.
 
 | Skill at the start of Step 13 | Decision | Purpose |
 | --- | --- | --- |
@@ -267,10 +267,25 @@ The five skill definitions and one helper were outside the frozen source and tes
 
 **Focused verification.** On Windows with Node 26.1.0, 506 selected tests passed across 37 files, including 249 tests from the retained skills. Checks covered the instruction and component inventories, queue presentation, launch and control contracts, CRM record checks and Process EID parsing and results. Local links, command targets, selector search, route references, mocked PowerShell requests and the staged safeguards passed. No live site, job, browser, build or full-suite verification ran in 13B.
 
-### Step 13 handoff
+### Step 13C staged safeguards
 
-- **13C** — Compare the obsolete repository agent and hooks with the [pre-commit hook](../../.githooks/pre-commit) and [private-data guard](../../scripts/check-staged-private-data.mjs). Cover any missing protection and verify allowed and rejected synthetic staged changes before retiring obsolete configuration. Preserve the protected extension, existing safeguards, CI and global settings.
-- Keep `.agents/` repository-local. Use focused checks and staged safeguards during 13C. Run [full verification](../../AGENTS.md#verification) once at the end of Step 13, including the built dashboard's synthetic browser check.
+The retired editor configuration named another machine's paths. Before Write or Edit it used Bash and jq to deny artifact paths and request review of possible secrets in the proposed text. Despite its name the artifact hook had no size threshold. Without jq the path check denied edits and the secret check skipped them. Post-edit type feedback, an optional external design helper and a separate architecture agent depended on the editor. The [conventions](codebase-conventions.md#staged-safeguards) now point to current guards, both type projects and design review.
+
+The [Git hook](../../.githooks/pre-commit) checks the index before commit from any editor. It cannot prevent a write or protect an unstaged buffer. It blocks staged artifacts, AWS IDs and secrets, GitHub, API and Slack tokens, private key headers, credential-bearing connection strings and quoted credentials alongside the existing private-data and architecture checks. An environment lookup cannot suppress a second literal. The [Git fixtures](../../tests/unit/scripts/check-staged-private-data.test.ts) exercise allow and reject cases, paths with spaces, renames, synthetic local matches and differing staged and working content. The hook and CI entry points remain unchanged.
+
+### Step 13 checkpoint
+
+On Windows x64 with Node 26.1.0, npm 11.13.0 and full history, 18 focused tests across four files passed after correcting the AWS secret key pattern. The first fixture run caught a missed long-form key name. Changed-file ESLint passed. Checks covered 156 links, 36 npm script references and 50 file references across the guides, skills, hook, workflows, conventions and this section. The root pointer, historical manifests, frozen hashes, change accounting and protected extension were unchanged from `c5b29142`.
+
+- The scanner self-test and both staged safeguards passed on the Step 13C index. Architecture checks covered the working tree and index against HEAD and `c5b29142`. A separate temporary Git index compared the cumulative Step 13 destinations and additions with that same base.
+- Both type projects and source lint passed. `npm.cmd test` passed 5,095 unit tests in 545 files and 34 serial tests in 13 files. The subsequent standalone architecture run passed 197 tests in 34 files. Strict test lint passed. The ratchet reported 1,346 removed diagnostics, zero new or replaced fingerprints and zero errors or warnings.
+- A fresh export of the staged tree kept the checkout's ignored outputs and private inputs separate. Source and bundled workers validated all 15 registrations. The server and worker built. The dashboard guard rejected the first desktop build with dependencies linked outside the export. Copying dependencies inside the export and keeping all 14 workspace links local resolved it. The focused `npm.cmd run build:desktop` retry built the dashboard, server, worker and Windows host with the original guards. The rebuilt worker and `node --import tsx windows/check-dashboard.mjs --integrated` passed with isolated storage and 250 synthetic rows for the browser check.
+
+All checkpoint checks passed after the focused retry. The full suites ran once. Verification excluded live HR systems, operator data, credentials, installation, signing and distribution.
+
+### Step 14 handoff
+
+Continue with [the frontend map](#4-make-the-frontend-map-authoritative) and its remaining synthetic visual and keyboard review. Preserve the protected extension and [release follow-ups](workspaces.md#task-10j-verification), including dependency review, clean-machine verification, signing and distribution. Prebuilt distribution stays deferred to Step 18.
 
 ## 4. Make the frontend map authoritative
 

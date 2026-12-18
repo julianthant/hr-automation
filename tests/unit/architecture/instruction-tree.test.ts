@@ -26,7 +26,7 @@ describe("repository instructions", () => {
   });
 
   it("keeps only the three reviewed repository skills and their support files", () => {
-    assert.deepEqual(gitVisibleFiles([".agents/skills"]), [
+    assert.deepEqual(gitVisibleFiles([".agents", ".codex"]), [
       ".agents/skills/custom-hr-e2e-test/SKILL.md",
       ".agents/skills/custom-hr-e2e-test/evals/evals.json",
       ".agents/skills/custom-hr-selector-map/SKILL.md",
@@ -50,14 +50,15 @@ describe("repository instructions", () => {
 
   it("keeps retired instructions out of discovery, authoring and selector tools", () => {
     const paths = gitVisibleFiles([
-      ...guides, ".agents", ".github", ".npmrc", "package.json", "README.md", "docs/README.md",
+      ...guides, ".agents", ".github", ".githooks", ".npmrc", "package.json", "README.md", "docs/README.md",
       "docs/engineering", "docs/workflow", "docs/guides", "tooling", "scripts", "tests/unit/scripts",
       "data/documents/make-e2e-roster.mjs",
       "apps/dashboard/src/components/dev/rebuild-demo/demo-evidence-wire.ts", "config/workflow-design/data-bank",
       "packages/systems/src/*/selectors.json", "packages/systems/src/*/SELECTORS.md",
     ]);
     const active = paths.filter(path =>
-      /(?:\.(?:md|[cm]?[jt]sx?|json|sh|ps1|ya?ml)|^\.npmrc)$/i.test(path));
+      /(?:\.(?:md|[cm]?[jt]sx?|json|sh|ps1|ya?ml)|^\.npmrc|^\.githooks\/pre-commit)$/i.test(path));
+    assert.ok(active.includes(".githooks/pre-commit"));
     assert.ok(active.includes("tooling/selectors/search.ts"));
     assert.ok(active.includes(".github/pull_request_template.md"));
     assert.ok(active.includes("packages/systems/src/ucpath/SELECTORS.md"));
@@ -66,5 +67,7 @@ describe("repository instructions", () => {
     assert.deepEqual(active.filter(path => retiredReference.test(readFileSync(path, "utf8"))), []);
     const staleSkill = /\.claude[/\\]skills[/\\]|dashboard-cli\.sh|custom-consistency-audit|custom-hr-(?:dashboard-(?:consistency|run)|tree-guard|crm-check|eid-extract)[/\\]/i;
     assert.deepEqual(active.filter(path => staleSkill.test(readFileSync(path, "utf8"))), []);
+    const retiredTool = /\.codex[/\\](?:agents|hooks)|architecture-guard\.toml|(?:scan-secrets|warn-large-files)\.sh/i;
+    assert.deepEqual(active.filter(path => retiredTool.test(readFileSync(path, "utf8"))), []);
   });
 });

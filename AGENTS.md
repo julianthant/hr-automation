@@ -36,7 +36,7 @@ Run commands in PowerShell at the repository root. Use x64 Node from [.nvmrc](.n
 
 ## Verification
 
-For each substep run focused checks for the affected paths. Use [specific test files](tests/AGENTS.md#select-a-focused-check) or `npm.cmd run test:changed` for affected unit tests. Select tests that read files or load modules dynamically by path. Keep the [staged private-data and architecture checks](.githooks/pre-commit) on every commit.
+For each substep run focused checks for the affected paths. Use [specific test files](tests/AGENTS.md#select-a-focused-check) or `npm.cmd run test:changed` for affected unit tests. Select tests that read files or load modules dynamically by path. Keep the [staged checks](docs/engineering/codebase-conventions.md#staged-safeguards) on every commit. They run after staging, so keep secrets, private data and generated files out of edits from the start.
 
 Run full verification once at the end of each numbered step. Use full Git history for architecture checks. Keep CI enabled and report failures and skipped checks.
 

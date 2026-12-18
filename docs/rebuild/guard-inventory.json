@@ -36,7 +36,7 @@
       "file": "tests/unit/architecture/instruction-tree.test.ts",
       "status": "active",
       "owner": "docs/engineering/repository-plan.md",
-      "invariant": "Keep seven scoped guides, one root pointer, three repository skills, current operator links, selector-only tools and explicit retirement of the former format test.",
+      "invariant": "Keep seven scoped guides, one root pointer, three repository skills, no obsolete editor hooks or agent, current operator links, selector-only tools and explicit retirement of the former format test.",
       "replacementRequired": true
     },
     {
