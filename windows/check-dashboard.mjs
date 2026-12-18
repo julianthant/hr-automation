@@ -339,6 +339,7 @@ async function checkLightbox(page) {
     await viewer.getByRole("img", { name: "c", exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await viewer.waitFor({ state: "hidden" });
+    await page.locator('button[aria-label*="Synthetic evidence"]:focus').waitFor();
     await page.keyboard.press("ArrowLeft");
     assert.equal(await viewer.count(), 0);
   }

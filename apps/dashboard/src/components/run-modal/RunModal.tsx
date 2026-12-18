@@ -83,7 +83,6 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [problem, setError] = useState<string | null>(null);
-  const error = problem ?? duplicateError;
   const [pickedFormType, setFormType] = useState<string | null>(null);
   const formOptionsCache = useFormTypes(open && showFormType && !effectiveLockedFormType);
   const formOptions = useMemo<FormTypeOption[]>(() => formOptionsCache ?? [], [formOptionsCache]);
@@ -97,6 +96,10 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
 
   const onbase = resolveOnbaseModalFormType({ open, showOnbaseDocType, onbaseDocType });
   const formType = onbase.apply ? onbase.formType : effectiveLockedFormType ?? pickedFormType ?? formOptions[0]?.formType ?? null;
+  const missingForm = (showFormType || showOnbaseDocType) && !formType;
+  const blocked = files.length === 0 || submitting || missingForm;
+  const error = problem ?? duplicateError ?? (reuploadFor && files.length && missingForm && formOptionsCache
+    ? "Form type unavailable. Reopen the upload to try again." : null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLLabelElement>(null);
 
@@ -170,8 +173,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
   }
 
   async function handleSubmit(): Promise<void> {
-    if (!config || files.length === 0 || submitting) return;
-    if ((showFormType || showOnbaseDocType) && !formType) return;
+    if (!config || blocked) return;
     if (effectiveShowRoster && rosterMode === "existing" && !selectedRoster) {
       setError(
         rostersError
@@ -392,7 +394,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
             </section>
           )}
           <section>
-            <div className="text-[9.5px] uppercase tracking-[0.10em] font-medium mb-2 text-muted-foreground/70">
+            <div className="text-[9.5px] uppercase tracking-[0.10em] font-medium mb-2 text-muted-foreground">
               PDF
             </div>
             {progress !== null && submitting ? (
@@ -477,7 +479,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
                     ))}
                   </select>
                 ) : null}
-                <p className="text-[10.5px] text-muted-foreground/70 font-mono">
+                <p className="text-[10.5px] text-muted-foreground font-mono">
                   {rosterMode === "existing"
                     ? hasRoster && selectedRoster
                       ? `Modified ${formatRosterDate(selectedRoster.modifiedAt)}`
@@ -555,7 +557,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
 
   if (launch) {
     const count = mergeMultipleFiles && files.length ? 1 : files.length;
-    const ready = Boolean(count && !checking && (!(showFormType || showOnbaseDocType) || formType)
+    const ready = Boolean(count && !checking && !missingForm
       && !(effectiveShowRoster && rosterMode === "existing" && !selectedRoster));
     return <LaunchLayout layout={launch} stages={["Input", "Start"]} index={stage}
       go={setStage} busy={submitting} disabled={!ready} submit={handleSubmit}
@@ -648,7 +650,7 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={files.length === 0 || submitting}
+            disabled={blocked}
             className={cn(
               MODAL_FOOTER_CONTROL_HEIGHT,
               "flex-1 basis-20 inline-flex items-center justify-center gap-1.5 rounded-[7px] px-3.5",
@@ -660,20 +662,16 @@ export function RunModal({ open, onOpenChange, workflow, reuploadFor, launch, me
               "cursor-pointer",
             )}
             style={{
-              borderColor: files.length === 0 || submitting
-                ? "var(--border)"
-                : "var(--muted-foreground)",
-              color: files.length === 0 || submitting
-                ? "var(--muted-foreground)"
-                : "var(--foreground)",
+              borderColor: blocked ? "var(--border)" : "var(--muted-foreground)",
+              color: blocked ? "var(--muted-foreground)" : "var(--foreground)",
             }}
             onMouseOver={(e) => {
-              if (!(files.length === 0 || submitting)) {
+              if (!blocked) {
                 e.currentTarget.style.borderColor = "var(--foreground)";
               }
             }}
             onMouseOut={(e) => {
-              if (!(files.length === 0 || submitting)) {
+              if (!blocked) {
                 e.currentTarget.style.borderColor = "var(--muted-foreground)";
               }
             }}
@@ -834,7 +832,7 @@ function Dropzone({
         <div className="text-[13px] text-foreground/90">
           {multiple ? "Drag PDFs here, or click to browse" : "Drag PDF here, or click to browse"}
         </div>
-        <div className="text-[10.5px] text-muted-foreground/70 font-mono tracking-wide">
+        <div className="text-[10.5px] text-muted-foreground font-mono tracking-wide">
           PDF only · max 50 MB
         </div>
       </div>
@@ -878,7 +876,7 @@ function FileRows({
             </span>
             <div className="flex-1 min-w-0 grid gap-0.5">
               <div className="text-[13px] truncate text-foreground">{file.name}</div>
-              <div className="text-[10.5px] text-muted-foreground/70 font-mono">
+              <div className="text-[10.5px] text-muted-foreground font-mono">
                 {meta}
               </div>
             </div>
@@ -921,7 +919,7 @@ function UploadProgress({ fileName, fileSize, progress }: {
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[13px] truncate">{fileName}</span>
-        {progress > 0 && <span className="text-[11px] font-mono text-muted-foreground/80">{progress}%</span>}
+        {progress > 0 && <span className="text-[11px] font-mono text-muted-foreground">{progress}%</span>}
       </div>
       <div
         className="h-[1.5px] w-full overflow-hidden rounded-full"
@@ -933,7 +931,7 @@ function UploadProgress({ fileName, fileSize, progress }: {
           aria-hidden
         />
       </div>
-      <div className="text-[11px] text-muted-foreground/80" role="status">
+      <div className="text-[11px] text-muted-foreground" role="status">
         {progress > 0 && progress < 100 ? `Uploading ${formatBytes((fileSize * progress) / 100)} of ${formatBytes(fileSize)}…` : uploadStatus(progress)}
       </div>
     </div>

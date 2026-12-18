@@ -36,17 +36,38 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = "DialogOverlay";
 
+export function useDialogFocus() {
+  const opener = React.useRef<HTMLElement | null>(null);
+  return {
+    onOpenAutoFocus: () => {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement ? active : null;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      const target = opener.current;
+      if (!target?.isConnected || target === document.body || document.activeElement !== document.body) return;
+      const current = document.querySelector('[role="dialog"][aria-modal="true"][data-state="open"]');
+      if (current && !current.contains(target)) return;
+      event.preventDefault();
+      target.focus({ preventScroll: true });
+    },
+  };
+}
+
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     hideClose?: boolean;
     size?: DialogSize;
   }
->(({ className, children, hideClose, size = "md", ...props }, ref) => (
-  <DialogPortal>
+>(({ className, children, hideClose, size = "md", onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const focus = useDialogFocus();
+  return <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      onOpenAutoFocus={event => { focus.onOpenAutoFocus(); onOpenAutoFocus?.(event); }}
+      onCloseAutoFocus={onCloseAutoFocus ?? focus.onCloseAutoFocus}
       className={cn(
         "fixed left-1/2 top-1/2 z-50 w-full",
         DIALOG_SIZE[size],
@@ -76,8 +97,8 @@ const DialogContent = React.forwardRef<
         </DialogPrimitive.Close>
       )}
     </DialogPrimitive.Content>
-  </DialogPortal>
-));
+  </DialogPortal>;
+});
 DialogContent.displayName = "DialogContent";
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

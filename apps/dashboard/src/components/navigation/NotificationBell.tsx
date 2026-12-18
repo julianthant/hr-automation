@@ -113,6 +113,10 @@ function RerunButton({ workflow, id, runId, close }: {
   );
 }
 
+function focusInbox(event: React.MouseEvent) {
+  event.currentTarget.closest<HTMLElement>(".notice-popover")?.focus();
+}
+
 export function NotificationBell({ failureCounts, date, onOpen }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [lastSeenAt, setLastSeenAt] = useState<number>(() => readNumber(LAST_SEEN_KEY));
@@ -202,9 +206,9 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
               </select>
             </label>}
             <button type="button" title="Mark all read" aria-label="Mark all read"
-              disabled={!unread || loading || backfillError} onClick={markAllRead}><CheckCheck aria-hidden /></button>
+              disabled={!unread || loading || backfillError} onClick={event => { focusInbox(event); markAllRead(); }}><CheckCheck aria-hidden /></button>
             <button type="button" title="Clear visible notifications" aria-label="Clear visible notifications"
-              disabled={!visible.length || loading} onClick={() => dismiss(visible)}>
+              disabled={!visible.length || loading} onClick={event => { focusInbox(event); dismiss(visible); }}>
               <Trash2 aria-hidden />
             </button>
           </span>
@@ -245,11 +249,11 @@ export function NotificationBell({ failureCounts, date, onOpen }: NotificationBe
                   </button>
                   <span className="notice-action">
                     {n.rerunnable && ref && <RerunButton workflow={ref.workflow} id={ref.id} runId={ref.runId ?? ""} close={() => setOpen(false)} />}
-                    <button type="button" title={action} aria-label={action} onClick={() => mark(n, !unread)}>
+                    <button type="button" title={action} aria-label={action} onClick={event => { focusInbox(event); mark(n, !unread); }}>
                       {unread ? <MailOpen aria-hidden /> : <Mail aria-hidden />}
                     </button>
                     <button type="button" title="Dismiss for this session" aria-label="Dismiss notification"
-                      onClick={() => dismiss([n])}><X aria-hidden /></button>
+                      onClick={event => { focusInbox(event); dismiss([n]); }}><X aria-hidden /></button>
                   </span>
                 </li>;
               })}

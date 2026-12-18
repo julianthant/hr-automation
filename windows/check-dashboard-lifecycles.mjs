@@ -119,12 +119,24 @@ async function checkLogs(page) {
 async function checkGallery(page) {
   await page.evaluate(() => window.fixture.gallery(0));
   const rail = page.getByRole("tablist", { name: "Pages" });
+  await page.locator('[role="dialog"] button:focus').waitFor();
+  await page.keyboard.press("Shift+Tab");
+  assert.ok(await button(page, "Next screenshot").evaluate(node => node === document.activeElement));
+  await page.keyboard.press("Tab");
+  assert.ok(await button(page, "Close").evaluate(node => node === document.activeElement));
+  await page.keyboard.press("Tab");
+  assert.equal(await rail.locator('[tabindex="0"]').count(), 1);
+  await page.keyboard.press("ArrowDown");
+  await rail.locator('[aria-label="Go to page 2 of 50"]:focus').waitFor();
   await page.keyboard.press("End");
   await rail.getByRole("tab", { name: "Go to page 50 of 50", selected: true }).waitFor();
   assert.ok(await rail.evaluate(node => node.scrollTop > 0));
   await page.keyboard.press("Home");
   await rail.getByRole("tab", { name: "Go to page 1 of 50", selected: true }).waitFor();
   assert.equal(await rail.evaluate(node => node.scrollTop), 0);
+  const selected = rail.getByRole("tab", { selected: true });
+  assert.equal(await page.getByRole("tabpanel").getAttribute("aria-labelledby"), await selected.getAttribute("id"));
+  assert.equal(await selected.getAttribute("aria-controls"), await page.getByRole("tabpanel").getAttribute("id"));
   await page.keyboard.press("Escape");
   await rail.waitFor({ state: "detached" });
 }
@@ -226,6 +238,12 @@ async function checkDemo(page, theme) {
   else assert.deepEqual(await page.evaluate(() => window.transitions), []);
   await page.keyboard.press("Escape");
   assert.ok(await launcher.evaluate(node => node === document.activeElement));
+  const start = button(page, "Start a run");
+  await start.press("Enter");
+  await page.getByRole("dialog", {name: "Start a run"}).waitFor();
+  assert.ok(await button(page, "Next").isDisabled());
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.activeElement?.textContent.trim() === "Start a run");
   await page.keyboard.press("3");
   await button(page, /Go to the decision/).click();
   await page.locator("[data-demo-decision]:focus").waitFor();

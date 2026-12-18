@@ -82,14 +82,14 @@ export function GroupRowBase({
     ? {
         role: "button" as const,
         tabIndex: 0,
+        "data-queue-group-id": parentRunId,
         "aria-pressed": isFocused,
         "aria-label": `${title} - ${counts.done} of ${counts.total} done`,
         onClick: () => onEnter(parentRunId),
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onEnter(parentRunId);
-          }
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          onEnter(parentRunId);
         },
       }
     : {};

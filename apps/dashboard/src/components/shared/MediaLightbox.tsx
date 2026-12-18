@@ -1,6 +1,6 @@
-import { windowShortcuts } from "@/lib/window-shortcuts.js";
-import { useCallback, useMemo, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useId, type KeyboardEventHandler, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useDialogFocus } from "@/components/ui/dialog";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface MediaLightboxProps<T> {
@@ -17,6 +17,26 @@ export interface MediaLightboxProps<T> {
   enableHomeEnd?: boolean;
   ariaLabel?: string;
   mediaNoun?: string;
+}
+
+function galleryKeys(
+  navigate: (delta: number) => void,
+  select: (index: number) => void,
+  last: number,
+  preventDefault: boolean,
+  homeEnd: boolean,
+): KeyboardEventHandler<HTMLDivElement> {
+  return event => {
+    const { key, target } = event;
+    const thumbnail = target instanceof Element && target.closest('[role="tab"]');
+    if (key === "ArrowLeft" || key === "ArrowRight" || (thumbnail && (key === "ArrowUp" || key === "ArrowDown"))) {
+      if (preventDefault || thumbnail) event.preventDefault();
+      navigate(key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1);
+    } else if (homeEnd && (key === "Home" || key === "End")) {
+      event.preventDefault();
+      select(key === "Home" ? 0 : last);
+    }
+  };
 }
 
 export function MediaLightbox<T>({
@@ -48,17 +68,8 @@ export function MediaLightbox<T>({
     [index, open, onIndexChange, items.length, wrapNavigation],
   );
 
-  const shortcuts = useMemo(() => windowShortcuts(e => {
-    if (e.key === "Escape" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      if (preventDefaultOnKeys) e.preventDefault();
-      if (e.key === "Escape") onClose();
-      else navigate(e.key === "ArrowLeft" ? -1 : 1);
-    } else if (enableHomeEnd && e.key === "Home" && index !== 0) {
-      onIndexChange(0);
-    } else if (enableHomeEnd && e.key === "End" && index !== items.length - 1) {
-      onIndexChange(items.length - 1);
-    }
-  }), [index, items.length, onIndexChange, onClose, navigate, preventDefaultOnKeys, enableHomeEnd]);
+  const panel = useId();
+  const shortcuts = galleryKeys(navigate, onIndexChange, items.length - 1, preventDefaultOnKeys, enableHomeEnd);
 
   if (!open) return null;
   const current = items[index];
@@ -69,7 +80,7 @@ export function MediaLightbox<T>({
 
   const sidebar =
     renderThumbnail && items.length > 1 ? (
-      <ThumbnailRail
+      <ThumbnailRail panel={panel}
         items={items}
         index={index}
         onSelect={onIndexChange}
@@ -78,7 +89,7 @@ export function MediaLightbox<T>({
     ) : undefined;
 
   if (typeof document === "undefined") return null;
-  return createPortal(
+  return (
     <ScreenshotOverlay shortcuts={shortcuts} onClose={onClose} ariaLabel={ariaLabel}>
       <ScreenshotLightboxShell
         itemsLength={items.length}
@@ -91,25 +102,29 @@ export function MediaLightbox<T>({
         sidebar={sidebar}
         mediaNoun={mediaNoun}
       >
-        {renderItem(current, index)}
+        {sidebar ? <div role="tabpanel" id={panel} aria-labelledby={panel + "-" + index} className="flex min-h-0 min-w-0 items-center justify-center">
+          {renderItem(current, index)}
+        </div> : renderItem(current, index)}
       </ScreenshotLightboxShell>
-    </ScreenshotOverlay>,
-    document.body,
+    </ScreenshotOverlay>
   );
 }
 
 function ThumbnailRail<T>({
+  panel,
   items,
   index,
   onSelect,
   renderThumbnail,
 }: {
+  panel: string;
   items: T[];
   index: number;
   onSelect: (i: number) => void;
   renderThumbnail: (item: T, index: number) => ReactNode;
 }) {
   const activeRef = useCallback((node: HTMLButtonElement | null) => {
+    if (node?.parentElement?.contains(document.activeElement)) node.focus({ preventScroll: true });
     node?.scrollIntoView({ block: "nearest" });
   }, []);
 
@@ -128,6 +143,9 @@ function ThumbnailRail<T>({
             ref={active ? activeRef : undefined}
             type="button"
             role="tab"
+            id={panel + "-" + i}
+            aria-controls={panel}
+            tabIndex={active ? 0 : -1}
             aria-selected={active}
             aria-label={`Go to page ${i + 1} of ${items.length}`}
             onClick={() => onSelect(i)}
@@ -159,20 +177,20 @@ function ScreenshotOverlay({
   onClose: () => void;
   ariaLabel: string;
   children: ReactNode;
-  shortcuts: ReturnType<typeof windowShortcuts>;
+  shortcuts: KeyboardEventHandler<HTMLDivElement>;
 }) {
+  const focus = useDialogFocus();
   return (
-    <div
-      ref={shortcuts}
-      role="dialog"
-      data-state="open"
-      aria-modal="true"
-      aria-label={ariaLabel}
-      className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 pointer-events-auto"
-      onClick={onClose}
-    >
-      {children}
-    </div>
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Content {...focus} onKeyDown={shortcuts} aria-describedby={undefined} aria-modal="true"
+          className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 pointer-events-auto"
+          onClick={onClose}>
+          <Dialog.Title className="sr-only">{ariaLabel}</Dialog.Title>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

@@ -1,4 +1,4 @@
-import { windowShortcuts } from "@/lib/window-shortcuts.js";
+import { shortcutBlocked, windowShortcuts } from "@/lib/window-shortcuts.js";
 import {
   useCallback,
   useMemo,
@@ -14,7 +14,7 @@ import { DayPicker } from "@/components/navigation/TopBar";
 import { dateLocal } from "@/lib/utils";
 import { isAuthRunningEntry } from "./queue-status";
 import { StatPills } from "./StatPills";
-import { QueueRows, queueItemKey } from "./QueueRows";
+import { QueueRows, queueItemKey, focusQueueControl } from "./QueueRows";
 import { EntryItem } from "./EntryItem";
 import type { QueueState } from "../hooks/useEntries.js";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -49,7 +49,7 @@ import {
 } from "./queue-sort";
 import { QueueSortDropdown } from "./QueueSortDropdown";
 import { collapseEntriesForStatStrip } from "./stat-strip-collapse";
-import { cn, isEditableFocus } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { WorkflowRuntimePolicyLookup } from "@hr-automation/domain/workflow-runtime/registry";
 import type { WorkflowPresentationConfig } from "@hr-automation/domain/workflow-presentation/types";
 
@@ -110,16 +110,16 @@ function QueueSortToolbar({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-8 items-center gap-1.5 min-w-0">
+    <div className="flex min-h-8 flex-wrap items-center gap-1.5 min-w-0">
       {leading ? <div className="flex shrink-0 items-center gap-1">{leading}</div> : null}
       <QueueSortDropdown
         value={value}
         onChange={onChange}
         disabled={disabled}
-        className="flex-1 min-w-0"
+        className="grow basis-24"
       />
       {actions ? (
-        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+        <div className="flex flex-wrap items-center gap-1">{actions}</div>
       ) : null}
     </div>
   );
@@ -402,8 +402,7 @@ export function QueuePanel({
   }, [date, dispatchWorkflowAction, launch, operationQueueParentRunId, rowsById, selectedId]);
 
   const shortcuts = useMemo(() => windowShortcuts(e => {
-    if (e.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return;
-    if (isEditableFocus(e.target) || (e.target instanceof Element && e.target.closest('[role="tablist"], [role="menu"]'))) return;
+    if (shortcutBlocked(e) || (e.target instanceof Element && e.target.closest('[role="tablist"], [role="menu"]'))) return;
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return handleRowAction(e);
     if (!navigableIds.length) return;
     e.preventDefault();
@@ -447,7 +446,7 @@ export function QueuePanel({
             delegatedEntries={surface.members}
             projection={projection}
             isOperationQueueFocused={operationQueueParentRunId === surface.parentRunId}
-            onEnterOperationQueue={(runId) => onEnterOperationQueue?.(runId)}
+            onEnterOperationQueue={runId => { onEnterOperationQueue?.(runId); focusQueueControl(scrollAreaRef.current, '[aria-label="Back to queue"]'); }}
             date={date}
             onDelete={onDelete}
             operationDrillInEnabled={!operationQueueParentRunId}
@@ -497,7 +496,7 @@ export function QueuePanel({
                 {(statusFilter || !grouped || queueSortMode!=="start-newest") && <span className="absolute top-0 right-0 size-1.5 rounded-full bg-info" />}
               </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="relay-options w-[300px]">
+            <PopoverContent aria-label="Queue options" align="end" className="relay-options w-[300px]">
               {date && onDateChange && <DayPicker date={date} onDateChange={onDateChange}/>}
               <QueueSortDropdown value={queueSortMode} onChange={onQueueSortModeChange} disabled={loading} className="w-full"/>
               {!operationQueueParentRunId && <>
@@ -517,7 +516,7 @@ export function QueuePanel({
             value={queueSortMode}
             onChange={onQueueSortModeChange}
             disabled={loading}
-            leading={<OperationQueueBackButton onBack={() => onExitOperationQueue?.()} />}
+            leading={<OperationQueueBackButton onBack={() => { onExitOperationQueue?.(); focusQueueControl(scrollAreaRef.current, `[data-queue-group-id="${CSS.escape(operationQueueParentRunId)}"]`); }} />}
             actions={
               <>
                 {queueBulkActionsSlot}

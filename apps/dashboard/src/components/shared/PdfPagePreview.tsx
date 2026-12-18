@@ -189,12 +189,12 @@ function PageStatus({ state, page, src }: { state: Status; page: number; src: st
       {state === "loading" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted text-xs text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />
-          <span>Loading page {page}…</span>
+          <span role="status">Loading page {page}…</span>
           <a
             href={src}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-[10px] underline opacity-60 hover:opacity-100"
+            className="inline-flex items-center gap-1 font-mono text-[10px] underline hover:text-foreground"
             title="Open the PDF page request directly to debug"
           >
             <ExternalLink className="h-3 w-3" /> open URL
@@ -204,13 +204,15 @@ function PageStatus({ state, page, src }: { state: Status; page: number; src: st
       {state === "error" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground bg-muted">
           <FileX className="h-8 w-8 opacity-60" aria-hidden />
-          <span className="font-medium">PDF preview unavailable</span>
-          <span className="font-mono opacity-60">page {page}</span>
+          <span role="status" className="flex flex-col gap-2">
+            <span className="font-medium">PDF preview unavailable</span>
+            <span className="font-mono">page {page}</span>
+          </span>
           <a
             href={src}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-[10px] underline opacity-80 hover:opacity-100"
+            className="inline-flex items-center gap-1 font-mono text-[10px] underline hover:text-foreground"
           >
             <ExternalLink className="h-3 w-3" /> try the URL directly
           </a>

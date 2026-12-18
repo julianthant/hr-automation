@@ -1,8 +1,9 @@
+import { pagePosition } from "./page-position.js";
 import { Plus, FileX } from "lucide-react";
 
 export interface EmptyPagePlaceholderProps {
   page: number;
-  totalPages: number;
+  totalPages: number | undefined;
   onAddRow: () => void;
   onMarkBlank: () => void;
   marked: boolean;
@@ -19,7 +20,7 @@ export function EmptyPagePlaceholder({
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/30 p-6 text-center text-xs text-muted-foreground">
         <FileX className="h-6 w-6 opacity-60" aria-hidden />
-        <span>Page {page} of {totalPages} marked as blank.</span>
+        <span>{pagePosition(page, totalPages)} marked as blank.</span>
       </div>
     );
   }
@@ -49,7 +50,7 @@ export function EmptyPagePlaceholder({
           Mark as blank
         </button>
         <span className="ml-auto font-mono text-[11px] text-muted-foreground">
-          Page {page} of {totalPages}
+          {pagePosition(page, totalPages)}
         </span>
       </div>
     </div>

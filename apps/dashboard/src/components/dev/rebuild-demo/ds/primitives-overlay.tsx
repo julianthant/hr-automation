@@ -1,19 +1,11 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { ChevronDown, ChevronUp, CircleAlert, Info, TriangleAlert, X, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDialogFocus } from "@/components/ui/dialog";
 import { dsElev, dsFocus, dsIcon, dsLayer, dsMotion, dsRadius, dsText } from "./tokens";
 import { IconButton } from "./primitives-core";
 import { FloatingSurface } from "./primitives-layout";
@@ -143,12 +135,14 @@ function DialogSurface({
   className?: string;
   children: ReactNode;
 }) {
+  const focus = useDialogFocus();
   return (
     <>
       <Scrim layer={dsLayer.modal} />
       <DialogPrimitive.Content
         ref={modalRef}
-        onOpenAutoFocus={onOpenAutoFocus}
+        onOpenAutoFocus={event => { focus.onOpenAutoFocus(); onOpenAutoFocus?.(event); }}
+        onCloseAutoFocus={focus.onCloseAutoFocus}
         className={cn(
           "fixed left-1/2 top-1/2 w-[calc(100vw-var(--ds-space-section))] -translate-x-1/2 -translate-y-1/2",
           DIALOG_SIZE[size],

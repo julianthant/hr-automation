@@ -1,4 +1,4 @@
-import { windowShortcuts } from "./lib/window-shortcuts.js";
+import { shortcutBlocked, windowShortcuts } from "./lib/window-shortcuts.js";
 import { useState, useCallback, useMemo, useRef } from "react";
 import { Toaster } from "./relay/Toaster";
 import { toast } from "./lib/notify";
@@ -44,7 +44,7 @@ import { DeleteAllButton } from "./components/queue-panel/DeleteAllButton";
 import { parsePrepareRowData, isResolvedPrepRow, isDiscardedPrepRow } from "./components/ocr/types";
 import { RunModal } from "./components/run-modal/RunModal";
 import { isRunModalEnabled } from "./lib/run-modal-registry";
-import { dateLocal, isEditableFocus } from "./lib/utils";
+import { dateLocal } from "./lib/utils";
 import { Settings } from "lucide-react";
 import { ShortcutsGuide } from "./components/navigation/ShortcutsGuide";
 import { OverviewPanel } from "./components/overview/OverviewPanel";
@@ -239,12 +239,11 @@ export function App() {
   }, [navigate]);
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const gPressedAtRef = useRef(0);
+  const gPressedAtRef = useRef(-Infinity);
 
   const shortcuts = useMemo(() => windowShortcuts(e => {
-    if (isEditableFocus(e.target)) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (showSettings || document.querySelector('[role="dialog"][data-state="open"]')) return;
+    if (e.key !== "t") gPressedAtRef.current = -Infinity;
+    if (showSettings || shortcutBlocked(e) || e.metaKey || e.ctrlKey || e.altKey) return;
 
     if (e.key === "?") {
       e.preventDefault();
@@ -267,7 +266,7 @@ export function App() {
         e.preventDefault();
         handleDateChange(dateLocal());
       }
-      gPressedAtRef.current = 0;
+      gPressedAtRef.current = -Infinity;
     } else if (e.key === "Escape") {
       if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       setShortcutsOpen(false);
@@ -434,7 +433,7 @@ export function App() {
       </WorkspaceRail>
       <main className="relay-main min-h-0 flex flex-1 flex-col">
       <ConfigurationFaultBanner onOpenSettings={handleShowSettings} />
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-x-auto">
         {showOverview ? (
           <OverviewPanel
             onDateChange={handleDateChange}
@@ -448,7 +447,7 @@ export function App() {
         <ResizablePanelGroup
           direction="horizontal"
           autoSaveId="relay.queue-split-v2"
-          className="relay-columns min-w-0 flex-1"
+          className="relay-columns flex-1"
         >
           <ResizablePanel
             id="queue"
@@ -515,7 +514,7 @@ export function App() {
           fill
         />
           </ResizablePanel>
-          <ResizableHandle withHandle={false} className="relay-split" />
+          <ResizableHandle aria-label="Resize queue" withHandle={false} className="relay-split" />
           <ResizablePanel id="detail" order={2} defaultSize={71} minSize={40} className="relay-detail flex">
         {(() => {
           if (operationQueueParentRunId && !selectedEntry) {
