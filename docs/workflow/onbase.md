@@ -25,3 +25,10 @@ Multiple uploaded PDFs are merged into one combined PDF (each page = one person)
 | Before OCR approval | Operation coordinator row (display-only) with denormalized OCR status and "Open OCR review" link. | PDF filename. | OCR status label. | OCR prep delegation row is the review surface; switch to OCR panel to approve. | Discard/cancel via the delegated OCR row. |
 | OCR utility lookup | Delegated Person Lookup rows. | Person/EID. | Normal child footer. | Utility rows appear while OCR processes. | Cancel/retry one utility child only. |
 | After approval | Per-person import rows (`operation-member`). | Employee name. | Normal footer. | Member rows expand inline under the operation coordinator. | Cancel/retry/delete one import row. |
+
+## Import checks
+
+1. Check the authenticated page state. The login page shares the host. In the [import driver](../../packages/systems/src/onbase/navigate.ts), clear leftover Document Queue entries or stop. Attach only the requested PDF page and wait for its filename in the queue.
+2. Open Employee Lookup as a modal and search by UCPath ID. Require selection to populate keywords. Only an explicit no-match permits OCR fallback. A timeout, swallowed selection or missing autofill requires a fresh attempt. See [keyset tests](../../tests/unit/systems/onbase/keyset-lookup.test.ts).
+3. The [handler](../../packages/workflows/src/definitions/onbase/handler.ts) checks the exact autofilled ID and requires all eight keywords on either path. Check UCPath ID, first and last names, document name, department name and code, and vice chancellor name and code. Leave missing keyset values unresolved.
+4. Dry runs still prepare the queue, attach the page and require an enabled Import button. They stop before clicking it. After a real click the handler rejects recognized error states but accepts both authenticated and unknown landings. This does not prove a unique import. Reconcile uncertain results before repeating.

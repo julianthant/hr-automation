@@ -49,3 +49,7 @@ The two signer fan-out targets run on different daemons from the ticket row: Oat
 - Runtime policy sets `alwaysBatchInputRun` and `alwaysBatchDelegatedMembers`, so even a single signer appears as a one-member batch surface.
 - OCR approval uses the oath form spec's `approveTo` to enqueue signer rows here. The `approveDocumentTo` ticket fan-out (Oath Upload ticket) applies **only to the Oath Upload full-process path** (`operationWorkflow: "oath-upload"`); a dedicated Oath Signature upload (`operationWorkflow: "oath-signature"`) suppresses `approveDocumentTo` — no ticket row is created.
 - The paper-roster flow belongs to OCR/Oath Upload, not to Oath Signature.
+
+## Signature gate
+
+The [CRM gate](../../packages/workflows/src/definitions/oath-signature/crm-verify.ts) requires the record's EID even after a name search. Missing records and unsigned oaths skip UCPath. Read the signed transition in history and fail if its date is unreadable. The explicit Edit Data verification override bypasses the CRM check. The [signer](../../packages/workflows/src/definitions/oath-signature/workflow.ts) records an existing oath and skips the write. Dry runs skip UCPath Save.

@@ -6,7 +6,7 @@ OCR turns uploaded PDFs into operator-approved structured records. It loads any 
 
 OCR is the only `preview` row archetype so far. It is not a batch row.
 
-Form types registered in `FORM_SPECS` (`src/services/ocr/forms/registry.ts`): `oath`, `emergency-contact`, `onbase-emergency-contact`, and `verify`. The `verify` type is read-only (no approve fan-out).
+Form types registered in `FORM_SPECS` ([form registry](../../packages/workflows/src/forms/registry.ts)): `oath`, `emergency-contact`, `onbase-emergency-contact`, `verify` and `i9`. The `verify` type is read-only (no approve fan-out).
 
 ## Delegation Model
 
@@ -35,3 +35,11 @@ OCR utility Person Lookup children use delegated-batch grouping:
 | Person lookup needed | Delegated batch surface, even when there is only one lookup. | Person/EID. | Normal child footer. | Member rows in the Person Lookup workflow context. | Cancel/retry one lookup only. |
 | OCR approved | Preview row becomes done/approved; selected records fan out. | PDF name. | Same preview footer. | Target workflow children appear as members. | Retry target children individually; retry preview only if the preview row is retried. |
 | OCR discarded | Preview row is hidden from normal queue surfaces after discarded filtering. | PDF name in logs/history. | Same preview footer. | Delegated children for that OCR run are deleted. | Discard is file-scope cancellation. |
+
+## Approval and retry ownership
+
+The [orchestrator](../../packages/workflows/src/definitions/ocr/orchestrator.ts) completes standalone reviews and forms that request completion after lookup, including I-9. A failed render with no ready pages or an empty standalone extraction must fail. Review records belong to the session and run. Keep each I-9 sheet's identity and hire data together and read verdicts on the check members.
+
+[Approval](../../packages/operations/src/ocr/approve.ts) requires an upstream parent. It reads stored form and dry-run settings, validates selected records and claims a durable manifest before dispatch. An identical request can return pending or approved. Changed records conflict. Recovery resumes the manifest under a lease. A presentation or wake failure after commit does not authorize a second fan-out.
+
+[Whole-run retry](../../packages/operations/src/control/ops/retry.ts) needs the exact run ID and validated original preparation input. Re-upload when unavailable. Page retry uses the pending row for source paths and latest review data for edits. Preserve the OCR parent and trace prefix for renewed lookups. Keep page retry, re-upload, child retry and file discard separate.

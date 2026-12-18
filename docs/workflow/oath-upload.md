@@ -36,3 +36,9 @@ After OCR approval, signer rows appear in Oath Signature and the ticket row appe
 | Signer rows | Oath Signature rows are enqueued after OCR approval. | Person name. | Usually EID or `__id`. | Signer rows group according to Oath Signature runtime policy. | Cancel one signature child cancels that person only; Oath Upload will not file while a required signer is failed/cancelled/missing. |
 | Wait signatures | Oath Upload ticket row waits cross-daemon on the signer item ids from OCR approval. | Root/PDF title. | Normal root footer. | Signer rows remain in the Oath Signature workflow context. | Failed/missing/cancelled signer rows cause Oath Upload to fail before ServiceNow filing. |
 | Submit ServiceNow | Ticket row resumes after all signer rows succeed. | Root/PDF title. | Normal root footer. | Signature children remain visible as related history through the OCR operation. | Stop daemon stops processing, not a clean tree cancel. |
+
+## Ticket reconciliation
+
+The [form driver](../../packages/workflows/src/definitions/oath-upload/fill-form.ts) scopes the Select2 search to each field and checks the visible choice on keyboard fallback. Wait for the attachment filename on the form. Dry runs reach this upload and skip Submit.
+
+The [handler](../../packages/workflows/src/definitions/oath-upload/handler.ts) checks prior attempts across run IDs by session and PDF hash when available. Reuse a filed ticket and ignore dry-run placeholders. Persist `submitAttempted` before a live submission. Capture the `number` URL parameter as `HRC` followed by at least six digits. A marker without a recorded ticket blocks automatic resubmission, including after a crash. Check ServiceNow and record an existing ticket. Re-upload only after verifying none was filed. See [retry tests](../../tests/unit/workflows/oath-upload/handler-idempotency.test.ts).

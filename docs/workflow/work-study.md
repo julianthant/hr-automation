@@ -21,3 +21,7 @@ Work Study does not delegate to another workflow. It is a single-row workflow un
 | Source | Queue row | Title | Footer/subtitle | Batch view | Actions |
 |---|---|---|---|---|---|
 | Daemon loader/API | Normal single row. | Person/name/EID subject. | Normal footer. | None unless launched in a parent batch. | Cancel/retry/delete per row. |
+
+## Verification modes
+
+The [handler](../../packages/workflows/src/definitions/work-study/workflow.ts) checks the UCPath assignment and HR status. Verify-only stops after that check. Transaction audit mode checks the Kronos clock-in only. Filing requires an active assignment and the current-month punch. Dry runs can fill PayPath and check that Save and Submit is enabled. A live submission requires the [PayPath receipt](payroll.md#comp-update).

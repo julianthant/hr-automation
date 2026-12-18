@@ -1,6 +1,6 @@
 # Workflow Delegation Map
 
-Last checked: 2026-06-29
+See the [system checks](../engineering/workspaces.md#page-state-and-confirmation) for site-specific confirmation rules.
 
 This directory describes what each workflow does, which row archetype it emits, and how delegation appears in the dashboard after the workflow runtime migration.
 
@@ -23,6 +23,9 @@ Queue rows render from `WorkflowRunProjection` plus per-workflow `runtimePolicy`
 | Onboarding | [onboarding.md](onboarding.md) | Batch-capable daemon workflow |
 | Work Study | [work-study.md](work-study.md) | Single UCPath workflow |
 | Kronos Reports | [kronos-reports.md](kronos-reports.md) | Batch-capable report workflow |
+| Comp Update, Salary Cost Transfer and Kronos Pay Rule | [Payroll](payroll.md) | Employee and job decisions, write gates and receipts |
+| Process EID | [Roster checks](person-lookup.md#process-eid) | Per-transaction read-only lookup |
+| I-9 Check | [Identity checks](i9-lookup.md#read-only-boundaries) | Per-person verification |
 | Adding workflows | [adding-workflows.md](adding-workflows.md) | Checklist |
 
 ## Source Map
@@ -93,7 +96,7 @@ Workflow rail badges use backend `wfCounts` as the source of truth. The selected
 | Stop all visible active rows | Queue toolbar stop button. | `/api/cancel-active-bulk` | Visible pending/running rows in current filter. | Cancels pending through `/api/cancel-queued`; requests running cancellation through running cancel path. |
 | Stop daemon | Daemon controls/API. | `/api/daemon/stop` or `/api/daemons/stop` | Daemon process/session, not automatically a workflow tree. | Stops the worker/daemon. Items not processed may later appear cancelled/failed depending on tracker/task state. |
 | Kill browser | Session/worker controls. | `/api/browser/kill` | Recorded browser process only. | Sends kill command/SIGTERM for browser process. Does not by itself mark an entire delegation tree cancelled. |
-| Retry one row | Failed/cancelled row footer. | `/api/retry` | One row/task, preserving parent batch context when known. | Re-enqueues from SQLite task when possible. Falls back to latest JSONL input. OCR and SharePoint have special retry handlers. |
+| Retry one row | Failed/cancelled row footer. | `/api/retry` | One row/task, preserving parent batch context when known. | Use the original SQLite task input. Missing original input on an existing task blocks retry. Only eligible missing-task cases allow tracker reconstruction. I-9 Check forbids it. See [OCR retry](ocr.md#approval-and-retry-ownership) and [SharePoint](sharepoint-download.md#download-sequence). |
 | Retry group | Batch/delegation group footer. | `/api/retry-bulk` | Members passed by the group. | Retries each eligible member. Group retry is member retry, not a special parent transaction. |
 | Delete one row | Terminal row footer. | `/api/delete` (`packages/operations/src/control/ops/delete.ts` logic, `src/tracker/dashboard/hono/routes/ops.ts` route) | One row plus task subtree/projected entry when resolvable. | Rewrites tracker/log JSONL, removes screenshots, deletes task subtree data. |
 | Delete group | Batch/delegation group footer or queue toolbar. | `/api/delete-bulk` | Members passed by caller or visible entries. | Bulk version of delete. OCR discard also calls delegated-child cleanup for that run. |
@@ -133,7 +136,7 @@ Workflow rail badges use backend `wfCounts` as the source of truth. The selected
 | I9 Lookup | `single` | Delegated only. | No dashboard start surface. | None. | Delegated signer-lookup rows, grouped even when one. | Category is `Search`; resolves who signed I-9 Section 2. |
 | CRM Doc Download | `single` | Input run, daemon loader. | Normal row. | None. | Usually none. | Retry uses normal retry path. |
 | SharePoint Download | `single` | SharePoint UI/API, OCR roster-download child. | Normal/in-process row if direct. | None. | If OCR-created, delegated utility member under OCR preview. | Retry is special-cased by sharepoint download spec id. |
-| Separations | `single` (declared archetype); multi-doc input runs render as a *batch surface* via `rowShape` | Input run, daemon loader. | Normal rows per separation/doc/person; multiple inputs can group as daemon batch. | None. | Separation rows. | Has editable detail fields and edit-and-resume. |
+| Separations | `single` (declared archetype); multi-doc input runs render as a *batch surface* via `rowShape` | Input run, daemon loader. | Normal rows per separation/doc/person. Multiple inputs can group as a daemon batch. | Conditional Person Lookup for [identity review](separations.md#identity-and-job-selection). | Separation rows. | Has editable detail fields and edit-and-resume. |
 | OnBase Import | `batch` | Upload run (OCR approve fan-out). | OCR preview row (operation coordinator) first; per-person import rows after approval. | OCR preview, EID lookup utilities, final onbase import rows. | Import rows, one per person/page. | `inputSubject: eid`, `code: ob`. Multiple PDFs merged into one combined document. |
 | Onboarding | `batch` | Input run, daemon loader/API. | Normal rows per onboarding record; multiple inputs can group as daemon batch. | None. | Onboarding rows. | Multi-system workflow: CRM, UCPath, I-9. |
 | Work Study | `single` | Daemon loader/API. | Normal row. | None. | None unless launched in a batch. | Direct UCPath transaction workflow. |

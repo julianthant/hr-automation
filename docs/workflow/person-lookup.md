@@ -24,3 +24,7 @@ When OCR creates Person Lookup children:
 | OCR utility child | Delegated batch surface, even when there is only one lookup. | Person/EID, preferring resolved person/EID over technical OCR retry ids. | Normal child footer. | Appears in the Person Lookup workflow tab. | Cancel/retry affects only that lookup/person. |
 
 Retired `eid-lookup` and `active-check` tracker history remains on disk for audit purposes, but those workflow ids are filtered out of dashboard workflow lists and rail counts.
+
+## Process EID
+
+[Process EID](../../packages/workflows/src/definitions/process-eid/workflow.ts) expands roster sheets to individual lookups. Stop on conflicting roster data. Read the exact SS Smart HR transaction and verify its detail ID and status. Compare the displayed name with the roster's lived and legal names before returning an EID. A mismatch clears the output and fails the row. Keep a missing transaction distinct from an existing transaction awaiting an ID. See [identity tests](../../tests/unit/workflows/process-eid/workflow.test.ts).

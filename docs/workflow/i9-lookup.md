@@ -23,3 +23,9 @@ The workflow returns:
 | Delegated signer lookup | One person row, grouped as a delegated batch surface even when one row exists. | Person name. | Normal delegated child footer. | Appears in the Search/I9 Lookup workflow context. | Cancel/retry/delete one lookup row. |
 
 The runtime policy sets `memberRow.titleSource: "person"` and `delegation.alwaysBatchDelegatedMembers: true`, matching the delegated utility grouping used by Person Lookup.
+
+## Read-only boundaries
+
+Use the parsed search row index and read the Section 2 signer from the [Summary audit trail](../../packages/systems/src/i9/signer.ts). Complete Section 1 and Complete Section 2 are unfinished actions. Preserve access errors separately from an unsigned or historical profile. Creation belongs to [onboarding](onboarding.md).
+
+[I-9 Check](../../packages/workflows/src/definitions/i9-check/check.ts) verifies extracted people against UCPath and the roster. It can skip Search/Match without both names and an SSN or birth date. The fallback [hire-date selection](../../packages/workflows/src/definitions/i9-check/select-by-hire-date.ts) deduplicates by EID, uses start date then effective date, and requires one match within seven days. Missing hire dates with candidates or multiple matches require review. [Retry from original inputs](../engineering/workspaces.md#write-and-retry-boundaries).
