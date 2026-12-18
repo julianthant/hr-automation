@@ -57,6 +57,10 @@ duo-autopilot/node_modules/
 # Docs: ignore ad hoc docs by default, but keep canonical workflow + engineering docs trackable.
 docs/*
 !docs/README.md
+!docs/guides/
+docs/guides/*
+!docs/guides/dashboard-operations.md
+!docs/guides/roster-checks.md
 !docs/workflow/
 !docs/workflow/**
 !docs/engineering/

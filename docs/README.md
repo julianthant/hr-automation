@@ -1,5 +1,7 @@
 # Documentation
 
+- [Start, monitor, retry and cancel dashboard work](guides/dashboard-operations.md)
+- [Audit CRM offers and look up UCPath employee IDs](guides/roster-checks.md)
 - [Agent instructions](../AGENTS.md)
 - [Application and package boundaries](engineering/workspaces.md)
 - [Frontend component and design map](engineering/frontend-map.md)
@@ -22,6 +24,7 @@ Use the root [AGENTS.md](../AGENTS.md) for commands, common checks and boundarie
 
 | Path | Kind |
 |------|------|
+| `docs/guides/` | Canonical operator instructions for real work and private outputs |
 | `docs/engineering/` | Canonical — conventions + long-form architecture + module reference |
 | `docs/workflow/` | Canonical — workflow behavior, row shapes, delegation, and cancel/retry scopes |
 | `docs/rebuild/` | Frozen rebuild architecture and governance baseline (maintained rebuild docs live in the hr-relay repo) |
@@ -34,6 +37,8 @@ These should stay accurate relative to the code and are fair game for stale-doc 
 
 | Location | Role |
 |----------|------|
+| [Dashboard operations](guides/dashboard-operations.md) | Local commands, launch checks, identity review, retries and cancellation |
+| [Roster checks](guides/roster-checks.md) | ACT CRM offer audit, Process EID results and requested file updates |
 | `docs/engineering/codebase-conventions.md` | Naming, ownership, review rules for shared code |
 | `docs/engineering/architecture-deep-dive.md` | Long-form architecture walkthrough |
 | `docs/engineering/dashboard-api-reference.md` | Full Dashboard API: endpoints, types, hooks, icons, file tree |

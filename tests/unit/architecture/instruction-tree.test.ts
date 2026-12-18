@@ -25,6 +25,15 @@ describe("repository instructions", () => {
     assert.deepEqual(files.filter(path => /(?:^|\/)(?:custom-hr-lesson(?:-audit)?\/|lessons-format\.test\.)/i.test(path)), []);
   });
 
+  it("keeps only the three reviewed repository skills and their support files", () => {
+    assert.deepEqual(gitVisibleFiles([".agents/skills"]), [
+      ".agents/skills/custom-hr-e2e-test/SKILL.md",
+      ".agents/skills/custom-hr-e2e-test/evals/evals.json",
+      ".agents/skills/custom-hr-selector-map/SKILL.md",
+      ".agents/skills/custom-hr-workflow-scaffold/SKILL.md",
+    ]);
+  });
+
   it("accounts for the old format test by its original path", () => {
     const path = "tests/unit/scripts/lessons-format.test.ts";
     const tests = preservation.roots.find(root => root.root === "tests");
@@ -42,7 +51,8 @@ describe("repository instructions", () => {
   it("keeps retired instructions out of discovery, authoring and selector tools", () => {
     const paths = gitVisibleFiles([
       ...guides, ".agents", ".github", ".npmrc", "package.json", "README.md", "docs/README.md",
-      "docs/engineering", "docs/workflow", "tooling", "scripts", "tests/unit/scripts",
+      "docs/engineering", "docs/workflow", "docs/guides", "tooling", "scripts", "tests/unit/scripts",
+      "data/documents/make-e2e-roster.mjs",
       "apps/dashboard/src/components/dev/rebuild-demo/demo-evidence-wire.ts", "config/workflow-design/data-bank",
       "packages/systems/src/*/selectors.json", "packages/systems/src/*/SELECTORS.md",
     ]);
@@ -51,6 +61,10 @@ describe("repository instructions", () => {
     assert.ok(active.includes("tooling/selectors/search.ts"));
     assert.ok(active.includes(".github/pull_request_template.md"));
     assert.ok(active.includes("packages/systems/src/ucpath/SELECTORS.md"));
+    assert.ok(active.includes("docs/guides/dashboard-operations.md"));
+    assert.ok(active.includes("docs/guides/roster-checks.md"));
     assert.deepEqual(active.filter(path => retiredReference.test(readFileSync(path, "utf8"))), []);
+    const staleSkill = /\.claude[/\\]skills[/\\]|dashboard-cli\.sh|custom-consistency-audit|custom-hr-(?:dashboard-(?:consistency|run)|tree-guard|crm-check|eid-extract)[/\\]/i;
+    assert.deepEqual(active.filter(path => staleSkill.test(readFileSync(path, "utf8"))), []);
   });
 });

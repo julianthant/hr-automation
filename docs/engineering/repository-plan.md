@@ -9,9 +9,9 @@ This table tracks work on the development branches. It does not describe what a 
 | Area | In place | Still open |
 | --- | --- | --- |
 | 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. The [dashboard type gate](#step-11f-dashboard-indexed-access) and [test lint gate](#step-11g-test-lint) are active. | The private-path hook protects the extension pending a separate decision. |
-| 2. Instructions | [Step 12](#2-replace-the-instruction-tree-and-retire-lessons) consolidated seven guides, retired the former stores and tools, and verified the repository without root `src`. | Step 13 covers the eight remaining skills and agent configuration. |
-| 3. Agent tools | [Step 13A](#step-13a-retained-skills) rewrote and checked the three retained skills offline. | Consolidate five skills in 13B. Retire obsolete configuration, verify safeguards and complete Step 13 in 13C. |
-| 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
+| 2. Instructions | [Step 12](#2-replace-the-instruction-tree-and-retire-lessons) consolidated seven guides, retired the former stores and tools, and verified the repository without root `src`. | Agent configuration remains in Step 13. |
+| 3. Agent tools | [Step 13A](#step-13a-retained-skills) checked three retained skills. [Step 13B](#step-13b-consolidation) retired five packages and moved their guidance. | Retire obsolete configuration, verify safeguards and complete Step 13 in 13C. |
+| 4. Frontend map | Component inventory, ownership, consistency checks and automated coverage check | Finish the synthetic visual and keyboard review. |
 | 5. Windows app | WebView2 startup, tray restore, [four app workspaces](workspaces.md), shared contracts, domain, platform, tracker storage, Node workflow runtime, browser sessions, operational services, system adapters, workflows and operator actions. The [unsigned local installer](../../windows/README.md#offline-installer) packages the staged x64 runtime and reusable Chromium with per-user maintenance. Optional first-run setup in General controls identity and future work files. [Optional offline migration](../../windows/migration.md) imports preferences and terminal history into an unused versioned profile. | Review distribution, sign and verify on clean machines. |
 | 6. Documentation | Maintained index, conventions, workspace guide and Windows development instructions | Rewrite the main README and complete setup, operator and reference guides. |
 | 7. Performance | Synthetic scrolling, idle renderer work, live queue processing, slow readers and cache expiry | Measure full process memory over repeated navigation, cold and warm launches, log and notification latency under load. |
@@ -242,16 +242,16 @@ No checkpoint checks remain skipped. Git reported automatic committer identity s
 
 Keep `.agents/` as the sole directory for agent-specific tooling. Keep Git hooks in `.githooks/` and CI in `.github/`. The current `.codex/` hooks and agent use absolute paths for a different machine. Port their useful secret and artifact checks to repository-relative tooling, test with synthetic fixtures and then retire the old configuration. Leave global user settings alone.
 
-| Current skill | Decision | Reason |
+| Skill at the start of Step 13 | Decision | Purpose |
 | --- | --- | --- |
 | [`custom-hr-e2e-test`](../../.agents/skills/custom-hr-e2e-test/SKILL.md) | Retained | Isolate synthetic dashboard, HTTP and tracker checks. Keep browser verification at the agreed checkpoint. |
 | [`custom-hr-selector-map`](../../.agents/skills/custom-hr-selector-map/SKILL.md) | Retained | Search nine registries and distinguish catalog checks from live evidence. |
 | [`custom-hr-workflow-scaffold`](../../.agents/skills/custom-hr-workflow-scaffold/SKILL.md) | Retained | Trace schema, registration, queue and write decisions through their current owners. |
-| `custom-hr-dashboard-consistency` | Fold into frontend map | The design rules belong beside the components. Remove the dependency on a global audit skill. |
-| `custom-hr-tree-guard` | Fold into root guide | Checking ownership and staging only intended files applies to all work. |
-| `custom-hr-dashboard-run` | Move to an operations guide | Starting jobs, retries and cancellation affect real runs. Keep the local command reference explicit. |
-| `custom-hr-crm-check` | Move to an operator guide | Live CRM checks need a deliberate operator request and handling rules for private records. |
-| `custom-hr-eid-extract` | Move to an operator guide | Document the supported workflow and its output contract without embedding HR records. |
+| `custom-hr-dashboard-consistency` | Retired into the [frontend map](frontend-map.md#compare-related-views) | Compare related views using the current renderers and shared controls. |
+| `custom-hr-tree-guard` | Retired into the [root guide](../../AGENTS.md#shared-working-tree) | Preserve shared work and verify commit scope. |
+| `custom-hr-dashboard-run` | Retired into [dashboard operations](../guides/dashboard-operations.md) | Separate live work, local commands and control scope from offline checks. |
+| `custom-hr-crm-check` | Retired into [CRM offer stages](../guides/roster-checks.md#audit-crm-offer-stages) | Distinguish manual checks, verified absence and unresolved records. |
+| `custom-hr-eid-extract` | Retired into [Process EID](../guides/roster-checks.md#look-up-ucpath-employee-ids) | Distinguish transaction lookup results from requested roster edits. |
 
 **Done when** the three retained skills work without another user's home directory, every referenced command exists and the staged-data guard still catches sensitive fixtures.
 
@@ -259,17 +259,24 @@ Keep `.agents/` as the sole directory for agent-specific tooling. Keep Git hooks
 
 The three skills now use repository-relative links and PowerShell commands. Eight overlapping references were retired. Focused checks covered synthetic queue refresh, HTTP history, tracker replacement, mocked launch, cancellation, claim ownership, delegation and dry-run write gates. Selector search covered a hit and a miss. In-memory generation covered 489 selectors across nine systems without changing the catalogs. No live workflows or site checks ran.
 
+### Step 13B consolidation
+
+At `1bc4bce5` only the dashboard runner skill's own examples referenced the Bash helper. Its health probe, approval, cancellation and retry examples did not match the current server. The [local reference](../guides/dashboard-operations.md#local-powershell-reference) uses the existing dashboard, loopback requests and current contracts. No replacement executable or global skill is needed.
+
+The five skill definitions and one helper were outside the frozen source and test inventories. Historical manifests, hashes, change accounting and session handoffs remain intact. The [instruction guard](../../tests/unit/architecture/instruction-tree.test.ts) now checks the three local skill packages and scans the operator guides and synthetic roster tool for stale references.
+
+**Focused verification.** On Windows with Node 26.1.0, 506 selected tests passed across 37 files, including 249 tests from the retained skills. Checks covered the instruction and component inventories, queue presentation, launch and control contracts, CRM record checks and Process EID parsing and results. Local links, command targets, selector search, route references, mocked PowerShell requests and the staged safeguards passed. No live site, job, browser, build or full-suite verification ran in 13B.
+
 ### Step 13 handoff
 
-- **13B** — Consolidate the other five skills using the destinations above. Check callers of the dashboard runner and its shell helper before removal. Keep real job controls, CRM access and EID handling in operator guidance, separate from synthetic checks. Update references and check the resulting three-skill inventory.
 - **13C** — Compare the obsolete repository agent and hooks with the [pre-commit hook](../../.githooks/pre-commit) and [private-data guard](../../scripts/check-staged-private-data.mjs). Cover any missing protection and verify allowed and rejected synthetic staged changes before retiring obsolete configuration. Preserve the protected extension, existing safeguards, CI and global settings.
-- Use focused checks and staged safeguards through 13B and 13C. Run [full verification](../../AGENTS.md#verification) once at the end of Step 13, including the built dashboard's synthetic browser check.
+- Keep `.agents/` repository-local. Use focused checks and staged safeguards during 13C. Run [full verification](../../AGENTS.md#verification) once at the end of Step 13, including the built dashboard's synthetic browser check.
 
 ## 4. Make the frontend map authoritative
 
 - [x] Inventory the dashboard TSX files and design owners in the [frontend map](frontend-map.md). Separate production surfaces from demo and editor code.
 - [x] Link the map from the dashboard instructions and documentation index.
-- [ ] Move any remaining visual checks into the map and retire competing design instructions.
+- [x] Move the remaining visual checks into the map and retire competing design instructions.
 - [x] Check the map against tracked and visible untracked TSX files in the architecture suite.
 - [ ] Review keyboard navigation, light and dark mode, dense queues, narrow windows and empty/error states with synthetic data.
 

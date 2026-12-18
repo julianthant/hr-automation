@@ -2,9 +2,15 @@
 
 This Windows app runs HR workflows from the dashboard. Changes can affect real records, browser sessions and documents.
 
-- Check `git status --short --branch` and `git worktree list`. Preserve other sessions' work. Stage only task files and review `git diff --cached`.
 - Apply this guide and the guides along the path to each edit. The nearest `AGENTS.md` takes precedence in its subtree. Explicit user instructions take priority.
 - Find [local guides](docs/engineering/repository-plan.md#2-replace-the-instruction-tree-and-retire-lessons) by owner. Keep detailed references in [maintained docs](docs/README.md) and visual decisions in the [frontend map](docs/engineering/frontend-map.md). Do not add lesson files or nested Claude guides.
+
+## Shared working tree
+
+- Check `git worktree list` and keep a starting snapshot from `git status --short --branch`. Compare it before multi-file changes and commits. Treat unexplained staged, unstaged and untracked changes as another editor's work. Leave them in place, including when a check fails. Never stash, clean, reset or overwrite them.
+- Limit fixes, formatting and renames to explicit task paths. Report unrelated failures and preserve their tests. After moves or retirements, search for old names and paths and check affected entry points, exports and callers.
+- Stage with `git add -- <paths>` or `git add -p -- <path>` for mixed edits. Review the whole `git diff --cached`. Keep others' staging intact and resolve any inseparable overlap with the owner before committing.
+- Before relying on another worker's changes, compare `git log --oneline <base>..<tip>` and `git diff --stat <base>..<tip>` with the assignment. Investigate unexpected files and deletions, especially tests and public exports.
 
 ## Windows setup
 

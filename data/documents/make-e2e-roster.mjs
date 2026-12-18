@@ -10,8 +10,8 @@ const out = process.argv[2] ?? join(here, "e2e-fixture-roster.xlsx");
 if (!existsSync(sidecar)) {
   console.error(
     `[make-e2e-roster] missing ${sidecar}\n` +
-      `Create it from the fixture PDFs' extracted names (PII — stays gitignored). ` +
-      `See .claude/skills/e2e-test/SKILL.md Phase 0.`,
+      `Use a JSON array of synthetic identities with eid and name. ` +
+      `See docs/engineering/workspaces.md#offline-test-data.`,
   );
   process.exit(1);
 }
