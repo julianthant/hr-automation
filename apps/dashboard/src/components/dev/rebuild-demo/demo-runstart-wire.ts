@@ -187,7 +187,7 @@ export function parseEntries(
 
     const kind = classify(value, accepts);
     if (!kind) {
-      if (accepts.length === 1) {
+      if (accepts.length === 1 && accepts[0] !== undefined) {
         const only = KIND_RULE[accepts[0]];
         out.push({ position, raw, value, problem: { code: only.code, message: `“${raw}” is not valid here — ${only.rule}.` } });
         return;
@@ -334,7 +334,8 @@ export function deriveStartPlan(subject: StartSubject): EnqueuePlan {
       };
     case "upload": {
       const files = subject.files ?? [];
-      if (files.length === 0) return emptyPlan("No document picked — nothing to start");
+      if (!files[0]) return emptyPlan("No document picked — nothing to start");
+      if (files.some(file => !Number.isSafeInteger(file.pageCount) || file.pageCount < 1)) return emptyPlan("Invalid page count");
       const method = subject.method;
       if (method.merge) {
         const total = files.reduce((n, f) => n + f.pageCount, 0);
@@ -354,16 +355,15 @@ export function deriveStartPlan(subject: StartSubject): EnqueuePlan {
         }
         return merged;
       }
-      const perFile = files.map((file) =>
-        deriveDocumentPlan(subject.workflow, method.coordinator, {
-          title: file.fileName,
-          pageCount: file.pageCount,
-          documentNoun: method.documentNoun,
-          keyPrefix: file.id,
-          linkedPanel: method.linkedPanel,
-          linkedNoun: method.linkedNoun,
-        }),
-      );
+      const perFile = files.map(file => deriveDocumentPlan(subject.workflow, method.coordinator, {
+        title: file.fileName,
+        pageCount: file.pageCount,
+        documentNoun: method.documentNoun,
+        keyPrefix: file.id,
+        linkedPanel: method.linkedPanel,
+        linkedNoun: method.linkedNoun,
+      }));
+      if (!perFile[0]) return emptyPlan("No document picked — nothing to start");
       if (perFile.length === 1) return perFile[0];
       return {
         headline: `${perFile.length} independent starts · ${pages(files.reduce((n, f) => n + f.pageCount, 0))} in total`,

@@ -2,7 +2,7 @@ import { projectRow, type DemoRow, type DemoRowSpec } from "./demo-data";
 import { DEMO_ROWS } from "./demo-data";
 import { DEMO_DAY, fmtDayLabel } from "./demo-wire";
 
-export const DEMO_DAYS: string[] = ["2026-07-23", "2026-07-24", DEMO_DAY];
+export const DEMO_DAYS: [string, ...string[]] = ["2026-07-23", "2026-07-24", DEMO_DAY];
 
 export { DEMO_DAY } from "./demo-wire";
 
@@ -346,9 +346,16 @@ export function monthOfDay(day: string): string {
   return day.slice(0, 7);
 }
 
+function monthStart(month: string, offset = 0): number {
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (!year || !monthNumber || !Number.isInteger(monthNumber) || monthNumber < 1 || monthNumber > 12) {
+    throw new RangeError("Invalid demo month");
+  }
+  return Date.UTC(year, monthNumber - 1 + offset, 1);
+}
+
 export function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", {
+  return new Date(monthStart(month)).toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -356,13 +363,12 @@ export function monthLabel(month: string): string {
 }
 
 export function shiftMonth(month: string, delta: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  const d = new Date(monthStart(month, delta));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 export function demoMonthRange(): { first: string; last: string } {
-  return { first: monthOfDay(DEMO_DAYS[0]), last: monthOfDay(DEMO_DAYS[DEMO_DAYS.length - 1]) };
+  return { first: monthOfDay(DEMO_DAYS[0]), last: monthOfDay(DEMO_DAY) };
 }
 
 const MS_DAY = 86_400_000;
@@ -372,8 +378,7 @@ function ymd(ms: number): string {
 }
 
 export function buildDemoMonth(month: string): DemoCalendarCell[] {
-  const [y, m] = month.split("-").map(Number);
-  const first = Date.UTC(y, m - 1, 1);
+  const first = monthStart(month);
   const start = first - new Date(first).getUTCDay() * MS_DAY;
   const held = new Set(DEMO_DAYS);
   const cells: DemoCalendarCell[] = [];

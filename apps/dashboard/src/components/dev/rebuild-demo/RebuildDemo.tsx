@@ -43,7 +43,7 @@ import {
   goForward,
   initNavHistory,
   navDestinationLabel,
-  pushPlace,
+  selectTab,
   selectPlace,
   type DemoNavHistory,
 } from "./demo-nav-history";
@@ -74,10 +74,10 @@ export function RebuildDemo() {
   const [navHistory, setNavHistory] = useState<DemoNavHistory>(() =>
     initNavHistory({ workflow: DEFAULT_WORKFLOW, rowId: "oath-summer", tab: null }),
   );
-  const { workflow: activeWorkflow, rowId: selectedId, tab: currentTab } = navHistory.places[navHistory.index];
+  const { workflow: activeWorkflow, rowId: selectedId, tab: currentTab } = currentPlace(navHistory) ?? { workflow: DEFAULT_WORKFLOW, rowId: "", tab: null };
   const tab = currentTab as DemoTab | null;
   const setTab = useCallback((next: DemoTab) => {
-    setNavHistory(prev => pushPlace(prev, { ...prev.places[prev.index], tab: next }));
+    setNavHistory(prev => selectTab(prev, next));
   }, []);
   const [shellView, setShellView] = useState<DemoShellView>("queue");
   const [settingsSection] = useState<SettingsSectionKey>("general");
@@ -123,7 +123,7 @@ export function RebuildDemo() {
   const [refreshedVersions, setRefreshedVersions] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   const select = useCallback((id: string, workflow?: string) => {
-    setNavHistory(prev => selectPlace(prev, workflow ?? prev.places[prev.index].workflow, id, DEMO_ROWS[id]?.wfLabel, null));
+    setNavHistory(prev => selectPlace(prev, workflow ?? currentPlace(prev)?.workflow ?? DEFAULT_WORKFLOW, id, DEMO_ROWS[id]?.wfLabel, null));
   }, []);
 
   const openPanel = useCallback(
@@ -265,7 +265,8 @@ export function RebuildDemo() {
 
   const changeWorkflow = useCallback((label: string) => {
     setNavHistory(prev => {
-      const place = prev.places[prev.index];
+      const place = currentPlace(prev);
+      if (!place) return prev;
       return selectPlace(prev, label, place.rowId, DEMO_ROWS[place.rowId]?.wfLabel, place.tab);
     });
     setView({ kind: "queue" });
@@ -282,26 +283,26 @@ export function RebuildDemo() {
     setNavHistory(next);
   }, [navHistory]);
 
-  const navBackTo = navDestinationLabel(navHistory, "back", (id) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title);
-  const navForwardTo = navDestinationLabel(navHistory, "forward", (id) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title);
+  const rowName = (id: string) => DEMO_ROWS[id]?.displayName ?? DEMO_ROWS[id]?.title;
+  const navBackTo = navDestinationLabel(navHistory, "back", rowName);
+  const navForwardTo = navDestinationLabel(navHistory, "forward", rowName);
 
   const navigateRows = useCallback((e: KeyboardEvent) => {
     const visible = computeVisibleIds(scopedRows, { view, filter, expandedGroups, sort });
     const idx = visible.indexOf(selectedId);
 
-    if (e.key === "j" || e.key === "ArrowDown") {
-      e.preventDefault();
-      select(visible[Math.min(idx + 1, visible.length - 1)] ?? visible[0]);
-    } else if (e.key === "k" || e.key === "ArrowUp") {
-      e.preventDefault();
-      select(visible[Math.max(idx - 1, 0)] ?? visible[0]);
-    } else if (e.key === "n") {
-      e.preventDefault();
-      const attention = view.kind === "drill" ? memberAttentionIds(view.groupId) : visible.filter(
-        (id) => ATTENTION_STATUSES.includes(effectiveStatus(DEMO_ROWS[id])) && DEMO_ROWS[id].containment !== "rejected",
-      );
+    e.preventDefault();
+    if (e.key !== "n") {
+      const down = e.key === "j" || e.key === "ArrowDown";
+      const next = visible[down ? Math.min(idx + 1, visible.length - 1) : Math.max(idx - 1, 0)];
+      if (next !== undefined) select(next);
+    } else {
+      const attention = view.kind === "drill" ? memberAttentionIds(view.groupId) : visible.filter(id => {
+        const row = DEMO_ROWS[id];
+        return row && row.containment !== "rejected" && ATTENTION_STATUSES.includes(effectiveStatus(row));
+      });
       const next = attention.find((id) => visible.indexOf(id) > idx) ?? attention[0];
-      if (next) select(next);
+      if (next !== undefined) select(next);
     }
   }, [scopedRows, view, filter, expandedGroups, sort, selectedId, select]);
 
@@ -348,8 +349,8 @@ export function RebuildDemo() {
       }
     } else if (/^[1-4]$/.test(e.key)) {
       e.preventDefault();
-      const keys = tabsFor(DEMO_ROWS[selectedId] ?? DEMO_ROWS["sep-maria"]);
-      const next = keys[Number(e.key) - 1];
+      const row = DEMO_ROWS[selectedId];
+      const next = row && tabsFor(row)[Number(e.key) - 1];
       if (next) setTab(next);
     } else if (["j", "k", "n", "ArrowDown", "ArrowUp"].includes(e.key)) {
       navigateRows(e);
@@ -357,7 +358,6 @@ export function RebuildDemo() {
   }), [modalOpen, selectedId, view, panelMode, setPanelMode, cyclePanelMode, toggleChecked, setTab, navigateRows]);
 
   const selectedRow = DEMO_ROWS[selectedId];
-  const row = withIdentity(selectedRow ?? DEMO_ROWS["sep-maria"]);
 
   const openExample = useCallback(
     (id: string) => {
@@ -483,7 +483,7 @@ export function RebuildDemo() {
 
               {selectedRow ? (
                 <DemoLogPanel
-                  row={row}
+                  row={withIdentity(selectedRow)}
                   tab={tab}
                   onTab={setTab}
                   onSelect={select}

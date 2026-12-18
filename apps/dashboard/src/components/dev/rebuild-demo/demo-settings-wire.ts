@@ -524,7 +524,7 @@ export function submitSettingChanges(edits: SettingEdit[], storage: StorageMode)
   const applied = outcomes.filter((o) => o.state === "applied");
   const refused = outcomes.filter((o) => o.state === "refused");
 
-  if (refused.length > 0 && applied.length === 0) {
+  if (refused[0] && applied.length === 0) {
     return {
       state: "rejected",
       code: refused[0].code,

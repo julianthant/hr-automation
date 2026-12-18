@@ -341,7 +341,7 @@ export function projectRow(spec: DemoRowSpec, rawById: Map<string, DemoRowSpec>)
 
   const memberSpecs = (spec.memberIds ?? []).map((id) => rawById.get(id)).filter((m): m is DemoRowSpec => Boolean(m));
   const realMembers = memberSpecs.filter((m) => m.containment !== "rejected");
-  const rejectedCount = memberSpecs.length - realMembers.length;
+  const rejectedCount = (spec.memberIds?.length ?? 0) - realMembers.length;
   const status = spec.rowType === "group" ? rollupStatus(realMembers.map((m) => m.status), rejectedCount, spec.status) : spec.status;
 
   const rollupCounts = new Map<ProposedStatus, number>();
@@ -1489,8 +1489,7 @@ const SUMMER_PEOPLE: { name: string; eid: string; page: number; state: DemoRecor
   { name: "Felix Flores", eid: "10583127", page: 7, state: "ready" },
 ];
 
-function summerRecord(i: number): DemoRecord {
-  const p = SUMMER_PEOPLE[i];
+function summerRecord(p: (typeof SUMMER_PEOPLE)[number], i: number): DemoRecord {
   const base: DemoRecord = {
     id: `rec-${i}`,
     name: p.name,
@@ -1553,7 +1552,7 @@ function summerRecord(i: number): DemoRecord {
   return base;
 }
 
-const SUMMER_RECORDS: DemoRecord[] = SUMMER_PEOPLE.map((_, i) => summerRecord(i));
+const SUMMER_RECORDS: DemoRecord[] = SUMMER_PEOPLE.map(summerRecord);
 
 const PL_SUMMER_IDS = SUMMER_PEOPLE.map((_, i) => `pls-m-${i}`);
 
@@ -1802,8 +1801,7 @@ const FALL_PEOPLE: { name: string; eid: string; readOffset: number }[] = [
   { name: "Idris Balogun", eid: "10623664", readOffset: 1012 },
 ];
 
-function fallRecord(i: number): DemoRecord {
-  const p = FALL_PEOPLE[i];
+function fallRecord(p: (typeof FALL_PEOPLE)[number], i: number): DemoRecord {
   return {
     id: `frec-${i}`,
     name: p.name,
@@ -1838,7 +1836,7 @@ const ocrFall: DemoRowSpec = {
   startedAt: at("14:21:48"),
   liveText: "Reading forms — 5 of 9 people read",
   evidence: { confidence: "unknown" },
-  records: Array.from({ length: FALL_PEOPLE.length }, (_, i) => fallRecord(i)),
+  records: FALL_PEOPLE.map(fallRecord),
   outcome: { tone: "info", text: "Reading — each person appears on the row as the extraction reports them" },
   steps: [
     { label: "Split pages", state: "done", system: "i9", durationSec: 9, keyLines: ["9 pages · 9 carry a readable oath form"] },
@@ -1862,8 +1860,6 @@ const ocrFall: DemoRowSpec = {
   shots: [{ label: "Page 1 · Osei", kind: "form" }],
 };
 
-const OU_SIGNER_IDS = Array.from({ length: 6 }, (_, i) => `ou-s-${i}`);
-
 const OU_SIGNERS: { name: string; eid: string; status: ProposedStatus; startedAt?: string; durationSec?: number }[] = [
   { name: "Nadia Osei", eid: "10612004", status: "verifiedDone", startedAt: at("14:19:02"), durationSec: 28 },
   { name: "Ravi Chandran", eid: "10598337", status: "verifiedDone", startedAt: at("14:21:14"), durationSec: 31 },
@@ -1873,8 +1869,9 @@ const OU_SIGNERS: { name: string; eid: string; status: ProposedStatus; startedAt
   { name: "Marcus Boone", eid: "10577903", status: "queued" },
 ];
 
-function ouSigner(i: number): DemoRowSpec {
-  const s = OU_SIGNERS[i];
+const OU_SIGNER_IDS = OU_SIGNERS.map((_, i) => `ou-s-${i}`);
+
+function ouSigner(s: (typeof OU_SIGNERS)[number], i: number): DemoRowSpec {
   const done = s.status === "verifiedDone";
   const running = s.status === "running";
   const signedAt = s.startedAt && s.durationSec !== undefined ? plusSeconds(s.startedAt, s.durationSec) : undefined;
@@ -2181,11 +2178,11 @@ const wsBatch: DemoRowSpec = {
   shots: [],
 };
 
-const ecPacketMemberIds = Array.from({ length: 6 }, (_, i) => `ecp-m-${i}`);
-const EC_REJECTED_INDEX = 5;
+const EC_RELATIONSHIPS = ["spouse", "parent", "sibling", "partner", "parent", null];
+const ecPacketMemberIds = EC_RELATIONSHIPS.map((_, i) => `ecp-m-${i}`);
 
-function ecPacketMember(i: number): DemoRowSpec {
-  const rejected = i === EC_REJECTED_INDEX;
+function ecPacketMember(relationship: string | null, i: number): DemoRowSpec {
+  const rejected = relationship === null;
   const name = rejected ? "Page 7" : `${FIRST[(i * 9) % 25]} ${LAST[(i * 4) % 10]}`;
   const eid = `104${pad(41000 + i * 173, 5)}`;
   const startedAt = at(`11:${pad(31 + i, 2)}:${pad((i * 13) % 60, 2)}`);
@@ -2234,19 +2231,19 @@ function ecPacketMember(i: number): DemoRowSpec {
     startedAt,
     endedAt: plusSeconds(startedAt, 29 + i * 4),
     evidence: { receiptId: `rcpt-ec-m${pad(i, 3)}`, confidence: "verified" },
-    memberFact: `contact saved · ${["spouse", "parent", "sibling", "partner", "parent"][i]}`,
+    memberFact: `contact saved · ${relationship}`,
     outcome: { tone: "success", text: "Emergency contact saved and read back from UCPath" },
     steps: [
       { label: "Navigation", state: "done", system: "ucpath", durationSec: 8 },
       { label: "Fill form", state: "done", system: "ucpath", durationSec: 14 + i },
       { label: "Save", state: "done", system: "ucpath", durationSec: 7, hasShot: true },
     ],
-    lines: [{ ts, kind: "write", system: "ucpath", pills: [{ dir: "write", label: "contact", value: ["spouse", "parent", "sibling", "partner", "parent"][i] }], step: "Fill form" }],
-    data: [{ step: "Fill form", dir: "write", field: "Relationship", value: ["spouse", "parent", "sibling", "partner", "parent"][i], system: "ucpath", ts }],
+    lines: [{ ts, kind: "write", system: "ucpath", pills: [{ dir: "write", label: "contact", value: relationship }], step: "Fill form" }],
+    data: [{ step: "Fill form", dir: "write", field: "Relationship", value: relationship, system: "ucpath", ts }],
     receipt: {
       tone: "success",
       headline: "Done · contact saved",
-      lines: [{ label: "Relationship", value: ["spouse", "parent", "sibling", "partner", "parent"][i], verified: true }],
+      lines: [{ label: "Relationship", value: relationship, verified: true }],
     },
     shots: [{ label: "Saved contact", kind: "step" }],
   };
@@ -2490,8 +2487,7 @@ const obPacket: DemoRowSpec = {
   },
 };
 
-function plSummerMember(i: number): DemoRowSpec {
-  const p = SUMMER_PEOPLE[i];
+function plSummerMember(p: (typeof SUMMER_PEOPLE)[number], i: number): DemoRowSpec {
   const startedAt = at(`14:23:${pad(20 + i * 3, 2)}`);
   const blocked = p.state === "blocked";
   const ts = fmtClockSec(plusSeconds(startedAt, 4));
@@ -2786,8 +2782,7 @@ const SEP_LIST_PEOPLE = ["Grace Egan", "Hugo Flores", "Iris Garcia", "Jonah Hahn
 const SEP_LIST_IDS = SEP_LIST_PEOPLE.map((_, i) => `sep-l-${i}`);
 const SEP_LIST_STEPS = ["Kuali extraction", "Identity check", "Job summary", "Kronos search", "UCPath transaction", "Kuali finalization"];
 
-function sepListMember(i: number): DemoRowSpec {
-  const name = SEP_LIST_PEOPLE[i];
+function sepListMember(name: string, i: number): DemoRowSpec {
   const eid = `105${pad(30000 + i * 317, 5)}`;
   const startedAt = at(`13:5${i}:0${(i * 3) % 10}`);
   const ts = fmtClockSec(plusSeconds(startedAt, 30));
@@ -2973,8 +2968,7 @@ const VERIFY_PEOPLE: { name: string; eid: string; page: number; state: DemoRecor
 
 const PL_VERIFY_IDS = VERIFY_PEOPLE.map((_, i) => `plv-m-${i}`);
 
-function verifyRecord(i: number): DemoRecord {
-  const p = VERIFY_PEOPLE[i];
+function verifyRecord(p: (typeof VERIFY_PEOPLE)[number], i: number): DemoRecord {
   const incomplete = p.state === "warn";
   return {
     id: `vrec-${i}`,
@@ -3009,8 +3003,7 @@ function verifyRecord(i: number): DemoRecord {
   };
 }
 
-function plVerifyMember(i: number): DemoRowSpec {
-  const p = VERIFY_PEOPLE[i];
+function plVerifyMember(p: (typeof VERIFY_PEOPLE)[number], i: number): DemoRowSpec {
   const startedAt = at(`14:09:${pad(10 + i * 4, 2)}`);
   const ts = fmtClockSec(plusSeconds(startedAt, 3));
   return {
@@ -3101,7 +3094,7 @@ const ocrVerify: DemoRowSpec = {
   endedAt: at("14:09:31"),
   evidence: { receiptId: "rcpt-oc-9a15", confidence: "partial" },
   warnings: { count: 2, first: "page 2 — document list unreadable, Section 2 undated" },
-  records: VERIFY_PEOPLE.map((_, i) => verifyRecord(i)),
+  records: VERIFY_PEOPLE.map(verifyRecord),
   linkedGroup: { ids: PL_VERIFY_IDS, noun: "lookups", panel: "Person Lookup", groupId: "pl-verify" },
   outcome: {
     tone: "warning",
@@ -3474,12 +3467,12 @@ const RAW_ROWS: DemoRowSpec[] = [
     ...i9MemberIds.map((_, i) => i9Member(i)),
     ...oathMemberIds.map((_, i) => oathMember(i)),
     ...wsMemberIds.map((_, i) => wsMember(i)),
-    ...ecPacketMemberIds.map((_, i) => ecPacketMember(i)),
+    ...EC_RELATIONSHIPS.map(ecPacketMember),
     ecSingleMember,
-    ...OU_SIGNER_IDS.map((_, i) => ouSigner(i)),
-    ...SEP_LIST_IDS.map((_, i) => sepListMember(i)),
-    ...PL_SUMMER_IDS.map((_, i) => plSummerMember(i)),
-    ...PL_VERIFY_IDS.map((_, i) => plVerifyMember(i)),
+    ...OU_SIGNERS.map(ouSigner),
+    ...SEP_LIST_PEOPLE.map(sepListMember),
+    ...SUMMER_PEOPLE.map(plSummerMember),
+    ...VERIFY_PEOPLE.map(plVerifyMember),
   ],
 ].flat();
 
@@ -3487,10 +3480,17 @@ const RAW_BY_ID = new Map(RAW_ROWS.map((r) => [r.id, r]));
 
 export const DEMO_ROWS: Record<string, DemoRow> = Object.fromEntries(RAW_ROWS.map((spec) => [spec.id, projectRow(spec, RAW_BY_ID)]));
 
+function memberRows(ids: readonly string[]): DemoRow[] {
+  return ids.flatMap(id => {
+    const row = Object.hasOwn(DEMO_ROWS, id) ? DEMO_ROWS[id] : undefined;
+    return row ? [row] : [];
+  });
+}
+
 export function effectiveStatus(row: DemoRow): ProposedStatus {
   if (row.rowType !== "group") return row.status;
   const ids = row.memberIds ?? [];
-  const real = ids.map((id) => DEMO_ROWS[id]).filter((m) => m && m.containment !== "rejected");
+  const real = memberRows(ids).filter(m => m.containment !== "rejected");
   return rollupStatus(
     real.map((m) => m.status),
     ids.length - real.length,
@@ -3635,14 +3635,15 @@ export interface LinkedGroupSummary {
 export function linkedGroupSummary(row: DemoRow): LinkedGroupSummary | null {
   const g = row.linkedGroup;
   if (!g || g.ids.length === 0) return null;
-  const rows = g.ids.map((id) => DEMO_ROWS[id]).filter(Boolean);
-  if (rows.length === 0) return null;
+  const rows = memberRows(g.ids);
+  const [first] = rows;
+  if (!first || rows.length !== g.ids.length || (g.groupId !== undefined && !Object.hasOwn(DEMO_ROWS, g.groupId))) return null;
   const done = rows.filter((r) => r.status === "verifiedDone" || r.status === "doneWarnings").length;
   const label =
     rows.length === 1
-      ? `${g.noun} · ${PROPOSED_STATUS[effectiveStatus(rows[0])].label.toLowerCase()}`
+      ? `${g.noun} · ${PROPOSED_STATUS[effectiveStatus(first)].label.toLowerCase()}`
       : `${rows.length} ${g.noun} · ${done} done`;
-  return { total: rows.length, done, label, targetId: g.groupId ?? g.ids[0], panel: g.panel, noun: g.noun };
+  return { total: rows.length, done, label, targetId: g.groupId ?? first.id, panel: g.panel, noun: g.noun };
 }
 
 export interface SharedStepFill {
@@ -3655,17 +3656,19 @@ export interface SharedStepFill {
 
 export function sharedMemberPipeline(row: DemoRow): SharedStepFill[] | null {
   if (row.rowType !== "group") return null;
-  const members = (row.memberIds ?? []).map((id) => DEMO_ROWS[id]).filter((m) => m && m.containment !== "rejected");
-  if (members.length < 2) return null;
-  const shape = members[0].steps.map((s) => s.label);
+  const all = memberRows(row.memberIds ?? []);
+  const members = all.filter(m => m.containment !== "rejected");
+  const [first] = members;
+  if (!first || members.length < 2 || all.length !== row.memberIds?.length) return null;
+  const shape = first.steps.map((s) => s.label);
   if (shape.length === 0) return null;
   const identical = members.every((m) => m.steps.length === shape.length && m.steps.every((s, i) => s.label === shape[i]));
   if (!identical) return null;
   return shape.map((label, i) => ({
     label,
-    done: members.filter((m) => m.steps[i].state === "done").length,
-    running: members.filter((m) => m.steps[i].state === "current").length,
-    attention: members.filter((m) => m.steps[i].state === "waiting" || m.steps[i].state === "failed").length,
+    done: members.filter((m) => m.steps[i]?.state === "done").length,
+    running: members.filter((m) => m.steps[i]?.state === "current").length,
+    attention: members.filter((m) => m.steps[i]?.state === "waiting" || m.steps[i]?.state === "failed").length,
     total: members.length,
   }));
 }
@@ -3691,23 +3694,37 @@ const MEMBER_ATTENTION_RANK: Record<ProposedStatus, number> = {
   verifiedDone: 6,
 };
 
-export function orderedMemberIds(groupId: string): string[] {
-  const group = DEMO_ROWS[groupId];
-  if (!group?.memberIds) return [];
-  return [...group.memberIds].sort((a, b) => {
-    const ra = DEMO_ROWS[a];
-    const rb = DEMO_ROWS[b];
-    const rankA = ra.containment === "rejected" ? 5 : MEMBER_ATTENTION_RANK[ra.status];
-    const rankB = rb.containment === "rejected" ? 5 : MEMBER_ATTENTION_RANK[rb.status];
-    return rankA - rankB || a.localeCompare(b);
+export function orderedMembers(groupId: string): DemoRow[] {
+  const rows = memberRows(DEMO_ROWS[groupId]?.memberIds ?? []);
+  return rows.sort((a, b) => {
+    const rankA = a.containment === "rejected" ? 5 : MEMBER_ATTENTION_RANK[a.status];
+    const rankB = b.containment === "rejected" ? 5 : MEMBER_ATTENTION_RANK[b.status];
+    return rankA - rankB || a.id.localeCompare(b.id);
   });
 }
 
+export function orderedMemberIds(groupId: string): string[] {
+  return orderedMembers(groupId).map(row => row.id);
+}
+
+export function memberNavigation(row: DemoRow) {
+  if (!row.parentId) return null;
+  const siblings = orderedMemberIds(row.parentId);
+  const idx = siblings.indexOf(row.id);
+  if (idx < 0) return null;
+  const total = siblings.length;
+  const previous = siblings[(idx - 1 + total) % total];
+  const next = siblings[(idx + 1) % total];
+  if (previous === undefined || next === undefined) return null;
+  const attention = memberAttentionIds(row.parentId);
+  const nextAttention = attention.find(id => siblings.indexOf(id) > idx) ?? attention[0];
+  return { siblings, idx, total, previous, next, nextAttention };
+}
+
 export function memberAttentionIds(groupId: string): string[] {
-  return orderedMemberIds(groupId).filter((id) => {
-    const r = DEMO_ROWS[id];
-    return r.containment !== "rejected" && ATTENTION_STATUSES.includes(r.status);
-  });
+  return orderedMembers(groupId)
+    .filter(row => row.containment !== "rejected" && ATTENTION_STATUSES.includes(row.status))
+    .map(row => row.id);
 }
 
 export interface GroupCounts {
@@ -3723,8 +3740,7 @@ export interface GroupCounts {
 
 export function groupCounts(groupId: string): GroupCounts {
   const out: GroupCounts = { done: 0, running: 0, queued: 0, failed: 0, warnings: 0, waiting: 0, parked: 0, rejected: 0 };
-  for (const id of DEMO_ROWS[groupId]?.memberIds ?? []) {
-    const r = DEMO_ROWS[id];
+  for (const r of memberRows(DEMO_ROWS[groupId]?.memberIds ?? [])) {
     if (r.containment === "rejected") out.rejected += 1;
     else if (r.status === "verifiedDone") out.done += 1;
     else if (r.status === "doneWarnings") out.warnings += 1;

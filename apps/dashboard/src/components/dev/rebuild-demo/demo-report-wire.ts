@@ -13,7 +13,7 @@ export interface ReportSpan {
 
 export const REPORT_DAY_SPAN = "day";
 
-export function reportSpansForDay(day: string): ReportSpan[] {
+export function reportSpansForDay(day: string): [ReportSpan, ReportSpan] {
   return [
     { key: REPORT_DAY_SPAN, label: dayLabel(day), days: [day] },
     { key: "all", label: `Every day the tracker holds (${DEMO_DAYS.length})`, days: DEMO_DAYS },

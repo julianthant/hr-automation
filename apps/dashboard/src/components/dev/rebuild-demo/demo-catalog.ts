@@ -409,12 +409,16 @@ export const MEMBER_SHAPE = MEMBER_LIST_SHAPE;
 
 export function rowVariantSpec(row: DemoRow): RowVariantSpec {
   const key = rowVariantOf(row);
-  return ROW_VARIANTS.find((v) => v.key === key) ?? ROW_VARIANTS[0];
+  const spec = ROW_VARIANTS.find(entry => entry.key === key);
+  if (!spec) throw new Error("Unknown demo catalog key " + key);
+  return spec;
 }
 
 export function panelKindSpec(row: DemoRow): PanelKindSpec {
   const key = panelKind(row);
-  return PANEL_KINDS.find((p) => p.key === key) ?? PANEL_KINDS[0];
+  const spec = PANEL_KINDS.find(entry => entry.key === key);
+  if (!spec) throw new Error("Unknown demo catalog key " + key);
+  return spec;
 }
 
 export function rowsForVariant(key: RowVariant): DemoRow[] {

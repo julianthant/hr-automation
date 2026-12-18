@@ -521,7 +521,7 @@ export function useWorkflowPanelMode(): {
   }, []);
 
   const cycleMode = useCallback(() => {
-    setMode(PANEL_MODE_CYCLE[(PANEL_MODE_CYCLE.indexOf(mode) + 1) % PANEL_MODE_CYCLE.length]);
+    setMode(PANEL_MODE_CYCLE[(PANEL_MODE_CYCLE.indexOf(mode) + 1) % PANEL_MODE_CYCLE.length] ?? mode);
   }, [mode, setMode]);
 
   return { mode, setMode, cycleMode, opened };
@@ -808,7 +808,7 @@ export function DemoWorkflowWindow({
         const edge = e.shiftKey ? focusable[0] : focusable[focusable.length - 1];
         if (document.activeElement !== edge) return;
         e.preventDefault();
-        (e.shiftKey ? focusable[focusable.length - 1] : focusable[0]).focus();
+        (e.shiftKey ? focusable[focusable.length - 1] : focusable[0])?.focus();
       }}
       className={cn(
         "absolute left-[var(--ds-space-cozy)] flex flex-col overflow-hidden border",
@@ -1225,7 +1225,7 @@ function SessionCard({ s, tick }: { s: DemoSession; tick: number }) {
 }
 
 function AddWorkersDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [workflowId, setWorkflowId] = useState<DemoWorkflowId>(WORKER_SPAWN_WORKFLOWS[0].id);
+  const [workflowId, setWorkflowId] = useState<DemoWorkflowId | undefined>(WORKER_SPAWN_WORKFLOWS[0]?.id);
   const [count, setCount] = useScopedState(open, 1);
   const [result, setResult] = useScopedState<WorkerSpawnResult | null>(open, null);
 
@@ -1236,7 +1236,7 @@ function AddWorkersDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <div className="flex flex-col gap-[var(--ds-space-loose)]">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-[var(--ds-space-base)]">
               <Field label="Workflow">
-                <Select value={workflowId} onChange={e => { setWorkflowId(e.target.value as DemoWorkflowId); setResult(null); }}>
+                <Select value={workflowId} onChange={e => { setWorkflowId(WORKER_SPAWN_WORKFLOWS.find(w => w.id === e.target.value)?.id); setResult(null); }}>
                   {WORKER_SPAWN_WORKFLOWS.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.label}
@@ -1303,7 +1303,7 @@ function AddWorkersDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button variant="primary" onClick={() => setResult(planWorkerSpawn(workflowId, count))}>
+          <Button variant="primary" disabled={!workflowId} onClick={() => workflowId && setResult(planWorkerSpawn(workflowId, count))}>
             Start {count} {count === 1 ? "worker" : "workers"}
           </Button>
         </DialogFooter>

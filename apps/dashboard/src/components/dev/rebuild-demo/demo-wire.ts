@@ -290,7 +290,7 @@ export interface RosterFileWire {
   modifiedLabel: string;
 }
 
-export const DEMO_ROSTER_FILES: RosterFileWire[] = [
+export const DEMO_ROSTER_FILES: [RosterFileWire, ...RosterFileWire[]] = [
   { path: "UCSD_Roster_2026-07-25.xlsx", sizeLabel: "1.2 MB", modifiedLabel: "Jul 25, 6:02 AM" },
   { path: "UCSD_Roster_2026-07-18.xlsx", sizeLabel: "1.2 MB", modifiedLabel: "Jul 18, 6:01 AM" },
   { path: "RRSS_OT_Elections_2026-07-01.csv", sizeLabel: "34 KB", modifiedLabel: "Jul 1, 9:40 AM" },
@@ -313,7 +313,7 @@ const PERSON_LOOKUP_MODE_OPTIONS: StartChoiceOptionWire[] = [
 
 const ONBASE_DOC_TYPE_OPTIONS: StartChoiceOptionWire[] = [
   { value: "X_HR_Emergency Contact", label: "Emergency Contact", note: "Personnel Records — the one type wired end to end today." },
-  ...[
+  ...([
     ["X_HR_Benefits", "Benefits", "Payroll Records"],
     ["X_HR_Taxes", "Taxes", "Payroll Records"],
     ["X_HR_Awards and Honors", "Awards and Honors", "Personnel Records"],
@@ -337,7 +337,7 @@ const ONBASE_DOC_TYPE_OPTIONS: StartChoiceOptionWire[] = [
     ["X_HR_Timekeeping", "Timekeeping", "Personnel Records"],
     ["X_HR_Training", "Training", "Personnel Records"],
     ["X_HR_Work Schedule", "Work Schedule", "Personnel Records"],
-  ].map(([value, label, group]) => ({
+  ] satisfies [string, string, string][]).map(([value, label, group]) => ({
     value,
     label,
     note: group,
@@ -1499,18 +1499,18 @@ export function requireStartMethod(
     const value = values[gate.key] ?? gate.defaultValue;
     return method.visibleWhen.equals.includes(value);
   });
-  if (matching.length !== 1) {
+  if (matching.length !== 1 || !matching[0]) {
     throw new Error(`demo wire: ${kind} resolves to ${matching.length} methods for choices ${JSON.stringify(values)} — expected exactly one`);
   }
   return matching[0];
 }
 
-export function launcherStartMethods(capability: StartCapabilityWire): StartMethodWire[] {
-  const methods = capability.methods;
-  if (methods.length === 0) {
+export function launcherStartMethods(capability: StartCapabilityWire): [StartMethodWire, ...StartMethodWire[]] {
+  const [first, ...rest] = capability.methods;
+  if (!first) {
     throw new Error("demo wire: this start declares no launcher method");
   }
-  return methods;
+  return [first, ...rest];
 }
 
 export function defaultChoiceValues(capability: StartCapabilityWire): Record<string, string> {

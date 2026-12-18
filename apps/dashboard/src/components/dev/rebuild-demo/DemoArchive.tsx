@@ -369,14 +369,13 @@ function ArchiveTable({
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => (items[index].kind === "section" ? ARCHIVE_SECTION_PX : ARCHIVE_ROW_PX),
+    estimateSize: (index) => (items[index]?.kind === "section" ? ARCHIVE_SECTION_PX : ARCHIVE_ROW_PX),
     overscan: 12,
   });
-
   const windowed = virtualizer.getVirtualItems();
-  const before = windowed.length > 0 ? windowed[0].start : 0;
-  const after = windowed.length > 0 ? virtualizer.getTotalSize() - windowed[windowed.length - 1].end : 0;
-
+  const before = windowed[0]?.start ?? 0;
+  const last = windowed.at(-1);
+  const after = last ? virtualizer.getTotalSize() - last.end : 0;
   const head = (key: ArchiveSortKey) => ({
     sort: sort === key ? (dir === "asc" ? ("ascending" as const) : ("descending" as const)) : ("none" as const),
     onSort: () => onSort(key),
@@ -433,6 +432,7 @@ function ArchiveTable({
           )}
           {windowed.map((virtual) => {
             const item = items[virtual.index];
+            if (!item) return null;
             if (item.kind === "section") {
               const section = sections.find((s) => s.bumpId === item.bumpId);
               return (

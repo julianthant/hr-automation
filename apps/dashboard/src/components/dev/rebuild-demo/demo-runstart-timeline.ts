@@ -99,7 +99,7 @@ export function reconcileRunStartStage(
   const currentIndex = RUN_START_STAGE_ORDER.indexOf(current);
   for (let index = currentIndex - 1; index >= 0; index -= 1) {
     const candidate = RUN_START_STAGE_ORDER[index];
-    if (stages.some((stage) => stage.label === candidate)) return candidate;
+    if (candidate !== undefined && stages.some((stage) => stage.label === candidate)) return candidate;
   }
   return "Input";
 }

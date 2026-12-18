@@ -97,7 +97,8 @@ import {
   gateWaitSec,
   LIVE_SEQUENCE,
   memberAttentionIds,
-  orderedMemberIds,
+  memberNavigation,
+  orderedMembers,
   sharedMemberPipeline,
   type DemoDataPoint,
   type DemoLine,
@@ -526,7 +527,7 @@ function Timeline({ row, tick }: { row: DemoRow; tick: number }) {
 
 function SharedPipelineStrip({ row }: { row: DemoRow }) {
   const fills = sharedMemberPipeline(row);
-  if (!fills) return null;
+  if (!fills?.[0]) return null;
   return (
     <div className={cn("border-t px-[var(--ds-space-cozy)] py-[var(--ds-space-base)]", dsBorder.subtle)}>
       <div
@@ -870,16 +871,13 @@ function ReviewTab({
     () => records.flatMap((r) => buildRecordCorrections(r.id, r.fields, edits, agoSeconds(-tick))),
     [records, edits, tick],
   );
-  const correctionsFor = useCallback(
-    (recordId: string) => corrections.filter((c) => c.recordId === recordId),
-    [corrections],
-  );
   const approveAction = useMemo<ActionDescriptorWire | undefined>(
     () => actionsAt(row.actions, "review").find((a) => a.resolution?.startsWith("approve:")),
     [row.actions],
   );
 
-  if (records.length === 0) {
+  const rec = records[idx];
+  if (!rec) {
     return row.status === "failed" ? (
       <EmptyTab
         icon={TriangleAlert}
@@ -893,12 +891,13 @@ function ReviewTab({
     );
   }
 
-  const rec = records[Math.min(idx, records.length - 1)];
+  const correctionCount = corrections.filter(c => c.recordId === rec.id).length;
   const approvable = records.filter((r) => r.state !== "blocked");
   const blocked = records.length - approvable.length;
-  const readOnly = !row.reviewOf;
+  const readOnly = !row.reviewOf || !Object.hasOwn(DEMO_ROWS, row.reviewOf);
   const gaps = records.reduce((n, r) => n + r.checks.filter((c) => c.state !== "ok").length, 0);
   const nextFlagged = records.findIndex((r, i) => i > idx && r.state !== "ready");
+  const canApprove = approvable.length > 0 && records.every(r => reviewed.has(r.id) && Number.isSafeInteger(r.page) && r.page > 0);
   const mark = (set: ReadonlySet<string>, id: string) => new Set([...set, id]);
   const go = (n: number) => {
     setReviewed((s) => mark(s, rec.id));
@@ -953,8 +952,8 @@ function ReviewTab({
                 },
               })
             }
-            disabled={reviewed.size < records.length}
-            title={reviewed.size < records.length ? "Look at every person first" : approveAction.detail}
+            disabled={!canApprove}
+            title={!canApprove ? "Look at every person first" : approveAction.detail}
             className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-success/50 bg-success/15 px-2.5 py-1 text-[11px] font-semibold text-success outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
           >
             <CheckCircle2 aria-hidden className="size-3" />
@@ -1074,9 +1073,9 @@ function ReviewTab({
               </div>
             );
           })}
-          {correctionsFor(rec.id).length > 0 && (
+          {correctionCount > 0 && (
             <p className="mt-1.5 text-[11px] leading-relaxed text-warning">
-              {`${correctionsFor(rec.id).length} value${correctionsFor(rec.id).length === 1 ? "" : "s"} corrected by you. Approving files ${correctionsFor(rec.id).length === 1 ? "it" : "them"} as ${correctionsFor(rec.id).length === 1 ? "an operator correction" : "operator corrections"} in this run's evidence, beside what the page was read as.`}
+              {`${correctionCount} value${correctionCount === 1 ? "" : "s"} corrected by you. Approving files ${correctionCount === 1 ? "it" : "them"} as ${correctionCount === 1 ? "an operator correction" : "operator corrections"} in this run's evidence, beside what the page was read as.`}
             </p>
           )}
           {rec.fields.some((f) => f.warn) && (
@@ -1147,7 +1146,7 @@ function ReviewTab({
           <>
         <button
           type="button"
-          disabled={rec.state === "blocked"}
+          disabled={rec.state === "blocked" || !Number.isSafeInteger(rec.page) || rec.page < 1}
           onClick={() => {
             setApproved((s) => mark(s, rec.id));
             setReviewed((s) => mark(s, rec.id));
@@ -1171,10 +1170,10 @@ function ReviewTab({
         </button>
         {rec.state === "blocked" ? (
           <span className={cn(dsText.meta, "ml-auto text-[color:var(--ds-status-failed-fg)]")}>Excluded</span>
-        ) : correctionsFor(rec.id).length > 0 ? (
+        ) : correctionCount > 0 ? (
           <span className={cn(dsText.meta, "ml-auto text-[color:var(--ds-status-waiting-fg)]")}>
-            <span className={dsText.nums}>{correctionsFor(rec.id).length}</span>{" "}
-            correction{correctionsFor(rec.id).length === 1 ? "" : "s"} of yours
+            <span className={dsText.nums}>{correctionCount}</span>{" "}
+            correction{correctionCount === 1 ? "" : "s"} of yours
           </span>
         ) : null}
           </>
@@ -1242,18 +1241,16 @@ function PeopleTab({
 }) {
   const startFilter = memberAttentionIds(row.id).length > 0 ? "attention" : "all";
   const [filter, setFilter] = useScopedState<(typeof PEOPLE_FILTERS)[number]["key"]>(startFilter, startFilter);
-  const ordered = orderedMemberIds(row.id);
-  if (ordered.length === 0) {
-    return <ExtractedPeoplePreview row={row} onOpenPanel={onOpenPanel} />;
-  }
+  const ordered = orderedMembers(row.id);
   const attention = memberAttentionIds(row.id);
-  const shown = ordered.filter((id) => {
-    const m = DEMO_ROWS[id];
+  const first = attention[0] ?? ordered[0]?.id;
+  if (first === undefined) return <ExtractedPeoplePreview row={row} onOpenPanel={onOpenPanel} />;
+  const shown = ordered.filter(m => {
     if (filter === "all") return true;
-    if (filter === "attention") return attention.includes(id) || m.containment === "rejected";
+    if (filter === "attention") return attention.includes(m.id) || m.containment === "rejected";
     return m.status === "verifiedDone";
   });
-  const checkedCount = ordered.filter((id) => checkedIds.has(id)).length;
+  const checkedCount = ordered.filter(m => checkedIds.has(m.id)).length;
   const hasOutcomes = Boolean(row.workflow.memberOutcomes);
 
   return (
@@ -1289,7 +1286,7 @@ function PeopleTab({
         </span>
         <button
           type="button"
-          onClick={() => onSelect(attention[0] ?? ordered[0])}
+          onClick={() => onSelect(first)}
           className="ml-auto inline-flex items-center gap-1 rounded-md border border-primary/45 bg-primary/12 px-2 py-0.5 text-[10.5px] font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Review each person
@@ -1318,8 +1315,8 @@ function PeopleTab({
       </div>
 
       <div>
-        {shown.map((id) => {
-          const m = DEMO_ROWS[id];
+        {shown.map(m => {
+          const { id } = m;
           const rejected = m.containment === "rejected";
           const spec = MEMBER_ROW_ICON[m.status];
           const Icon = rejected ? CircleSlash : spec.icon;
@@ -1490,11 +1487,9 @@ function ConveyorHeader({
   onSelect: (id: string) => void;
   checkedIds: ReadonlySet<string>;
 }) {
-  const siblings = orderedMemberIds(row.parentId ?? "");
-  const idx = siblings.indexOf(row.id);
-  const attention = memberAttentionIds(row.parentId ?? "");
-  const nextAttention = attention.find((id) => siblings.indexOf(id) > idx) ?? attention[0];
-  const total = siblings.length;
+  const navigation = memberNavigation(row);
+  if (!navigation) return null;
+  const { siblings, idx, total, previous, next, nextAttention } = navigation;
   const checkedCount = siblings.filter((id) => checkedIds.has(id)).length;
   return (
     <>
@@ -1503,7 +1498,7 @@ function ConveyorHeader({
           tone="muted"
           icon={<ChevronLeft aria-hidden className="size-3.5" />}
           label="Previous member"
-          onClick={() => onSelect(siblings[(idx - 1 + total) % total])}
+          onClick={() => onSelect(previous)}
         />
         <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
           {idx + 1} of {total}
@@ -1512,7 +1507,7 @@ function ConveyorHeader({
           tone="muted"
           icon={<ChevronRight aria-hidden className="size-3.5" />}
           label="Next member"
-          onClick={() => onSelect(siblings[(idx + 1) % total])}
+          onClick={() => onSelect(next)}
         />
         <span className="ml-1 min-w-0 truncate text-[13px] font-semibold text-foreground">{row.title}</span>
         <StatusBadge status={row.status} label={row.containment === "rejected" ? "Rejected" : undefined} />

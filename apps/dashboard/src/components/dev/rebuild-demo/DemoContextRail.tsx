@@ -281,18 +281,18 @@ function DataSection({
   const applied = appliedCorrectionsFor(row.runId);
   const baseValue = (point: DemoDataPoint) => checkpointBaseValue(cp, point, held);
   const refreshedValue = (point: DemoDataPoint) =>
-    cp.correctedValues[point.field] === undefined && held >= cp.serverGeneration
-      ? cp.freshValues[point.field]
-      : undefined;
+    cp.correctedValues[point.field] === undefined && held >= cp.serverGeneration ? cp.freshValues[point.field] : undefined;
   const correctedFrom = (point: DemoDataPoint) =>
     cp.correctedValues[point.field] === undefined ? undefined : (applied?.observed[point.field] ?? point.value);
 
-  const changed = reads.filter((d) => edits[d.field] !== undefined && edits[d.field] !== baseValue(d));
+  const changed = reads.flatMap(d => {
+    const edit = Object.hasOwn(edits, d.field) ? edits[d.field] : undefined;
+    return edit !== undefined && edit !== baseValue(d) ? [{ ...d, edit }] : [];
+  });
 
   const submitSave = (generation: number) => {
-    if (!saveAction) return;
-    const payload: Record<string, string> = { expectedGeneration: String(generation) };
-    for (const d of changed) payload[d.field] = edits[d.field];
+    if (!saveAction || !changed.length) return;
+    const payload = { ...Object.fromEntries(changed.map(d => [d.field, d.edit])), expectedGeneration: String(generation) };
     const saved = changed.length;
     const result = onAction(row, { ...saveAction, payload });
     if (!result) return;
@@ -423,7 +423,7 @@ function DataSection({
                 {changed.map((d) => (
                   <span key={d.field} className={cn(dsText.meta, "flex flex-wrap items-center gap-[var(--ds-space-tight)]")}>
                     <span className="w-32 shrink-0 text-[color:var(--ds-fg-muted)]">{d.field}</span>
-                    <Chip label="yours">{edits[d.field]}</Chip>
+                    <Chip label="yours">{d.edit}</Chip>
                     <Chip label="server now">{cp.freshValues[d.field] ?? d.value}</Chip>
                     <button
                       type="button"

@@ -182,7 +182,7 @@ export function DemoExplorerPage({ onBack, onOpenSettings }: { onBack: () => voi
   );
 }
 
-export function defaultNode(graph: ExplorerGraph, overlay: ExplorerOverlay | null): ExplorerNode {
+export function defaultNode(graph: ExplorerGraph, overlay: ExplorerOverlay | null): ExplorerNode | undefined {
   if (!overlay) return graph.nodes[0];
   if (overlay.stoppedAtNodeId) {
     const stopped = graph.nodes.find((node) => node.id === overlay.stoppedAtNodeId);
@@ -357,7 +357,7 @@ function GraphPanel({
 
         <ol className="flex flex-col">
           {graph.nodes.map((graphNode, index) => {
-            const state = overlay?.nodes.find((n) => n.nodeId === graphNode.id);
+            const next = graph.nodes[index + 1];
             const boundaryStartsHere = graph.dryRunBoundaryNodeId === graphNode.id;
             const nodeLane = laneOf(graphNode);
             const laneStartsHere = nodeLane !== lane;
@@ -368,13 +368,13 @@ function GraphPanel({
                 {boundaryStartsHere && <DryRunBoundary />}
                 <GraphNodeRow
                   node={graphNode}
-                  overlay={state}
+                  overlay={overlay?.nodes.find(n => n.nodeId === graphNode.id)}
                   hasRun={Boolean(overlay)}
                   earlySkip={earlySkips.includes(graphNode.id)}
                   selected={graphNode.id === selectedNodeId}
                   onSelect={() => onSelectNode(graphNode.id)}
                 />
-                {index < graph.nodes.length - 1 && laneOf(graph.nodes[index + 1]) === nodeLane && (
+                {next && laneOf(next) === nodeLane && (
                   <Connector graph={graph} fromId={graphNode.id} />
                 )}
               </li>

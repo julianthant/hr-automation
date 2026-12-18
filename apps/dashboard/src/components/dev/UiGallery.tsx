@@ -35,7 +35,7 @@ import { CONTAINMENT_KINDS, PANEL_KINDS, ROLLUP_STEPS, ROW_VARIANTS } from "./re
 import { PROPOSED_STATUS, StatusBadge, type ProposedStatus } from "./rebuild-demo/demo-status";
 import { DEMO_ROWS, groupCounts } from "./rebuild-demo/demo-data";
 import { CommandResultFeed } from "./rebuild-demo/DemoActions";
-import { submitDemoCommand, type DemoCommandResult } from "./rebuild-demo/demo-commands";
+import { submitDemoCommand } from "./rebuild-demo/demo-commands";
 
 const NOOP = () => {};
 
@@ -169,7 +169,7 @@ function QueueRowsTab() {
         where="Packet Group Row — a single-page Emergency Contact upload"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["ec-single"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("ec-single")}
       </Specimen>
       <Specimen
         name="Compact list · first four then Show all"
@@ -178,7 +178,7 @@ function QueueRowsTab() {
         where="Packet Group Row · small Roster Group Row"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["oath-batch"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("oath-batch")}
       </Specimen>
       <Specimen
         name="Scroll well · Open all N"
@@ -187,7 +187,7 @@ function QueueRowsTab() {
         where="Roster Group Row — 18 typed work-study people"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["ws-batch"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("ws-batch")}
       </Specimen>
       <Specimen
         name="Status matrix · attention strip above"
@@ -196,7 +196,7 @@ function QueueRowsTab() {
         where="Roster Group Row — I-9 Check quarterly retention"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["i9-batch"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("i9-batch")}
       </Specimen>
 
       <Section
@@ -210,7 +210,7 @@ function QueueRowsTab() {
         where="Oath Signature · Emergency Contact · OnBase"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["oath-summer"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("oath-summer")}
       </Specimen>
       <Specimen
         name="Packet with a rejected page"
@@ -219,7 +219,7 @@ function QueueRowsTab() {
         where="Emergency Contact · I-9 Check · OnBase"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["ec-packet"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("ec-packet")}
       </Specimen>
       <Specimen
         name="Packet failed by its linked OCR run"
@@ -228,7 +228,7 @@ function QueueRowsTab() {
         where="OnBase · any packet-backed workflow"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["ob-packet"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("ob-packet")}
       </Specimen>
       <Specimen
         name="Document run with linked signers"
@@ -237,7 +237,7 @@ function QueueRowsTab() {
         where="Oath Upload"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["ou-packet"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("ou-packet")}
       </Specimen>
       <Specimen
         name="Write parked — unknown outcome"
@@ -246,7 +246,7 @@ function QueueRowsTab() {
         where="Separations · Onboarding · any workflow that writes"
         width={480}
       >
-        <DemoRowCard row={DEMO_ROWS["sep-rosa"]} state={STATIC_STATE} handlers={STATIC_HANDLERS} />
+        {sampleCard("sep-rosa")}
       </Specimen>
 
       <Section
@@ -1056,6 +1056,11 @@ function ControlsTab() {
   );
 }
 
+function sampleCard(id: string) {
+  const row = DEMO_ROWS[id];
+  return row && <DemoRowCard row={row} state={STATIC_STATE} handlers={STATIC_HANDLERS} />;
+}
+
 function ActionDescriptorTable({ rowId }: { rowId: string }) {
   const row = DEMO_ROWS[rowId];
   return (
@@ -1071,7 +1076,7 @@ function ActionDescriptorTable({ rowId }: { rowId: string }) {
           </tr>
         </thead>
         <tbody className="font-mono text-muted-foreground">
-          {row.actions.map((a) => (
+          {row?.actions.map((a) => (
             <tr key={a.key} className="border-t border-border/50">
               <td className="py-1 pr-3 text-foreground">{a.key}</td>
               <td className="py-1 pr-3">{a.kind === "command" ? a.command : "navigation"}</td>
@@ -1086,17 +1091,12 @@ function ActionDescriptorTable({ rowId }: { rowId: string }) {
   );
 }
 
-const SAMPLE_RESULTS: DemoCommandResult[] = [
-  ["onb-jordan", "hide"],
-  ["ws-priya", "bump"],
-  ["oath-batch", "retry"],
-]
-  .map(([rowId, key]) => {
-    const row = DEMO_ROWS[rowId];
-    const action = row.actions.find((a) => a.key === key);
-    return action ? submitDemoCommand(row, action) : null;
-  })
-  .filter((r): r is DemoCommandResult => r !== null);
+const SAMPLE_RESULTS = Object.entries({ "onb-jordan": "hide", "ws-priya": "bump", "oath-batch": "retry" })
+  .flatMap(([id, key]) => {
+    const row = DEMO_ROWS[id];
+    const action = row?.actions.find(a => a.key === key);
+    return row && action ? [submitDemoCommand(row, action)] : [];
+  });
 
 type TabKey = "rows" | "panels" | "sessions" | "controls";
 

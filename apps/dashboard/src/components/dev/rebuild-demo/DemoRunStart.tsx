@@ -399,8 +399,10 @@ function TypedInput({
 }
 
 function firstStartableId(label: string): DemoWorkflowId {
-  const byLabel = startableWorkflows().find((w) => w.label === label);
-  return (byLabel ?? startableWorkflows()[0]).id;
+  const choices = startableWorkflows();
+  const workflow = choices.find(w => w.label === label) ?? choices[0];
+  if (!workflow) throw new Error("No demo workflow can start");
+  return workflow.id;
 }
 
 function WorkflowTimeline({
@@ -524,7 +526,7 @@ function DemoRunModal({
   const initialWorkflowId = firstStartableId(panelWorkflowLabel);
   const initialCapability = requireStartCapability(DEMO_WORKFLOWS[initialWorkflowId]);
   const initialMethod = launcherStartMethods(initialCapability)[0];
-  const [workflowId, setWorkflowId] = useState<DemoWorkflowId>(() => firstStartableId(panelWorkflowLabel));
+  const [workflowId, setWorkflowId] = useState(initialWorkflowId);
   const [method, setMethod] = useState<StartMethodKind>(() => initialMethod.kind);
   const [choiceValues, setChoiceValues] = useState<Record<string, string>>(() => defaultChoiceValues(initialCapability));
   const [flagValues, setFlagValues] = useState<Record<string, boolean>>(() =>
@@ -537,18 +539,18 @@ function DemoRunModal({
   const [priority, setPriority] = useState<"interactive" | "bulk">("interactive");
   const [instances, setInstances] = useState<InstanceChoice>({});
   const [result, setResult] = useState<DemoEnqueueResult | null>(null);
-  const [selectedSteps, setSelectedSteps] = useState<string[]>(() =>
-    defaultSelectedSteps(initialCapability.timeline),
-  );
+  const [selectedSteps, setSelectedSteps] = useState(() => defaultSelectedSteps(initialCapability.timeline));
   const [replacementValues, setReplacementValues] = useState<Record<string, string>>({});
   const [customizeSteps, setCustomizeSteps] = useState(false);
   const [currentStage, setCurrentStage] = useState<RunStartStage["label"]>("Input");
-  const selectWorkflow = useCallback((next: DemoWorkflowId) => {
-    const capability = requireStartCapability(DEMO_WORKFLOWS[next]);
+  const selectWorkflow = useCallback((id: string) => {
+    const workflow = startableWorkflows().find(w => w.id === id);
+    if (!workflow) return;
+    const next = workflow.id;
+    const capability = requireStartCapability(workflow);
     const choices = defaultChoiceValues(capability);
-    const methods = launcherStartMethods(capability);
     setWorkflowId(next);
-    setMethod(methods[0].kind);
+    setMethod(launcherStartMethods(capability)[0].kind);
     setChoiceValues(choices);
     setFlagValues(defaultFlagValues(capability, choices));
     setText("");
@@ -627,20 +629,15 @@ function DemoRunModal({
         ? files.map((f) => `“${f.fileName}”`).join(", ")
         : workflow.label;
 
-  const methodBlockedReason =
-    methodWire.kind === "typed"
-      ? valid.length === 0
-        ? "Type at least one value."
-        : bad.length > 0
-          ? "Fix or remove the refused values first."
-          : null
-      : methodWire.kind === "upload"
-        ? files.length === 0
-          ? "Pick at least one document."
-          : null
-        : methodWire.kind === "spreadsheet" && !sheetId
-            ? "Pick a sheet."
-            : null;
+  const methodBlockedReason = (() => {
+    if (methodWire.kind === "typed") {
+      if (!valid.length) return "Type at least one value.";
+      if (bad.length) return "Fix or remove the refused values first.";
+    }
+    if (methodWire.kind === "upload" && (!plan.rows.length || files.length !== fileIds.length)) return "Pick at least one document.";
+    if (methodWire.kind === "spreadsheet" && !sheets.some(sheet => sheet.id === sheetId)) return "Pick a sheet.";
+    return null;
+  })();
   const blockedReason =
     methodBlockedReason ??
     (missingReplacement.length > 0
@@ -658,7 +655,8 @@ function DemoRunModal({
           ? blockedReason
           : null;
 
-  const start = useCallback(() => {
+  const start = () => {
+    if (blockedReason || currentStage !== "Confirm") return;
     setResult(
       submitDemoEnqueue({
         workflow: workflowId,
@@ -675,7 +673,7 @@ function DemoRunModal({
         activeConflictSubject: conflict?.label,
       }),
     );
-  }, [workflowId, builtContract, method, plan, policy, dryRun, duplicateCheck, crmCheck, instances, capability, choiceValues, scopeLabel, conflict]);
+  };
 
   const isHandoff = methodWire.kind === "spreadsheet";
   const changeCustomizeSteps = (next: boolean) => {
@@ -723,7 +721,7 @@ function DemoRunModal({
 
           <DialogBody className="@container flex flex-1 flex-col gap-[var(--ds-space-section)]">
             <Field label="Workflow" className="min-[768px]:hidden">
-              <Select value={workflowId} onChange={(event) => selectWorkflow(event.target.value as DemoWorkflowId)}>
+              <Select value={workflowId} onChange={(event) => selectWorkflow(event.target.value)}>
                 {startableWorkflows().map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}
               </Select>
             </Field>
@@ -987,7 +985,7 @@ function DemoRunModal({
             <Button
               variant="primary"
               icon={<FileSpreadsheet aria-hidden className={dsIcon.md} />}
-              disabled={!sheetId}
+              disabled={Boolean(blockedReason)}
               onClick={() => { onOpenChange(false); onOpenIntake(sheetId); }}
             >
               Open the intake…

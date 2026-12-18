@@ -104,11 +104,10 @@ export function contractTotals(graph: ExplorerGraph): { reads: number; writes: n
   return { reads, writes, files };
 }
 
-function chain(ids: string[]): ExplorerEdge[] {
-  const edges: ExplorerEdge[] = [];
-  for (let i = 0; i < ids.length - 1; i += 1) edges.push({ from: ids[i], to: ids[i + 1] });
-  return edges;
-}
+const chain = (ids: string[]): ExplorerEdge[] => ids.flatMap((to, index) => {
+  const from = ids[index - 1];
+  return from === undefined ? [] : [{ from, to }];
+});
 
 const PER_DOCUMENT = "Per document";
 const MULTI_DOCUMENT = "Multi-document start";
@@ -1481,7 +1480,7 @@ export const OLD_KRONOS_REPORTS_GRAPH: ExplorerGraph = {
   ],
 };
 
-export const EXPLORER_GRAPHS: ExplorerGraph[] = [
+export const EXPLORER_GRAPHS: [ExplorerGraph, ...ExplorerGraph[]] = [
   ONBOARDING_GRAPH,
   OATH_SIGNATURE_GRAPH,
   OATH_UPLOAD_GRAPH,

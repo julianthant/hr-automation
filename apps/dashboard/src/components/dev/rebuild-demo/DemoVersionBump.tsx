@@ -78,10 +78,9 @@ function BumpDialogBody({
   const [why, setWhy] = useState("");
   const [result, setResult] = useState<BumpResult | null>(null);
 
-  const title = plan.targets.length === 1 ? `Bump ${plan.targets[0].label}` : `Dashboard update — ${plural(plan.targets.length, "workflow")}`;
+  const title = plan.targets.length === 1 && plan.targets[0] ? `Bump ${plan.targets[0].label}` : `Dashboard update — ${plural(plan.targets.length, "workflow")}`;
   const parked = plan.blockers.filter((blocker) => blocker.status === "parked");
   const isMajor = kind === "major";
-
   return (
     <DialogContent size="xl" title={title} description={`${BUMP_SCOPE_LABEL[plan.scope]} · ${BUMP_SCOPE_NOTE[plan.scope]}`}>
       <DialogBody className="flex flex-col gap-[var(--ds-space-cozy)]">
@@ -258,6 +257,7 @@ function BumpDialogBody({
         <Button
           variant={isMajor && plan.blockers.length > 0 ? "danger" : "primary"}
           icon={isMajor && plan.blockers.length > 0 ? <ShieldAlert aria-hidden className={dsIcon.md} /> : undefined}
+          disabled={plan.targets.length === 0}
           onClick={() => setResult(submitVersionBump(plan, { what, why }))}
         >
           {isMajor

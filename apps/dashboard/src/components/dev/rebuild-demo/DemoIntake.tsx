@@ -327,7 +327,7 @@ export function DemoIntakeDialog({
             <Button
               variant="ghost"
               icon={<ArrowLeft aria-hidden className={dsIcon.md} />}
-              onClick={() => setStage(STAGE_ORDER[Math.max(0, STAGE_ORDER.indexOf(stage) - 1)])}
+              onClick={() => setStage(STAGE_ORDER[STAGE_ORDER.indexOf(stage) - 1] ?? stage)}
             >
               Back
             </Button>

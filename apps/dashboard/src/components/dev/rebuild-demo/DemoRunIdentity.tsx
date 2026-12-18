@@ -140,10 +140,10 @@ const DIFF_TONE: Record<DemoRerunDiffEntry["kind"], { label: string; tone: "neut
 export function RunSelector({ row }: { row: DemoRow }) {
   const lineage = row.lineage;
   const [idx, setIdx] = useState((lineage?.attempts.length ?? 1) - 1);
-  if (!lineage || lineage.attempts.length < 2) return null;
-
-  const attempts = lineage.attempts;
-  const attempt = attempts[Math.min(idx, attempts.length - 1)];
+  const attempts = lineage?.attempts ?? [];
+  const attempt = attempts[idx];
+  const prior = attempts.at(-2);
+  if (!lineage || !attempt || !prior) return null;
   const current = idx === attempts.length - 1;
   const duration = attemptDuration(attempt);
 
@@ -190,7 +190,7 @@ export function RunSelector({ row }: { row: DemoRow }) {
 
       {current && lineage.diff.length > 0 && (
         <div className="flex flex-col gap-[var(--ds-space-tight)] border-t border-[color:var(--ds-border-subtle)] px-[var(--ds-space-base)] py-[var(--ds-space-snug)]">
-          <SectionLabel>What changed since attempt #{attempts[attempts.length - 2].n}</SectionLabel>
+          <SectionLabel>What changed since attempt #{prior.n}</SectionLabel>
           {lineage.diff.map((d) => {
             const tone = DIFF_TONE[d.kind];
             const same = d.prior === d.current;

@@ -59,7 +59,7 @@ import {
   isSettledRow,
   linkedGroupSummary,
   visibleMemberIds,
-  orderedMemberIds,
+  orderedMemberIds, orderedMembers,
   sortDemoRows,
   type DemoRecord,
   type DemoRow,
@@ -383,7 +383,7 @@ function sublineFor(row: DemoRow): { tone: string; text: string } | null {
     return {
       tone: "text-[color:var(--ds-status-waiting-fg)]",
       text:
-        row.gate.kind === "identity" && row.gate.candidates
+        row.gate.kind === "identity" && row.gate.candidates?.[0] && row.gate.candidates[1]
           ? `${row.gate.title} — ${row.gate.candidates[0].name} vs ${row.gate.candidates[1].name}`
           : row.gate.title,
     };
@@ -1026,13 +1026,13 @@ const RECORD_STATE_ICON: Record<DemoRecord["state"], { icon: typeof CheckCircle2
 };
 
 function GroupMemberList({ row, state, handlers }: { row: DemoRow; state: DemoQueueState; handlers: DemoQueueHandlers }) {
-  const ids = orderedMemberIds(row.id);
+  const members = orderedMembers(row.id);
   const wellOpen = state.openWells.has(row.id);
-  const canExpand = ids.length > MEMBER_WELL_LINES;
-  const canOpenFullList = canViewAllMembers(ids.length);
+  const canExpand = members.length > MEMBER_WELL_LINES;
+  const canOpenFullList = canViewAllMembers(members.length);
   const counts = groupCounts(row.id);
-  const checkedCount = ids.filter((id) => state.checkedIds.has(id)).length;
-  const memberCount = ids.length;
+  const checkedCount = members.filter(m => state.checkedIds.has(m.id)).length;
+  const memberCount = members.length;
 
   const disclosures = (
     <>
@@ -1066,7 +1066,7 @@ function GroupMemberList({ row, state, handlers }: { row: DemoRow; state: DemoQu
     </>
   );
 
-  if (ids.length === 0) {
+  if (members.length === 0) {
     return null;
   }
 
@@ -1141,8 +1141,8 @@ function GroupMemberList({ row, state, handlers }: { row: DemoRow; state: DemoQu
         ) : undefined
       }
     >
-      {ids.map((id) => {
-        const m = DEMO_ROWS[id];
+      {members.map(m => {
+        const { id } = m;
         const spec = MEMBER_STATUS_ICON[m.status];
         return (
           <PersonLine
@@ -1169,7 +1169,7 @@ const DRILL_GRID = "grid grid-cols-[1rem_minmax(0,1fr)_var(--ds-w-member-eid)_va
 
 function DrillIn({ groupId, state, handlers }: { groupId: string; state: DemoQueueState; handlers: DemoQueueHandlers }) {
   const group = DEMO_ROWS[groupId];
-  const ids = orderedMemberIds(groupId);
+  const members = orderedMembers(groupId);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
@@ -1186,7 +1186,7 @@ function DrillIn({ groupId, state, handlers }: { groupId: string; state: DemoQue
           icon={<ArrowLeft aria-hidden className={dsIcon.md} />}
         />
         <span className={cn(dsText.title, "min-w-0 flex-1 [overflow-wrap:anywhere] font-semibold text-[color:var(--ds-fg)]")}>
-          {group.title}
+          {group?.title ?? "Group unavailable"}
         </span>
         <span className="relative ml-auto w-32 shrink-0">
           <Search
@@ -1222,7 +1222,7 @@ function DrillIn({ groupId, state, handlers }: { groupId: string; state: DemoQue
         <span />
         <span>Person</span>
         <span>EID</span>
-        <span>{memberDetailHeading(group)}</span>
+        <span>{group && memberDetailHeading(group)}</span>
         <span className="text-right">Took</span>
       </div>
       <div
@@ -1230,8 +1230,8 @@ function DrillIn({ groupId, state, handlers }: { groupId: string; state: DemoQue
         aria-label="Group members, attention first"
         className="min-h-0 flex-1 divide-y divide-[color:var(--ds-border-subtle)] overflow-y-auto"
       >
-        {ids.map((id) => {
-          const m = DEMO_ROWS[id];
+        {members.map(m => {
+          const { id } = m;
           const rejected = m.containment === "rejected";
           const spec = MEMBER_STATUS_ICON[m.status];
           const Icon = rejected ? SearchX : spec.icon;

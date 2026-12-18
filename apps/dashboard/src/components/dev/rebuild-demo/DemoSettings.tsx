@@ -157,7 +157,7 @@ function blurbOf(key: SettingsSectionKey): string {
   return found.blurb;
 }
 
-const HELP_SECTIONS: SectionSpec[] = [
+const HELP_SECTIONS: [SectionSpec, ...SectionSpec[]] = [
   {
     key: "keyboard",
     label: "Keyboard",
@@ -740,14 +740,14 @@ function SystemUrlsSection() {
 function StorageSection({ storage }: { storage: StorageMode }) {
   const snapshot = storageSnapshot(storage);
   const degraded = snapshot.mode === "read-only-degraded";
-  const newest = snapshot.backups[0];
+  const newest = snapshot.backups[0]?.ageLabel ?? "Unavailable";
   return (
     <Panel className="min-h-0 flex-1">
       <PanelHeader
         title="Storage health"
         subtitle="The tracker volume, the authority generation, and the backups a restore would use."
         icon={<Database aria-hidden className={dsIcon.lg} />}
-        meta={`newest backup ${newest.ageLabel}`}
+        meta={`newest backup ${newest}`}
       />
       <PanelBody className="flex flex-col gap-[var(--ds-space-cozy)] p-[var(--ds-space-cozy)]">
         <Banner tone={degraded ? "danger" : "success"} title={degraded ? "Read-only — degraded" : "Read-write — healthy"}>
@@ -782,7 +782,7 @@ function StorageSection({ storage }: { storage: StorageMode }) {
           <Card>
             <CardBody grow className="flex flex-col gap-[var(--ds-space-hair)]">
               <SectionLabel>Newest backup</SectionLabel>
-              <span className={cn(dsText.display, dsText.nums, "text-[color:var(--ds-fg)]")}>{newest.ageLabel}</span>
+              <span className={cn(dsText.display, dsText.nums, "text-[color:var(--ds-fg)]")}>{newest}</span>
               <CardBase className="pt-[var(--ds-space-hair)]">
                 <span className={cn(dsText.meta, "text-[color:var(--ds-fg-muted)]")}>
                   Integrity {degraded ? "last checked" : "verified"} {snapshot.integrityCheckedAt}.
@@ -883,8 +883,6 @@ export function DemoSettingsPage({
   const [result, setResult] = useState<SettingSaveResult | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
 
-  const section = SECTIONS.find((entry) => entry.key === active) ?? SECTIONS[0];
-
   const dirtyLeaves = useMemo(
     () => DEMO_SETTINGS.filter((leaf) => draft[leaf.key] !== undefined && draft[leaf.key] !== leaf.effective),
     [draft],
@@ -910,6 +908,8 @@ export function DemoSettingsPage({
     setDraft((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !appliedKeys.has(key))));
   }, [dirtyLeaves, draft, storage]);
 
+  const section = SECTIONS.find(entry => entry.key === active);
+  if (!section) return <Button onClick={onBack}>Back to the dashboard</Button>;
   return (
     <div className="flex min-h-0 flex-1">
       <nav

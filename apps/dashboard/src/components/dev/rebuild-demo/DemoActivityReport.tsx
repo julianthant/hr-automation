@@ -280,7 +280,7 @@ function Tile({
 
 function OutstandingRow({ bucket }: { bucket: OutstandingBucket }) {
   const first = bucket.rows[0];
-  return (
+  return first && (
     <TR>
       <TD>
         <StatusPill status={bucket.key} size="sm" />

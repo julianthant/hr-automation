@@ -1,3 +1,4 @@
+import { archiveFixture } from "./demo-archive-fixtures.js";
 import type { ProposedStatus } from "./demo-status";
 import type { DemoCommandResultState } from "./demo-commands";
 import type { DemoRow } from "./demo-data";
@@ -195,7 +196,7 @@ export function bumpTargetLabel(record: ChangeRecordWire): { text: string; appUp
     };
   }
   const names = record.workflowIds.map((id) => DEMO_WORKFLOWS[id].label);
-  if (names.length === 1) return { text: names[0], appUpdate: false, full: `${names[0]} only — no other workflow's version moved.` };
+  if (names.length === 1 && names[0] !== undefined) return { text: names[0], appUpdate: false, full: `${names[0]} only — no other workflow's version moved.` };
   return {
     text: plural(names.length, "workflow"),
     appUpdate: false,
@@ -1130,39 +1131,14 @@ function seeded(seed: number): () => number {
   };
 }
 
-const BULK_FIRST = ["Rowan", "Priya", "Malik", "Sofia", "Jonas", "Aisha", "Teodor", "Lena", "Kwame", "Ines", "Viktor", "Mei", "Odis", "Fatou", "Ansel", "Yara"];
-const BULK_LAST = ["Vaszary", "Okonkwo", "Lindqvist", "Marchetti", "Abergel", "Thackeray", "Nwosu", "Halvorsen", "Petrosyan", "Cardoso", "Bergstrom", "Adeyemi"];
-
-const BULK_SHAPES: {
-  workflowId: DemoWorkflowId;
-  version: number;
-  minor: number;
-  bumpId: string;
-  statuses: ProposedStatus[];
-}[] = [
-  { workflowId: "emergency-contact", version: 3, minor: 1, bumpId: "chg-ec-4", statuses: ["verifiedDone", "verifiedDone", "verifiedDone", "doneWarnings", "failed"] },
-  { workflowId: "separations", version: 6, minor: 0, bumpId: "chg-app-3-0", statuses: ["verifiedDone", "verifiedDone", "doneWarnings", "cancelled"] },
-  { workflowId: "onboarding", version: 4, minor: 2, bumpId: "chg-app-3-0", statuses: ["verifiedDone", "verifiedDone", "verifiedDone", "failed"] },
-  { workflowId: "work-study", version: 2, minor: 0, bumpId: "chg-app-3-0", statuses: ["verifiedDone", "doneWarnings"] },
-  { workflowId: "ocr", version: 8, minor: 0, bumpId: "chg-ocr-9", statuses: ["verifiedDone", "verifiedDone", "doneWarnings"] },
-  { workflowId: "oath-signature", version: 5, minor: 1, bumpId: "chg-app-3-0", statuses: ["verifiedDone", "verifiedDone", "cancelled"] },
-  { workflowId: "person-lookup", version: 3, minor: 0, bumpId: "chg-app-3-0", statuses: ["verifiedDone", "verifiedDone", "verifiedDone"] },
-  { workflowId: "i9-check", version: 1, minor: 0, bumpId: "chg-app-3-0", statuses: ["verifiedDone", "doneWarnings", "failed"] },
-];
-
-const BULK_MONTHS = ["Jul", "Jun", "May"];
-
 function bulkRun(index: number, rand: () => number): ArchivedRunWire {
-  const shape = BULK_SHAPES[index % BULK_SHAPES.length];
+  const { shape, name, status, month } = archiveFixture(index, rand);
   const workflow = DEMO_WORKFLOWS[shape.workflowId];
-  const first = BULK_FIRST[Math.floor(rand() * BULK_FIRST.length)];
-  const last = BULK_LAST[Math.floor(rand() * BULK_LAST.length)];
-  const name = `${first} ${last}`;
-  const status = shape.statuses[index % shape.statuses.length];
+  const [system] = workflow.systems;
+  if (!system) throw new Error("No archive system for " + workflow.id);
   const eid = String(10_700_000 + index * 7);
   const seconds = 18 + Math.floor(rand() * 2_000);
   const durationLabel = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-  const month = BULK_MONTHS[index % BULK_MONTHS.length];
   const day = 1 + (index % 27);
   const hour24 = 7 + (index % 10);
   const minute = index % 60;
@@ -1219,7 +1195,7 @@ function bulkRun(index: number, rand: () => number): ArchivedRunWire {
         ? []
         : [
             {
-              system: workflow.systems[0],
+              system,
               action: `${workflow.label} update for ${name}`,
               confirmation: `${workflow.code.toUpperCase()}-2026-${String(1000 + index).slice(-4)}`,
               instance: wroteToTest ? "test" : "prod",
@@ -1238,7 +1214,7 @@ function bulkRun(index: number, rand: () => number): ArchivedRunWire {
         ? { at: clock, level: "error", text: "The page did not reach the confirmation state before the step's budget." }
         : { at: clock, level: "write", text: `Filed and read back for ${eid}.` },
     ],
-    data: [{ direction: "read", field: "Employee ID", value: eid, system: workflow.systems[0], at: clock }],
+    data: [{ direction: "read", field: "Employee ID", value: eid, system, at: clock }],
     members: [],
     decisions: [],
     attempts: [{ ordinal: 1, traceId: trace, outcome: status, at: clock, note: failed ? "the only attempt" : "first and only attempt" }],
@@ -1517,7 +1493,8 @@ export function deriveBumpPlan(
   rows: DemoRow[],
   kind: BumpKind = "major",
 ): BumpPlanWire {
-  const ids = scope === "dashboard" ? (Object.keys(DEMO_WORKFLOWS) as DemoWorkflowId[]) : workflowIds;
+  const requested = scope === "dashboard" ? Object.values(DEMO_WORKFLOWS).map(workflow => workflow.id) : workflowIds;
+  const ids = requested.every(id => Object.hasOwn(DEMO_WORKFLOWS, id)) ? requested : [];
   const idSet = new Set<DemoWorkflowId>(ids);
   const scoped = rows.filter((r) => idSet.has(r.workflow.id));
 
@@ -1566,6 +1543,14 @@ export interface BumpResult {
 }
 
 export function submitVersionBump(plan: BumpPlanWire, changeRecord: { what: string; why: string }): BumpResult {
+  if (!plan.targets.length || plan.targets.some(target => !Object.hasOwn(DEMO_WORKFLOWS, target.workflowId))) {
+    return {
+      state: "rejected",
+      code: "missing-workflow",
+      headline: "Select a workflow to update",
+      detail: "No version changed and nothing was archived.",
+    };
+  }
   const targets = plan.targets.map((t) => `${t.label} ${t.from}→${t.to}`).join(", ");
 
   if (plan.kind === "major" && plan.blockers.length > 0) {

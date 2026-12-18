@@ -1421,7 +1421,7 @@ export function receiptInvariant(receipt: DemoRunReceipt): string | null {
     return `result "verified-done" with confidence "${receipt.confidence}" — a verdict this receipt cannot justify.`;
   }
   const unmet = receipt.verification.filter((v) => v.result !== "met");
-  if (unmet.length > 0) {
+  if (unmet[0]) {
     return `result "verified-done" with ${unmet.length} unmet or unverifiable criterion — ${unmet[0].criterion}.`;
   }
   if (receipt.members?.some((m) => m.readBack !== "verified")) {
@@ -1443,14 +1443,14 @@ export function receiptFor(row: DemoRow): DemoRunReceipt | null {
 
   const members = memberConfirmations
     ? (row.memberIds ?? [])
-        .map((memberId) => ({ memberId, member: DEMO_ROWS[memberId] }))
-        .filter((m) => Boolean(m.member) && m.member.containment !== "rejected")
-        .map(({ memberId, member }) => {
-          const authored = memberConfirmations[memberId];
+        .flatMap((memberId) => {
+          const member = Object.hasOwn(DEMO_ROWS, memberId) ? DEMO_ROWS[memberId] : undefined;
+          if (member?.containment === "rejected") return [];
+          const authored = member && memberConfirmations[memberId];
           return {
             rowId: memberId,
-            name: member.title,
-            eid: member.eid,
+            name: member?.title ?? "Missing member",
+            eid: member?.eid,
             confirmation: authored?.confirmation,
             readBack: authored?.readBack ?? "unverified",
             note: authored?.note ?? (authored ? undefined : "no confirmation recorded for this member"),

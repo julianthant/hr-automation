@@ -41,6 +41,11 @@ export function pushPlace(history: DemoNavHistory, place: DemoNavPlace): DemoNav
   return { places, index: places.length - 1 };
 }
 
+export function selectTab(history: DemoNavHistory, tab: string): DemoNavHistory {
+  const place = currentPlace(history);
+  return place ? pushPlace(history, { ...place, tab }) : history;
+}
+
 export function selectPlace(
   history: DemoNavHistory, workflow: string, rowId: string, rowWorkflow: string | undefined, tab: string | null,
 ) {
