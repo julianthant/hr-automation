@@ -91,9 +91,7 @@ async function dismissStaySignedIn(page: Page): Promise<void> {
         label: "sharepoint kmsi no button",
         timeout: 3_000,
       });
-    } catch {
-      /* kmsi prompt may have already dismissed — safe to ignore */
-    }
+    } catch (ignored) { void ignored; }
     // Wait for the KMSI → SharePoint redirect to land.
     await page.waitForLoadState("domcontentloaded", { timeout: 10_000 }).catch(() => {});
   }

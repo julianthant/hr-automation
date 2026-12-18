@@ -232,9 +232,7 @@ async function fillOathDateAndCapture(
       ctx.oathDate = value;
       log.step(`Oath date on form: ${value}`);
     }
-  } catch {
-    /* best-effort — handler falls back to input.date / today */
-  }
+  } catch (ignored) { void ignored; }
 }
 
 async function clickOk(page: Page, frame: FrameLocator): Promise<void> {

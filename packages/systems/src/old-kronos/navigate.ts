@@ -393,9 +393,7 @@ export async function clickGoToReports(
         await page.waitForTimeout(2_000);
         return true;
       }
-    } catch {
-      // Continue to next dropdown
-    }
+    } catch (ignored) { void ignored; }
   }
 
   // Strategy 3: Sidebar Reports link

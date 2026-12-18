@@ -140,7 +140,7 @@ async function validateAndRecordTracker(
     ));
   } else {
     log.error(prefixed(`${employeeId} -> MISMATCH: ${verified} — deleting wrong PDF`));
-    try { await (await import("fs/promises")).unlink(dest); } catch { /* ignore */ }
+    try { await (await import("fs/promises")).unlink(dest); } catch (ignored) { void ignored; }
     await writeTracker(TRACKER_PATH, buildTrackerRow(
       employeeId, employeeName, "Failed", `Mismatch: ${verified}`,
     ));

@@ -98,9 +98,7 @@ export function App() {
     setQueueSortMode(mode);
     try {
       localStorage.setItem(QUEUE_SORT_STORAGE_KEY, mode);
-    } catch {
-      /* ignore */
-    }
+    } catch (ignored) { void ignored; }
   }, []);
 
   const meta = useWorkflow(workflow);

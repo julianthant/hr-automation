@@ -679,16 +679,12 @@ export async function createDelegationRuntime(
       try {
         const { mkdirSync } = await import("node:fs");
         mkdirSync(uploadsDir, { recursive: true });
-      } catch {
-        /* best-effort */
-      }
+      } catch (ignored) { void ignored; }
     }
     try {
       const { writeFileSync } = await import("node:fs");
       writeFileSync(ocrInput.rosterPath!, "");
-    } catch {
-      /* best-effort */
-    }
+    } catch (ignored) { void ignored; }
     await enqueue("ocr", ocrInput as unknown as Partial<GatedInput> & { id?: string }, {
       runId,
       itemId: sessionId,
@@ -856,14 +852,10 @@ export async function createDelegationRuntime(
     await Promise.allSettled(daemons.map((d) => d.runPromise));
     try {
       closeStateDbForTests(trackerDir);
-    } catch {
-      /* best-effort */
-    }
+    } catch (ignored) { void ignored; }
     try {
       rmSync(trackerDir, { recursive: true, force: true });
-    } catch {
-      /* best-effort */
-    }
+    } catch (ignored) { void ignored; }
   };
 
   return {

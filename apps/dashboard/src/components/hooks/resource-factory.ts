@@ -65,9 +65,7 @@ export function createPolledResource<T>(config: PolledResourceConfig<T>): Polled
     try {
       const next = await config.fetcher(request.signal);
       if (!request.signal.aborted) publish(next);
-    } catch {
-      // best-effort — leave the previous value in place on transient errors.
-    } finally {
+    } catch (ignored) { void ignored; } finally {
       if (pending === request) pending = undefined;
     }
   }

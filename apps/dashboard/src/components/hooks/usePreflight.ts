@@ -25,10 +25,7 @@ export async function prepareDashboard(signal: AbortSignal) {
     try {
       if (sessionStorage.getItem(SS_KEY) === sig) return;
       sessionStorage.setItem(SS_KEY, sig);
-    } catch {
-      // sessionStorage may be blocked (private mode) — fall through
-      // and just toast every reload in that case.
-    }
+    } catch (ignored) { void ignored; }
 
     toast.warning(
       `Startup check: ${failed.length} issue${failed.length === 1 ? "" : "s"} found`,

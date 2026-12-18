@@ -83,7 +83,7 @@ export function buildOcrReocrWholePdfHandler(opts: ReocrWholePdfHandlerOpts = {}
             const rp = e.data?.rosterPath;
             if (rp) capturedRosterPath = rp;
           }
-        } catch { /* tolerate */ }
+        } catch (ignored) { void ignored; }
       }
       if (!row) return { kind: "missing", value: { ok: false, error: "OCR row not found" } };
       const formType = row.data?.formType;

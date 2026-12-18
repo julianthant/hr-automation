@@ -47,9 +47,7 @@ export function TerminalDrawerProvider({ children }: { children: ReactNode }) {
     setOpen(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* private mode / quota */
-    }
+    } catch (ignored) { void ignored; }
   }, []);
 
   // Cmd+J / Ctrl+J global toggle — VSCode/JetBrains convention. Skip when an

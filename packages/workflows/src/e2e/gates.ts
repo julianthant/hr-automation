@@ -68,9 +68,7 @@ export function consumeFailGate(opts: {
   if (!existsSync(path)) return false;
   try {
     rmSync(path, { force: true });
-  } catch {
-    /* best-effort — if the unlink races the driver, the throw still fires once */
-  }
+  } catch (ignored) { void ignored; }
   return true;
 }
 

@@ -237,8 +237,6 @@ export function readStoredQueueSortMode(): QueueSortMode {
   try {
     const raw = localStorage.getItem(QUEUE_SORT_STORAGE_KEY);
     if (raw && isQueueSortMode(raw)) return raw;
-  } catch {
-    /* ignore */
-  }
+  } catch (ignored) { void ignored; }
   return DEFAULT_QUEUE_SORT_MODE;
 }

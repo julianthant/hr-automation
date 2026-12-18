@@ -62,9 +62,7 @@ async function collectSSE(
         splitAt = buffered.indexOf("\n\n");
       }
     }
-  } catch {
-    // AbortError or any read error — return whatever we gathered.
-  } finally {
+  } catch (ignored) { void ignored; } finally {
     controller.abort();
   }
   return messages;

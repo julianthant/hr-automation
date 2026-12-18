@@ -118,9 +118,7 @@ function readRunRows(trackerDir: string, workflow: string, runId: string): Track
       try {
         const row = JSON.parse(line) as TrackerRowLite;
         if (row.runId === runId) out.push(row);
-      } catch {
-        /* skip a malformed line */
-      }
+      } catch (ignored) { void ignored; }
     }
   }
   return out;

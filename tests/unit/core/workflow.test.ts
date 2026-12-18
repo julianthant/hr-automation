@@ -268,7 +268,7 @@ test('runWorkflow: installs SIGINT handler during handler execution', async () =
 test('runWorkflow: does NOT install SIGINT when trackerStub is false (tracker owns it)', async (t) => {
   const tmp = mkdtempSync(join(tmpdir(), 'sigint-dedup-'))
   t.onTestFinished(() => {
-    try { rmSync(tmp, { recursive: true, force: true }) } catch { /* ignore */ }
+    try { rmSync(tmp, { recursive: true, force: true }) } catch (ignored) { void ignored; }
   })
 
   const name = `sigint-dedup-${Date.now()}`
@@ -307,7 +307,7 @@ test('runWorkflow: does NOT install SIGINT when trackerStub is false (tracker ow
 test('runWorkflow: mirrors tracker-enabled in-process runs into SQLite control state', async (t) => {
   const tmp = mkdtempSync(join(tmpdir(), 'workflow-in-process-sqlite-'))
   t.onTestFinished(() => {
-    try { rmSync(tmp, { recursive: true, force: true }) } catch { /* ignore */ }
+    try { rmSync(tmp, { recursive: true, force: true }) } catch (ignored) { void ignored; }
   })
 
   const wf = defineWorkflow({

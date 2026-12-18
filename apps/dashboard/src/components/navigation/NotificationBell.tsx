@@ -91,9 +91,7 @@ function readNumber(key: string): number {
 function writeNumber(key: string, value: number): void {
   try {
     localStorage.setItem(key, String(value));
-  } catch {
-    /* ignore localStorage errors */
-  }
+  } catch (ignored) { void ignored; }
 }
 
 function RerunButton({ workflow, id, runId, close }: {

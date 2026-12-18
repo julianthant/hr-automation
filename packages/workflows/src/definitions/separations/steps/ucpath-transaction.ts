@@ -293,9 +293,7 @@ export async function runUcpathTransaction(
     if (ctx.isBatch) {
       try {
         await navigateToSmartHR(ucpathPage);
-      } catch {
-        // Non-fatal — the between-items reset will retry
-      }
+      } catch (ignored) { void ignored; }
     }
   } finally {
     log.step(

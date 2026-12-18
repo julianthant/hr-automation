@@ -24,9 +24,7 @@ export function useRecentOpIds(): { recentIds: string[]; pushRecent: (id: string
       const next = [id, ...prev.filter((x) => x !== id)].slice(0, MAX);
       try {
         window.localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        /* private mode / quota — recents are a nicety, not load-bearing */
-      }
+      } catch (ignored) { void ignored; }
       return next;
     });
   }, []);

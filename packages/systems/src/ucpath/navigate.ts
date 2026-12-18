@@ -39,9 +39,7 @@ export async function waitForPeopleSoftProcessing(
 
     // Spinner appeared -- wait for it to disappear
     await probe.waitFor({ state: "hidden", timeout: timeoutMs });
-  } catch {
-    // Spinner did not appear or already disappeared -- that is fine
-  }
+  } catch (ignored) { void ignored; }
 }
 
 export async function collapseSidebar(

@@ -27,9 +27,7 @@ async function clickInFrames(
           log.step(`Clicked '${sel}' in '${f.name()}'`);
           return true;
         }
-      } catch {
-        // Frame detached or selector invalid
-      }
+      } catch (ignored) { void ignored; }
     }
   }
   return false;
@@ -66,9 +64,7 @@ async function jsClickText(
         log.step(`JS clicked '${text}' in '${f.name()}'`);
         return true;
       }
-    } catch {
-      // Frame detached
-    }
+    } catch (ignored) { void ignored; }
   }
   return false;
 }
@@ -105,9 +101,7 @@ async function collectReportRowIds(page: Page): Promise<Set<string>> {
         return result;
       });
       for (const id of rowIds) ids.add(id);
-    } catch {
-      // Frame detached
-    }
+    } catch (ignored) { void ignored; }
   }
   return ids;
 }
@@ -218,9 +212,7 @@ export async function waitForReportAndDownload(
           }
           break;
         }
-      } catch {
-        // Frame detached
-      }
+      } catch (ignored) { void ignored; }
     }
 
     if (myRowId) break;
@@ -316,9 +308,7 @@ async function downloadReportRow(
   try {
     page.removeListener("download", downloadHandler);
     page.context().removeListener("page", newPageHandler);
-  } catch {
-    // Listeners may already be removed
-  }
+  } catch (ignored) { void ignored; }
 
   if (downloadCaptured) {
     log.step(`Download: captured via Playwright download event`);
@@ -368,9 +358,7 @@ async function downloadReportRow(
         log.success(`[${employeeId}] SAVED: ${dest}`);
         return true;
       }
-    } catch {
-      // Directory may not exist
-    }
+    } catch (ignored) { void ignored; }
   }
 
   log.error(`[${employeeId}] Could not find downloaded file`);

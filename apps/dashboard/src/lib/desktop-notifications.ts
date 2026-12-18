@@ -35,9 +35,7 @@ export function writeNotifySettings(settings: NotifySettings): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    /* ignore quota / private-mode errors */
-  }
+  } catch (ignored) { void ignored; }
 }
 
 export function notificationsSupported(): boolean {
@@ -76,7 +74,5 @@ export function fireDesktopNotification(opts: {
       opts.onClick?.();
       n.close();
     };
-  } catch {
-    /* construction can throw on some platforms — never let it break streaming */
-  }
+  } catch (ignored) { void ignored; }
 }

@@ -143,9 +143,7 @@ export function checkTsx(cwd: string = process.cwd()): CheckResult {
         message: `found on PATH at ${out.split("\n")[0]}`,
       };
     }
-  } catch {
-    /* fall through */
-  }
+  } catch (ignored) { void ignored; }
   return {
     name: "tsx",
     status: "fail",
@@ -196,9 +194,7 @@ export function checkPlaywrightBrowsers(
           message: `chromium installed in ${dir}`,
         };
       }
-    } catch {
-      /* unreadable dir — continue to next candidate */
-    }
+    } catch (ignored) { void ignored; }
   }
   return {
     name: "Playwright chromium",
@@ -289,9 +285,7 @@ export function checkJq(): CheckResult {
         message: `found at ${out.split("\n")[0]}`,
       };
     }
-  } catch {
-    /* not found */
-  }
+  } catch (ignored) { void ignored; }
   return {
     name: "jq (optional)",
     status: "warn",

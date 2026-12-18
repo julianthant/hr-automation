@@ -114,9 +114,7 @@ export async function validateAndClean(
     log.step(`[${employeeId}] PDF contains no data — deleting`);
     try {
       await unlink(filepath);
-    } catch {
-      // File may not exist
-    }
+    } catch (ignored) { void ignored; }
   }
 
   return { valid };

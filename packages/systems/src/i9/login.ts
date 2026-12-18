@@ -130,9 +130,7 @@ export async function dismissTrainingNotification(page: Page): Promise<void> {
   if (isTrainingUrl) {
     try {
       await dismissBtn.waitFor({ state: "visible", timeout: 10_000 });
-    } catch {
-      // not visible within 10s
-    }
+    } catch (ignored) { void ignored; }
   }
 
   const isVisible = await dismissBtn.isVisible().catch(() => false);

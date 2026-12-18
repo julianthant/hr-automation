@@ -731,10 +731,7 @@ export function useWorkflowPanelMode(): {
     setModeState(next);
     try {
       window.localStorage.setItem(PANEL_MODE_STORAGE_KEY, next);
-    } catch {
-      // Same as above: an unwritable store loses the preference for next time,
-      // which is not a reason to refuse the operator this one.
-    }
+    } catch (ignored) { void ignored; }
   }, []);
 
   const cycleMode = useCallback(() => {

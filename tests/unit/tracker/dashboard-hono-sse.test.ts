@@ -101,9 +101,7 @@ async function readSseMessages(
     cancel: async () => {
       try {
         await reader.cancel();
-      } catch {
-        /* already canceled */
-      }
+      } catch (ignored) { void ignored; }
     },
   };
 }

@@ -134,9 +134,7 @@ async function collectHubEnvelopes(
         splitAt = buffered.indexOf("\n\n");
       }
     }
-  } catch {
-    // AbortError or timeout — return what we have.
-  } finally {
+  } catch (ignored) { void ignored; } finally {
     controller.abort();
   }
   return envelopes;

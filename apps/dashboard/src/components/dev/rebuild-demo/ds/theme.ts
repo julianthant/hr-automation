@@ -99,10 +99,7 @@ export function useDemoTheme(): {
     setThemeState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Persistence is best-effort and not load-bearing: the selection still
-      // applies for this session. Nothing downstream reads it back as truth.
-    }
+    } catch (ignored) { void ignored; }
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -110,9 +107,7 @@ export function useDemoTheme(): {
       const next: DemoTheme = current === "dark" ? "light" : "dark";
       try {
         window.localStorage.setItem(STORAGE_KEY, next);
-      } catch {
-        /* see setTheme */
-      }
+      } catch (ignored) { void ignored; }
       return next;
     });
   }, []);

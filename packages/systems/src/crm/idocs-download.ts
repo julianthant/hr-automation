@@ -237,9 +237,7 @@ async function findCrmIdocsViewerInfo(page: Page, timeoutMs = 30_000): Promise<C
           const numDocsText = await idocsViewer.numDocs(frame).textContent({ timeout: 1000 });
           const match = numDocsText?.match(/\d+/);
           if (match) count = Number(match[0]);
-        } catch {
-          // ignore DOM fallback error
-        }
+        } catch (ignored) { void ignored; }
       }
       if (hash) return { hash, totalDocs: count };
     }

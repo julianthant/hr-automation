@@ -33,9 +33,7 @@ async function waitForContactPagePostback(page: Page, timeoutMs = 3_000): Promis
     const probe = page.locator(processingSelector).first(); // allow-inline-selector
     await probe.waitFor({ state: "visible", timeout: 800 });
     await probe.waitFor({ state: "hidden", timeout: timeoutMs });
-  } catch {
-    // Spinner did not appear or already disappeared — fine.
-  }
+  } catch (ignored) { void ignored; }
 }
 
 
@@ -460,7 +458,5 @@ export async function extractEmployeeName(
     if (match && match[1]) {
       ctx.employeeName = match[1].trim();
     }
-  } catch {
-    // Best-effort
-  }
+  } catch (ignored) { void ignored; }
 }

@@ -89,7 +89,7 @@ export async function runTransactionCheck(
     // can see exactly what the check found (the TER row + its status).
     try {
       await ctx.screenshot({ kind: "form", label: "transaction-check-ss-smart-hr", systems: ["ucpath"] });
-    } catch { /* best-effort */ }
+    } catch (ignored) { void ignored; }
 
     const status = ter.found ? ter.approvalStatus.trim().toLowerCase() : "";
 

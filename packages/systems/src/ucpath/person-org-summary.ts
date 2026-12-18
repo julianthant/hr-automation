@@ -348,9 +348,7 @@ async function clickEmploymentInstancesViewAllIfPresent(page: Page, frame: Frame
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       await waitForPeopleSoftProcessing(frame);
     }
-  } catch {
-    // Detail page may already show all employment instances.
-  }
+  } catch (ignored) { void ignored; }
 
   const after = await extractAssignmentRowsFromBody(frame);
   if (after.length > before.length) {
@@ -583,9 +581,7 @@ async function extractResults(page: Page, frame: FrameLocator): Promise<EidResul
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       await waitForPeopleSoftProcessing(frame);
     }
-  } catch {
-    // View All not present or already showing all
-  }
+  } catch (ignored) { void ignored; }
 
   // Check if results table exists before extracting
   const tableLocator = personOrgSummary.resultsTable(frame);
@@ -744,9 +740,7 @@ async function returnToSearch(page: Page, frame: FrameLocator, needsViewAll: boo
         await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
         await waitForPeopleSoftProcessing(frame);
       }
-    } catch {
-      // View All may not be present
-    }
+    } catch (ignored) { void ignored; }
   }
 }
 
@@ -958,17 +952,13 @@ export async function searchByEid(
       timeout: 5_000,
       label: "ucpath person org clear last name",
     });
-  } catch {
-    // Form may have re-rendered; carry on.
-  }
+  } catch (ignored) { void ignored; }
   try {
     await safeFill(personOrgSummary.nameInput(frame), "", {
       timeout: 5_000,
       label: "ucpath person org clear name",
     });
-  } catch {
-    /* same */
-  }
+  } catch (ignored) { void ignored; }
 
   const emplIdInput = personOrgSummary.emplIdInput(frame);
   await safeFill(emplIdInput, "", {

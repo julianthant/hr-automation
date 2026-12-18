@@ -158,7 +158,7 @@ test('withBatchLifecycle: body throws after partial markTerminated → only un-t
         throw new Error('mid-batch explode')
       },
     )
-  } catch { /* expected */ }
+  } catch (ignored) { void ignored; }
 
   const entries = readTracker(dir, 'partialfail')
   // Only item c should have a failed row written by the fanout.

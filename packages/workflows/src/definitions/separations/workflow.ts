@@ -986,7 +986,7 @@ export const separationsWorkflow = defineWorkflow({
         // target row stays centered from scrollNewKronosTimecardToDate above.
         centerSelector: '.ui-grid-viewport',
       });
-    } catch { /* best-effort */ }
+    } catch (ignored) { void ignored; }
 
     // Early-populate separationDate so the dashboard shows it as soon as
     // date reconciliation completes (not only after the transaction submits).

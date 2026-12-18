@@ -77,9 +77,7 @@ async function resolveSearchRoot(page: Page): Promise<SearchRoot> {
     // the caller's safeFill gets a present element (or surfaces a clear error).
     try {
       await searchSelectors.searchInput(page).waitFor({ state: "visible", timeout: 4_000 });
-    } catch {
-      /* Neither context shows it yet — return the page; safeFill will report. */
-    }
+    } catch (ignored) { void ignored; }
     return page;
   }
 }
@@ -274,9 +272,7 @@ export async function searchEmployee(
   // the hidden/detached check in the catch, which is safe.
   try {
     await loadingOverlay.overlay(page).waitFor({ state: "hidden", timeout: 5_000 });
-  } catch {
-    // Overlay absent or selector doesn't match — proceed without waiting.
-  }
+  } catch (ignored) { void ignored; }
 
   // Click the Employee Search button in the navbar
   log.step("[New Kronos] Opening Employee Search sidebar...");
@@ -356,9 +352,7 @@ async function resolveEnabledGoToButton(page: Page, timeoutMs: number): Promise<
     for (const loc of candidates) {
       try {
         if ((await loc.isVisible()) && (await loc.isEnabled())) return loc;
-      } catch {
-        // Not present in this context — try the next candidate.
-      }
+      } catch (ignored) { void ignored; }
     }
     await page.waitForTimeout(500);
   }
@@ -469,9 +463,7 @@ async function waitForTimecardEmployee(
   while (Date.now() < deadline) {
     try {
       if ((await scanTimecardEmployeeHeader(page, eid)).ok) return true;
-    } catch {
-      // Header not rendered yet. Keep polling; timeout remains fail-closed.
-    }
+    } catch (ignored) { void ignored; }
     await page.waitForTimeout(500);
   }
   return false;
@@ -534,9 +526,7 @@ export async function clickGoToTimecard(page: Page, eid: string): Promise<boolea
         reopened = true;
         try {
           await gotoButton.click({ timeout: 5_000 });
-        } catch {
-          // best-effort re-open; the next waitFor decides success/failure
-        }
+        } catch (ignored) { void ignored; }
         await page.waitForTimeout(500);
         continue;
       }
@@ -560,9 +550,7 @@ export async function clickGoToTimecard(page: Page, eid: string): Promise<boolea
     // NEEDS LIVE RE-VERIFY 2026-06-29 — selector/header mapping not re-run here.
     try {
       await loadingOverlay.overlay(page).waitFor({ state: "hidden", timeout: 5_000 });
-    } catch {
-      // Overlay absent or selector drift — proceed without waiting.
-    }
+    } catch (ignored) { void ignored; }
 
     const switched = await waitForTimecardEmployee(page, eid, 10_000);
     if (switched) {
@@ -609,9 +597,7 @@ export async function verifyTimecardEmployee(
       const probe = await scanTimecardEmployeeHeader(page, eid);
       if (probe.ok) return probe;
       shownEid = probe.shownEid;
-    } catch {
-      // Header not readable yet. Keep polling; final result remains fail-closed.
-    }
+    } catch (ignored) { void ignored; }
     await page.waitForTimeout(500);
   }
   return { ok: false, shownEid };
@@ -1381,9 +1367,7 @@ async function setRangeDate(page: Page, input: Locator, dateStr: string, label: 
   if (mode === "date") {
     try {
       await input.fill(wantIso, { timeout: 5_000 });
-    } catch {
-      // Native fill rejected outright — fall through to the calendar.
-    }
+    } catch (ignored) { void ignored; }
     if (await rangeDateSettlesTo(input, wantIso)) return;
     log.warn(
       `[New Kronos] ${label} date fill did not stick (native mode) — picking ${dateStr} via the calendar grid`,
@@ -1553,9 +1537,7 @@ export async function closeEmployeeSearch(page: Page): Promise<void> {
         log.step("[New Kronos] Search sidebar closed");
         return;
       }
-    } catch {
-      // Not in this context — try the next.
-    }
+    } catch (ignored) { void ignored; }
   }
 }
 
@@ -1680,9 +1662,7 @@ export async function clickGoToPeople(page: Page, eid: string): Promise<boolean>
           gotoButton = loc;
           break;
         }
-      } catch {
-        // Not present in this context — try the next candidate.
-      }
+      } catch (ignored) { void ignored; }
     }
     if (!gotoButton) await page.waitForTimeout(500);
   }
@@ -1720,9 +1700,7 @@ export async function clickGoToPeople(page: Page, eid: string): Promise<boolean>
         reopened = true;
         try {
           await gotoButton.click({ timeout: 5_000 });
-        } catch {
-          // best-effort re-open
-        }
+        } catch (ignored) { void ignored; }
         await page.waitForTimeout(500);
         continue;
       }
@@ -1747,9 +1725,7 @@ export async function clickGoToPeople(page: Page, eid: string): Promise<boolean>
 
     try {
       await loadingOverlay.overlay(page).waitFor({ state: "hidden", timeout: 5_000 });
-    } catch {
-      // Overlay absent or selector drift — proceed.
-    }
+    } catch (ignored) { void ignored; }
 
     if (await waitForPeopleEmployee(page, eid, 15_000)) {
       log.success(`[New Kronos] Navigated to People page for EID ${eid}`);
@@ -1762,9 +1738,7 @@ export async function clickGoToPeople(page: Page, eid: string): Promise<boolean>
     );
     try {
       await gotoButton.click({ timeout: 5_000 });
-    } catch {
-      // best-effort re-open for another attempt
-    }
+    } catch (ignored) { void ignored; }
     await page.waitForTimeout(500);
   }
 
@@ -2166,14 +2140,10 @@ export async function savePersonRecord(page: Page): Promise<void> {
   // Wait for save to complete — the loading overlay should appear then disappear.
   try {
     await loadingOverlay.overlay(page).waitFor({ state: "visible", timeout: 3_000 });
-  } catch {
-    // Overlay may not appear (fast save) — continue.
-  }
+  } catch (ignored) { void ignored; }
   try {
     await loadingOverlay.overlay(page).waitFor({ state: "hidden", timeout: 15_000 });
-  } catch {
-    // Overlay may have already cleared — continue.
-  }
+  } catch (ignored) { void ignored; }
 
   // Fail-loud commit readback: poll for the Save button returning to its
   // native-`disabled` no-pending-edits state.

@@ -111,7 +111,7 @@ async function readFirstSseMessage(response: Response, timeoutMs = 750): Promise
     }
   } finally {
     clearTimeout(timer);
-    try { await reader.cancel(); } catch { /* already cancelled */ }
+    try { await reader.cancel(); } catch (ignored) { void ignored; }
   }
   return [];
 }

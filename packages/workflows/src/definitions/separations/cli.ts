@@ -26,7 +26,7 @@ export async function runSeparation(docId: string): Promise<void> {
   try {
     await runWorkflow(separationsWorkflow, { docId });
   } finally {
-    try { rmSync(sessionDir, { recursive: true, force: true }); } catch { /* non-fatal */ }
+    try { rmSync(sessionDir, { recursive: true, force: true }); } catch (ignored) { void ignored; }
   }
 }
 
@@ -57,7 +57,7 @@ export async function runSeparationBatch(
     });
     return { total: result.total, succeeded: result.succeeded, failed: result.failed };
   } finally {
-    try { rmSync(sessionDir, { recursive: true, force: true }); } catch { /* non-fatal */ }
+    try { rmSync(sessionDir, { recursive: true, force: true }); } catch (ignored) { void ignored; }
   }
 }
 

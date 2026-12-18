@@ -173,9 +173,7 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
             await page.waitForTimeout(1_500);
           }
         }
-      } catch {
-        /* best-effort — operator can still complete the prompt by hand */
-      }
+      } catch (ignored) { void ignored; }
     };
 
     log.waiting("Approve the FIRST Duo on your phone — needed once to reach the device portal...");
@@ -238,9 +236,7 @@ export async function enrollDuoWebAuthn(opts: EnrollOptions): Promise<DuoWebAuth
     let existing: DuoWebAuthnCredential[] = [];
     try {
       existing = parseDuoWebAuthnCredentials(JSON.parse(readFileSync(opts.out, "utf8")));
-    } catch {
-      /* no prior file (or unreadable) — start fresh */
-    }
+    } catch (ignored) { void ignored; }
     const credentials = mergeDuoWebAuthnCredential(existing, credential);
     writeFileSync(opts.out, `${JSON.stringify({ credentials }, null, 2)}\n`, "utf8");
     log.success(

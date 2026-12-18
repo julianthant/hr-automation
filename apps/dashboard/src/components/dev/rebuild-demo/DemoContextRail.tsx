@@ -170,10 +170,7 @@ export function useContextRail(): ContextRailState {
     if (!next) setDataExpanded(false);
     try {
       window.localStorage.setItem(RAIL_STORAGE_KEY, next ? "open" : "closed");
-    } catch {
-      // An unwritable store loses the preference for next time. That is not a
-      // reason to refuse the operator this one.
-    }
+    } catch (ignored) { void ignored; }
   }, []);
   return { open, collapsed: !open && wide, setOpen, dataExpanded, setDataExpanded };
 }
