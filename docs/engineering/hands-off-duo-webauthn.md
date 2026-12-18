@@ -141,6 +141,10 @@ in Playwright's Chromium. `ctap2SupportShim` (injected via `addInitScript` +
 
 ## 5. Testing
 
+The [first-attempt soak](../../scripts/duo-firstattempt-soak.sh) is a live diagnostic. It requires an enrolled profile and the selected system's normal login setup. Run one system serially, with a fresh browser per iteration. Concurrent ceremonies can collide on the server signature counter. The defaults are CRM and ten attempts. Inspect the prompt state and visible factor labels in the timestamped local logs under `generated/.duo-soak/`. Keep those logs private.
+
+The optional extension serializes signing in its service worker. The page bridge exchanges opaque request and response data. Keep private keys outside the page and out of repository fixtures. The [offline checks](../../duo-autopilot/test/crypto.test.mjs) generate disposable keys.
+
 ```bash
 # Default smoke test (UCPath + ACT CRM), MANUAL Duo:
 npm run test-login

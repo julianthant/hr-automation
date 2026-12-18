@@ -8,7 +8,7 @@ This table tracks work on the development branches. It does not describe what a 
 
 | Area | In place | Still open |
 | --- | --- | --- |
-| 1. Code rules | New code is checked for size, comments and application effects. The queue subscription uses an external store. | Replace legacy directives safely and move remaining rationale into tests or documentation. |
+| 1. Code rules | Changed code is checked for size, comments and application effects. [Step 11E](#step-11e-source-comments-and-directives) replaced the directive consumers. | The private-path hook protects the extension. Optional types and test lint follow in 11F and 11G. |
 | 2. Instructions | Root and dashboard guides and the root Claude pointer | Consolidate module guides and retire lesson files and tooling. |
 | 3. Agent tools | Skill review and decisions | Migrate useful tools into `.agents` and remove obsolete configuration. |
 | 4. Frontend map | Component inventory, ownership and automated coverage check | Retire competing guidance and finish reviewing empty and error states. |
@@ -25,7 +25,8 @@ This table tracks work on the development branches. It does not describe what a 
 - [x] Step 11B migrated subscriptions and listeners. See the [ownership and verification notes](#step-11b-dashboard-subscriptions).
 - [x] Step 11C migrated requests and files. See [request ownership](#step-11c-dashboard-requests-and-files).
 - [x] Step 11D moved the final 37 calls into navigation, event handlers, browser resources and component lifecycles. See [dashboard lifecycles](#step-11d-dashboard-lifecycles).
-- [ ] Move existing rationale into focused tests or documentation. Replace directive-driven checks before deleting their markers, including selector exceptions, type-error tests and compiler directives. Block new comments in the meantime.
+- [x] Step 11E replaced the selector and type directives, preserved the generated dashboard CSS and moved operating constraints into guides and tests.
+- [ ] Resolve the [protected extension](#step-11e-source-comments-and-directives) separately under the private-data policy.
 
 Check with `npm run check:architecture`, `npm run typecheck:all`, `npm run test:architecture`, `npm test`, the test lint check, the dashboard build and the isolated browser test. Use synthetic records. Never start live workflows to validate repository cleanup.
 
@@ -115,7 +116,33 @@ On Windows with Node 26.1.0, 67 tests passed across nine focused suites. Both ta
 
 Both configured type projects and source lint passed before the change to focused verification. The test lint ratchet flagged two unsafe accesses in a new fixture. Both were removed and direct ESLint passed on the changed dashboard and test files. Full suites, the test lint ratchet and desktop staging await the end of Step 11 after 11G.
 
-Steps 11E through 11G retain directive replacement, comment cleanup, optional dashboard types and legacy test lint debt. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root.
+### Step 11E source comments and directives
+
+At `f0539d4f`, the [source policy](../../scripts/architecture/inspect.ts) and Git hook list covered 1,550 tracked files, including hidden shell helpers. The final 1,551 include a new locator test helper. Count parser comment nodes, including embedded script and style comments, once per occurrence. The 17,625 removals leave only the extension.
+
+| Area | Files with comments before → after | Comments before → after |
+| --- | ---: | ---: |
+| Dashboard including styles | 226 → 0 | 5,360 → 0 |
+| Other apps | 2 → 0 | 15 → 0 |
+| Packages | 195 → 0 | 6,178 → 0 |
+| Tests | 379 → 0 | 5,626 → 0 |
+| Tooling, configuration, scripts, Windows and hooks | 41 → 0 | 446 → 0 |
+| Duo extension and previews | 10 → 10 | 278 → 278 |
+| Total | 853 → 10 | 17,903 → 278 |
+
+The [private-data hook](../../scripts/check-staged-private-data.mjs) rejected every staged path under `duo-autopilot/`. Its ten tracked source files remain unchanged, with 170 JS, 76 MJS and 32 HTML or embedded comments. Keep that path protected pending a separate decision. All ten C# files already had zero comments. Preserve the conditional compilation syntax, shebangs and literal comment examples in fixtures. Dependencies, external generators, historical hashes and audit records stayed unchanged. Only the nine first-party selector catalogs needed regeneration.
+
+- [Selector evidence](workspaces.md#selector-evidence) retains all 489 summaries, 476 tagged entries and 429 indexed dates. The guards check 47 exact locator calls, including nested calls and existing login probes. None of the 40 source markers can grant an exception. Regeneration updates line links without asserting a new site inspection.
+- Four negative type cases now assert the public types. Runtime tests still reject unknown presets, invalid workflow input and unknown settings. The 20 ESLint directives covered scoped edit defaults, mock globals, OCR responses and CLI output. The [dashboard guide](frontend-map.md#style-and-state-boundaries) describes the scoped baseline and eleven previously implicit Tailwind utilities. The [workspace guide](workspaces.md#write-and-retry-boundaries) records compatibility, retry, identity and write checks.
+- Seventy-six legacy catch blocks now explicitly discard best-effort errors with the existing lint rule enabled. Three optional OCR fallback statements previously escaped the bare-default guard because of trailing text. The [guard](../../tests/unit/architecture/fail-loud-catch-default.test.ts) pins all four readers and their exact returns. The size checker identifies invoked functions independently of leading comments. Reintroducing historical comments or effects on changed files fails review.
+
+#### Step 11E verification
+
+Node 26.1.0 on Windows passed 198 focused Vitest cases in 25 files and 43 offline extension assertions. The selected cases include source policy against the adoption revision, preservation, coverage inventory, selector discovery, search and drift, OCR previews, workflow validation, settings, retries and ticket idempotency. Targeted TypeScript diagnostics were clean. In-memory invalid calls still produced TS2322 for preset and input, TS2345 for the step typo and TS2353 for the settings key. Scoped lint found only existing test fingerprints. Staged checks passed for each committed group.
+
+The mechanical pass compared parsed trees, raw tokens and line-break boundaries, including templates, regexes and automatic semicolon insertion. All 131 affected TSX files also matched after JSX transformation. PostCSS syntax and token comparisons covered styles. The dashboard Tailwind compile produced identical CSS after making the utility list explicit. A five-render React probe checked edits, streamed refresh, reset and row changes. Shell helpers passed Bash syntax checks. Extension markup and embedded code passed candidate comparisons before restoration. Application `useEffect` remains at zero and existing layout effects stayed in place.
+
+Step 11F owns optional dashboard diagnostics and 11G owns legacy test lint debt. Defer full test and architecture suites, type projects, repository lint, the full ratchet, builds, general integration and desktop verification until after 11G. Keep the [Task 10J follow-up](workspaces.md#task-10j-verification) open for the 36 dependency findings and the installer fixture that exceeded the Windows path limit under a nested temporary root.
 
 ## 2. Replace the instruction tree and retire lessons
 

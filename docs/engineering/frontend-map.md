@@ -20,6 +20,14 @@ Use this page before changing the dashboard. Find the surface below, follow its 
 | Sessions | [TerminalDrawer](../../apps/dashboard/src/components/terminal-drawer/TerminalDrawer.tsx) | Use WorkflowBox and BrowserChip to present worker and browser status. Keep drawer controls distinct from per-run actions. |
 | Transient feedback | [notify](../../apps/dashboard/src/lib/notify.ts) and [Toaster](../../apps/dashboard/src/relay/Toaster.tsx) | Use the shared top-center toast viewport. Use the inbox for persistent notices. Preserve alert semantics for errors. |
 
+## Style and state boundaries
+
+Keep the Tailwind import first, followed by HeroUI and React Flow base styles in [index.css](../../apps/dashboard/src/index.css). The graph inherits theme variables from the dashboard. Tailwind previously discovered eleven utility names in prose. The explicit inline source list preserves the generated stylesheet through the cleanup. Review that list against the compiled rules before removing entries.
+
+[Edit data](../../apps/dashboard/src/components/log-panel/EditDataTab.tsx) captures the initial editable values, draft and touched flags under the same entry ID, run ID and ordered field keys. A fresh stream object for that identity must preserve both the draft and the reset target. A different identity starts a new baseline. [Preview parsing](../../tests/unit/dashboard/pdf-page-preview-types.test.ts) rejects corrupt records. Missing or malformed optional page metadata stays unavailable.
+
+The synthetic archive keeps the audit ledger visible across version changes. Relaunch starts a new run from the archived input after confirmation. Keep the source run ID with its result. Member status describes execution, while the outcome describes what the run found.
+
 ## Design decisions
 
 1. Start with the layout in [App](../../apps/dashboard/src/App.tsx). Keep the rail, queue and detail area in that order. Each scrollable panel owns its overflow. Check a long workflow name, a long operator label and an empty queue.
