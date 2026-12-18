@@ -44,7 +44,7 @@ test("the catalog names all eight row variants and every one has a live example"
 test("every row variant yields a complete explanation — all three sentences, none empty", () => {
   for (const key of VARIANT_KEYS) {
     const ex = rowExplanationOf(exampleRow(key));
-    for (const [field, sentence] of Object.entries(ex)) {
+    for (const [field, sentence] of Object.entries({ ...ex })) {
       assert.ok(sentence.trim().length > 0, `${key}.${field} is empty`);
       assert.ok(sentence.trim().length > 24, `${key}.${field} is too short to explain anything: ${sentence}`);
       assert.ok(sentence.trim().endsWith("."), `${key}.${field} is not a sentence: ${sentence}`);

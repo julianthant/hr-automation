@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   fillSsoCredentials: vi.fn(),
   isSsoFormReady: vi.fn(),
   mainMenuButton: vi.fn(),
-  pollDuoApproval: vi.fn(),
+  pollDuoApproval: vi.fn<(page: FakeOnbasePage, options: { successCheck: (page: Page) => Promise<boolean> }) => Promise<boolean>>(),
   requestDuoApproval: vi.fn(),
   waitForSsoForm: vi.fn(),
 }));
@@ -41,6 +41,7 @@ interface FakeOnbasePage extends Page {
   forbiddenTitle: boolean;
   viewstateBody: boolean;
   menuVisible: boolean;
+  reload: ReturnType<typeof vi.fn<Page["reload"]>>;
   reloadCalls: number;
   contentionFrame: boolean;
   loggedOut: boolean;

@@ -238,7 +238,7 @@ describe("verifyBatchAgainstRoster — header column resolution (variant spellin
       const result = await verifyBatchAgainstRoster(makeBatch([makeRecord()]), rosterPath);
       assert.equal(result.matched, 1, "EID-only roster still matches on EID alone");
       assert.ok(
-        step.mock.calls.some((c) => String(c[0]).includes("no Name column")),
+        step.mock.calls.some((c) => typeof c[0] === "string" && c[0].includes("no Name column")),
         "must log that name verification is skipped",
       );
     } finally {

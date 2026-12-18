@@ -32,7 +32,7 @@ describe("mergePresentation", () => {
   it("override naming title replaces base title, keeps base subtitle", () => {
     const base = defaultPresentationFromMetadata({ inputSubject: "eid", archetype: "single" });
     const merged = mergePresentation(base, {
-      naming: { title: { scheme: "custom-template", template: "{name}" } } as any,
+      naming: { title: { scheme: "custom-template", template: "{name}" } },
     });
     expect(merged.naming?.title?.scheme).toBe("custom-template");
     expect(merged.naming?.subtitle?.scheme).toBe("eid-else-trace");
@@ -44,7 +44,7 @@ describe("mergePresentation", () => {
   });
 
   it("override step rules replace base step rules", () => {
-    const base: any = { steps: { rules: [{ step: "a", hidden: true }] } };
+    const base = { steps: { rules: [{ step: "a", hidden: true }] } };
     const merged = mergePresentation(base, { steps: { rules: [{ step: "b", label: "B" }] } });
     expect(merged.steps?.rules).toEqual([{ step: "b", label: "B" }]);
   });

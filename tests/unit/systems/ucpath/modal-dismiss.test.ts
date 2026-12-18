@@ -1,55 +1,43 @@
 import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 
-function makeFakePage() {
-  const calls: string[] = [];
-  const page = {
-    evaluate: vi.fn(async () => { calls.push("evaluate"); }),
-    waitForTimeout: vi.fn(async () => {}),
-    keyboard: { press: vi.fn(async () => {}) },
-    _calls: calls,
-  };
-  return page;
-}
+import type { Page, Locator, FrameLocator } from "playwright";
 
 function makeFakeLocator(calls: string[], tag: string) {
-  return {
-    selectOption: vi.fn(async () => { calls.push(`selectOption:${tag}`); }),
-    click: vi.fn(async () => { calls.push(`click:${tag}`); }),
-    fill: vi.fn(async () => { calls.push(`fill:${tag}`); }),
-    waitFor: vi.fn(async () => {}),
-    count: vi.fn(async () => 0),
-    isEnabled: vi.fn(async () => false),
-    inputValue: vi.fn(async () => ""),
-    first: vi.fn(function(this: unknown) { return this; }),
-    or: vi.fn(function(this: unknown) { return this; }),
-    nth: vi.fn(function(this: unknown) { return this; }),
-    textContent: vi.fn(async () => ""),
-    check: vi.fn(async () => {}),
-    evaluate: vi.fn(async () => null),
-    innerText: vi.fn(async () => ""),
-  };
+  let text = "";
+  const locator = vi.fn<() => Locator>();
+  vi.mocked(locator, { partial: true }).mockReturnValue({
+    async fill(value) { calls.push(`fill:${tag}`); text = value; },
+    async inputValue() { return text; },
+    async press() {},
+  });
+  return locator();
 }
 
 describe("fillComments", () => {
   it("calls dismissPeopleSoftModalMask (page.evaluate) before filling the textarea", async () => {
-    const page = makeFakePage();
-    const calls = page._calls;
+    const calls: string[] = [];
+    const page = vi.fn<() => Page>();
+    const evaluate = vi.fn();
+    evaluate.mockImplementation(async () => { calls.push("evaluate"); });
+    vi.mocked(page, { partial: true }).mockReturnValue({ evaluate, async waitForLoadState() {} });
 
-    const textareaLocator = makeFakeLocator(calls, "commentsTextarea");
-    const initiatorLocator = makeFakeLocator(calls, "initiatorTextarea");
-    let callCount = 0;
-    const frame = {
-      locator: vi.fn(() => {
-        callCount++;
-        return callCount % 2 === 1 ? textareaLocator : initiatorLocator;
-      }),
-      getByRole: vi.fn(() => textareaLocator),
-    };
+    const comments = makeFakeLocator(calls, "commentsTextarea");
+    const initiator = makeFakeLocator(calls, "initiatorTextarea");
+    const frame = vi.fn<() => FrameLocator>();
+    vi.mocked(frame, { partial: true }).mockReturnValue({
+      locator(selector) {
+        if (selector === "#HR_TBH_WRK_DESCRLONG_NOTES") return comments;
+        assert.equal(selector, "#UC_SS_TRANSACT_COMMENTS");
+        return initiator;
+      },
+    });
 
     const { fillComments } = await import("@hr-automation/systems/ucpath/transaction");
     assert.strictEqual(typeof fillComments, "function", "fillComments must be exported");
     assert.strictEqual(fillComments.length, 3, "fillComments must accept 3 parameters: page, frame, commentsText");
+    await fillComments(page(), frame(), "Synthetic comment");
+    assert.deepEqual(calls, ["evaluate", "fill:commentsTextarea", "fill:initiatorTextarea"]);
   });
 });
 

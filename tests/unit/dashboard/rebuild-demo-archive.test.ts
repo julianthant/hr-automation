@@ -1,3 +1,4 @@
+import { z } from "zod";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -212,7 +213,8 @@ test("an evidence pointer says whether the bytes survived, and never invents an 
 });
 
 test("an archived run exports as JSON that round-trips", () => {
-  const parsed = JSON.parse(exportArchivedRunJson(run("arch-ws-cohort-app2")));
+  const archive = z.object({ runId: z.string(), members: z.array(z.unknown()) });
+  const parsed = archive.parse(JSON.parse(exportArchivedRunJson(run("arch-ws-cohort-app2"))));
   assert.equal(parsed.runId, "arch-ws-cohort-app2");
   assert.equal(parsed.members.length, 14);
 });

@@ -1,4 +1,4 @@
-import { describe, it, afterAll, beforeEach, afterEach, vi } from "vitest";
+import { type MockInstance, describe, it, afterAll, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -481,7 +481,7 @@ describe("armDuoWebAuthn (stale-CDP re-arm)", () => {
       assert.equal(cdps.length, 2, "stale probe must trigger a FRESH CDP session");
       assert.equal(cdps[0].detached, true, "stale CDP session is detached");
       assert.ok(
-        warn.mock.calls.some((c) => String(c[0]).includes("stale")),
+        warn.mock.calls.some((c) => typeof c[0] === "string" && c[0].includes("stale")),
         "logs a stale-authenticator warning",
       );
     } finally {
@@ -547,11 +547,11 @@ describe("selectDuoFactor — ISS-005 pre-prompt guard", () => {
     } as unknown as import("playwright").Page;
   };
 
-  const guardExtended = (step: ReturnType<typeof vi.spyOn>): boolean =>
-    step.mock.calls.some((c: unknown[]) => String(c[0]).includes("prompt not rendered within the factor window"));
+  const guardExtended = (step: MockInstance<typeof log.step>): boolean =>
+    step.mock.calls.some((c: unknown[]) => typeof c[0] === "string" && c[0].includes("prompt not rendered within the factor window"));
 
-  let step: ReturnType<typeof vi.spyOn>;
-  let warn: ReturnType<typeof vi.spyOn>;
+  let step: MockInstance<typeof log.step>;
+  let warn: MockInstance<typeof log.step>;
   beforeEach(() => {
     step = vi.spyOn(log, "step").mockImplementation(() => {});
     warn = vi.spyOn(log, "warn").mockImplementation(() => {});

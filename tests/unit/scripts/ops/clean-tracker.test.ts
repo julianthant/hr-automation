@@ -17,7 +17,6 @@ import {
   dateLocal,
   trackEvent,
   rowsDir,
-  logsDir,
   sessionsDir,
   sessionFilePath,
 } from "@hr-automation/tracker/jsonl";

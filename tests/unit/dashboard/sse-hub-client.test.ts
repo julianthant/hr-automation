@@ -15,8 +15,13 @@ interface MockEventSourceInstance {
 }
 
 let constructorCallCount = 0;
-let lastInstance: MockEventSourceInstance | null = null;
 const allInstances: MockEventSourceInstance[] = [];
+
+function lastInstance() {
+  const latest = allInstances.at(-1);
+  assert.ok(latest, "expected an EventSource");
+  return latest;
+}
 
 class MockEventSource implements MockEventSourceInstance {
   static CLOSED = 2;
@@ -29,7 +34,6 @@ class MockEventSource implements MockEventSourceInstance {
   constructor(url: string) {
     this.url = url;
     constructorCallCount++;
-    lastInstance = this;
     allInstances.push(this);
   }
 
@@ -46,7 +50,6 @@ let hub: SseHub;
 
 beforeEach(() => {
   constructorCallCount = 0;
-  lastInstance = null;
   allInstances.length = 0;
   vi.stubGlobal("EventSource", MockEventSource);
   hub = new SseHub();
@@ -81,7 +84,7 @@ test("4. after the microtask the URL contains the encoded subs JSON with both su
   hub.subscribe("logs", { id: "a@b.com" }, () => {});
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
-  const url = lastInstance!.url;
+  const url = lastInstance().url;
   assert.ok(url.startsWith("/events/hub?subs="), `URL should start with /events/hub?subs=, got: ${url}`);
   const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as unknown[];
   assert.equal(decoded.length, 2);
@@ -100,8 +103,8 @@ test("4b. Vite dev dashboard connects EventSource directly to the Hono backend",
 
   assert.equal(constructorCallCount, 1);
   assert.ok(
-    lastInstance!.url.startsWith("http://localhost:3838/events/hub?subs="),
-    `expected EventSource to bypass the Vite proxy, got: ${lastInstance!.url}`,
+    lastInstance().url.startsWith("http://localhost:3838/events/hub?subs="),
+    `expected EventSource to bypass the Vite proxy, got: ${lastInstance().url}`,
   );
 });
 
@@ -113,11 +116,11 @@ test("5. envelope dispatch: listener fires with correct data and undefined event
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
 
-  const url = lastInstance!.url;
+  const url = lastInstance().url;
   const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as Array<{ id: string }>;
   const subId = decoded[0].id;
 
-  lastInstance!.onmessage!({ data: JSON.stringify({ sub: subId, data: { hello: "world" } }) });
+  lastInstance().onmessage!({ data: JSON.stringify({ sub: subId, data: { hello: "world" } }) });
 
   assert.equal(received.length, 1);
   assert.deepEqual(received[0].data, { hello: "world" });
@@ -133,11 +136,11 @@ test("6. envelope with event field: listener receives data and the event string"
   });
   await flushMicrotasks();
 
-  const url = lastInstance!.url;
+  const url = lastInstance().url;
   const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as Array<{ id: string }>;
   const subId = decoded[0].id;
 
-  lastInstance!.onmessage!({
+  lastInstance().onmessage!({
     data: JSON.stringify({ sub: subId, data: { sessions: [] }, event: "snapshot" }),
   });
 
@@ -156,7 +159,7 @@ test("7. malformed envelope → no throw, no listener called", async () => {
   await flushMicrotasks();
 
   assert.doesNotThrow(() => {
-    lastInstance!.onmessage!({ data: "not json" });
+    lastInstance().onmessage!({ data: "not json" });
   });
   assert.equal(listenerCalled, false);
 
@@ -175,7 +178,7 @@ test("7b. wrong-shape JSON envelope warns and does not call listener", async () 
 
   try {
     assert.doesNotThrow(() => {
-      lastInstance!.onmessage!({ data: JSON.stringify({ data: { entries: [] } }) });
+      lastInstance().onmessage!({ data: JSON.stringify({ data: { entries: [] } }) });
     });
     assert.equal(listenerCalled, false);
     assert.equal(warnings.length, 1);
@@ -194,7 +197,7 @@ test("8. envelope for an unknown sub id → no throw, no listener called", async
   await flushMicrotasks();
 
   assert.doesNotThrow(() => {
-    lastInstance!.onmessage!({ data: JSON.stringify({ sub: "s9999", data: {} }) });
+    lastInstance().onmessage!({ data: JSON.stringify({ sub: "s9999", data: {} }) });
   });
   assert.equal(listenerCalled, false);
 
@@ -209,7 +212,7 @@ test("9. onError callback fires when EventSource onerror triggers; fires once pe
   const unsub2 = hub.subscribe("logs", {}, () => {}, () => errors2.push(1));
   await flushMicrotasks();
 
-  lastInstance!.onerror!();
+  lastInstance().onerror!();
 
   assert.equal(errors1.length, 1);
   assert.equal(errors2.length, 1);
@@ -222,7 +225,7 @@ test("9b. CLOSED EventSource errors rebuild the hub connection", async () => {
   hub.subscribe("entries", {}, () => {});
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
-  const firstInstance = lastInstance!;
+  const firstInstance = lastInstance();
 
   firstInstance.readyState = MockEventSource.CLOSED;
   firstInstance.onerror!();
@@ -230,14 +233,14 @@ test("9b. CLOSED EventSource errors rebuild the hub connection", async () => {
 
   assert.equal(constructorCallCount, 2);
   assert.equal(firstInstance.closed, true);
-  assert.notEqual(lastInstance, firstInstance);
+  assert.notEqual(lastInstance(), firstInstance);
 });
 
 test("10. unsubscribing the last sub closes the EventSource and sets es to null", async () => {
   const unsub = hub.subscribe("entries", {}, () => {});
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
-  const instance = lastInstance!;
+  const instance = lastInstance();
   assert.equal(instance.closed, false);
 
   unsub();
@@ -259,7 +262,7 @@ test("12. listener that throws does not prevent a second sub's listener from bei
   await flushMicrotasks();
   assert.equal(constructorCallCount, 1);
 
-  const url = lastInstance!.url;
+  const url = lastInstance().url;
   const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as Array<{
     id: string;
     topic: string;
@@ -267,7 +270,7 @@ test("12. listener that throws does not prevent a second sub's listener from bei
   const s2Id = decoded.find((s) => s.topic === "logs")!.id;
 
   assert.doesNotThrow(() => {
-    lastInstance!.onmessage!({
+    lastInstance().onmessage!({
       data: JSON.stringify({ sub: s2Id, data: { hello: "world" } }),
     });
   });
@@ -277,7 +280,7 @@ test("12. listener that throws does not prevent a second sub's listener from bei
 });
 
 test("13. listener error reaches console.error with the topic name included", async () => {
-  const errors: unknown[] = [];
+  const errors: string[] = [];
   const originalError = console.error;
   console.error = (...args: unknown[]) => errors.push(args.join(" "));
 
@@ -287,13 +290,13 @@ test("13. listener error reaches console.error with the topic name included", as
     });
     await flushMicrotasks();
 
-    const url = lastInstance!.url;
+    const url = lastInstance().url;
     const decoded = JSON.parse(decodeURIComponent(url.slice("/events/hub?subs=".length))) as Array<{
       id: string;
     }>;
     const subId = decoded[0].id;
 
-    lastInstance!.onmessage!({ data: JSON.stringify({ sub: subId, data: {} }) });
+    lastInstance().onmessage!({ data: JSON.stringify({ sub: subId, data: {} }) });
 
     assert.equal(errors.length, 1, "console.error should be called once");
     assert.ok(
@@ -331,7 +334,7 @@ test("each connection starts with replacement history, including hub rebuilds an
   const history = createHistoryStore<number>("logs", selection, {}, hub);
   const stop = history.subscribe(() => {});
   await flushMicrotasks();
-  const first = lastInstance!;
+  const first = lastInstance();
   first.onerror!();
   assert.deepEqual(history.snapshot(), { entries: [], loading: false });
   deliver(first, [1, 2]);
@@ -343,7 +346,7 @@ test("each connection starts with replacement history, including hub rebuilds an
   const stopOther = hub.subscribe("sessions", {}, () => {});
   await flushMicrotasks();
   assert.ok(first.closed);
-  const next = lastInstance!;
+  const next = lastInstance();
   deliver(next, null);
   deliver(next, [2, 3]);
   first.onerror!();
@@ -369,7 +372,7 @@ test("switching dates, workflows, items and runs never carries over previous row
     const stop = history.subscribe(() => {});
     assert.deepEqual(history.snapshot(), { entries: [], loading: true });
     await flushMicrotasks();
-    const source = lastInstance!;
+    const source = lastInstance();
     if (previous) {
       deliver(previous, ["late"]);
       previous.onerror!();
@@ -388,7 +391,7 @@ test("switching dates, workflows, items and runs never carries over previous row
   const stop = disabled.subscribe(() => {});
   await flushMicrotasks();
   assert.equal(disabled.snapshot().loading, false);
-  assert.equal(lastInstance, previous);
+  assert.equal(lastInstance(), previous);
   stop();
 });
 
@@ -397,10 +400,10 @@ test("sessions share one topic, retain equal state through errors and disconnect
   let updates = 0;
   const first = sessions.subscribe(() => updates++);
   await flushMicrotasks();
-  const source = lastInstance!;
+  const source = lastInstance();
   const second = sessions.subscribe(() => {});
   await flushMicrotasks();
-  assert.equal(lastInstance, source);
+  assert.equal(lastInstance(), source);
   const data = { workflows: [], duoQueue: [{ requestId: "demo", state: "pending", position: 1 }] };
   deliver(source, data);
   const current = sessions.snapshot();

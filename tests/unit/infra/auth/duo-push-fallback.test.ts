@@ -1,4 +1,4 @@
-import { describe, it, vi, beforeEach, afterEach } from "vitest";
+import { type MockInstance, describe, it, vi, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 
 import { pollDuoApproval } from "@hr-automation/browser/auth/duo-poll";
@@ -93,7 +93,7 @@ function makeFakePage(state: FakeState): import("playwright").Page {
 
 describe("pollDuoApproval — auto Duo Push when Duo defaults to a device factor", () => {
   let prevFlag: string | undefined;
-  let spies: ReturnType<typeof vi.spyOn>[];
+  let spies: MockInstance<typeof log.step>[];
 
   beforeEach(() => {
     prevFlag = process.env.HR_AUTOMATION_DUO_WEBAUTHN;

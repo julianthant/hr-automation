@@ -20,6 +20,7 @@ const CLOSED_BODY =
 interface FakePage extends Page {
   menuVisible: boolean;
   body: string;
+  goto: ReturnType<typeof vi.fn<Page["goto"]>>;
   gotoCalls: number;
   queuedDocs: number;
 }

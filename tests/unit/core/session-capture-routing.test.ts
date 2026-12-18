@@ -1,4 +1,5 @@
-import { test } from 'vitest'
+import type { Page } from 'playwright'
+import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,7 +13,7 @@ import type { CaptureFileOpts } from '@hr-automation/runtime/kernel/types'
 type Shot = { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }
 
 function makeFakePage(opts: { fullHeight?: number; docWidth?: number; clientHeight?: number; mode?: 'window' | 'element' | 'iframe' } = {}): {
-  page: any
+  page: Page
   shots: Shot[]
   state: { centered: boolean }
   scrollOffsets: number[]
@@ -29,33 +30,36 @@ function makeFakePage(opts: { fullHeight?: number; docWidth?: number; clientHeig
     if (o.path) await fs.writeFile(o.path, buf)
     return buf
   }
-  const page = {
-    async evaluate(fn: unknown, arg?: unknown): Promise<unknown> {
-      const src = String(fn)
-      if (src.includes('scrollIntoView')) { state.centered = true; return undefined }
-      if (src.includes('docWidth')) return { innerWidth: width, innerHeight: 900, docWidth: width }
-      if (src.includes('MIN_OVERFLOW')) return { mode, scrollHeight: fullHeight, clientHeight }
-      if (src.includes('contentWindow')) {
-        scrollOffsets.push(arg as number)
-        return { x: 0, y: 0, width, height: clientHeight }
-      }
-      if (src.includes('__hrcapRestore')) return undefined
-      return undefined
-    },
+  const evaluate = vi.fn()
+  evaluate.mockImplementation(async (fn: unknown, arg?: unknown) => {
+    const src = String(fn)
+    if (src.includes('scrollIntoView')) { state.centered = true; return undefined }
+    if (src.includes('docWidth')) return { innerWidth: width, innerHeight: 900, docWidth: width }
+    if (src.includes('MIN_OVERFLOW')) return { mode, scrollHeight: fullHeight, clientHeight }
+    if (src.includes('contentWindow')) {
+      assert.ok(typeof arg === 'number'); scrollOffsets.push(arg)
+      return { x: 0, y: 0, width, height: clientHeight }
+    }
+    if (src.includes('__hrcapRestore')) return undefined
+    return undefined
+  })
+  const page = vi.fn<() => Page>()
+  vi.mocked(page, { partial: true }).mockReturnValue({
+    evaluate,
     async waitForLoadState(): Promise<void> {},
     async waitForTimeout(): Promise<void> {},
     async setViewportSize(): Promise<void> {},
-    frames(): unknown[] { return [] },
+    frames() { return [] },
     async screenshot(o: Shot): Promise<Buffer> {
       shots.push(o)
       return write(o)
     },
-  }
-  return { page, shots, state, scrollOffsets }
+  })
+  return { page: page(), shots, state, scrollOffsets }
 }
 
 function makeRealPngFakePage(opts: { fullHeight?: number; docWidth?: number; clientHeight?: number; mode?: 'window' | 'iframe' } = {}): {
-  page: any
+  page: Page
   shots: Shot[]
   scrollOffsets: number[]
 } {
@@ -70,28 +74,31 @@ function makeRealPngFakePage(opts: { fullHeight?: number; docWidth?: number; cli
     png.data.fill(0x80)
     return PNG.sync.write(png)
   }
-  const page = {
-    async evaluate(fn: unknown, arg?: unknown): Promise<unknown> {
-      const src = String(fn)
-      if (src.includes('scrollIntoView')) return undefined
-      if (src.includes('docWidth')) return { innerWidth: width, innerHeight: 900, docWidth: width }
-      if (src.includes('MIN_OVERFLOW')) return { mode, scrollHeight: fullHeight, clientHeight }
-      if (src.includes('contentWindow')) { scrollOffsets.push(arg as number); return { x: 0, y: 0, width, height: clientHeight } }
-      if (src.includes('__hrcapRestore')) return undefined
-      return undefined
-    },
+  const evaluate = vi.fn()
+  evaluate.mockImplementation(async (fn: unknown, arg?: unknown) => {
+    const src = String(fn)
+    if (src.includes('scrollIntoView')) return undefined
+    if (src.includes('docWidth')) return { innerWidth: width, innerHeight: 900, docWidth: width }
+    if (src.includes('MIN_OVERFLOW')) return { mode, scrollHeight: fullHeight, clientHeight }
+    if (src.includes('contentWindow')) { assert.ok(typeof arg === 'number'); scrollOffsets.push(arg); return { x: 0, y: 0, width, height: clientHeight } }
+    if (src.includes('__hrcapRestore')) return undefined
+    return undefined
+  })
+  const page = vi.fn<() => Page>()
+  vi.mocked(page, { partial: true }).mockReturnValue({
+    evaluate,
     async waitForLoadState(): Promise<void> {},
     async waitForTimeout(): Promise<void> {},
     async setViewportSize(): Promise<void> {},
-    frames(): unknown[] { return [] },
+    frames() { return [] },
     async screenshot(o: Shot): Promise<Buffer> {
       shots.push(o)
       const buf = o.clip ? solid(o.clip.width, o.clip.height) : solid(width, clientHeight)
       if (o.path) await fs.writeFile(o.path, buf)
       return buf
     },
-  }
-  return { page, shots, scrollOffsets }
+  })
+  return { page: page(), shots, scrollOffsets }
 }
 
 test('formatCaptureFilename: canonical single-file name, and -cNN for a page slice', () => {
@@ -210,7 +217,7 @@ test('captureAll: the default route is the unified capture — short page → ON
   const { page, shots } = makeFakePage({ fullHeight: 800, docWidth: 1280 })
   const session = Session.forTesting({
     systems: [{ id: 'ucpath', login: async () => {} }],
-    browsers: new Map([['ucpath', { page: page as never, browser: null as never, context: null as never }]]),
+    browsers: new Map([['ucpath', { page, browser: null as never, context: null as never }]]),
     readyPromises: new Map(),
     screenshotDir: dir,
   })
@@ -232,7 +239,7 @@ test('captureAll: a TALL page is ONE stitched file BY DEFAULT (no -cNN chunks)',
   const { page } = makeRealPngFakePage({ fullHeight: 4000, docWidth: 1280 })
   const session = Session.forTesting({
     systems: [{ id: 'crm', login: async () => {} }],
-    browsers: new Map([['crm', { page: page as never, browser: null as never, context: null as never }]]),
+    browsers: new Map([['crm', { page, browser: null as never, context: null as never }]]),
     readyPromises: new Map(),
     screenshotDir: dir,
   })
@@ -251,7 +258,7 @@ test('captureAll: centerSelector route emits ONE viewport-only file (the Kronos 
   const { page, shots, state } = makeFakePage()
   const session = Session.forTesting({
     systems: [{ id: 'new-kronos', login: async () => {} }],
-    browsers: new Map([['new-kronos', { page: page as never, browser: null as never, context: null as never }]]),
+    browsers: new Map([['new-kronos', { page, browser: null as never, context: null as never }]]),
     readyPromises: new Map(),
     screenshotDir: dir,
   })
@@ -272,7 +279,7 @@ test('makeScreenshotFn: default (no opts) forwards no capture-mode fields', asyn
     captureAll: async (o: CaptureFileOpts) => { seen = o; return [{ system: 'kuali', path: '/tmp/x.png', bytes: 7 }] },
   }
   const fn = makeScreenshotFn({
-    session: fakeSession as never,
+    session: fakeSession,
     runId: 'r', workflow: 'separations', itemId: '3907',
     emit: () => {}, currentStep: () => null,
   })
@@ -297,7 +304,7 @@ test('makeScreenshotFn: centerSelector flows through, and the event lists every 
     },
   }
   const fn = makeScreenshotFn({
-    session: fakeSession as never,
+    session: fakeSession,
     runId: 'r', workflow: 'person-lookup', itemId: 'Jane',
     emit: () => {}, currentStep: () => null,
   })
@@ -394,7 +401,7 @@ test('makeScreenshotFn: stitch flows through to captureAll', async () => {
     captureAll: async (o: CaptureFileOpts) => { seen = o; return [{ system: 'ucpath', path: '/tmp/x.png', bytes: 7 }] },
   }
   const fn = makeScreenshotFn({
-    session: fakeSession as never,
+    session: fakeSession,
     runId: 'r', workflow: 'separations', itemId: '3907',
     emit: () => {}, currentStep: () => null,
   })

@@ -1,4 +1,4 @@
-import { describe, it, vi, beforeEach, afterEach, afterAll } from "vitest";
+import { type MockInstance, describe, it, vi, beforeEach, afterEach, afterAll } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,7 +45,7 @@ function makeFakeCdp(): { calls: CdpCall[]; detached: boolean; cdp: import("play
       state.detached = true;
     },
   } as unknown as import("playwright").CDPSession;
-  return { calls, get detached() { return state.detached; }, cdp } as never;
+  return { calls, get detached() { return state.detached; }, cdp };
 }
 
 function makeFakePage(cdp: import("playwright").CDPSession): import("playwright").Page {
@@ -72,8 +72,8 @@ describe("pollDuoApproval — WebAuthn teardown on abort", () => {
   let prevFlag: string | undefined;
   let prevCredentialPath: string | undefined;
   let prevLockDir: string | undefined;
-  let warnSpy: ReturnType<typeof vi.spyOn>;
-  let stepSpy: ReturnType<typeof vi.spyOn>;
+  let warnSpy: MockInstance<typeof log.step>;
+  let stepSpy: MockInstance<typeof log.step>;
 
   beforeEach(() => {
     prevFlag = process.env.HR_AUTOMATION_DUO_WEBAUTHN;

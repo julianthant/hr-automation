@@ -22,9 +22,9 @@ describe("withTimeout", () => {
     await assert.rejects(
       withTimeout(never, 10, "hung-op"),
       (err) => {
-        assert.ok(err instanceof TimeoutError, `expected TimeoutError, got ${err}`);
-        assert.match((err as Error).message, /hung-op/);
-        assert.match((err as Error).message, /10ms/);
+        assert.ok(err instanceof TimeoutError, `expected TimeoutError, got ${String(err)}`);
+        assert.match(err.message, /hung-op/);
+        assert.match(err.message, /10ms/);
         return true;
       },
     );
