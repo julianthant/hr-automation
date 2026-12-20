@@ -4,7 +4,7 @@ on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main]
+    branches: [development, staging, master, main]
 
 jobs:
   test:
@@ -12,6 +12,8 @@ jobs:
     name: Tests & Typecheck
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -23,8 +25,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # typecheck:all, NOT typecheck — the root tsconfig excludes src/dashboard,
-      # so `typecheck` alone leaves the entire frontend ungated.
       - name: Run typecheck (backend + dashboard)
         run: npm run typecheck:all
 
@@ -34,10 +34,18 @@ jobs:
       - name: Run architecture tests
         run: npm run test:architecture
 
-      # No-new-debt gate over the reviewed legacy diagnostic baseline (D90).
-      # `lint:tests` is deliberately non-zero; this is what actually guards it.
+      - name: Lint tests without warnings
+        run: npm run lint:tests
+
       - name: Run legacy test-lint ratchet
         run: npm run lint:legacy-tests-ratchet
+
+      - name: Validate source and bundled worker imports
+        run: |
+          export HRAUTO_TRACKER_DIR="$(mktemp -d)"
+          npm run worker:validate
+          npm run build:desktop-server
+          node dist/desktop/worker.mjs --validate
 
       - name: Build dashboard
         run: npm run build:dashboard

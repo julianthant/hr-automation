@@ -2,6 +2,8 @@
 
 Migration is optional. A normal launch or update creates or reuses the local profile without looking for an old installation. The server and worker check version 1 in `profile\profile.json` before reading settings. A missing settings file still means defaults. An unsupported version stops startup. Never downgrade a version number by hand.
 
+For a new operator with no legacy data, skip migration and follow [first launch](README.md#first-launch-and-work-files). To evaluate migration without real accounts, use the [isolated synthetic harness](README.md#startup-verification-and-automation), not an existing operator installation. Windows execution remains unverified for this documentation revision.
+
 ## Before first launch
 
 1. Keep the complete old installation and its work files on approved private storage. Use the Windows account that owns them. Review deployment overrides separately, including any redirected tracker or workbook. For settings and run history the tool reads the selected installation's `.tracker` and `config\settings.json`. It does not load the old environment. If your active tracker is elsewhere, stop and reconcile it first.
