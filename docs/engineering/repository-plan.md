@@ -392,7 +392,7 @@ Use [Relay's README](https://github.com/julianthant/hr-relay/blob/development/RE
 - `docs/guides/` covers installation, first run, operator tasks, outputs and troubleshooting.
 - `docs/engineering/` owns architecture, source limits, tests and the single frontend map.
 - `docs/reference/` owns workflow contracts, system-specific constraints, selectors and settings.
-- `docs/images/` contains synthetic examples only. Preserve required rebuild manifests and historical design records at their existing paths until callers are updated.
+- [`docs/showcase/`](../showcase/) contains only synthetic examples allowed by the [staged safeguards](codebase-conventions.md#staged-safeguards). Preserve required rebuild manifests and historical design records at their existing paths until callers are updated.
 
 **Done when** a new contributor can run the documented setup and offline checks, the local links resolve and the README contains no private configuration, real screenshots or unsupported feature claims.
 
