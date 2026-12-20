@@ -2,6 +2,8 @@
 
 The Windows Forms host opens the local dashboard in WebView2. A normal launch uses 127.0.0.1:3838. Closing hides the app. Double-click the tray icon to restore it. Finish active work before choosing **Quit HR Automation**. Quit stops the server only if this app started it.
 
+For operator setup, start with the [installer](#offline-installer), then [first launch](#first-launch-and-work-files), [Account and Duo](#optional-account-and-duo), and [inputs and outputs](#use-inputs-and-find-outputs). For failures, use [troubleshooting](#troubleshooting). Developers can use [local staging](#local-staging) or a [checkout](#checkout-based-development). These are evaluation builds, not a newly approved release.
+
 ## Offline installer
 
 This is an unsigned local evaluation build. Obtain `HR Automation Setup.exe` and its SHA-256 through a trusted channel. Check the hash with `Get-FileHash` and follow your organization's software rules. Stop if Windows or organizational policy blocks the installer. Do not disable protections.
@@ -108,6 +110,25 @@ Changes apply to future work. **Existing files stay where they are.** Keep earli
 
 Browser-only development keeps the checkout defaults and standard downloads. Folder changes require the packaged Windows app. Keep the workspace separate from the application, private profile, tracker and browser sessions.
 
+### Optional Account and Duo
+
+Basic setup, General, and browsing queue history do not require an account or Duo enrollment. Do not enter real credentials during an evaluation.
+
+Open **Settings → Account** to inspect availability. In the current packaged app, the redirected tracker blocks saved-account access. **Account unavailable** and disabled account controls are expected even in an updated build. Do not remove the tracker override, copy a credential vault, or move a profile to bypass this guard. Ask support to provision an approved process environment if a later authorized workflow needs SSO credentials. Restart after environment changes. See the [runtime configuration inventory](../docs/engineering/desktop-inputs.md) for the supported inputs.
+
+Where account management is available in a supported Windows checkout, **Save account** stores credentials in Windows Credential Manager. Enter both username and password to change accounts. A blank password preserves an existing Windows-saved password. **Remove account** can expose environment credentials again. Account changes apply at the next UCPath sign-in; they do not sign out existing sessions.
+
+**Set up Duo** or **Manage Duo** opens the organization's Duo portal. It is separate from General setup and requires an authorized account. Approve sign-ins on your own device. The displayed last completed step is local history, not proof that enrollment or the next sign-in will succeed. Manual approval remains available. Automated enrollment, WebAuthn credentials, and extensions need separate approved provisioning; never copy them from another operator or include them in a build.
+
+### Use inputs and find outputs
+
+1. Save General, reopen it, and confirm the operator name and workspace. For a synthetic walkthrough, use `Example Operator` and an empty private local folder. Leave the optional hire end date blank unless the workflow needs an approved fallback. Saving General does not authorize a transaction.
+2. Put synthetic documents in `Inputs\Documents` and select them through the workflow's file picker. Merely copying files into the workspace does not enqueue or import them. Rosters belong in `Inputs\Rosters`; confirm the required format for the selected workflow before use.
+3. Before I-9 work, have support confirm both the Action History input and the authoritative retention output workbook. They are different files. Before Kronos Paycodes, confirm the campaign's election CSV and business rules. A folder selection does not supply these inputs. See [required inputs and precedence](../docs/engineering/desktop-inputs.md).
+4. Use **Open folder** in General to inspect the saved workspace. Find new outputs in the folders listed above. For a run JSON or log download, use the confirmation toast to open its destination. An empty output folder is normal before an export. Review the run result before treating a file as complete.
+
+Keep work files and exports private. They can contain employee data, logs, and identifiers. Do not attach them to public issues. A workspace change affects future defaults only; deployment overrides and migrated workbook references can send output elsewhere. Keep earlier folders available and ask support to resolve unexpected destinations before repeating work.
+
 ### Operator migration and recovery
 
 Before the first staged launch, follow [Move an operator to the packaged Windows app](migration.md) if you want to import a legacy installation. Run `.\Migrate.exe preview $source` from the packaged folder with the absolute old project root. Apply requires a matching confirmation token and an unused destination. The separate history archive cannot start jobs. Keep the previous tracker, I-9 workbook and exports intact. The guide covers manual setup, conflicts, interruption, rollback and returning to a previous profile.
@@ -125,6 +146,32 @@ Run verification in an interactive Windows session with port 3988 free. The harn
 The harness starts WebView2 before copying Chromium. It checks missing assets, a mismatched Playwright revision and a missing ICU file in the relocated copy. Packaged Node imports the actual worker launcher with extension discovery disabled, checks the browser version, executable and profile paths, clicks a button on a local offline page and checks shutdown. It covers ephemeral and persistent headless contexts. Persistent workflow profiles live under the writable `browser` directory apart from WebView2. Playwright disposable profiles and extension scratch files use user temporary storage.
 
 The isolated migration probe runs the relocated command with `--isolated` in a fresh synthetic Windows home, including a Unicode source path. It checks open database rejection, read-only preview, explicit import, duplicate refusal, rollback and worker precedence. The check leaves its isolated copy and diagnostics under the reported temporary path. It does not test live HR workflows, authentication, extension enrollment, production migration, installation or distribution.
+
+## Troubleshooting
+
+Finish or reconcile active work before restarting, repairing, or switching builds. Closing the window only hides it; use the tray's **Quit HR Automation**. Preserve the data directory and work files when a failure is unclear.
+
+| Symptom | Next action |
+| --- | --- |
+| Installer blocked or missing .NET/WebView2 | Stop and ask support to provide approved prerequisites or software approval. Do not disable Windows protections. |
+| Startup reports an occupied port | Check for an existing HR Automation tray icon and restore that instance. Have support identify any other listener on port 3838. Do not terminate an unknown process. |
+| Loading screen or navigation failure | Retry with Ctrl+R. If it persists, record the message and app version, then quit safely. For packaged launches, inspect `%LOCALAPPDATA%\HR Automation\logs\app-error.log` if present. Review and redact diagnostics before sharing privately with support. |
+| Workspace unavailable or save rejected | Choose an existing writable folder on a fixed local drive, separate from program, profile, tracker, and browser storage. Finish or cancel queued and active work first. Save and reopen General to confirm the result. |
+| Folder controls absent | Open the packaged Windows app. Browser-only development cannot manage the native workspace. |
+| Account unavailable | Follow [Account and Duo](#optional-account-and-duo). An updated packaged build does not remove the tracker guard. |
+| Configuration fault | Preserve the settings file privately and use the dashboard's **Repair settings** path. Review the proposed repair before confirming. Do not delete the tracker or reset the profile. |
+| Browser missing or mismatched | Restore the complete matching [workflow browser](#workflow-browser) payload and check any explicit browser-path override. Renaming an older revision does not repair it. |
+| Input missing or output appears elsewhere | Check the selected file, deployment overrides, and migrated references against [inputs and outputs](#use-inputs-and-find-outputs). Do not create a replacement retention workbook without reconciliation. |
+| Upgrade or migration interrupted | Follow [installation recovery](#maintain-an-installation) or [migration recovery](migration.md#recovery). Preserve partial folders and receipts. Do not overlay profiles. |
+| Task interrupted or outcome uncertain | Review queue history and available evidence before retrying. A restart, rollback, or restored profile cannot undo an external submission. Have the outcome reconciled before resubmitting. |
+
+## Step 15B verification limits
+
+The operator instructions were checked against the desktop host, General and Account components, account guards, and runtime configuration. This documentation update does not establish Windows installation or workflow readiness. The current editing host is macOS; no real accounts or HR systems were used.
+
+On an isolated Windows evaluation account, use only synthetic inputs. Follow the installer and first-launch steps, postpone Account and Duo, save `Example Operator`, cancel a workspace selection, then save and reopen a fresh local workspace. Check Explorer opening, tray hide/restore, and quit. Use the [isolated desktop harness](#startup-verification-and-automation) for synthetic API, browser, and migration coverage. Use the [installer harness](#build-and-verify-locally) for repair, rollback, and uninstall/reinstall. Do not infer a pass from these instructions: record each actual result and preserve failure diagnostics.
+
+Still outstanding: native picker and Explorer behavior, clean-machine prerequisites, installer recovery, upgrades and retained data, migration on Windows, and the synthetic harness runs for this revision. Saved credentials, SSO, Duo enrollment, and live workflow outcomes are outside this no-account verification. Tests, lint, and typechecking remain CI-only; CI requires a separately authorized push. Step 15C owns the fresh-checkout documentation review and full Step 15 checkpoint.
 
 ## Checkout-based development
 
